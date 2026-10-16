@@ -33,11 +33,15 @@ flowchart TB
 
     %% ═══════════ LAYER A · INPUT ═══════════
     subgraph LA["Layer A · Plan input"]
-        RH["Rhino / GH exporter (you)"] --> JSON
-        MASS["Massing tool plan generator<br/>(assumption: same stack)"] --> JSON
+        RH["<b>Input: scaled 2D drawing in Rhino</b><br/>room outlines + text labels · door openings ·<br/>stair / elevator symbols (drawing convention in spec)"]
+        RH -->|Rhino MCP reads layers| PA
+        MASS["Massing tool plan generator<br/>(assumption: same stack)"] --> PA
+        PA["<b>Plan analyzer</b> (Rhino MCP / loader)<br/>label → programme tag (synonym table) · area + dimensions per room ·<br/>occupant load = area ÷ preset m²/person · corridor widths → lanes ·<br/>door detection (gaps / arcs / blocks) · <b>entrance inference:</b><br/>street door if ground floor, else elevator + exit stairs are the entrances"]
+        PA --> JSON
+        PA -.->|optional: extrude walls for 3D review<br/>viewer only, sim stays 2D per level| RH3D["Rhino 3D context<br/>+ replay export (Phase 8)"]
         FIX["Fixture plans: office + residential"] --> JSON
-        JSON["<b>plan.json</b>  (every entity carries a level id)<br/>levels · rooms (programme · capacity · access · bookable · unit) ·<br/>zones · targets · obstacles · doors (segment · rooms · width) ·<br/><b>entrances</b> (street · parkade elevator · loading, arrival share) ·<br/>service points · vertical links (located on both levels)"]
-        DXF["DXF (later)"] -.-> JSON
+        JSON["<b>plan.json</b>  (every entity carries a level id)<br/>levels · rooms (programme · capacity · access · bookable · unit) ·<br/>zones · targets · obstacles · doors (segment · rooms · width) ·<br/><b>entrances</b> (street · parkade elevator · loading · <b>elevator / stair on a typical floor</b>, arrival share) ·<br/>service points · vertical links (located on both levels)"]
+        DXF["DXF (later)"] -.-> PA
     end
 
     %% ═══════════ LAYER B · SPATIAL MODEL ═══════════

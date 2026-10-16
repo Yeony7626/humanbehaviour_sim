@@ -27,6 +27,9 @@ One line per decision: date · decision · why · who.
 | 2026-10-16 | Validation tier 2 = one observer, one office building, hourly rounds ≥ 3 days, ≈ 36 person-hours incl. prep and entry; residential tier 3 only in v1 | brief §5; Critic | Decision maker |
 | 2026-10-16 | Stairs use S6 LOS lookup (not Kladek), ρ cap 3.4 (field); stair-vs-lift shares above ±1 floor are assumptions | brief §5 | Decision maker |
 
+| 2026-10-16 | **Input = scaled 2D Rhino drawing with room labels**; a *Plan analyzer* (Rhino MCP / loader) extracts label → tag, area and dimensions, occupant load from preset m²/person, corridor widths, doors, and infers entrances. Wall extrusion in Rhino is a 3D viewer / replay export only; the simulation stays 2D per level | Owner's Layer A notes | Yeony |
+| 2026-10-16 | **Typical-floor plans are valid input**: if no street entrance exists, the elevator(s) and exit stairs are the entrances; loader rule changed from "≥ 1 entrance" to "≥ 1 entrance or vertical link". Elevator arrivals come in car-capacity batches at the interval. Lobby scenes need the ground floor and are skipped when absent | Owner's Layer A notes | Yeony |
+
 ## Open gaps (research)
 - Tabak, de Vries & Dijkstra 2010 numeric validation and office intermediate-activity frequencies — needs journal access (EPB 37(4) pp. 592–609).
 - Residential dwell for lobby, parcel room, corridor; residential corridor encounter rates.
