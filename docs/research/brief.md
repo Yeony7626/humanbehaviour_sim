@@ -152,6 +152,55 @@ S1 Vadere issue #85 (Weidmann 1993 defaults) https://gitlab.lrz.de/vadere/vadere
 - Door and stair gate numbers in `02-build-process.mermaid` P4 need revising to the sourced values (door ≈ 1.8–2.5 p/s per m; stair 0.48 m/s along slope).
 - Tabak's office activity frequencies remain an open gap: someone with journal access should pull EPB 37(4) pp. 592–609.
 
+## 2b. Researcher B — scoped pass 2: occupant load per programme (2026-10-16)
+
+Trigger: owner ruled out NBC/VBBL occupant-load tables (egress maxima) and asked for the best way to predict expected occupancy per room per hour, citing ClimateStudio's schedule editor. Conventions as §2 ([v] read in source, [r] recalled, [v*] read in the openstudio-standards / BTAP JSON encoding of NECB, not the NRC PDF).
+
+**ClimateStudio.** Its space-use templates and schedules are derived from the US DOE Commercial Prototype Buildings [v, T1 T2]; shape = peak people/m² × 8760 fraction schedule 0–1 built from 24-value day profiles per day type [v, T2 T3]; library exports as CSV [v, T4]. It adds no data beyond the DOE prototypes; its value is the UI pattern (peak density × hourly fraction per space type, copy-then-edit).
+
+**Densities (expected, not code).** Default source: **NECB 2020 Table A-8.4.3.3** (the Vancouver Energy Modelling Guidelines' own reference, §2.2.1 [v, T10]); capacity ceiling for transient rooms: ASHRAE 62.1 Table 6-1 [v, T5].
+
+| Space type | NECB 2020 m²/p [v*, T9] | 62.1 ceiling m²/p [v, T5] |
+|---|---|---|
+| Office open / enclosed | 20.0 | 18.6 |
+| Conference / meeting | 5.0 | 1.9 |
+| Lounge / break room | 10.0 | 3.7 (break) · 4.6 (coffee station) |
+| Dining / cafeteria | 10.0 | 0.9 |
+| Lobby (entry · elevator) | 10.0 | 9.3 (entry) |
+| Reception | — | 3.1 |
+| Corridor | 100 | — |
+| Washroom | 30 | — |
+| Copy / print | 100 | — |
+| Retail sales | 30 | 6.2 |
+| Residential suite | CoV EMG: 2 persons first bedroom + 1 per additional; studio = 1 [v, T10] | — |
+| Residential lobby / lounge / gym | 10 / 10 / 5 | — |
+| Parkade · storage | ≈ 1000 · 100 | — |
+
+**Hourly schedules (fraction of peak, hours 00→23, weekday).**
+- DOE Medium Office `BLDG_OCC_SCH` [v, T7]: 0.05 0 0 0 0 0 0.10 0.20 0.95 0.95 0.95 0.95 0.50 0.95 0.95 0.95 0.95 0.30 0.10 0.10 0.10 0.10 0.05 0.05 (Sat ≤ 0.3, Sun 0.05).
+- NECB Schedule A, office [v*, T9]: 0 0 0 0 0 0 0 0.1 0.7 0.9 0.9 0.9 0.5 0.5 0.9 0.9 0.9 0.7 0.3 0.1 0.1 0.1 0.1 0.
+- NECB Schedule C, retail / lobby / conference: 0 ×8, 0.1 0.2 0.5 0.5 0.7 0.7 0.7 0.7 0.8 0.7 0.5 0.3 0.3 0 0 0.
+- NECB Schedule B, dining / lounge (restaurant-shaped, not an office break room): 0.3 0.1 0 ×7 0.1 0.2 0.5 0.9 0.8 0.5 0.2 0.2 0.3 0.6 0.9 0.9 0.9 0.6 0.4.
+- NECB Schedule G, residential: 0.9 ×7, 0.7, 0.4, 0.3 ×8, 0.5, 0.9 ×6; Sat / Sun daytime 0.5. Agrees with ATUS midday ≈ 0.30 [v, T13].
+- NECB Schedule H, 24/7 corridors: 0.9 every hour.
+
+**Design vs measured.** Duarte et al. 2013 (INL, 300 sensors, 23 months) [v, T14]: private offices peak 0.50–0.55 vs ASHRAE 0.95 (−46 %); open offices ≈ 0.8 (−12 %); measured peak ≈ 15:00 not 09:00; Mon highest, Fri lowest. Hong et al. (LBNL Occupancy Simulator) [v, T15]: time in own office 74–83 % of present time; meetings 1 h modal (72 %), 0.5 / 1.5 / ≥ 2 h at 12 / 13 / 3 %; 4.2 meetings/day Tue–Thu, 2.6 Mon/Fri per room. Residential DOE profile vs ATUS deviates up to ≈ 45 % in specific hours [v, T13]. **Over-prediction of design schedules: ≈ 1.7–1.9× for cellular offices, ≈ 1.2× open plan (pre-hybrid); hybrid working adds a further utilisation factor (BCO 41 / 68 %).**
+
+**Dwell per visit.** WC: mean 155 s per use without queue, female +22 % (Gwynne et al. 2019, n = 502, airport) [v, T17]. Meeting: 60 min modal [v, T15]. Not found: café/kitchen break, print, lobby wait, reception service time, parcel room, amenity; Tabak 2008 tables still inaccessible.
+
+**Recommendation (adopted into §5).**
+1. `N_r(h) = A_r × ρ_type × s_type,d(h) × k_meas × k_user` — area × NECB peak density × NECB/DOE hourly fraction × one measured-vs-design factor × designer override.
+2. Densities from NECB 2020 (Vancouver EMG reference); 62.1 only as the capacity ceiling. Residential suites by the CoV EMG bedroom rule (replaces the persons-per-unit assumption).
+3. Schedules from NECB A / C / B / G / H, DOE office as alternate; re-shape the office anchor with Duarte (peak 14–16 h, Mon ≈ 1.05×, Fri ≈ 0.85× Tue–Thu).
+4. One correction factor only, recorded in run config: default BCO/Leesman utilisation (0.41 / 0.68) since the office density is already a workplace count; Duarte amplitude (0.55 cellular / 0.8 open) as the pre-hybrid alternative.
+5. Transient rooms (WC, café, print, reception) are **not** seeded from density × schedule; they are driven by trips from the anchor population and Little's law `N = λ × W` (W from dwell per visit), clamped by the 62.1 ceiling. Density × schedule is only a sanity band.
+6. Designer override per room: ρ, the 24-value vector per day type, k_user, with the default shown beside the edit (ClimateStudio pattern).
+7. Interoperability: import the **EnergyPlus convention** (peak people/m² + 24 × day-type or 8760 fraction CSV), which ClimateStudio, Honeybee, OpenStudio can all emit; not ClimateStudio's own library CSV.
+
+**Gaps.** NECB tables verified via BTAP JSON only (NRC PDF proxy-blocked); NECB 2011 vs 2020 dwelling-unit density discrepancy (60 vs 25 m²/p) to check against print; DOE midrise-apartment vector [r]; no per-visit dwell for café, print, reception, lobby, parcel, amenity; no post-2020 sensor-measured office peak.
+
+**Sources (T).** T1–T4 climatestudiodocs.com (thermal_zone, thermalZoneSettings, scheduleEditor, manageLibrary) · T5 ASHRAE 62.1-2022 Addendum ab Table 6-1 · T7 DOE Medium Office reference building Appx 4A · T8 Seattle Energy Code 2021 Appx B · T9 NREL/NRCan openstudio-standards NECB2020 space_types.json and NECB2015 schedules.json · T10 City of Vancouver Energy Modelling Guidelines §2.2.1 https://guidelines.vancouver.ca/guidelines-energy-modelling.pdf · T13 MSU/ATUS residential profiles · T14 Duarte et al. 2013 INL https://inldigitallibrary.inl.gov/sites/sti/sti/5806447.pdf · T15 Hong et al., LBNL Occupancy Simulator · T17 Gwynne et al. 2019, bathroom dwell time.
+
 ## 3. Decision maker — scoring (revised after Critic, 2026-10-16)
 
 Owner's rulings applied before scoring: Researcher A's three criteria revisions **accepted**; Researcher B's encounter thresholds r = 1.5 m facing, T = 20 s **accepted** as defaults. Scores 0–2; citations to §1 (Researcher A), §2 (Researcher B, source Sn). Column (iv) added at the Critic's request.
@@ -185,7 +234,7 @@ Minor — (11) ± 25 % per 10-min door window below counting noise; (12) cell 1(
 
 Residual cautions for the owner (not blocking): the event manager v2 adds admission, interruption and alternative plans, whose effect will only ever be shown as a same-seed toggle delta plus face-validation; the tolerances are proposals without precedent in this literature; the S16 roles and presence fractions are a transfer from a US research office; the residential preset is uncalibrated in v1.
 
-## 5. The one-page brief (revised after Critic, 2026-10-16 — pending owner)
+## 5. The one-page brief (revised after Critic + §2b occupancy pass, 2026-10-16 — pending owner)
 
 **Backbone paradigm.** Hybrid, phased. *Event layer v1* = schedule: per-role skeleton activities with fixed windows plus intermediate activities (drink, toilet, printer) drawn probabilistically (S19 S20 structure); location = nearest feasible by graph distance (S19); meetings as shared slots, 60 min, 3–7 people (S16). *Movement layer*: grid A* route, speed = free speed × role modifier × Kladek factor, door / stair / elevator service. *Event layer v2 (deferred, run-config toggle)*: 2017 greedy set-partitioning scheduler — sort candidate events by priority, select highest non-overlapping set, re-run after each completed instruction, running event +50 % (unvalidated, config), unmet pre-condition → postpone, only emergency diverts (§2 Q5); pre-conditions / procedure / post-conditions / alternative plan / abort ([CF] §3.4). *Boundary*: movement never changes a target; the event layer never sets a position; an unreachable target (access class, closed door) is an unmet pre-condition. In v2, a chance candidate from the detector is an unplanned event the scheduler admits or refuses; refused proximity is co-presence (§1 cross-paper assumption).
 
@@ -207,11 +256,18 @@ Residual cautions for the owner (not blocking): the event manager v2 adds admiss
 | Elevator residential | interval < 50–70 s; AWT 25–42 s; two-way 5–8 % / 5 min; persons/unit studio 1–2 · 1-bed 1.5–2 · 2-bed 2–4 · 3-bed 3–6 | S12 |
 | Boarding | 1.2 s board, 1.0 s alight; door 2 s open / 3 s close | S12 |
 | Stair vs lift | up +1 floor: 50 % stairs (S10); +2: 20 % (A); ≥ +3: 0 % (A); down −1: 60 %, −2: 30 %, ≤ −3: 0 % (A); impaired always lift (A) | S10 |
-| Office density · utilisation | 9.6 m²/workplace; 41 % avg / 68 % peak | S13 S15 |
+| Office density · utilisation | 9.6 m²/workplace (S13); NECB 2020 20 m²/p for open / enclosed office (T9); 41 % avg / 68 % peak (S15) | S13 S15 T9 |
+| Per-programme density (expected) | NECB 2020 Table A-8.4.3.3: meeting 5 · lounge 10 · dining 10 · lobby 10 · corridor 100 · washroom 30 · print 100 · retail 30 · gym 5 m²/p; 62.1 Table 6-1 as capacity ceiling (meeting 1.9 · break 3.7 · cafeteria 0.9 · lobby 9.3 · reception 3.1 m²/p) | T9 T5 |
+| Per-programme hourly schedule | NECB A (office) · C (lobby / retail / conference) · B (dining) · G (residential) · H (24/7); DOE office alternate; office re-shaped per Duarte (peak 14–16 h, Mon 1.05× / Fri 0.85×) | T9 T7 T14 |
+| Design → measured correction (one only) | default utilisation 0.41 / 0.68 (S15); alternative Duarte 0.55 cellular / 0.8 open plan (T14) | S15 T14 |
+| Dwell per visit | WC 155 s mean, female +22 % (T17); meeting 60 min modal (T15); café / print / reception / lobby / parcel / amenity: assumption (A) | T17 T15 |
 | Office presence | 10 % 07:00 → 95 % 09:00 → 50 % lunch → fall from 17:00; role fractions researcher .85/.01/.02/.02, manager .72/.01/.02/.15, secretary .63/.03/.02/.10 — DOE research-office roles; transfer to Vancouver offices is an assumption (A) | S16 |
 | Meeting | 60 min, 3–7; 1 random 09:00–11:30 + 1 fixed 14:00 | S16 |
-| Residential presence | home to 06:00; fall to 09:00; ≈ 0.3 to 15:00; return after | S18 |
+| Residential presence | NECB Schedule G: 0.9 night · 0.3 09–17 h · 0.9 evening; ATUS agrees | T9 S18 |
+| Residential suite population | CoV Energy Modelling Guidelines: 2 persons first bedroom + 1 per additional; studio 1 (replaces S12 persons-per-unit) | T10 |
 | Encounter r / T | 1.5 m facing; 20 s (accepted) | S41 S42 S38 |
+
+**Occupant load per room per hour** (from §2b). `N_r(h) = A_r × ρ_type × s_type,d(h) × k_meas × k_user`: area × NECB 2020 density × NECB / DOE hourly fraction × one measured-vs-design factor (default BCO utilisation) × designer override, with the default shown beside the edit. Anchor programmes (desks, units) set the population; **transient rooms (WC, café, print, reception, lobby) are driven by trips from that population and Little's law `N = λ × W`** (W = dwell per visit), clamped by the 62.1 ceiling — density × schedule is only a sanity band for them. Schedules are importable in the EnergyPlus convention (peak people/m² + 24 × day-type fractions), which ClimateStudio, Honeybee and OpenStudio can emit. NBC/VBBL occupant-load tables are egress maxima and are not used for population.
 
 **Room-semantic vocabulary** (lists are assumptions unless cited). *Office tags*: lobby, reception, open-plan, cellular, meeting (S37 S38), café/kitchen, print/aux (S16 "aux"), wc, corridor, stair, elevator-lobby. *Residential tags*: lobby, parcel-room, amenity, corridor, unit, elevator-lobby. *Mixed-use* adds retail, parkade-lobby, loading. *Access classes*: public · occupant · invited · staff (rule from [APM] §III.A; four-class split is an assumption). *Zone tags*: desk, seat, queue-line, service-point, door (assumption). *Presets*: office = S13 S15 S16 S10; residential = S12 S18; mixed-use = both + entrance arrival shares (assumption).
 

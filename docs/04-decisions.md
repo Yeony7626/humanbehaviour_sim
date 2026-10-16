@@ -30,7 +30,12 @@ One line per decision: date · decision · why · who.
 | 2026-10-16 | **Input = scaled 2D Rhino drawing with room labels**; a *Plan analyzer* (Rhino MCP / loader) extracts label → tag, area and dimensions, occupant load from preset m²/person, corridor widths, doors, and infers entrances. Wall extrusion in Rhino is a 3D viewer / replay export only; the simulation stays 2D per level | Owner's Layer A notes | Yeony |
 | 2026-10-16 | **Typical-floor plans are valid input**: if no street entrance exists, the elevator(s) and exit stairs are the entrances; loader rule changed from "≥ 1 entrance" to "≥ 1 entrance or vertical link". Elevator arrivals come in car-capacity batches at the interval. Lobby scenes need the ground floor and are skipped when absent | Owner's Layer A notes | Yeony |
 
+| 2026-10-16 | NBC/VBBL occupant-load tables are egress maxima; not used for population | Owner | Yeony |
+| 2026-10-16 | **Occupant load per room per hour** = area × NECB 2020 density (Vancouver EMG reference) × NECB/DOE hourly schedule × one measured-vs-design factor (default BCO utilisation 0.41/0.68; Duarte 0.55/0.8 alternative) × designer override; 62.1 Table 6-1 as capacity ceiling; transient rooms driven by trips + Little's law, not density × schedule; residential suites by CoV EMG bedroom rule; schedules importable in EnergyPlus convention (ClimateStudio pattern adopted, its data not needed) | brief §2b | Researcher B pass 2 → pending owner |
+
 ## Open gaps (research)
+- NECB 2020 densities verified only via openstudio-standards JSON; check NECB 2011 vs 2020 dwelling-unit density (60 vs 25 m²/p) against the printed table.
+- Dwell per visit for café / print / reception / lobby / parcel / amenity — still assumptions (WC 155 s and meeting 60 min are sourced).
 - Tabak, de Vries & Dijkstra 2010 numeric validation and office intermediate-activity frequencies — needs journal access (EPB 37(4) pp. 592–609).
 - Residential dwell for lobby, parcel room, corridor; residential corridor encounter rates.
 - Office intermediate-activity durations (coffee, printer, toilet).
