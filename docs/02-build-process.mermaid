@@ -1,0 +1,90 @@
+flowchart TB
+    GOAL["<b>Goal</b><br/>From a floor plan, simulate speed · dwell · path choice ·<br/>programme-driven behaviour · interactions,<br/>recorded visually to analyse spatial logic and efficiency"]
+
+    %% ═══════════ PHASE 0 ═══════════
+    subgraph P0["<b>Phase 0 · Research & design brief</b>  (research agents)"]
+        direction TB
+        PAPERS["Collected papers<br/>observational study · computational framework · actor profiling"]
+        CRIT["Decision criteria, written first · <b>owner: you</b><br/>5 goals · browser-buildable · validation path ·<br/>designer-legible · Rhino-obtainable inputs"]
+        RA["<b>Researcher A</b> — fixed template per paper<br/>abstraction · inputs · outputs · validation · metrics reported ·<br/>encounter definition · unsolved · borrowable"]
+        RB["<b>Researcher B</b> — Q1 parameters · Q2 open code · Q3 citing work ·<br/>Q4 validation data · Q5 event conflict handling ·<br/>Q6 space representation · Q7 how papers validated<br/>stop when Q1–Q7 answered"]
+        DM["<b>Decision maker</b><br/>confirm or reject default <b>hybrid</b> (event backbone + crowd movement)<br/>scored against criteria"]
+        GAP{"gap?"}
+        CR["<b>Critic</b><br/>argues against · every claim traces to source or assumption"]
+        OK{"holds?"}
+        BRIEF["<b>Design brief (1 page)</b><br/>paradigm · borrowed ideas · parameter table with sources ·<br/>room-semantic vocabulary · encounter definition · metric list ·<br/>gaps · validation plan with tolerances + observation protocol"]
+        PAPERS --> RA
+        RA -.->|obs-study findings revise criteria| CRIT
+        CRIT -.-> DM
+        RA --> RB
+        RA --> DM
+        RB --> DM
+        DM --> GAP
+        GAP -->|yes, specific question| RB
+        GAP -->|no| CR
+        CR --> OK
+        OK -->|no, named issues| DM
+        OK -->|yes| BRIEF
+    end
+
+    GOAL --> P0
+
+    %% ═══════════ SPEC ═══════════
+    BRIEF --> YOU1{"<b>you</b>: brief OK?"}
+    YOU1 -->|no| DM
+    YOU1 -->|yes| SPEC["<b>Architect agent → writes spec.md</b><br/>four contracts (plan.json · run config · worker protocol · run record) ·<br/>sim clock + step order · pure-TS core tested in Node ·<br/>tolerances (the x in every gate) · gates · phase plan ·<br/>confirm massing-tool stack  (full contents: appendix)"]
+    SPEC --> YOU2{"<b>you</b>: spec OK?"}
+    YOU2 -->|no| SPEC
+
+    %% ═══════════ BUILD ═══════════
+    subgraph BUILD["<b>Phases 1–6 · Build</b>  (coding agent + test agent, one phase at a time)"]
+        direction TB
+        P1["<b>1 Plan model + static metrics</b><br/>JSON loader · fixture plans (office + residential, hand-written) ·<br/>GH exporter stub (you) · walk grid · adjacency graph · vertical links ·<br/>static plan metrics<br/><i>gate:</i> 2 rooms + 1 door → 1 graph edge, grid connects through door ·<br/>walls impassable except door segments · ≥ 1 entrance per plan or loader rejects ·<br/>2 levels + 1 stair linked at located points · circulation ratio = hand calc · runs in Node"]
+        P2["<b>2 Single actor + recorder + worker</b><br/>grid A* + string pulling · FSM incl. stair state · dwell · arrival at entrance ·<br/>trajectory & event log · run record · worker wrapper + protocol · throwaway debug view<br/><i>gate:</i> steps·dt = dist/1.3 ± dt · 2-level time = horiz/1.3 + stair/0.7 ± dt ·<br/>path never crosses wall · same seed ⇒ byte-identical log ·<br/>Node log ≡ worker frames · lint: no Math.random / Date.now in core"]
+        P3["<b>3 Population & events</b>  (multi-actor, constant speed, no steering)<br/>scenario + building-type preset (levels in run, arrival share per entrance) ·<br/>profiles & roles · generator · targets · event manager (events claim actors; state; priority)<br/>spontaneous events rule-triggered here; encounter-triggered from P4<br/><i>gate:</i> 3-person meeting waits for all · spontaneous chat dropped when<br/>meeting has priority · arrivals split across entrances per scenario · visitor never enters private · full bookable room →<br/>next nearest free · wheelchair never via stair · runs on office + residential fixture"]
+        P4["<b>4 Crowd & vertical</b><br/>steering · density grid → speed · door & stair capacity ·<br/>elevator wait model · service queues · encounter classifier<br/><i>gate:</i> speed at 2 p/m² ≈ 0.6–0.7 m/s · 1 m door, 100 actors → 0.8–1.2 p/s ·<br/>elevator wait ≈ interval/2 ± tol · reception queue ≥ k at peak ·<br/>sensitivity: move café in fixture → flow shifts to expected corridor"]
+        P5["<b>5 Metrics</b><br/>run set + aggregation (N seeds, mean ± CI) · utilisation · queue wait ·<br/>chance encounters / person-hour · analysis worker: VGA (1 m grid) · depth / choice ·<br/>residential metrics (units per core · corridor length per unit · unit door → elevator)<br/><i>gate:</i> VGA integration = depthmapX on fixture ± tol from spec ·<br/>graph depth = hand count · A/B refuses mismatched build hash"]
+        P6["<b>6 Visualisation</b><br/>heatmap · flow map · congestion · interaction layers · charts ·<br/>timeline · replay · A/B at same scenario · export<br/><i>gate:</i> scrub-to-t then play ≡ continuous play ·<br/>rendered position == log frame for sampled frames"]
+        VIZREV{"<b>you</b>: legible on a real plan,<br/>incl. charts?"}
+        P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> VIZREV
+        VIZREV -->|no, named issue| P6
+    end
+
+    YOU2 -->|yes| P1
+
+    LOOP["<b>Per phase</b><br/>coding agent builds → test agent runs gate →<br/>fail: back to coding agent with failing case · pass: next phase"]
+    LOOP -.-> BUILD
+
+    %% ═══════════ VALIDATION ═══════════
+    subgraph P7["<b>Phase 7 · Validation & calibration</b>"]
+        direction TB
+        VD["Validation data, three tiers (from Phase 0 Q4)<br/>1 literature benchmarks = P2/P4 gates re-run on reference plan<br/>2 reference building: count sheet (doors / 15 min · occupancy snapshots ·<br/>queue length), 3 windows × 2 days + its plan.json  (you)<br/>3 designer face-validation of scenario playbacks  (you)"]
+        FACE{"face-valid? (you)<br/>office: 9 am arrival → lobby queue · lunch peak at café<br/>residential: 5–7 pm elevator lobby + parcel room"}
+        CMP["Compare only observables  (analysis agent)<br/>door counts / window · occupancy snapshots · queue length snapshots<br/>tolerances from spec · encounters face-validated only"]
+        TUNE{"within<br/>tolerance?"}
+        CFG["Run-config edit, no code change<br/>agent proposes · <b>you</b> approve"]
+        RERUN["Re-run N seeds"]
+        VD --> FACE
+        FACE -->|no: named scene| CFG
+        FACE -->|yes| CMP --> TUNE
+        TUNE -->|no: tune parameters / profiles| CFG --> RERUN --> CMP
+    end
+
+    VIZREV -->|yes| VD
+    TUNE -->|no: model is wrong| DM
+    DM -.->|→ SPEC revision,<br/>affected phases only| SPEC
+    TUNE -->|yes, uncertainty band documented| P8
+
+    %% ═══════════ PRODUCT ═══════════
+    P8["<b>Phase 8 · Product</b>  (you + coding agent)<br/>full Rhino / GH → plan.json exporter · massing-tool plan exporter ·<br/>run versioning · fold into massing tool as a tab"]
+
+    P8 --> USE["<b>Use in projects</b><br/>new observations feed back into validation data"]
+    USE -.-> VD
+
+    style GOAL fill:#eef3f8,stroke:#5b7a99
+    style P0 fill:#faf5ec,stroke:#9a7b4f
+    style BRIEF fill:#f3e8d6,stroke:#9a7b4f
+    style SPEC fill:#f3e8d6,stroke:#9a7b4f
+    style P7 fill:#faf5ec,stroke:#9a7b4f
+    style P8 fill:#e3efe3,stroke:#4f7a4f
+    style USE fill:#e3efe3,stroke:#4f7a4f

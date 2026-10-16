@@ -1,0 +1,152 @@
+flowchart TB
+    %% ═══════════ PHASE 0 · RESEARCH ═══════════
+    subgraph RES["<b>Phase 0 · Research agents</b>  (before any code)"]
+        direction LR
+        PAPERS["Collected papers<br/>obs. study · framework · actor profiling"]
+        CRIT["Decision criteria<br/>written first · <b>owner: you</b>"]
+        RA["<b>Researcher A</b><br/>fixed template per paper<br/>(see spec appendix)"]
+        RB["<b>Researcher B</b><br/>Q1–Q7, stop when answered<br/>(see spec appendix)"]
+        DM["<b>Decision maker</b><br/>confirm / reject default <b>hybrid</b>:<br/>event backbone + crowd movement"]
+        CR["<b>Critic</b><br/>argues against · traces every claim"]
+        BRIEF["<b>Design brief</b> (1 page)<br/>paradigm · parameters · vocabulary ·<br/>encounter def · metrics · validation plan"]
+        PAPERS --> RA --> RB --> DM --> CR --> BRIEF
+        RA --> DM
+        RA -.->|obs-study revises criteria| CRIT
+        CRIT -.-> DM
+        CR -.->|issues| DM
+        DM -.->|gap| RB
+    end
+
+    BRIEF --> YOU1{"<b>you</b>: brief OK?"}
+    YOU1 -->|no| DM
+    YOU1 -->|yes| SPEC["<b>Architect agent → spec.md</b><br/>schema · clock (fixed dt) · step order ·<br/>worker protocol · pure-TS core · tolerances ·<br/>gates · phase plan  (contents in appendix)"]
+    SPEC --> YOU2{"<b>you</b>: spec OK?"}
+    YOU2 -->|no| SPEC
+
+    %% the four cross-boundary contracts
+    YOU2 -->|contract 1: plan.json schema| JSON
+    YOU2 -->|contract 2: run-config format| CFG
+    YOU2 -->|contract 3: worker protocol| PROTO
+    YOU2 -->|contract 4: run record| RUN
+    BRIEF -->|parameter table · profiles| CFG
+    BRIEF -->|validation plan| VD
+
+    %% ═══════════ LAYER A · INPUT ═══════════
+    subgraph LA["Layer A · Plan input"]
+        RH["Rhino / GH exporter (you)"] --> JSON
+        MASS["Massing tool plan generator<br/>(assumption: same stack)"] --> JSON
+        FIX["Fixture plans: office + residential"] --> JSON
+        JSON["<b>plan.json</b>  (every entity carries a level id)<br/>levels · rooms (programme · capacity · access · bookable · unit) ·<br/>zones · targets · obstacles · doors (segment · rooms · width) ·<br/><b>entrances</b> (street · parkade elevator · loading, arrival share) ·<br/>service points · vertical links (located on both levels)"]
+        DXF["DXF (later)"] -.-> JSON
+    end
+
+    %% ═══════════ LAYER B · SPATIAL MODEL ═══════════
+    subgraph LB["Layer B · Spatial model"]
+        JSON --> NAV["Walk grid per level (0.25–0.5 m)<br/>obstacles subtracted"]
+        JSON --> LEVELS["Vertical links<br/>stair: length ≈ 1.6 × rise, 0.6–0.8 m/s, capacity/m<br/>elevator: wait ≈ interval/2 + car capacity"]
+        JSON --> GRAPH["Room adjacency graph"]
+        JSON & GRAPH --> PM["Static plan metrics<br/>area schedule · circulation ratio · walk distances ·<br/>residential: units per core · corridor length per unit ·<br/>unit door → elevator distance"]
+        NAV -->|coarse 1 m grid| SYN["Space-syntax metrics  (analysis worker)<br/>VGA integration · depth / choice"]
+        GRAPH --> SYN
+    end
+
+    %% ═══════════ RUN CONFIG ═══════════
+    CFG["<b>Run config (JSON)</b><br/>parameters · profiles · building-type preset ·<br/>scenario · seed · dt · duration"]
+
+    %% ═══════════ LAYER C–E · SIM WORKER ═══════════
+    subgraph WORKER["<b>Sim worker</b>  (one Web Worker · all actors · fixed dt · deterministic by seed)"]
+        STEP["<b>Step order</b>  1 due events → 2 actors by id →<br/>3 world pass (ENC, density) → 4 record<br/>ENC-spawned events fire at step + 1"]
+
+        subgraph LC["Layer C · Population & events"]
+            SCN["Scenario<br/>building type · day type · window · occupancy fraction ·<br/>levels in run (ground + N typical) · arrival share per entrance"]
+            PROG["Actor profiles & roles<br/>occupant · visitor · staff/FM · mobility class<br/>dwell · arrival curves · event rules"]
+            GEN["Population generator<br/>assigns units / desks / seats"]
+            EVM["<b>Event manager</b> (event-centric)<br/>planned events (window · participants 1..n · space query)<br/>spontaneous rules · composite events<br/>actor state · space state · priority / interrupt"]
+            AGD["Per-actor agenda (derived)"]
+            SCN & PROG --> GEN --> EVM --> AGD
+        end
+
+        subgraph LD["Layer D · Agent FSM  (per actor)"]
+            FSM{"States<br/>Routing · Moving · Queued ·<br/>Riding / Stair · Dwelling"}
+            ROUTE["Routing: grid A* + string pulling<br/>on new goal · route cache"]
+            STEER["Moving: steering (social force / ORCA) ·<br/>density → speed · door capacity"]
+            POS["Position · speed · heading per step"]
+            SVC["Queued: service point<br/>queue + service time · queued = obstacle"]
+            VERT["Riding / Stair: elevator call-wait-board ·<br/>stair walk at stair speed"]
+            DWELL["Dwelling: sampled from profile"]
+            AGD --> FSM
+            FSM -->|new goal| ROUTE --> STEER --> POS
+            FSM --> SVC & VERT & DWELL
+            SVC & VERT & DWELL -->|done| FSM
+        end
+
+        DENS["Density grid per level<br/>(previous step, read by steering)"]
+        ENC["Encounter detector (world pass, spatial hash)<br/>planned (same event) · chance (both standing,<br/>not queued, r / T) · co-presence (passing;<br/>the residential corridor metric)"]
+        POS --> DENS --> STEER
+        POS --> ENC
+        ENC -->|chance → spontaneous event| EVM
+
+        subgraph LE["Layer E · Recorder"]
+            RUN["Run record<br/>plan id · config id · seed · build hash"]
+            LOG["Trajectory log<br/>Float32Array frames · keyframes · ring buffer"]
+            EV["Event log<br/>encounters (kind, a, b, t0, t1, cell) · door crossings ·<br/>queue waits · dwell · occupancy"]
+            ACC["Accumulators per cell<br/>dwell · flow · density"]
+            POS --> LOG
+            DENS --> ACC
+            ENC & SVC & DWELL --> EV
+        end
+    end
+
+    STEP -.-> LD
+    CFG --> SCN & PROG
+    CFG & JSON --> RUN
+    NAV --> ROUTE & STEER
+    LEVELS --> VERT
+    GRAPH -->|nearest-available space query| EVM
+    SYN -.->|optional route-cost weighting| ROUTE
+
+    %% ═══════════ WORKER ↔ UI PROTOCOL ═══════════
+    PROTO["<b>Worker protocol</b><br/>control: start · pause · step · seek · abort · speed ·<br/>headless (metrics only) · frame batches at record-rate ·<br/>accumulator snapshot copy on request"]
+    LOG & EV & ACC & RUN --> PROTO
+    PROTO -->|run config| CFG
+
+    %% ═══════════ LAYER F · UI THREAD ═══════════
+    subgraph LF["Layer F · Analysis & visualisation  (UI thread · PixiJS / Canvas)"]
+        RUNSET["<b>Run set</b> (IndexedDB)<br/>paired runs · same seeds · same build hash ·<br/>aggregate mean ± CI · refuse cross-build compare"]
+        HEAT["Dwell heatmap"]
+        FLOW["Flow map"]
+        CONG["Congestion layer"]
+        INT["Interaction markers<br/>chance headline · co-presence secondary"]
+        CH["Charts & metrics<br/>utilisation · queue wait · throughput ·<br/>travel time · chance encounters / person-hour"]
+        OVER["Syntax overlay"]
+        UI["Timeline · replay · <b>plan A/B at same scenario</b>"]
+        EXP["Export · PNG / SVG / CSV"]
+        RUNSET --> CH
+        HEAT & FLOW & CONG & INT & CH & OVER --> UI --> EXP
+    end
+
+    PROTO --> RUNSET & HEAT & FLOW & CONG & INT
+    UI -->|control + run config| PROTO
+    SYN --> OVER
+    PM --> CH
+
+    %% ═══════════ LAYER G · VALIDATION ═══════════
+    subgraph LG["Layer G · Validation & calibration loop"]
+        VD["Validation data, three tiers<br/>1 literature benchmarks (= P2/P4 gates on reference plan)<br/>2 reference building: count sheet, 3 windows × 2 days,<br/>+ its plan.json<br/>3 designer face-validation of playbacks"]
+        FACE{"face-valid? (you)<br/>office: 9 am lobby queue<br/>residential: 5–7 pm elevator lobby + parcel room"}
+        CMP["Compare only observables (analysis agent)<br/>door counts / window · occupancy snapshots ·<br/>queue length snapshots · tolerances from spec"]
+        VD --> FACE
+        FACE -->|yes| CMP
+    end
+    RUNSET & RUN --> CMP
+    FACE -->|no: named scene| CFG
+    CMP -->|agent proposes, you approve| CFG
+    CMP -.->|model wrong| DM
+
+    style RES fill:#faf5ec,stroke:#9a7b4f
+    style BRIEF fill:#f3e8d6,stroke:#9a7b4f
+    style SPEC fill:#f3e8d6,stroke:#9a7b4f
+    style CFG fill:#eef3f8,stroke:#5b7a99
+    style PROTO fill:#eef3f8,stroke:#5b7a99
+    style STEP fill:#eef3f8,stroke:#5b7a99
+    style LG fill:#faf5ec,stroke:#9a7b4f
