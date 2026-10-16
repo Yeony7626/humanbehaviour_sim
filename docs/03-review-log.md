@@ -150,3 +150,9 @@ The massing tool exports the ground floor, not only a typical floor. If it does 
 **Residential note for the brief:** under the residential preset the "chance encounter" headline will be near zero in corridors by design; corridor **co-presence** is the residential interaction metric, and lobby / parcel room / amenity floor are where chance encounters are expected. State this in the brief so an empty headline is not read as a bug.
 
 **Tolerances (the "tol" in every gate):** set in spec.md from the brief's parameter table; defaults until then: speeds ± 10 %, throughput ± 20 %, VGA integration ± 5 %, arrival histogram ± 10 % per bin.
+
+---
+
+## Phase 0 outcome (2026-10-16) — supersedes the gate numbers above where they differ
+
+From `docs/research/brief.md` §3–§5 (Decision maker, Critic HOLDS): paradigm = hybrid with the event manager deferrable (v1 schedule + nearest-feasible + crowd movement; v2 scheduler behind a toggle). Corrected gate values: Kladek 0.61 m/s at 2 P/m²; door 2.0–2.25 p/s per m; stair 0.48 ± 0.16 m/s along slope with LOS lookup and ρ cap 3.4; elevator wait 0.5–0.6 × interval. Headline interaction metric = co-presence per space per snapshot with S37/S38 posture codes; VGA integration plausibility-only. Tier-2 validation = one observer, one office building, hourly rounds ≥ 3 days (≈ 36 person-hours); residential tier 3 only in v1. Full parameter table with sources: brief §5.

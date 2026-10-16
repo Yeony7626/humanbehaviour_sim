@@ -1,6 +1,6 @@
 # Decisions
 
-**Current phase: 0 — Research & design brief.** Researcher A done · Researcher B done · next: Decision maker. Next human gate: "you: brief OK?"
+**Current phase: 0 — Research & design brief.** Researcher A · B · Decision maker · Critic (HOLDS) all done. **Waiting at human gate: "you: brief OK?"** (brief §5). On approval → Architect agent writes spec.md.
 
 One line per decision: date · decision · why · who.
 
@@ -19,7 +19,13 @@ One line per decision: date · decision · why · who.
 | 2026-10-16 | Proposed criteria revisions (brief §1) await owner's accept / reject: exact designer input surface; three iteration modes incl. population sweep; replay as required output | From the observational study | Researcher A → Yeony |
 | 2026-10-16 | No validated event-based occupant simulation exists in the Kalay/Schaumann line (brief §2 Q3); the validation plan stands on our own observation | Researcher B | Researcher B |
 | 2026-10-16 | Pending decision maker: count-sheet cadence → hourly rounds over ≥ 3 days (published minimum); VGA integration demoted to movement-plausibility check; headline interaction metric → co-presence per space per snapshot; add LOS class per cell and 5-min peak lift demand; encounter r = 1.5 m facing, T = 20 s | brief §2 recommendations, with sources | Researcher B → Decision maker |
-| 2026-10-16 | Gate numbers in build process P4 to be revised to sourced values: door ≈ 2.25 P/m/s (1.8–2.5 p/s per m), stair 0.48 m/s along slope, Kladek density→speed (0.71 m/s at 2 P/m²) | brief §2 Q1 | Researcher B → Architect agent |
+| 2026-10-16 | Gate numbers revised to sourced values: door 2.0–2.25 p/s per m (S8 reported values; §2's "×0.8 / 1.8–2.5" withdrawn), stair 0.48 ± 0.16 m/s along slope (S7), density → speed Kladek = **0.61 m/s at 2 P/m²** (§2's 0.71 was an arithmetic error; old 0.6–0.7 band kept), elevator wait 0.5–0.6 × interval. Applied to both diagrams. | brief §3, §5; Critic | Decision maker, Critic |
+| 2026-10-16 | Owner accepted Researcher A's three criteria revisions and encounter thresholds r = 1.5 m facing, T = 20 s ("brief ok") | — | Yeony |
+| 2026-10-16 | **Paradigm: hybrid confirmed with the event manager deferrable.** v1 = schedule + nearest-feasible location + crowd movement (Tabak S19 S20, S34, S16 — the only validated office line) built as the planned-event subset of the Event-manager node; v2 = greedy priority scheduler, interruptions, admitted chance, alternative plans, behind a run-config toggle, verified by same-seed toggle A/B + tier-3 face-validation. Scores: event-only 8, crowd-only 9, hybrid 9, schedule+movement 9. | brief §3 | Decision maker; Critic HOLDS |
+| 2026-10-16 | Chance encounter = both stationary (sitting or standing, posture recorded), not queued/riding, within 1.5 m, facing ≤ 60° (A), 20 s; recruitment rule (sightline + moving past stationary) adopted as candidate trigger; sim emits S37/S38 observer codes | brief §5 | Decision maker |
+| 2026-10-16 | Headline interaction metric = co-presence per space per snapshot; chance count secondary; VGA integration plausibility-only; circulation ratio descriptive; added LOS class per cell, 5-min lift demand (benchmarks only), time-of-use per space, dwell per programme, route share per segment | brief §5 | Decision maker |
+| 2026-10-16 | Validation tier 2 = one observer, one office building, hourly rounds ≥ 3 days, ≈ 36 person-hours incl. prep and entry; residential tier 3 only in v1 | brief §5; Critic | Decision maker |
+| 2026-10-16 | Stairs use S6 LOS lookup (not Kladek), ρ cap 3.4 (field); stair-vs-lift shares above ±1 floor are assumptions | brief §5 | Decision maker |
 
 ## Open gaps (research)
 - Tabak, de Vries & Dijkstra 2010 numeric validation and office intermediate-activity frequencies — needs journal access (EPB 37(4) pp. 592–609).
@@ -28,6 +34,9 @@ One line per decision: date · decision · why · who.
 
 ## Assumptions to confirm
 - 2D dot representation suffices where the observational study used 3D anthropomorphic figures.
+- S16's roles and presence fractions (DOE research office) transfer to Vancouver offices.
+- Residential tier-2 observation, if done, is in the owner's own building.
+- Facing angle ≤ 60°; recruitment admission probability; stair-vs-lift shares beyond ±1 floor; tag lists, zone tags, four access classes, residential metrics (all labelled A in brief §5).
 - "Chance encounter" = an admitted unplanned-encounter event in the papers' sense; "co-presence" = proximity not admitted as an event.
 - The massing tool is the same stack (Vite/React) and exports the ground floor, not only a typical floor.
 - Reference-building data is a clipboard count sheet (3 windows × 2 days), not badge / Wi-Fi data.

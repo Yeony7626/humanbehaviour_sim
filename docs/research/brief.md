@@ -1,6 +1,6 @@
 # Phase 0 — Design brief (working document)
 
-Status: criteria written · **Researcher A done (2026-10-16)** · **Researcher B done (2026-10-16)** · Decision pending · Critic pending · Owner approval pending
+Status: criteria written · Researcher A done · Researcher B done · Decision maker done (revised once) · Critic: HOLDS · **Owner approval pending**
 
 ## 0. Decision criteria (owner: Yeony — written before any paper is read)
 
@@ -152,36 +152,79 @@ S1 Vadere issue #85 (Weidmann 1993 defaults) https://gitlab.lrz.de/vadere/vadere
 - Door and stair gate numbers in `02-build-process.mermaid` P4 need revising to the sourced values (door ≈ 1.8–2.5 p/s per m; stair 0.48 m/s along slope).
 - Tabak's office activity frequencies remain an open gap: someone with journal access should pull EPB 37(4) pp. 592–609.
 
-## 3. Decision maker — scoring
+## 3. Decision maker — scoring (revised after Critic, 2026-10-16)
 
-| Criterion | Event / narrative | Crowd-dynamics | Hybrid (default) |
-|---|---|---|---|
-| 1 five goals | | | |
-| 2 buildable | | | |
-| 3 validation path | | | |
-| 4 designer-legible | | | |
-| 5 Rhino inputs | | | |
+Owner's rulings applied before scoring: Researcher A's three criteria revisions **accepted**; Researcher B's encounter thresholds r = 1.5 m facing, T = 20 s **accepted** as defaults. Scores 0–2; citations to §1 (Researcher A), §2 (Researcher B, source Sn). Column (iv) added at the Critic's request.
 
-Decision: confirm / reject default hybrid — reason —
-Gaps sent back to Researcher B (if any):
+| Criterion | (i) Event / narrative only | (ii) Crowd-dynamics only | (iii) Hybrid: event manager + crowd movement (default) | (iv) Schedule + nearest-feasible location + crowd movement, no event manager (Tabak/USSU S19 S20; S34; S16) |
+|---|---|---|---|---|
+| 1 five goals | **1** — dwell, programme, path, interactions-as-events ([CF] §3.4, Tables 3–5); speed uncovered: no speed / density / door rule ([CF] §3.2; §1 cross-paper) | **1** — speed, density, doors, stairs sourced (§2 Q1); no dwell-by-programme or activity structure; interactions by geometry only | **2** — events supply what / where / when, §2 Q1 supplies movement; multi-actor events, interruptions, admitted chance ([CF] §3.4, §2 Q5). Path choice partial: deterministic A* contradicted by [OBS] §6, S23, S32 — true of every crowd-movement column, so it does not differentiate | **1** — skeleton + intermediate activities by role, nearest-feasible location (S19), meetings as shared schedule slots (S16 Table 9); encounters by geometry only; no interruptions or alternative plans (goal 4 partial); same path limitation |
+| 2 buildable | **2** — fully specified event structure (§3.4; §2 Q5); no steering | **2** — `recast-navigation` Crowd, grid A* (§2 Q2 S25); Kladek closed form (S4) | **1** — two layers plus scheduler interface; no public code (§2 Q2); +50 % boost unvalidated (§2 Q5) | **2** — schedule table + nearest-feasible query + crowd libs; the simplest column with movement |
+| 3 validation path | **1** — occupancy / time-of-use comparable to hourly rounds (S37), but door counts and queue lengths need capacity rules it lacks | **2** — arrival curves are inputs (S16 S18) available to every column; with targets as inputs it produces door counts, occupancy snapshots, queue lengths | **2** — same observables as (iv); the manager's own effects (interruptions, admitted chance) are not observable (§2 metrics) and are verified only by tier 3 | **2** — the only line validated against an observed office (S19 S20: time %, duration, frequency, walked distance vs RFID + diaries; error not retrievable) |
+| 4 designer-legible | **2** — roles, targets, scenarios ([OBS] §5.2.3); continuous paths and replay ([CF] Fig 4); per actor / event / space outputs | **2** — [OBS] is agent-only and demonstrated roles, targets with preferences, counts, what-ifs, three modes, replay (§5.1.1, §5.2) | **2** — same surface; events hidden behind presets (§1 criterion-4 revision) | **2** — same surface; schedules per role hidden behind presets |
+| 5 Rhino inputs | **2** — rooms + tags + room graph (§2 Q6) | **2** — walls, doors, obstacles → cell grid (§2 Q6) | **2** — union; no published schema anywhere, plan.json is ours | **2** — union |
+| **Total** | 8 | 9 | **9** | **9** |
 
-## 4. Critic
+**Decision: CONFIRM hybrid with the event manager deferrable.** (iii) and (iv) tie; (iv) scores higher on buildability and is the only validated line, (iii) scores higher on goal coverage. So the v1 backbone is column (iv) — the validated office line (S19 S20 S34 S16) — built as the *planned-event subset* of the Event-manager node (fixed-window events, participants 1..n, nearest-feasible space query), so the architecture is unchanged. The dynamic manager (greedy priority scheduler, +50 % boost, interruptions, admitted chance, alternative plans, dynamic room status; §2 Q5, [CF] §3.4) is a later phase behind a run-config toggle. Reason: what (iii) adds over (iv) is exactly what calibration cannot see, so it should be built after the calibratable part is calibrated.
 
-Arguments against the chosen approach:
-Claims that do not trace to a source or a stated assumption:
-Goals not answered:
-Verdict: holds / does not hold — named issues:
+**Justification for the deferred part.** In v1 the planned / chance / co-presence classification is produced by the detector alone; what v2 adds is admission of chance events, interruption of planned events, and alternative plans when pre-conditions fail — the parts of goal 4 that make behaviour programme-driven rather than schedule-driven. It is justified three ways: (a) calibration fixes schedule + movement, which the manager does not alter — it only re-orders, interrupts or admits; (b) the manager runs behind a toggle, and a same-seed A/B of toggle on / off reports its effect as an explicit delta the designer can judge; (c) tier-3 face-validation ([OBS] §5.1.2: animation, not metrics, changed goals) is the stated verification for that delta.
 
-## 5. The one-page brief (final)
+**Gaps sent back to Researcher B: none.** For the record: §2's recommendation "Kladek ≈ 0.71 m/s at 2 P/m²" was an arithmetic error; the formula gives 0.61 (1.34·(1 − exp(−1.913·(0.5 − 0.185))) = 0.606). The original gate band 0.6–0.7 stands. §2's door "× 0.8" and "1.8–2.5 p/s" are not derivable from S8's reported values and are withdrawn.
 
-- Backbone paradigm:
-- What is borrowed from each paper:
-- Parameter table with sources (speeds, density→speed, door/stair/elevator capacities, dwell distributions, encounter r and T):
-- Room-semantic vocabulary (programme tags, access classes, zone tags, building-type presets):
-- Encounter definition (planned / chance / co-presence):
-- Metric list (static plan metrics, simulated metrics, residential metrics):
-- Known gaps and how each is handled:
-- Validation plan: three tiers, observation protocol (count sheet, 3 windows × 2 days), tolerances per metric:
-- Residential note: chance encounters in corridors ≈ 0 by design; co-presence is the corridor metric.
+## 4. Critic (2026-10-16)
+
+**Pass 1 verdict on the first draft: DOES NOT HOLD.** Named issues, all sent to the decision maker:
+
+Blockers — (1) Kladek at 2 P/m² is 0.61 m/s, not 0.71; the arithmetic error originated in §2 and would have overturned a gate that was right. (2) The scoring omitted the real alternative, schedule + nearest-feasible location + crowd movement (Tabak S19 S20, S34, S16 — the only validated office line), and bent two cells (3(ii), 4(ii)) against crowd-only. (3) The tier-2 protocol needed three concurrent observers (40–85 person-hours); queue length was not a count item; residential access was unaddressed.
+
+Should-fix — (4) "both standing" excluded S38's visiting code (standing at a seated desk); (5) no dwell output metric; (6) deterministic A* path choice contradicted by [OBS] §6, S23, S32 and not stated as a limitation; no stair-vs-lift rule above floor 1; no flow metric; (7) door "× 0.8" and "2.5 p/s" not derivable from S8; (8) stair jam 2.9 vs 3.4 chosen silently; (9) untraced vocabulary lists; (10) "interacting ↔ co-presence" compared an observer's judgement to a radius.
+
+Minor — (11) ± 25 % per 10-min door window below counting noise; (12) cell 1(iii) generous, cell 4(i) misread [CF] Fig 4; (13) LOS bands missing from the parameter table; (14) S16 roles are a DOE research-office transfer.
+
+**Pass 2 on the revision: HOLDS.** 12 of 14 resolved, 2 partly (tier-2 executability; scoring consistency), with nine further items: three should-fix (tier 2 needed two reference buildings against criterion 3's "one"; 36 person-hours counted on-site time only; the 08:00 / 09:00 door count was being extrapolated from the off-peak half-hour) and six minor (lift demand and LOS have no compare pair; column (iv) "2 (partial)" summed as 2; "2.0 if impaired ≥ 5 %" needs a derived label; stair-vs-lift down-direction share missing; §3 justification overstated what v2 adds; queue ± 2 trivial outside peaks). **All nine applied in the final §3 / §5**: tier 2 scoped to one office building with residential as tier 3 (optional tier-2 rounds costed separately); cost restated as 24 h on site + prep + entry ≈ 36 h; door slot swapped to cover the arrival peak; lift demand and LOS marked literature-benchmark only; 1(iv) scored 1, totals tie at 9 and the decision reasoned on buildability and validation; labels added; down-direction shares added as assumptions; justification reworded; queue pair restricted to peak rounds.
+
+Residual cautions for the owner (not blocking): the event manager v2 adds admission, interruption and alternative plans, whose effect will only ever be shown as a same-seed toggle delta plus face-validation; the tolerances are proposals without precedent in this literature; the S16 roles and presence fractions are a transfer from a US research office; the residential preset is uncalibrated in v1.
+
+## 5. The one-page brief (revised after Critic, 2026-10-16 — pending owner)
+
+**Backbone paradigm.** Hybrid, phased. *Event layer v1* = schedule: per-role skeleton activities with fixed windows plus intermediate activities (drink, toilet, printer) drawn probabilistically (S19 S20 structure); location = nearest feasible by graph distance (S19); meetings as shared slots, 60 min, 3–7 people (S16). *Movement layer*: grid A* route, speed = free speed × role modifier × Kladek factor, door / stair / elevator service. *Event layer v2 (deferred, run-config toggle)*: 2017 greedy set-partitioning scheduler — sort candidate events by priority, select highest non-overlapping set, re-run after each completed instruction, running event +50 % (unvalidated, config), unmet pre-condition → postpone, only emergency diverts (§2 Q5); pre-conditions / procedure / post-conditions / alternative plan / abort ([CF] §3.4). *Boundary*: movement never changes a target; the event layer never sets a position; an unreachable target (access class, closed door) is an unmet pre-condition. In v2, a chance candidate from the detector is an unplanned event the scheduler admits or refuses; refused proximity is co-presence (§1 cross-paper assumption).
+
+**Borrowed per paper** (§1 "borrowable directly"). [OBS]: A/B · refine · sweep (§5.2); input surface roles / speeds / targets with preferences / counts / what-ifs (§5.1.1, §5.2.3); surge default sweep (§6); replay first-class (§5.1.2). [CF]: event structure (§3.4); Event Manager conflict rule (§3.4); zone-mediated occupancy (§3.2); hierarchical zones (§3.1); per actor / event / space tables (Tables 3–5); paths + markers together (Fig 4). [APM]: access rights (§III.A); pace by profile / state (§III.B); occupancy tolerance (§III.C); talking availability (§III.B); dynamic room status (§IV B); visitor-via-reception (§IV A).
+
+**Parameter table** (§2 Q1 unless noted; D = derived, A = assumption).
+
+| Parameter | Value | Source |
+|---|---|---|
+| Free speed | N(1.34, 0.26) m/s, clip 0.5–2.2 | S1 |
+| Age / sex modifier | decade-sex means 0.94–1.43 m/s ÷ 1.34 (D) | S2 |
+| Mobility-impaired, stairs | 0.33 ± 0.16 m/s along slope | S7 |
+| Density → speed (corridors) | v = 1.34·(1 − exp(−1.913·(1/ρ − 1/5.4))); 0.61 m/s at ρ = 2 (D); cap ρ 5.4 | S4 S5 |
+| Walkway LOS | A ≥ 12 m²/p, ≥ 1.3 m/s · C 2.2–3.7, 1.22–1.27 · E 0.6–1.4, 0.76–1.14 · F ≤ 0.6; B, D interpolated (D) | S6 |
+| Stairs | free 0.48 ± 0.16 along slope; LOS lookup A 0.53 / C 0.48 / E 0.40 horizontal, not Kladek; cap ρ 3.4 field (2.9 lab) — field chosen (A) | S7 S6 S9 |
+| Door service | 2.25 P/m/s default; 2.0 if impaired share ≥ 5 % (D, threshold from S8's single data point); 2.2 if leaf swings into path; 3.1 lab ceiling | S8 |
+| Lanes per width | 1: 0.5–0.7 m · 2: 0.8–1.1 · 3: 1.2–1.4 | S9 |
+| Elevator office | interval 20–30 s; wait 0.5–0.6 × interval; up-peak 7 % / 5 min; lunch 3–5 % each way | S10 S11 |
+| Elevator residential | interval < 50–70 s; AWT 25–42 s; two-way 5–8 % / 5 min; persons/unit studio 1–2 · 1-bed 1.5–2 · 2-bed 2–4 · 3-bed 3–6 | S12 |
+| Boarding | 1.2 s board, 1.0 s alight; door 2 s open / 3 s close | S12 |
+| Stair vs lift | up +1 floor: 50 % stairs (S10); +2: 20 % (A); ≥ +3: 0 % (A); down −1: 60 %, −2: 30 %, ≤ −3: 0 % (A); impaired always lift (A) | S10 |
+| Office density · utilisation | 9.6 m²/workplace; 41 % avg / 68 % peak | S13 S15 |
+| Office presence | 10 % 07:00 → 95 % 09:00 → 50 % lunch → fall from 17:00; role fractions researcher .85/.01/.02/.02, manager .72/.01/.02/.15, secretary .63/.03/.02/.10 — DOE research-office roles; transfer to Vancouver offices is an assumption (A) | S16 |
+| Meeting | 60 min, 3–7; 1 random 09:00–11:30 + 1 fixed 14:00 | S16 |
+| Residential presence | home to 06:00; fall to 09:00; ≈ 0.3 to 15:00; return after | S18 |
+| Encounter r / T | 1.5 m facing; 20 s (accepted) | S41 S42 S38 |
+
+**Room-semantic vocabulary** (lists are assumptions unless cited). *Office tags*: lobby, reception, open-plan, cellular, meeting (S37 S38), café/kitchen, print/aux (S16 "aux"), wc, corridor, stair, elevator-lobby. *Residential tags*: lobby, parcel-room, amenity, corridor, unit, elevator-lobby. *Mixed-use* adds retail, parkade-lobby, loading. *Access classes*: public · occupant · invited · staff (rule from [APM] §III.A; four-class split is an assumption). *Zone tags*: desk, seat, queue-line, service-point, door (assumption). *Presets*: office = S13 S15 S16 S10; residential = S12 S18; mixed-use = both + entrance arrival shares (assumption).
+
+**Encounter definition.** *Planned*: both in the same event. *Chance*: both stationary (sitting or standing, posture recorded; Queued / Riding excluded), not in a common event, within 1.5 m, mutually facing (angle ≤ 60° both sides — assumption; badge template ± 15° S42), for 20 s; in v2 also admitted by the scheduler. *Co-presence*: any pair within 1.5 m not classified above — passing events and per-space snapshot counts. *Recruitment rule adopted* (S44 S45): a moving actor passing a stationary one within 1.5 m with grid line-of-sight becomes a chance candidate; admission probability is a config assumption. The sim emits the observer codes per actor per snapshot: sitting / standing / walking / interacting (S37); visiting = standing actor ≤ 1.5 m from a sitting actor at a desk, ≤ 3 people; chatting = all sitting ≤ 1.5 m (S38).
+
+**Metrics.** *Static*: area schedule; room → core walk distances; desk-to-desk distance distribution vs 18 m daily / 34 m weekly (S43); circulation ratio descriptive only; VGA integration movement-plausibility only (S38 R² ≤ 0.003; S43). *Simulated*: queue wait + throughput at doors / stairs / lifts; travel time + distance per role (S31 S36); utilisation vs 41 / 68 % (S15); LOS class per cell (S6) and 5-min peak lobby / lift demand (S10 S12) — both reported against literature benchmarks, not calibrated (no tier-2 pair); **headline: co-presence per space per snapshot** with posture codes, vs 30 % interacting, 5.06 / 2.43 / 1.13 per 100 m² (S37); time-of-use per space and dwell distribution per programme ([CF] Table 5); route share per corridor segment and vertical link (flow map); interruptions (v2, S31); chance count secondary. *Residential (assumption)*: units per core, corridor length per unit, door → elevator distance; lift AWT vs 25–42 s (S12); lobby / parcel queue; corridor co-presence.
+
+**Known gaps → handling.** Intermediate-activity frequencies (Tabak paywalled) → preset assumptions, calibrated on café / wc occupancy; pull EPB 37(4). Residential lobby / parcel / corridor dwell → assumption, tier-2 evening rounds. Residential corridor encounters → chance ≈ 0, co-presence measured. **Path choice: deterministic A* is contradicted by [OBS] §6, S23, S32 — a stated limitation of goal 3**; P2 wall / level test; no cognitive wayfinding model. Scheduler boost, recruitment probability → config, v2 only. No schema → plan.json. §2's door "× 0.8" and "1.8–2.5" not derivable from S8 — replaced by reported values.
+
+**Validation plan.** *Tier 1* gates: speed 1.34; 0.61 m/s at 2 P/m²; door 2.0–2.25 p/s per m; stair 0.48; wait 0.5–0.6 × interval. *Tier 2, one observer, one reference building (criterion 3): an office*, ≥ 3 days, hourly, 8 rounds/day (S37). Each hour: minutes 00–15 circuit — per space count sitting / standing / walking / interacting, visiting / chatting (S37 S38), and queue length at lift lobby and reception; minutes 15–45 stand at ONE door, the main entrance, counting in / out. In the 08:00 and 09:00 hours the slots are swapped (door first, circuit at 45–60) so the door count covers the arrival peak. Hourly door count = 30-min count × 2 (D). Cost: 24 h on site + ≈ 2 h sheet prep + ≈ 10 h entry ≈ 36 person-hours. *Compare pairs kept*: occupancy per space per round ↔ sim snapshot; posture-code shares ↔ sim codes; hourly main-door count ↔ sim crossings; queue length ↔ sim queue, peak-hour rounds only (08:00, 09:00, 12:00). *Dropped*: 5-min lift stream, other doors, 10-min windows. *Residential* is tier 3 only in v1 (face-validation of 17:00–19:00 lobby + parcel room); a residential tier-2 round set (4 rounds/day 16:00–20:00, owner's own building, A) is optional and adds ≈ 18 person-hours. *Tolerances (proposals)*: occupancy ± 20 % or ± 2; posture / co-presence shares ± 10 pp; hourly door ± 30 %; peak queue ± 2. *Tier 3*: owner face-validates replay of office 09:00 lobby and residential 17:00–19:00 lobby + parcel room.
+
+**Residential note.** Occupants ≈ 70 % absent 09:00–15:00 (S18); corridors hold no stationary targets (A), so chance ≈ 0 by design; corridor co-presence per snapshot is the metric; interactions expected at lobby / parcel / amenity.
+
+**Gate revisions (build process P4 / P2; architecture LEVELS / VD).** Door 1 m: 0.8–1.2 → 2.0–2.25 p/s (S8). Stair: 0.6–0.8 → 0.48 ± 0.16 along slope (S7). Density: keep 0.6–0.7 at 2 P/m² (Kladek 0.61, D); caps 5.4 / 3.4 (S5 S9). Elevator: interval/2 → 0.5–0.6 × interval (S10 S12). Count sheet: 3 windows × 2 days → hourly, ≥ 3 days, one observer (S37).
 
 Owner approval: ☐ brief OK (date)

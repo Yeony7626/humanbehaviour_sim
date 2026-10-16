@@ -43,7 +43,7 @@ flowchart TB
     %% ═══════════ LAYER B · SPATIAL MODEL ═══════════
     subgraph LB["Layer B · Spatial model"]
         JSON --> NAV["Walk grid per level (0.25–0.5 m)<br/>obstacles subtracted"]
-        JSON --> LEVELS["Vertical links<br/>stair: length ≈ 1.6 × rise, 0.6–0.8 m/s, capacity/m<br/>elevator: wait ≈ interval/2 + car capacity"]
+        JSON --> LEVELS["Vertical links<br/>stair: length ≈ 1.6 × rise, 0.48 m/s along slope, LOS lookup, ρ cap 3.4<br/>elevator: wait ≈ 0.5–0.6 × interval, car capacity, board 1.2 s / alight 1.0 s"]
         JSON --> GRAPH["Room adjacency graph"]
         JSON & GRAPH --> PM["Static plan metrics<br/>area schedule · circulation ratio · walk distances ·<br/>residential: units per core · corridor length per unit ·<br/>unit door → elevator distance"]
         NAV -->|coarse 1 m grid| SYN["Space-syntax metrics  (analysis worker)<br/>VGA integration · depth / choice"]
@@ -61,7 +61,7 @@ flowchart TB
             SCN["Scenario<br/>building type · day type · window · occupancy fraction ·<br/>levels in run (ground + N typical) · arrival share per entrance"]
             PROG["Actor profiles & roles<br/>occupant · visitor · staff/FM · mobility class<br/>dwell · arrival curves · event rules"]
             GEN["Population generator<br/>assigns units / desks / seats"]
-            EVM["<b>Event manager</b> (event-centric)<br/>planned events (window · participants 1..n · space query)<br/>spontaneous rules · composite events<br/>actor state · space state · priority / interrupt"]
+            EVM["<b>Event manager</b> (event-centric)<br/>v1: planned events (window · participants 1..n · nearest-feasible space query)<br/>v2 (toggle): greedy priority scheduler · interrupts · admitted chance ·<br/>alternative plans · actor state · space state"]
             AGD["Per-actor agenda (derived)"]
             SCN & PROG --> GEN --> EVM --> AGD
         end
@@ -81,7 +81,7 @@ flowchart TB
         end
 
         DENS["Density grid per level<br/>(previous step, read by steering)"]
-        ENC["Encounter detector (world pass, spatial hash)<br/>planned (same event) · chance (both standing,<br/>not queued, r / T) · co-presence (passing;<br/>the residential corridor metric)"]
+        ENC["Encounter detector (world pass, spatial hash)<br/>planned (same event) · chance (both stationary, posture recorded,<br/>not queued, facing, 1.5 m / 20 s; recruitment rule) ·<br/>co-presence (passing; the residential corridor metric) ·<br/>emits S37/S38 observer codes per snapshot"]
         POS --> DENS --> STEER
         POS --> ENC
         ENC -->|chance → spontaneous event| EVM
@@ -117,7 +117,7 @@ flowchart TB
         FLOW["Flow map"]
         CONG["Congestion layer"]
         INT["Interaction markers<br/>chance headline · co-presence secondary"]
-        CH["Charts & metrics<br/>utilisation · queue wait · throughput ·<br/>travel time · chance encounters / person-hour"]
+        CH["Charts & metrics<br/><b>co-presence per space per snapshot</b> (headline) ·<br/>utilisation · queue wait · throughput · LOS class ·<br/>travel time · time-of-use per space · route share"]
         OVER["Syntax overlay"]
         UI["Timeline · replay · <b>plan A/B at same scenario</b>"]
         EXP["Export · PNG / SVG / CSV"]
@@ -132,7 +132,7 @@ flowchart TB
 
     %% ═══════════ LAYER G · VALIDATION ═══════════
     subgraph LG["Layer G · Validation & calibration loop"]
-        VD["Validation data, three tiers<br/>1 literature benchmarks (= P2/P4 gates on reference plan)<br/>2 reference building: count sheet, 3 windows × 2 days,<br/>+ its plan.json<br/>3 designer face-validation of playbacks"]
+        VD["Validation data, three tiers (brief §5)<br/>1 literature benchmarks (= P2/P4 gates on reference plan)<br/>2 one office building, one observer: hourly rounds ≥ 3 days,<br/>posture codes · main-door count · peak queues + its plan.json<br/>3 designer face-validation of playbacks (residential: tier 3 only in v1)"]
         FACE{"face-valid? (you)<br/>office: 9 am lobby queue<br/>residential: 5–7 pm elevator lobby + parcel room"}
         CMP["Compare only observables (analysis agent)<br/>door counts / window · occupancy snapshots ·<br/>queue length snapshots · tolerances from spec"]
         VD --> FACE
