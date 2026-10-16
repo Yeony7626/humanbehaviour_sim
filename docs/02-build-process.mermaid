@@ -43,7 +43,7 @@ flowchart TB
         P2["<b>2 Single actor + recorder + worker</b><br/>grid A* + string pulling · FSM incl. stair state · dwell · arrival at entrance ·<br/>trajectory & event log · run record · worker wrapper + protocol · throwaway debug view<br/><i>gate:</i> steps·dt = dist/1.34 ± dt · 2-level time = horiz/1.34 + stair/0.48 ± dt ·<br/>path never crosses wall · same seed ⇒ byte-identical log ·<br/>Node log ≡ worker frames · lint: no Math.random / Date.now in core"]
         P3["<b>3 Population & events</b>  (multi-actor, constant speed, no steering)<br/>scenario + building-type preset (levels in run, arrival share per entrance) ·<br/>profiles & roles · generator · targets · event manager (events claim actors; state; priority)<br/>spontaneous events rule-triggered here; encounter-triggered from P4<br/><i>gate:</i> 3-person meeting waits for all · spontaneous chat dropped when<br/>meeting has priority · arrivals split across entrances per scenario · visitor never enters private · full bookable room →<br/>next nearest free · wheelchair never via stair · runs on office + residential fixture"]
         P4["<b>4 Crowd & vertical</b><br/>steering · density grid → speed · door & stair capacity ·<br/>elevator wait model · service queues · encounter classifier<br/><i>gate:</i> Kladek: speed at 2 p/m² = 0.61 m/s ± tol · 1 m door, 100 actors → 2.0–2.25 p/s ·<br/>stair 0.48 m/s along slope ± tol · elevator wait = 0.5–0.6 × interval ± tol ·<br/>reception queue ≥ k at peak · sensitivity: move café in fixture → flow shifts to expected corridor"]
-        P5["<b>5 Metrics</b><br/>run set + aggregation (N seeds, mean ± CI) · utilisation · queue wait ·<br/>chance encounters / person-hour · analysis worker: VGA (1 m grid) · depth / choice ·<br/>residential metrics (units per core · corridor length per unit · unit door → elevator)<br/><i>gate:</i> VGA integration = depthmapX on fixture ± tol from spec ·<br/>graph depth = hand count · A/B refuses mismatched build hash"]
+        P5["<b>5 Metrics</b><br/>run set + aggregation (N seeds, mean ± CI) · utilisation · queue wait ·<br/>co-presence per space per snapshot (headline) · chance count secondary · analysis worker: VGA (1 m grid) · depth / choice ·<br/>residential metrics (units per core · corridor length per unit · unit door → elevator)<br/><i>gate:</i> VGA integration = depthmapX on fixture ± tol from spec ·<br/>graph depth = hand count · A/B refuses mismatched build hash"]
         P6["<b>6 Visualisation</b><br/>heatmap · flow map · congestion · interaction layers · charts ·<br/>timeline · replay · A/B at same scenario · export<br/><i>gate:</i> scrub-to-t then play ≡ continuous play ·<br/>rendered position == log frame for sampled frames"]
         VIZREV{"<b>you</b>: legible on a real plan,<br/>incl. charts?"}
         P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> VIZREV
@@ -76,7 +76,7 @@ flowchart TB
     TUNE -->|yes, uncertainty band documented| P8
 
     %% ═══════════ PRODUCT ═══════════
-    P8["<b>Phase 8 · Product</b>  (you + coding agent)<br/>full Rhino / GH → plan.json exporter · massing-tool plan exporter ·<br/>run versioning · fold into massing tool as a tab"]
+    P8["<b>Phase 8 · Product</b>  (you + coding agent)<br/>preceded by <b>Phase 3-v2</b>: event-manager scheduler behind toggle (spec §9, §14)<br/>full Rhino / GH → plan.json exporter · massing-tool plan exporter ·<br/>run versioning · fold into massing tool as a tab"]
 
     P8 --> USE["<b>Use in projects</b><br/>new observations feed back into validation data"]
     USE -.-> VD

@@ -15,7 +15,7 @@ If a request conflicts with these, say so before acting. Never silently redesign
 ## Fixed decisions (do not reopen unless the owner asks)
 - Stack: browser, TypeScript end-to-end. `packages/sim-core` is a pure TS package: no DOM, no React, no `Math.random`, no `Date.now`; tested in Node with vitest. `packages/ui` is Vite + React + PixiJS/Canvas and talks to the core only through the worker protocol.
 - Default paradigm is a hybrid (event backbone + crowd-dynamics movement). Phase 0's decision maker confirms or rejects it.
-- Walk grid v1 (0.25–0.5 m), navmesh later. Elevator = simple wait model (interval/2 + car capacity). Calibration compares only observables (door counts, occupancy snapshots, queue lengths).
+- Walk grid v1 (0.25–0.5 m), navmesh later. Elevator = simple wait model (0.5–0.6 × interval, default 0.55, + car capacity). Calibration compares only observables (door counts, occupancy snapshots, queue lengths).
 - Deterministic by seed: same plan + config + seed + build hash ⇒ byte-identical log.
 
 ## Phase discipline

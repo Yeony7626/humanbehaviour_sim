@@ -1,6 +1,6 @@
 # Phase 0 — Design brief (working document)
 
-Status: criteria written · Researcher A done · Researcher B done · Decision maker done (revised once) · Critic: HOLDS · **Owner approval pending**
+Status: criteria written · Researcher A done · Researcher B done · Decision maker done (revised once) · Critic: HOLDS · **Owner approved 2026-10-16**
 
 ## 0. Decision criteria (owner: Yeony — written before any paper is read)
 
@@ -283,4 +283,4 @@ Residual cautions for the owner (not blocking): the event manager v2 adds admiss
 
 **Gate revisions (build process P4 / P2; architecture LEVELS / VD).** Door 1 m: 0.8–1.2 → 2.0–2.25 p/s (S8). Stair: 0.6–0.8 → 0.48 ± 0.16 along slope (S7). Density: keep 0.6–0.7 at 2 P/m² (Kladek 0.61, D); caps 5.4 / 3.4 (S5 S9). Elevator: interval/2 → 0.5–0.6 × interval (S10 S12). Count sheet: 3 windows × 2 days → hourly, ≥ 3 days, one observer (S37).
 
-Owner approval: ☐ brief OK (date)
+Owner approval: ☑ brief OK — Yeony, 2026-10-16

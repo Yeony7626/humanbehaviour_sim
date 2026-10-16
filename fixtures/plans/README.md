@@ -7,6 +7,9 @@ Minimum set:
 - `two-levels-one-stair.json` — P1/P2 gates: levels linked at located points; 2-level travel time
 - `office-floor.json` — ground + 1 typical floor, reception, café, meeting rooms, WC, 2 elevators, 1 stair, street entrance
 - `residential-floor.json` — ground + 1 typical floor, units, elevator lobby, parcel room, parkade-elevator and street entrances
-- `corridor-pinch.json` — P4 gate: 1 m door, 100 actors, throughput 0.8–1.2 p/s
+- `corridor-pinch.json` — P4 gate: 1 m door, 100 actors, throughput 2.0–2.25 p/s (brief §5)
+- `typical-floor-no-entrance.json` — loader accepts; elevator + stair become entrances
+- `no-entrance.json` — loader rejects (no entrance, no vertical link)
+- `office-floor-cafe-moved.json` — P4 sensitivity test
 
 Every plan must have at least one entrance or the loader rejects it.

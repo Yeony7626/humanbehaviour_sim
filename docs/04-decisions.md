@@ -1,6 +1,6 @@
 # Decisions
 
-**Current phase: 0 — Research & design brief.** Researcher A · B · Decision maker · Critic (HOLDS) all done. **Waiting at human gate: "you: brief OK?"** (brief §5). On approval → Architect agent writes spec.md.
+**Current phase: 0 — Research & design brief.** Researcher A · B · Decision maker · Critic (HOLDS) all done. **Brief approved by Yeony 2026-10-16. spec.md written by the Architect agent.** **Waiting at human gate: "you: spec OK?"** (docs/spec.md). On approval → current phase becomes 1.
 
 One line per decision: date · decision · why · who.
 
@@ -32,6 +32,9 @@ One line per decision: date · decision · why · who.
 
 | 2026-10-16 | NBC/VBBL occupant-load tables are egress maxima; not used for population | Owner | Yeony |
 | 2026-10-16 | **Occupant load per room per hour** = area × NECB 2020 density (Vancouver EMG reference) × NECB/DOE hourly schedule × one measured-vs-design factor (default BCO utilisation 0.41/0.68; Duarte 0.55/0.8 alternative) × designer override; 62.1 Table 6-1 as capacity ceiling; transient rooms driven by trips + Little's law, not density × schedule; residential suites by CoV EMG bedroom rule; schedules importable in EnergyPlus convention (ClimateStudio pattern adopted, its data not needed) | brief §2b | Researcher B pass 2 → pending owner |
+| 2026-10-16 | Brief §5 approved | — | Yeony |
+| 2026-10-16 | spec.md written (16 sections). Settled: PRNG = xoshiro128** seeded by splitmix32, six named streams; `seek` = UI scrub over 600 s ring buffer + worker re-sim from nearest 60 s keyframe; coordinates = metres, Rhino world XY, Z-up, string level ids. Brief-over-diagram conflicts resolved: four access classes (public · occupant · invited · staff); elevator wait 0.55 × interval default; corridor-pinch fixture gate 2.0–2.25 p/s; chance count secondary in P5. New Phase 3-v2 (scheduler) inserted after Phase 7. Determinism promised within one engine and build only. Architect assumptions listed in spec "To record" (record_every_steps 5, density grid 1 m, snapshot tick 07:30, elevator interval 25 s office / 60 s residential, p_recruit 0 v1 / 0.10 v2, etc.) | spec.md | Architect agent → pending owner |
+| 2026-10-16 | Kladek gate band stated as 0.61 ± 10 % (0.55–0.67) in spec vs brief's 0.6–0.7 | spec §13 | Architect → owner to confirm |
 
 ## Open gaps (research)
 - NECB 2020 densities verified only via openstudio-standards JSON; check NECB 2011 vs 2020 dwelling-unit density (60 vs 25 m²/p) against the printed table.
