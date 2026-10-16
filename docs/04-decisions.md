@@ -1,6 +1,6 @@
 # Decisions
 
-**Current phase: 0 — Research & design brief.** Researcher A done · next: Researcher B. Next human gate: "you: brief OK?"
+**Current phase: 0 — Research & design brief.** Researcher A done · Researcher B done · next: Decision maker. Next human gate: "you: brief OK?"
 
 One line per decision: date · decision · why · who.
 
@@ -17,6 +17,14 @@ One line per decision: date · decision · why · who.
 | 2026-10-16 | Deferred to spec.md: PRNG algorithm, `seek` semantics, Rhino coordinate convention | Not diagram-level | Coder review, loop 3 |
 | 2026-10-16 | Researcher A: the three papers specify the event layer but no movement model and no validation; default hybrid stands pending Researcher B Q1 and Q3 | See brief §1 | Researcher A |
 | 2026-10-16 | Proposed criteria revisions (brief §1) await owner's accept / reject: exact designer input surface; three iteration modes incl. population sweep; replay as required output | From the observational study | Researcher A → Yeony |
+| 2026-10-16 | No validated event-based occupant simulation exists in the Kalay/Schaumann line (brief §2 Q3); the validation plan stands on our own observation | Researcher B | Researcher B |
+| 2026-10-16 | Pending decision maker: count-sheet cadence → hourly rounds over ≥ 3 days (published minimum); VGA integration demoted to movement-plausibility check; headline interaction metric → co-presence per space per snapshot; add LOS class per cell and 5-min peak lift demand; encounter r = 1.5 m facing, T = 20 s | brief §2 recommendations, with sources | Researcher B → Decision maker |
+| 2026-10-16 | Gate numbers in build process P4 to be revised to sourced values: door ≈ 2.25 P/m/s (1.8–2.5 p/s per m), stair 0.48 m/s along slope, Kladek density→speed (0.71 m/s at 2 P/m²) | brief §2 Q1 | Researcher B → Architect agent |
+
+## Open gaps (research)
+- Tabak, de Vries & Dijkstra 2010 numeric validation and office intermediate-activity frequencies — needs journal access (EPB 37(4) pp. 592–609).
+- Residential dwell for lobby, parcel room, corridor; residential corridor encounter rates.
+- Office intermediate-activity durations (coffee, printer, toilet).
 
 ## Assumptions to confirm
 - 2D dot representation suffices where the observational study used 3D anthropomorphic figures.
