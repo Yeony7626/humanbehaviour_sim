@@ -1,6 +1,6 @@
 # spec.md — behavior-sim technical specification
 
-Written by the Architect agent, 2026-10-16, from the approved Phase 0 brief (`docs/research/brief.md`, §5 authoritative), `docs/01-architecture.mermaid`, `docs/02-build-process.mermaid` and the spec appendix of `docs/03-review-log.md`. Once the owner marks "spec OK" this file supersedes the appendix. Status: **pending owner — "you: spec OK?"**
+Written by the Architect agent, 2026-10-16, from the approved Phase 0 brief (`docs/research/brief.md`, §5 authoritative), `docs/01-architecture.mermaid`, `docs/02-build-process.mermaid` and the spec appendix of `docs/03-review-log.md`. Once the owner marks "spec OK" this file supersedes the appendix. Status: **approved by Yeony, 2026-10-16 — supersedes the review-log appendix**
 
 Conventions. Every number cites brief §5 / §2 / §2b by source (Sn, Tn), or is marked **D** (derived, derivation stated) or **A** (assumption). "tol" values are in §12. Field notation: `name: type [unit] (req|opt) — rule`. Phase numbers refer to `02-build-process.mermaid`.
 

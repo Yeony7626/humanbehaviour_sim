@@ -1,6 +1,6 @@
 # Decisions
 
-**Current phase: 0 — Research & design brief.** Researcher A · B · Decision maker · Critic (HOLDS) all done. **Brief approved by Yeony 2026-10-16. spec.md written by the Architect agent.** **Waiting at human gate: "you: spec OK?"** (docs/spec.md). On approval → current phase becomes 1.
+**Current phase: 0 — Research & design brief.** Researcher A · B · Decision maker · Critic (HOLDS) all done. **Current phase: 1 — Plan model + static metrics** (spec §13 P1, §14). Brief and spec approved by Yeony 2026-10-16. Next human gate: none until Phase 6 (visualisation legible); the P1 gate is the test agent's.
 
 One line per decision: date · decision · why · who.
 
@@ -34,7 +34,7 @@ One line per decision: date · decision · why · who.
 | 2026-10-16 | **Occupant load per room per hour** = area × NECB 2020 density (Vancouver EMG reference) × NECB/DOE hourly schedule × one measured-vs-design factor (default BCO utilisation 0.41/0.68; Duarte 0.55/0.8 alternative) × designer override; 62.1 Table 6-1 as capacity ceiling; transient rooms driven by trips + Little's law, not density × schedule; residential suites by CoV EMG bedroom rule; schedules importable in EnergyPlus convention (ClimateStudio pattern adopted, its data not needed) | brief §2b | Researcher B pass 2 → pending owner |
 | 2026-10-16 | Brief §5 approved | — | Yeony |
 | 2026-10-16 | spec.md written (16 sections). Settled: PRNG = xoshiro128** seeded by splitmix32, six named streams; `seek` = UI scrub over 600 s ring buffer + worker re-sim from nearest 60 s keyframe; coordinates = metres, Rhino world XY, Z-up, string level ids. Brief-over-diagram conflicts resolved: four access classes (public · occupant · invited · staff); elevator wait 0.55 × interval default; corridor-pinch fixture gate 2.0–2.25 p/s; chance count secondary in P5. New Phase 3-v2 (scheduler) inserted after Phase 7. Determinism promised within one engine and build only. Architect assumptions listed in spec "To record" (record_every_steps 5, density grid 1 m, snapshot tick 07:30, elevator interval 25 s office / 60 s residential, p_recruit 0 v1 / 0.10 v2, etc.) | spec.md | Architect agent → pending owner |
-| 2026-10-16 | Kladek gate band stated as 0.61 ± 10 % (0.55–0.67) in spec vs brief's 0.6–0.7 | spec §13 | Architect → owner to confirm |
+| 2026-10-16 | Kladek gate band 0.61 ± 10 % (0.55–0.67) confirmed; spec.md approved as written; spec supersedes the review-log appendix | spec §13 | Yeony |
 | 2026-10-16 | **RiMEA 4.1.1 verification tests adopted as additional Phase 4 gates** (the applicable subset of the 16 standard pedestrian-sim checks; selection in spec §13 at Phase 4 start) | External benchmark for the movement layer; CrowdSim Web passes 13/16 | Yeony |
 | 2026-10-16 | **CrowdSim Web** (github.com/lige-garin/crowdsim, Apache-2.0: TS, social force fitted to Weidmann, multi-floor incl. elevator dispatch, queues, ~1,200 vitest tests) recorded as the reference implementation for Phase 4; code may be lifted under its licence; it is not a dependency | Closest existing match to our stack | Yeony |
 | 2026-10-16 | Keep the current Rhino MCP; hov172/rhino_mcp (MIT, 358 tools) only if label reading is missing. planbeeGH (Grasshopper space syntax) as an in-Rhino VGA cross-check beside depthmapX | Skill / tool research | Yeony |
@@ -62,4 +62,5 @@ One line per decision: date · decision · why · who.
 ## Phase log
 | Phase | Gate passed on | Notes |
 |---|---|---|
-| 0 | — | in progress |
+| 0 | 2026-10-16 | brief + spec approved |
+| 1 | — | in progress |
