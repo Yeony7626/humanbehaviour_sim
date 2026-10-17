@@ -32,6 +32,11 @@ describe('P1 spatial', () => {
     expect(rr).toHaveLength(1);
     expect([rr[0].a, rr[0].b].sort()).toEqual(['A', 'B']);
     expect(rr[0].via).toBe('d1');
+    // With d1 removed the rooms share an edge but no door: no room–room graph edge (rule 2).
+    const f = raw('two-rooms-one-door');
+    f.doors = f.doors.filter((d: any) => d.id !== 'd1');
+    const g2 = buildSpatial(load(f), { walk_cell_m: 0.25 }).graph;
+    expect(g2.edges.filter((e) => roomIds.has(e.a) && roomIds.has(e.b))).toHaveLength(0);
   });
 
   it('grid.connects_through_door_only', () => {

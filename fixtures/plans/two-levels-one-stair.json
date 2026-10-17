@@ -11,7 +11,19 @@
     "stair_length_m": 5.6,
     "stair_cost_s": 11.666666666666666,
     "stop_rooms": { "L00": "L00-stair", "L01": "L01-stair" },
-    "walk_cell_m": 0.25
+    "walk_cell_m": 0.25,
+    "p2": {
+      "note": "Two-level gate. Spawn at d-street midpoint (0, 3); walk y = 3 through d-L00-stair (10, 3) to the stair stop (12, 3) = 12 m; climb 5.6 m along slope at 0.48; walk (12, 3) → d-L01-stair (10, 3) → (5, 3) in L01-office = 7 m. Both walks are straight lines.",
+      "entrance_point": [0, 3],
+      "goal_level": "L01",
+      "goal_point": [5, 3],
+      "horizontal_m": 19,
+      "stair_length_m": 5.6,
+      "walk_time_s": 14.17910447761194,
+      "stair_time_s": 11.666666666666666,
+      "travel_time_s": 25.845771144278606,
+      "formula": "19 / 1.34 + 5.6 / 0.48"
+    }
   },
   "levels": [
     { "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" },

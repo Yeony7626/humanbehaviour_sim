@@ -1,0 +1,139 @@
+// Worker adapter (spec §3, §6): owns the wall clock, speed, batching and transfer. Transport is injected, so the same
+// code runs under the browser Worker (simWorker.entry.ts) and under Node worker_threads (test/simWorkerNode.ts).
+import { createSim, loadPlan, batchFrames, stepsOf, type FromWorker, type Sim, type ToWorker } from '@behavior-sim/sim-core';
+
+export interface WorkerIO {
+  post(msg: FromWorker, transfer?: ArrayBuffer[]): void;
+  onMessage(cb: (msg: ToWorker) => void): void;
+  /** Wall clock in ms and a one-shot timer: the only clock in the system (never inside sim-core). */
+  now(): number;
+  schedule(fn: () => void, ms: number): unknown;
+  cancel(handle: unknown): void;
+}
+
+const TICK_MS = 1000 / 60;
+
+export function attachSim(io: WorkerIO) {
+  let sim: Sim | null = null, runId = '', headless = false, factor = 1, timer: unknown = null;
+  let frames: Float32Array[] = [], frameT0 = 0, eventCursor = 0, eventT0 = 0, snapCursor = 0, framesSinceBatch = 0;
+  const keyframes: ArrayBuffer[] = [];
+  let kfEvery = 0, lastWall = 0, lastSteps = 0, lastTick = 0, owed = 0; // owed: fractional sim steps not yet run
+
+  const fail = (code: string, message: string) => io.post({ type: 'error', runId, code, message });
+
+  function flush(force = false) {
+    if (!sim) return;
+    if (frames.length && (force || framesSinceBatch >= sim.config.run.batch_frames)) {
+      const buffer = batchFrames(frames, sim.frame_stride) as Float32Array<ArrayBuffer>;
+      io.post({ type: 'frames', runId, t0_s: frameT0, count: frames.length, buffer }, [buffer.buffer]);
+      frames = []; framesSinceBatch = 0;
+      if (sim.events.length > eventCursor || force) {
+        io.post({ type: 'events', runId, t0_s: eventT0, t1_s: sim.t, records: sim.events.slice(eventCursor) });
+        eventCursor = sim.events.length; eventT0 = sim.t;
+      }
+    }
+    for (; snapCursor < sim.snapshots.length; snapCursor++) {
+      const s = sim.snapshots[snapCursor];
+      io.post({ type: 'snapshot', runId, t_s: s.t_s, codes: s.codes, per_space: s.per_space });
+    }
+  }
+
+  /** One sim step plus its recording side effects (frames, keyframes). */
+  function stepOnce() {
+    const s = sim!, n = s.steps;
+    s.step();
+    if (!headless) {
+      if (n % s.config.run.record_every_steps === 0) { if (!frames.length) frameT0 = s.t; frames.push(s.frame()); framesSinceBatch++; }
+      if (kfEvery && n % kfEvery === 0) {
+        const state = s.keyframe(), copy = state.slice(0);
+        keyframes[n / kfEvery] = state; // kept for seek (§3.2); the UI gets its own copy
+        io.post({ type: 'keyframe', runId, index: n / kfEvery, t_s: s.t, state: copy }, [copy]);
+      }
+    }
+  }
+
+  function tick() {
+    timer = null;
+    if (!sim) return;
+    // speed = sim-seconds per wall-second (§3): owe factor × elapsed / dt steps and run the whole ones (A: the spec's ⌈factor/6⌉ per tick would run 6× real time at factor 1).
+    const now = io.now();
+    owed = Math.min(sim.total_steps, owed + (factor * (now - lastTick)) / 1000 / sim.dt); lastTick = now;
+    const steps = Math.floor(owed); owed -= steps;
+    for (let i = 0; i < steps && !sim.done; i++) stepOnce();
+    flush();
+    const wall = io.now();
+    if (wall - lastWall >= 1000) {
+      io.post({ type: 'progress', runId, t_s: sim.t, steps_per_wall_s: ((sim.steps - lastSteps) * 1000) / Math.max(1, wall - lastWall) });
+      lastWall = wall; lastSteps = sim.steps;
+    }
+    if (sim.done) { flush(true); io.post({ type: 'done', runId, runRecord: sim.runRecord() }); return; }
+    timer = io.schedule(tick, TICK_MS);
+  }
+
+  const stop = () => { if (timer !== null) { io.cancel(timer); timer = null; } };
+
+  io.onMessage((msg) => {
+    try {
+      switch (msg.type) {
+        case 'init': {
+          stop();
+          runId = msg.runId;
+          const plan = loadPlan(msg.plan);
+          if (Array.isArray(plan)) return fail('E_PLAN', plan.map((e) => `${e.code} ${e.message}`).join('; '));
+          sim = createSim(plan, msg.config, { run_id: runId, ...msg.env });
+          headless = sim.config.run.headless;
+          frames = []; eventCursor = 0; eventT0 = 0; snapCursor = 0; framesSinceBatch = 0; keyframes.length = 0;
+          kfEvery = stepsOf(sim.config.run.keyframe_every_s, sim.dt);
+          io.post({ type: 'ready', runId, levels: sim.levels, max_actors: sim.max_actors, frame_stride: sim.frame_stride, dt_s: sim.dt, duration_s: sim.config.run.duration_s! });
+          return;
+        }
+        case 'start':
+          if (!sim) return fail('E_STATE', 'start before init');
+          if (msg.headless !== undefined) headless = msg.headless;
+          lastWall = lastTick = io.now(); lastSteps = sim.steps; owed = 0;
+          if (timer === null) tick();
+          return;
+        case 'pause': stop(); return;
+        case 'step':
+          if (!sim) return fail('E_STATE', 'step before init');
+          for (let i = 0; i < msg.n && !sim.done; i++) stepOnce();
+          flush(true);
+          if (sim.done) io.post({ type: 'done', runId, runRecord: sim.runRecord() });
+          return;
+        case 'speed': factor = Math.max(0, msg.factor); return;
+        case 'abort':
+          stop();
+          if (sim) { flush(true); io.post({ type: 'done', runId, runRecord: { ...sim.runRecord(), warnings: [...sim.warnings, 'W_ABORTED'] } }); }
+          sim = null;
+          return;
+        case 'seek': {
+          if (!sim) return fail('E_STATE', 'seek before init');
+          const k = kfEvery ? Math.floor(stepsOf(msg.t_s, sim.dt) / kfEvery) : 0;
+          const kf = keyframes[k];
+          if (!kf) return fail('E_SEEK', `no keyframe ${k} for t=${msg.t_s}`);
+          stop();
+          const was = headless; headless = true; // step silently
+          sim.restore(kf);
+          frames = []; framesSinceBatch = 0; eventCursor = sim.events.length; eventT0 = sim.t; snapCursor = sim.snapshots.length;
+          const target = stepsOf(msg.t_s, sim.dt);
+          while (sim.steps < target && !sim.done) stepOnce();
+          headless = was;
+          io.post({ type: 'seeked', runId, t_s: sim.t });
+          return;
+        }
+        case 'snapshot': {
+          if (!sim) return fail('E_STATE', 'snapshot before init');
+          const buffers: Record<string, Float32Array> = {};
+          for (const which of msg.which) {
+            const acc = (sim.accumulators as unknown as Record<string, Float32Array[] | undefined>)[which];
+            acc?.forEach((b, li) => { buffers[`${which}:${sim!.levels[li].id}`] = b.slice() as Float32Array<ArrayBuffer>; });
+          }
+          io.post({ type: 'accumulators', runId, which: msg.which, t_s: sim.t, buffers }, Object.values(buffers).map((b) => b.buffer as ArrayBuffer));
+          return;
+        }
+      }
+    } catch (e) {
+      fail('E_INTERNAL', e instanceof Error ? e.message : String(e));
+    }
+  });
+}

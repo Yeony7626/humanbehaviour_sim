@@ -1,0 +1,10 @@
+// Event log records (spec §10). Phase 2 emits door_crossing, dwell and occupancy; the rest arrive with their phases.
+export type Posture = 'sitting' | 'standing';
+
+export type EventRecord =
+  | { kind: 'door_crossing'; door: string; actor: number; t: number; dir: 'ab' | 'ba' }
+  | { kind: 'dwell'; actor: number; room: string; target?: string; t0: number; t1: number; posture: Posture }
+  | { kind: 'occupancy'; room: string; t: number; n: number }
+  | { kind: 'queue'; queue: string; actor: number; t_join: number; t_served: number }
+  | { kind: 'encounter'; encounter: 'planned' | 'chance' | 'copresence' | 'candidate'; a: number; b: number; t0: number; t1: number; cell: number; level: string; posture_a: Posture; posture_b: Posture }
+  | { kind: 'event'; event_id: string; event_kind: string; participants: number[]; t0: number; t1: number; space: string; interrupted?: boolean };

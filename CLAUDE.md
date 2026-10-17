@@ -35,6 +35,7 @@ State which role you are taking at the start of a reply. Role prompts are in `.c
 - Flag assumptions as assumptions. Known ones: the massing tool is the same stack and exports the ground floor; reference-building data is a clipboard count sheet; VGA grid spacing matches the depthmapX fixture.
 
 ## Commands
-(filled in when the packages exist)
+- typecheck core: `npm run typecheck -w packages/sim-core` (covers `src` and `test`)
+- test UI (worker gate): `npm test -w packages/ui`
 - test core: `npm test -w packages/sim-core`
 - dev UI: `npm run dev -w packages/ui`

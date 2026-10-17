@@ -11,6 +11,8 @@ export interface WalkGrid {
   nbr: Uint8Array;
   /** Room boundaries minus door segments, plus obstacle edges: what a straight line may not cross. */
   walls: Seg[];
+  /** Door segments on this level (what a boundary crossing must pass through). */
+  doors: Seg[];
 }
 
 export const DIRS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
@@ -26,7 +28,7 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
   const walkable = new Uint8Array(nx * ny), room = new Int32Array(nx * ny).fill(-1), nbr = new Uint8Array(nx * ny);
   const boundary = rooms.flatMap(([r]) => edges(r.polygon));
   const walls = [...boundary.flatMap((e) => subtractSegs(e, doors, eps)), ...obstacles.flatMap((o) => edges(o.polygon))];
-  const g: WalkGrid = { level, x0, y0, cell, nx, ny, walkable, room, nbr, walls };
+  const g: WalkGrid = { level, x0, y0, cell, nx, ny, walkable, room, nbr, walls, doors };
 
   for (let iy = 0; iy < ny; iy++)
     for (let ix = 0; ix < nx; ix++) {
@@ -119,13 +121,40 @@ export function findPath(g: WalkGrid, from: Pt, to: Pt): Pt[] | null {
   const pts = [from, ...cells.reverse(), to];
   // String pulling: from each anchor jump to the farthest point still in line of sight.
   const out: Pt[] = [from];
+  let cur = from;
   for (let i = 0; i < pts.length - 1;) {
     let k = pts.length - 1;
-    while (k > i + 1 && !lineOfSight(g, pts[i], pts[k])) k--;
+    while (k > i + 1 && !lineOfSight(g, cur, pts[k])) k--;
+    if (k === i + 1 && !lineOfSight(g, cur, pts[k])) {
+      // A raw grid move the door tolerance (ε + cell/2, §7) allowed but which clips the wall beside the door:
+      // go through the door opening instead, then keep pulling from there (P2 gate path.never_crosses_wall).
+      const via = doorVia(g, cur, pts[k]);
+      if (via && (via[0] !== cur[0] || via[1] !== cur[1]) && lineOfSight(g, cur, via)) { out.push(via); cur = via; continue; }
+    }
     out.push(pts[k]);
+    cur = pts[k];
     i = k;
   }
   return out;
+}
+
+/** Point inside the door opening nearest to where the move a→b crosses the door's line; null if no door is near. */
+function doorVia(g: WalkGrid, a: Pt, b: Pt): Pt | null {
+  let best: Pt | null = null, bd = Infinity;
+  for (const [d0, d1] of g.doors) {
+    const dx = d1[0] - d0[0], dy = d1[1] - d0[1], L = Math.hypot(dx, dy);
+    const rx = b[0] - a[0], ry = b[1] - a[1], den = rx * dy - ry * dx;
+    if (L === 0 || Math.abs(den) < 1e-12) continue;
+    const t = ((d0[0] - a[0]) * dy - (d0[1] - a[1]) * dx) / den; // where the move meets the door's infinite line
+    if (t < -1e-9 || t > 1 + 1e-9) continue;
+    const x: Pt = [a[0] + t * rx, a[1] + t * ry];
+    const off = distPointSeg(x, [d0, d1]);
+    if (off > g.cell / 2 + 0.05 || off >= bd) continue;
+    // Inset from the jambs by ≥ 0.3 m (or a third of a narrow door) so a frame-to-frame chord around this vertex stays in the opening.
+    const m = Math.min(0.3, L / 3), s = Math.max(m, Math.min(L - m, ((x[0] - d0[0]) * dx + (x[1] - d0[1]) * dy) / L));
+    best = [d0[0] + (dx * s) / L, d0[1] + (dy * s) / L]; bd = off;
+  }
+  return best;
 }
 
 export const polylineLength = (p: Pt[]) => p.slice(1).reduce((s, q, i) => s + dist(p[i], q), 0);

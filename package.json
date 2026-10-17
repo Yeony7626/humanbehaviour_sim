@@ -1,5 +1,5 @@
 {
   "name": "behavior-sim",
   "private": true,
-  "workspaces": ["packages/sim-core"]
+  "workspaces": ["packages/sim-core", "packages/ui"]
 }
