@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "note": "P5 runset gates (spec §4 run set refuses records whose build_hash, plan.hash or config.hash differ — seed may differ; §13 P5 runset.mean_ci_over_n_seeds: N = 5, CI = t₀.₉₇₅ × s / √N). Five run records built from `base`, one per seed, summary.metrics values per seed from `metrics` (index = seed position). s = sample standard deviation (divisor N − 1); t₀.₉₇₅ with N − 1 = 4 degrees of freedom = 2.7764451051977987 (Student t table, df 4: 2.776). CI is the half-width.",
+    "n": 5,
+    "t_975_df4": 2.7764451051977987,
+    "hand_calc": {
+      "chance_per_person_hour": "10, 12, 14, 16, 18 ⇒ mean 14; Σ(x − 14)² = 16 + 4 + 0 + 4 + 16 = 40; s = √(40 / 4) = √10 = 3.16228; CI = 2.776445 × √10 / √5 = 2.776445 × √2 = 3.92649",
+      "lift_awt_s": "31, 33, 35, 30, 36 ⇒ mean 165 / 5 = 33; Σ(x − 33)² = 4 + 0 + 4 + 9 + 9 = 26; s = √(26 / 4) = √6.5 = 2.54951; CI = 2.776445 × 2.54951 / √5 = 3.16563"
+    },
+    "expected": {
+      "chance_per_person_hour": { "n": 5, "mean": 14, "sd": 3.1622776601683795, "ci": 3.9264863229551215 },
+      "lift_awt_s": { "n": 5, "mean": 33, "sd": 2.5495097567963922, "ci": 3.1656344780833208 }
+    },
+    "tolerance": { "mean_abs": 1e-9, "sd_abs": 1e-9, "ci_rel": 1e-3, "ci_rel_note": "1e-3 relative admits a three-decimal t table (2.776)" }
+  },
+  "seeds": [1, 2, 3, 4, 5],
+  "metrics": {
+    "chance_per_person_hour": [10, 12, 14, 16, 18],
+    "lift_awt_s": [31, 33, 35, 30, 36]
+  },
+  "base": {
+    "record_version": "1.0",
+    "run_id": "runset-fixture",
+    "plan": { "id": "residential-floor", "hash": "plan-hash-a" },
+    "config": { "id": "residential-default", "hash": "config-hash-a" },
+    "seed": 0,
+    "build_hash": "build-hash-a",
+    "engine": "v8-test",
+    "duration_s": 3600,
+    "steps": 36000,
+    "headless": true,
+    "event_manager": "v1",
+    "levels_in_run": ["L00", "L01"],
+    "population": { "generated": 15, "arrived": 15, "departed": 0 },
+    "summary": { "metrics": {}, "per_space": {}, "per_role": {} },
+    "warnings": []
+  }
+}

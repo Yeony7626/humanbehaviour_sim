@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "note": "P5 metrics.utilisation_on_synthetic_log (spec §11 Utilisation = occupied desk-minutes / desk-minutes, average and peak-hour). Hand-written `dwell` EventRecords (spec §10) on office-floor. Desks = plan targets of type 'desk' after loading: the 8 auto-generated in L01-work and 3 in L01-office (11). Window = sim seconds [0, 7200) = 2 h; hour bins from the window start (A): h1 [0, 3600), h2 [3600, 7200). A desk is occupied while a dwell record names it as `target`; dwells at non-desk targets (cafe seat, meeting seat) or with no target do not count; a dwell is clipped to the window.",
+    "plan": "office-floor",
+    "window": { "t0_s": 0, "t1_s": 7200 },
+    "desks": [
+      "L01-work-t0", "L01-work-t1", "L01-work-t2", "L01-work-t3", "L01-work-t4", "L01-work-t5", "L01-work-t6", "L01-work-t7",
+      "L01-office-t0", "L01-office-t1", "L01-office-t2"
+    ],
+    "hand_calc": {
+      "desk_minutes": "11 desks × 120 min = 1320; per hour 11 × 60 = 660",
+      "per_record_minutes_h1_h2": {
+        "a0 L01-work-t0 0–7200": "60 + 60",
+        "a1 L01-work-t1 1800–5400": "30 + 30",
+        "a2 L01-work-t2 3600–7200": "0 + 60",
+        "a3 L01-office-t0 3600–6600": "0 + 50",
+        "a4 L01-work-t3 6600–9000 (clipped at 7200)": "0 + 10",
+        "a5 L00-cafe-t0 seat": "excluded",
+        "a6 L01-meet-t0 seat": "excluded",
+        "a7 L01-office-t1 0–1200 and 2400–3600": "40 + 0",
+        "a8 L01-work, no target": "excluded",
+        "a9 L01-work-t4 7200–9000 (outside the window)": "0 + 0"
+      },
+      "h1": "60 + 30 + 40 = 130 desk-min ⇒ 130 / 660 = 0.19697",
+      "h2": "60 + 30 + 60 + 50 + 10 = 210 desk-min ⇒ 210 / 660 = 0.31818",
+      "average": "(130 + 210) / 1320 = 340 / 1320 = 0.257576",
+      "peak_hour": "max(h1, h2) = 210 / 660 = 0.318182",
+      "sliding_check": "occupied desks: 2 on [0,1200), 1 on [1200,1800), 2 on [1800,2400), 3 on [2400,3600), 4 on [3600,5400), 3 on [5400,7200). A sliding 60-min window peaks at 210 desk-min too (every start in [2400, 3600]), so clock-hour bins and a sliding hour agree."
+    },
+    "expected": { "average": 0.25757575757575757, "peak_hour": 0.3181818181818182, "h1": 0.19696969696969696, "h2": 0.3181818181818182 },
+    "tolerance": 1e-9
+  },
+  "events": [
+    { "kind": "dwell", "actor": 0, "room": "L01-work", "target": "L01-work-t0", "t0": 0, "t1": 7200, "posture": "sitting" },
+    { "kind": "dwell", "actor": 1, "room": "L01-work", "target": "L01-work-t1", "t0": 1800, "t1": 5400, "posture": "sitting" },
+    { "kind": "dwell", "actor": 2, "room": "L01-work", "target": "L01-work-t2", "t0": 3600, "t1": 7200, "posture": "sitting" },
+    { "kind": "dwell", "actor": 3, "room": "L01-office", "target": "L01-office-t0", "t0": 3600, "t1": 6600, "posture": "sitting" },
+    { "kind": "dwell", "actor": 4, "room": "L01-work", "target": "L01-work-t3", "t0": 6600, "t1": 9000, "posture": "sitting" },
+    { "kind": "dwell", "actor": 5, "room": "L00-cafe", "target": "L00-cafe-t0", "t0": 0, "t1": 7200, "posture": "sitting" },
+    { "kind": "dwell", "actor": 6, "room": "L01-meet", "target": "L01-meet-t0", "t0": 1800, "t1": 5400, "posture": "sitting" },
+    { "kind": "dwell", "actor": 7, "room": "L01-office", "target": "L01-office-t1", "t0": 0, "t1": 1200, "posture": "sitting" },
+    { "kind": "door_crossing", "door": "L01-d-office", "actor": 7, "t": 1210, "dir": "ba" },
+    { "kind": "dwell", "actor": 7, "room": "L01-office", "target": "L01-office-t1", "t0": 2400, "t1": 3600, "posture": "sitting" },
+    { "kind": "dwell", "actor": 8, "room": "L01-work", "t0": 0, "t1": 3600, "posture": "standing" },
+    { "kind": "dwell", "actor": 9, "room": "L01-work", "target": "L01-work-t4", "t0": 7200, "t1": 9000, "posture": "sitting" }
+  ]
+}

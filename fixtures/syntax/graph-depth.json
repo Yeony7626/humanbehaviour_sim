@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "note": "P5 graph.depth_equals_hand_count (spec §6 graphDepth(graph), §13 P5). Depth = number of edges on the shortest path between two nodes of the RoomGraph exactly as buildSpatial(plan).graph builds it (unweighted BFS; costs ignored). Every node counts: rooms, one stop node per vertical-link stop ('stop:<link>:<level>'), one outside node per entrance ('outside:<entrance>'). A vertical link is therefore room → stop → stop → room (3 edges). Hand counts below; depth is symmetric and depth(a, a) = 0. Convention (A): space-syntax step depth over the sim's own routing graph, no node collapsing.",
+    "cases": [
+      {
+        "plan": "two-levels-one-stair",
+        "hand_calc": "a chain of 7 nodes: outside:e-street – L00-lobby – L00-stair – stop:s1:L00 – stop:s1:L01 – L01-stair – L01-office. From outside: 1, 2, 3, 4, 5, 6 ⇒ total 21, mean depth 21 / 6 = 3.5.",
+        "node_count": 7,
+        "depth_from": {
+          "outside:e-street": {
+            "L00-lobby": 1, "L00-stair": 2, "stop:s1:L00": 3, "stop:s1:L01": 4, "L01-stair": 5, "L01-office": 6
+          }
+        },
+        "total_depth": { "outside:e-street": 21 },
+        "mean_depth": { "outside:e-street": 3.5 }
+      },
+      {
+        "plan": "office-floor",
+        "hand_calc": "22 nodes: 15 rooms, 6 stops (el1, el2, s1 × L00, L01), outside:e-street. Each level is a star around its corridor; the lobby (L00) and the workstations (L01) hang off the corridor; the elevator lobby carries el1 + el2 stops, the stair room the s1 stop. From L00-lobby: outside 1, L00-corr 1; L00-cafe, -reception, -wc, -elev, -stair 2 (×5); L00 stops 3 (×3); L01 stops 4 (×3); L01-elev, L01-stair 5 (×2); L01-corr 6; L01-work, -meet, -office, -print, -wc 7 (×5). Total 1 + 1 + 10 + 9 + 12 + 10 + 6 + 35 = 84 over 21 others ⇒ mean depth 4.0. Via the stair or either elevator L01-corr is 6 both ways (lobby–corr–stair–stop–stop–stair–corr = lobby–corr–elev–stop–stop–elev–corr). From L01-work: L01-corr 1; L01-meet, -office, -print, -wc, -elev, -stair 2 (×6); L01 stops 3 (×3); L00 stops 4 (×3); L00-elev, L00-stair 5 (×2); L00-corr 6; L00-lobby, -cafe, -reception, -wc 7 (×4); outside 8. Total 1 + 12 + 9 + 12 + 10 + 6 + 28 + 8 = 86 ⇒ mean depth 86 / 21 = 4.095.",
+        "node_count": 22,
+        "depth_from": {
+          "L00-lobby": {
+            "outside:e-street": 1, "L00-corr": 1,
+            "L00-cafe": 2, "L00-reception": 2, "L00-wc": 2, "L00-elev": 2, "L00-stair": 2,
+            "stop:el1:L00": 3, "stop:el2:L00": 3, "stop:s1:L00": 3,
+            "stop:el1:L01": 4, "stop:el2:L01": 4, "stop:s1:L01": 4,
+            "L01-elev": 5, "L01-stair": 5,
+            "L01-corr": 6,
+            "L01-work": 7, "L01-meet": 7, "L01-office": 7, "L01-print": 7, "L01-wc": 7
+          },
+          "L01-work": {
+            "L01-corr": 1,
+            "L01-meet": 2, "L01-office": 2, "L01-print": 2, "L01-wc": 2, "L01-elev": 2, "L01-stair": 2,
+            "stop:el1:L01": 3, "stop:el2:L01": 3, "stop:s1:L01": 3,
+            "stop:el1:L00": 4, "stop:el2:L00": 4, "stop:s1:L00": 4,
+            "L00-elev": 5, "L00-stair": 5,
+            "L00-corr": 6,
+            "L00-lobby": 7, "L00-cafe": 7, "L00-reception": 7, "L00-wc": 7,
+            "outside:e-street": 8
+          }
+        },
+        "total_depth": { "L00-lobby": 84, "L01-work": 86 },
+        "mean_depth": { "L00-lobby": 4.0, "L01-work": 4.095238095238095 }
+      }
+    ]
+  }
+}

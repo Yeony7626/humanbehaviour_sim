@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "note": "P5 metrics.copresence_snapshot_on_synthetic_log (spec §11 headline: at each snapshot, per space, people interacting ÷ people present, and interacting per 100 m²). Hand-written observer snapshots on office-floor: per actor the frame position (x, y, level index into plan.levels: L00 = 0, L01 = 1), FSM state (§3.1) and observer code (§10; 'interacting' = CODE.interacting). The test encodes one contract-3 frame per snapshot tick (encodeFrame) and a Snapshot per tick. An actor is present in the room whose polygon contains its frame position on its level; absent actors (state 0) are nowhere. Note actor 2 at (5, 8) on L01 is in L01-work, actor 9 at (5, 8) on L00 is in L00-lobby: the level matters. Rooms with nobody present have no defined share and are not asserted (A).",
+    "plan": "office-floor",
+    "max_actors": 11,
+    "room_area_m2": { "L01-work": 160, "L01-meet": 60, "L01-corr": 80, "L00-lobby": 160 },
+    "hand_calc": {
+      "t600": "L01-work: 0, 1 interacting, 2 walking, 3 sitting ⇒ 2 / 4 = 0.5, 2 / 160 × 100 = 1.25. L01-meet: 4, 5, 6 interacting, 7 sitting ⇒ 3 / 4 = 0.75, 3 / 60 × 100 = 5.0. L01-corr: 8 walking ⇒ 0 / 1 = 0, 0. L00-lobby: 9 standing ⇒ 0 / 1 = 0, 0. Actor 10 absent.",
+      "t1200": "L01-work: 0, 1, 2 interacting, 3 sitting ⇒ 3 / 4 = 0.75, 3 / 160 × 100 = 1.875. L01-corr: 4, 5 walking, 8 standing ⇒ 0 / 3 = 0, 0. L01-meet empty (not asserted). Actors 6, 7, 9, 10 absent."
+    },
+    "expected": [
+      { "t_s": 600, "room": "L01-work", "present": 4, "interacting": 2, "share": 0.5, "per_100m2": 1.25 },
+      { "t_s": 600, "room": "L01-meet", "present": 4, "interacting": 3, "share": 0.75, "per_100m2": 5 },
+      { "t_s": 600, "room": "L01-corr", "present": 1, "interacting": 0, "share": 0, "per_100m2": 0 },
+      { "t_s": 600, "room": "L00-lobby", "present": 1, "interacting": 0, "share": 0, "per_100m2": 0 },
+      { "t_s": 1200, "room": "L01-work", "present": 4, "interacting": 3, "share": 0.75, "per_100m2": 1.875 },
+      { "t_s": 1200, "room": "L01-corr", "present": 3, "interacting": 0, "share": 0, "per_100m2": 0 }
+    ],
+    "tolerance": 1e-9
+  },
+  "snapshots": [
+    {
+      "t_s": 600,
+      "visiting": [],
+      "chatting": [[0, 1], [4, 5, 6]],
+      "actors": [
+        { "id": 0, "room": "L01-work", "level": 1, "x": 0.6, "y": 0.6, "state": 6, "code": "interacting" },
+        { "id": 1, "room": "L01-work", "level": 1, "x": 1.6, "y": 0.6, "state": 6, "code": "interacting" },
+        { "id": 2, "room": "L01-work", "level": 1, "x": 5, "y": 8, "state": 2, "code": "walking" },
+        { "id": 3, "room": "L01-work", "level": 1, "x": 7.81, "y": 13.09, "state": 6, "code": "sitting" },
+        { "id": 4, "room": "L01-meet", "level": 1, "x": 12, "y": 2, "state": 6, "code": "interacting" },
+        { "id": 5, "room": "L01-meet", "level": 1, "x": 13, "y": 2, "state": 6, "code": "interacting" },
+        { "id": 6, "room": "L01-meet", "level": 1, "x": 12.5, "y": 3, "state": 6, "code": "interacting" },
+        { "id": 7, "room": "L01-meet", "level": 1, "x": 18, "y": 4, "state": 6, "code": "sitting" },
+        { "id": 8, "room": "L01-corr", "level": 1, "x": 20, "y": 8, "state": 2, "code": "walking" },
+        { "id": 9, "room": "L00-lobby", "level": 0, "x": 5, "y": 8, "state": 7, "code": "standing" }
+      ]
+    },
+    {
+      "t_s": 1200,
+      "visiting": [[0, 2]],
+      "chatting": [[0, 1]],
+      "actors": [
+        { "id": 0, "room": "L01-work", "level": 1, "x": 0.6, "y": 0.6, "state": 6, "code": "interacting" },
+        { "id": 1, "room": "L01-work", "level": 1, "x": 1.6, "y": 0.6, "state": 6, "code": "interacting" },
+        { "id": 2, "room": "L01-work", "level": 1, "x": 1.1, "y": 1.6, "state": 7, "code": "interacting" },
+        { "id": 3, "room": "L01-work", "level": 1, "x": 7.81, "y": 13.09, "state": 6, "code": "sitting" },
+        { "id": 4, "room": "L01-corr", "level": 1, "x": 15, "y": 8, "state": 2, "code": "walking" },
+        { "id": 5, "room": "L01-corr", "level": 1, "x": 16, "y": 8, "state": 2, "code": "walking" },
+        { "id": 8, "room": "L01-corr", "level": 1, "x": 25, "y": 7, "state": 7, "code": "standing" }
+      ]
+    }
+  ]
+}
