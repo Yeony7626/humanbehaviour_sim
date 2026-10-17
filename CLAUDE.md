@@ -26,9 +26,10 @@ If a request conflicts with these, say so before acting. Never silently redesign
 - Do not start the next phase until the current gate passes and the owner has recorded it in `docs/04-decisions.md`.
 - Builder and tester are separate sessions. In gate-run mode the test agent changes nothing; in gate-author mode it writes only test files and fixtures.
 - Human gates belong to the owner: brief OK, spec OK, visualisation legible, face-validation. Stop and ask at those.
+- Owner proxy (owner decision 2026-10-17): for Phases 4–6 the `owner-proxy` agent may give spec OK for changes that trace to an owner decision and record passed gates in `docs/04-decisions.md`, marked "(proxy for Yeony)". Anything new, any data from outside the repo, and visualisation legible / face-validation still stop for the owner.
 
 ## Roles
-State which role you are taking at the start of a reply. Role prompts are in `.claude/agents/`: researcher-a, researcher-b, decision-maker, critic, architect-agent, coding-agent, test-agent. Follow them exactly.
+State which role you are taking at the start of a reply. Role prompts are in `.claude/agents/`: researcher-a, researcher-b, decision-maker, critic, architect-agent, coding-agent, test-agent, owner-proxy. Follow them exactly.
 
 ## How to answer
 - Start every reply with the owner's name (Yeony).
