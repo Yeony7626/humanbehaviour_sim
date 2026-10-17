@@ -39,6 +39,9 @@ One line per decision: date · decision · why · who.
 | 2026-10-16 | **CrowdSim Web** (github.com/lige-garin/crowdsim, Apache-2.0: TS, social force fitted to Weidmann, multi-floor incl. elevator dispatch, queues, ~1,200 vitest tests) recorded as the reference implementation for Phase 4; code may be lifted under its licence; it is not a dependency | Closest existing match to our stack | Yeony |
 | 2026-10-16 | Keep the current Rhino MCP; hov172/rhino_mcp (MIT, 358 tools) only if label reading is missing. planbeeGH (Grasshopper space syntax) as an in-Rhino VGA cross-check beside depthmapX | Skill / tool research | Yeony |
 
+## Revisit (owner asked to be reminded)
+- **After Phase 6 (visualisation legible gate): 3D view with human figures?** v1 = 2D dots in the browser + Rhino 3D context as viewer only. Options then: three.js view in the UI, or animated figures on exported paths in Rhino. The observational study found figures aid designer reflection ([OBS] §6). Raise this at the Phase 6 gate before moving to Phase 7.
+
 ## Open gaps (research)
 - NECB 2020 densities verified only via openstudio-standards JSON; check NECB 2011 vs 2020 dwelling-unit density (60 vs 25 m²/p) against the printed table.
 - Dwell per visit for café / print / reception / lobby / parcel / amenity — still assumptions (WC 155 s and meeting 60 min are sourced).
