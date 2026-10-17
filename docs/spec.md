@@ -322,6 +322,9 @@ C = calibrated against tier 2 (compare pair exists) · B = literature benchmark 
 
 ## 13. Test gates per phase
 
+> Addendum 2026-10-16 (decisions.md): Phase 4 gates also include the applicable subset of the **RiMEA 4.1.1** verification tests (e.g. free-speed maintenance, fundamental-diagram, corridor/door flow, stair flow, route choice around obstacles); the exact subset and tolerances are selected at Phase 4 start and listed here. Reference implementation for Phase 4: CrowdSim Web (Apache-2.0).
+
+
 Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `office-floor`, `residential-floor`, `corridor-pinch` (README), plus **new**: `typical-floor-no-entrance` (one typical office level, 2 elevators, 1 exit stair, no street door), `no-entrance` (one ground room, no door to outside, no link → must be rejected), `office-floor-cafe-moved` (office-floor with the café swapped to the opposite wing; metadata names the corridor segments expected to gain / lose flow), `fixtures/syntax/office-floor.depthmapx.csv`, `fixtures/logs/synthetic-3-actor.json` (hand-written frames for the classifier). Each fixture carries `meta` with hand-computed expected values. Test files are `packages/sim-core/test/p{N}-*.test.ts` unless stated.
 
 **P1 — plan model + static metrics** (runs in Node)
