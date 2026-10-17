@@ -13,6 +13,8 @@
       "ratio": "440 / 960"
     },
     "circulation_ratio": 0.4583333333333333,
+    "reception_load": { "lambda_per_s": 0.011111111111111112, "service_mean_s": 45, "servers": 1, "rho": 0.5, "lq_mm1": 0.5, "runs": 64, "run_s": 14400, "warmup_s": 900, "snapshot_every_s": 10, "tolerance": 0.2 },
+    "reception_load_note": "P4 queue.reception_matches_queueing_theory (replaces queue.reception_length_at_peak_ge_k and meta.k = 3, owner 2026-10-17). sp-reception as drawn (1 server, exp 45 s); visitors Poisson λ = 1/90 s ⇒ ρ = 0.5, M/M/1 Lq = ρ²/(1 − ρ) = 0.5. Time-average queue length over 64 runs × 4 h (first 900 s of each dropped: start-empty transient, relaxation ≈ 45/(1 − √ρ)² ≈ 530 s) must match Lq ± 20 % (spec §12 Little tolerance); SE ≈ 5 % at this length. One 10 h run alone scatters ± 30 %.",
     "expected_tags": { "L01-work": "open-plan", "L00-cafe": "cafe-kitchen", "L01-office": "cellular", "L00-wc": "wc", "L01-print": "print-aux" },
     "auto_desks": { "L01-work": 8, "L01-office": 3 },
     "p3": {

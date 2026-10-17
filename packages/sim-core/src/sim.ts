@@ -4,7 +4,8 @@ import { configHash, resolveConfig, type PartialRunConfig, type RunConfig } from
 import { hashOf } from './hash';
 import type { Plan } from './plan/schema';
 import { createStreams } from './rng';
-import { cellOf, type WalkGrid } from './spatial/grid';
+import { cellOf, lineOfSight, type WalkGrid } from './spatial/grid';
+import type { RoomGraph } from './spatial/graph';
 import { buildSpatial } from './spatial/spatial';
 import { isDwelling, isTransit, levelIndex, makeActor, reroute, STATE, stepActor, type Actor, type World } from './actor/fsm';
 import { EventManager } from './events/manager';
@@ -17,11 +18,20 @@ import { FrameLog } from './record/log';
 import type { EventRecord } from './record/events';
 import type { RunRecord } from './record/runRecord';
 import { encodeFrame, frameStride, type LevelMeta, type SimEnv } from './protocol';
+import { counted, Movement } from './movement/steering';
+import { EncounterDetector } from './encounter/detector';
+import { observerCodes } from './encounter/codes';
 
-/** Observer codes per actor at a snapshot tick (spec §10): 0 absent · 1 sitting · 2 standing · 3 walking · 4 interacting (P4). */
-export interface Snapshot { t_s: number; codes: Uint8Array; per_space: Record<string, number> }
-/** Per level, one float per walk-grid cell: dwell seconds; flow = cell entries while moving. Density arrives in P4. Float64 so hour-long sums of dt stay exact (audit item 5). */
-export interface Accumulators { dwell: Float64Array[]; flow: Float64Array[] }
+/**
+ * Snapshot at an observer tick (spec §10): codes per actor (0 absent · 1 sitting · 2 standing · 3 walking · 4 interacting),
+ * people per room, queue length per service point / elevator stop / door / stair, visiting and chatting groups (actor ids).
+ */
+export interface Snapshot { t_s: number; codes: Uint8Array; per_space: Record<string, number>; queues: Record<string, number>; visiting: number[][]; chatting: number[][] }
+/**
+ * Per level, one float per walk-grid cell, Float64 so hour-long sums of dt stay exact (audit item 5): dwell seconds;
+ * flow = cell entries while moving; density = person-seconds of actors on the floor (÷ cell² × window = mean P/m², P4).
+ */
+export interface Accumulators { dwell: Float64Array[]; flow: Float64Array[]; density: Float64Array[] }
 
 export interface Sim {
   readonly plan: Plan; readonly config: RunConfig; readonly dt: number;
@@ -44,27 +54,34 @@ export interface Sim {
   /** Event manager v1 (spec §9): planned + spontaneous events; `spawn` queues a rule-triggered event for the next step. */
   readonly manager: EventManager;
   spawn(req: SpawnRequest): number;
+  /** Phase 4 movement state (density grids, doors, stairs, elevators, service points) and the encounter detector. */
+  readonly movement: Movement;
+  readonly encounters: EncounterDetector;
+  /** The room graph the router searches (read-only; elevator edge costs carry the resolved interval and wait_factor, spec §7). */
+  readonly graph: RoomGraph;
 }
 
 export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {}): Sim {
   const config = resolveConfig(partial);
   if (config.run.event_manager === 'v2') createScheduler(); // throws E_V2_NOT_BUILT until Phase 3-v2 (spec §14)
   const el = config.parameters.elevator;
+  const presetInterval = el[config.preset === 'residential' ? 'residential' : 'office'].interval_s;
   const { grids, graph } = buildSpatial(plan, {
     walk_cell_m: config.run.walk_cell_m, stair_free_mps: config.parameters.stair.free_mps,
     // Preset interval (residential 60 s, else office 25 s) for links whose plan omits one (spec §2.1 S10 S12).
-    elevator: { interval_s: el[config.preset === 'residential' ? 'residential' : 'office'].interval_s, wait_factor: el.wait_factor, ...el.boarding },
+    elevator: { interval_s: presetInterval, wait_factor: el.wait_factor, ...el.boarding },
   });
   const dt = config.run.dt_s;
   const streams = createStreams(config.run.seed);
   const router = new Router({ plan, grids, graph }, config.parameters.speed.free_mean_mps, config.parameters.stair.free_mps);
   const events: EventRecord[] = [], warnings: string[] = [], snapshots: Snapshot[] = [];
-  const { speed } = config.parameters;
   const world: World = {
     plan, config, grids, router, dt, eps: plan.epsilon_m, stairMps: config.parameters.stair.free_mps,
     doorsByLevel: plan.levels.map((l) => plan.doors.filter((d) => d.level === l.id)),
     events, warnings, counts: { arrived: 0, departed: 0 },
-    drawSpeed: () => Math.min(speed.clip[1], Math.max(speed.clip[0], streams.movement.normal(speed.free_mean_mps, speed.free_sd_mps))),
+    mv: undefined as unknown as Movement, // set below, after the population draws (elevator phases use `arrivals`)
+    actors: [],
+    drawZ: () => streams.movement.normal(0, 1),
     eventGoal: (a) => manager.goalFor(a),
   };
   // Population: scripted (P2) or generated (P3, §8) when `population.actors` is empty.
@@ -73,13 +90,21 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     const g = generatePopulation(plan, config, streams);
     scripts = g.actors; planned = [...planned, ...g.events]; warnings.push(...g.warnings);
   }
+  const mv = new Movement(plan, config, grids, streams, dt, presetInterval);
+  world.mv = mv;
   const actors = scripts.map((s, i) => makeActor(world, i, s));
+  world.actors = actors;
   const manager = new EventManager(world, actors, streams.events, planned);
+  const enc = new EncounterDetector(
+    config.parameters.encounter, dt, plan.levels.map((l) => l.id),
+    (level, a, b) => lineOfSight(grids[level], [a.x, a.y], [b.x, b.y]),
+    (level, x, y) => cellOf(grids[level], [x, y]),
+  );
   const M = config.population.max_actors ?? Math.max(1, Math.ceil(actors.length * 1.1)); // §3.1, D
   if (actors.length > M) throw new RangeError(`population.max_actors ${M} < ${actors.length} actors`);
   const stride = frameStride(M);
   const log = new FrameLog(stride);
-  const accumulators: Accumulators = { dwell: grids.map(cells), flow: grids.map(cells) };
+  const accumulators: Accumulators = { dwell: grids.map(cells), flow: grids.map(cells), density: grids.map(cells) };
   const nRooms = plan.rooms.length;
   const occ = { steps: new Float64Array(nRooms), sum: new Float64Array(nRooms), peak: new Float64Array(nRooms), now: new Int32Array(nRooms) };
   const total_steps = stepsOf(config.run.duration_s!, dt) + 1; // frames at t = 0 … duration inclusive
@@ -90,8 +115,19 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   let steps = 0;
 
   const roomOf = (a: Actor) => (isDwelling(a.state) && a.dwell_room >= 0 ? a.dwell_room : router.roomOf(a.level, [a.x, a.y]));
+  const stairLink = (a: { id: number }) => {
+    const leg = actors[a.id].route?.legs[actors[a.id].leg_i];
+    return leg && leg.kind === 'stair' ? mv.linkIndex.get(leg.link) ?? -1 : -1;
+  };
+  const toRouting = (a: { id: number }) => { actors[a.id].state = STATE.routing; };
 
-  function worldPass() {
+  /** Step 3 (§5): queue bookkeeping, density grid for step n + 1, door tokens, encounters, accumulators. */
+  function worldPass(n: number) {
+    mv.elev.step(timeAt(n, dt), n, dt, actors, events);
+    mv.svc.step(n, dt, actors, events, toRouting);
+    mv.recount(actors, stairLink);
+    mv.doors.refill();
+    enc.step(n, actors, events);
     occ.now.fill(0);
     for (const a of actors) {
       if (a.state === STATE.inactive) continue;
@@ -101,25 +137,27 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
       if (cell < 0) continue;
       if (isDwelling(a.state)) accumulators.dwell[a.level][cell] += dt;
       else if (isTransit(a.state) && cell !== a.last_cell) accumulators.flow[a.level][cell]++;
+      if (counted(a)) accumulators.density[a.level][cell] += dt;
       a.last_cell = cell;
     }
     for (let r = 0; r < nRooms; r++) {
-      const n = occ.now[r];
-      if (n > 0) occ.steps[r]++;
-      occ.sum[r] += n;
-      if (n > occ.peak[r]) occ.peak[r] = n;
+      const k = occ.now[r];
+      if (k > 0) occ.steps[r]++;
+      occ.sum[r] += k;
+      if (k > occ.peak[r]) occ.peak[r] = k;
     }
   }
 
   function snapshot(): Snapshot {
-    const codes = new Uint8Array(actors.length), per_space: Record<string, number> = {};
+    const o = observerCodes(actors, enc.interacting.length === actors.length ? enc.interacting : new Uint8Array(actors.length),
+      (id) => actors[id].dwell_target >= 0 && plan.targets[actors[id].dwell_target].type === 'desk', config.parameters.encounter.r_m);
+    const per_space: Record<string, number> = {};
     for (const a of actors) {
       if (a.state === STATE.inactive) continue;
-      codes[a.id] = a.state === STATE.sitting ? 1 : a.state === STATE.standing || a.state === STATE.queued ? 2 : 3;
       const r = roomOf(a);
       if (r >= 0) per_space[plan.rooms[r].id] = (per_space[plan.rooms[r].id] ?? 0) + 1;
     }
-    return { t_s: timeAt(steps - 1, dt), codes, per_space };
+    return { t_s: timeAt(steps - 1, dt), codes: o.codes, per_space, queues: mv.queueLengths(plan, actors), visiting: o.visiting, chatting: o.chatting };
   }
 
   function one() {
@@ -130,7 +168,8 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     for (const a of actors) stepActor(world, a, n);
     // 3 world pass.
     steps++;
-    worldPass();
+    worldPass(n);
+    if (steps === total_steps) enc.flush(n, events); // open encounter episodes end with the run
     // 4 record.
     if (n % recordEvery === 0) log.push(frame());
     if (n >= snapOffset && (n - snapOffset) % snapEvery === 0) {
@@ -141,10 +180,14 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   }
 
   const frame = () => encodeFrame(timeAt(steps - 1, dt), actors, M);
-  const kfState = (): KeyframeState => ({
-    step: steps, frames: log.count, events: events.length, snapshots: snapshots.length, warnings: warnings.length, counts: world.counts, actors, streams,
-    buffers: [...accumulators.dwell, ...accumulators.flow, occ.steps, occ.sum, occ.peak], extra: manager.serialize(),
-  });
+  const kfState = (): KeyframeState => {
+    const m = manager.serialize(), v = mv.serialize(), e = enc.serialize();
+    return {
+      step: steps, frames: log.count, events: events.length, snapshots: snapshots.length, warnings: warnings.length, counts: world.counts, actors, streams,
+      buffers: [...accumulators.dwell, ...accumulators.flow, ...accumulators.density, occ.steps, occ.sum, occ.peak],
+      extra: [m.length, ...m, v.length, ...v, e.length, ...e],
+    };
+  };
 
   return {
     plan, config, dt, max_actors: M, frame_stride: stride,
@@ -159,8 +202,13 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     restore(buf) {
       const k = decodeKeyframe(buf, kfState());
       steps = k.step; log.truncate(k.frames); events.length = k.events; snapshots.length = k.snapshots; warnings.length = k.warnings;
-      manager.restore(k.extra);
+      let o = 0;
+      const mLen = k.extra[o++]; manager.restore(k.extra.slice(o, o + mLen)); o += mLen;
+      o++; o = mv.restore(k.extra, o);
+      o++; enc.restore(k.extra, o);
       for (const a of actors) reroute(world, a);
+      mv.svc.rank(actors);
+      mv.recount(actors, stairLink); // derived: density grid of the last world pass, stair occupancy
     },
     runRecord(): RunRecord {
       const per_space: RunRecord['summary']['per_space'] = {};
@@ -181,6 +229,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     },
     actors, manager,
     spawn: (req) => manager.spawn(req, steps - 1),
+    movement: mv, encounters: enc, graph,
   };
 }
 

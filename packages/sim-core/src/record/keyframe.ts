@@ -2,7 +2,7 @@
 import { ACTOR_FIELDS, type Actor } from '../actor/fsm';
 import { STREAMS, type Streams } from '../rng';
 
-export const KEYFRAME_VERSION = 3; // 2: Phase 3 — actor event fields + event-manager payload (`extra`); 3: warnings cursor, Float64 buffers
+export const KEYFRAME_VERSION = 4; // 2: Phase 3 — actor event fields + event-manager payload (`extra`); 3: warnings cursor, Float64 buffers; 4: Phase 4 — actor stair speed + queue fields, movement (door credits, elevator cars, servers) and encounter payloads, density buffers
 const HEADER = 9; // version, step, frames, events, snapshots, actors, arrived, departed, warnings
 
 export interface KeyframeState {

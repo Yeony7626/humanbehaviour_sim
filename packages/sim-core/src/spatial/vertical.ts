@@ -10,7 +10,7 @@ export interface ElevatorTiming { interval_s: number; wait_factor: number; door_
 const D = defaultConfig('office').parameters.elevator;
 export const ELEVATOR_TIMING_DEFAULT: ElevatorTiming = { interval_s: D.office.interval_s, wait_factor: D.wait_factor, ...D.boarding };
 
-export interface LinkEdge { a: string; b: string; kind: 'stair' | 'elevator'; via: string; cost_s: number }
+export interface LinkEdge { a: string; b: string; kind: 'stair' | 'elevator'; via: string; cost_s: number; /** Expected elevator wait inside cost_s (wait_factor × interval); the sim measures the real wait (P4). */ wait_s?: number }
 export interface VerticalLinks { link: VerticalLink; stop_nodes: string[] }
 
 export const stopNode = (linkId: string, level: string) => `stop:${linkId}:${level}`;
@@ -25,11 +25,12 @@ export function buildVertical(plan: Plan, stairFreeMps = STAIR_FREE_MPS, timing:
     for (let i = 0; i < nodes.length; i++)
       for (let k = i + 1; k < nodes.length; k++) {
         // Elevator: expected wait (wait_factor × interval, D) + door cycle + travel per level (§7).
+        const wait_s = link.type === 'stair' ? 0 : timing.wait_factor * (e!.interval_s ?? timing.interval_s);
         const cost_s = link.type === 'stair'
           ? link.stair!.length_m / stairFreeMps
-          : timing.wait_factor * (e!.interval_s ?? timing.interval_s) + (e!.door_open_s ?? timing.door_open_s) + (e!.door_close_s ?? timing.door_close_s)
+          : wait_s + (e!.door_open_s ?? timing.door_open_s) + (e!.door_close_s ?? timing.door_close_s)
             + (e!.travel_s_per_level ?? timing.travel_s_per_level) * Math.abs(order.get(link.stops[i].level)! - order.get(link.stops[k].level)!);
-        edges.push({ a: nodes[i], b: nodes[k], kind: link.type, via: link.id, cost_s });
+        edges.push({ a: nodes[i], b: nodes[k], kind: link.type, via: link.id, cost_s, wait_s });
       }
   }
   return { links, edges };

@@ -8,7 +8,9 @@ Hand-written `plan.json` files used by the test gates, written against contract 
 - `residential-floor.json` — ground + 1 typical floor, 6 units, elevator lobby, parcel room, street + parkade-elevator entrances; circulation ratio + residential static hand calc. P3 (`meta.p3`): residents per unit = `unit_capacity` (CoV rule), surge 67 ⇒ 1005 actors for the entrance-share gate
 - `corridor-pinch.json` — P4: 1 m door, 100 actors, throughput 2.0–2.25 p/s/m (spec §12, S8)
 - `typical-floor-no-entrance.json` — loader promotes 2 elevators + 1 exit stair to entrances (two identical typical levels, because a link needs ≥ 2 located stops)
+- `typical-floor-single.json` — one upper floor alone: core links with one stop each (continue off-plan), promoted to entrances; lift arrivals in car batches (P4 typical-floor tests)
 - `no-entrance.json` — loader rejects with `E_NO_ENTRANCE`
-- `office-floor-cafe-moved.json` — P4 sensitivity test (written at Phase 4)
+- `office-floor-cafe-moved.json` — P4 sensitivity: office-floor with the café and the L01 meeting room swapped (`meta.gain_segment` / `meta.lose_segment`, hand count, seeds)
+- `corridor-pinch.json` is also the P4 Kladek, corridor-density and RiMEA 4 / 12d scene; `two-levels-one-stair.json` the stair-capacity / LOS scene
 
 Every plan must have at least one entrance or vertical link, or the loader rejects it.

@@ -113,13 +113,17 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
   for (const v of j.vertical_links) {
     if (v.type !== 'stair' && v.type !== 'elevator') { err('E_SCHEMA', `vertical_links/${v.id}: type must be stair|elevator`); continue; }
     const stops = (v.stops ?? []).map((s: any) => ({ level: s.level, point: s.point, zone: s.zone, room: isPt(s.point) ? roomAt(s.level, s.point) : undefined }));
-    if (v.type === 'stair' ? stops.length !== 2 : stops.length < 2) { err('E_LINK', `vertical_links/${v.id}: ${v.type} has ${stops.length} stops`); continue; }
+    // A single-floor typical plan (no ground level) may give a core link one stop: it continues to floors outside the plan
+    // (owner, 2026-10-17: one upper-floor plan must run on its own). Otherwise stair = 2 stops, elevator ≥ 2 (§1.2).
+    const open = stops.length === 1 && !groundId;
+    if (!open && (v.type === 'stair' ? stops.length !== 2 : stops.length < 2)) { err('E_LINK', `vertical_links/${v.id}: ${v.type} has ${stops.length} stops`); continue; }
     const bad = stops.filter((s: any) => !s.room);
     if (bad.length) { err('E_LINK_STOP', `vertical_links/${v.id}: stop on ${bad.map((s: any) => s.level).join(',')} is not inside a room`); continue; }
     const link: VerticalLink = { id: v.id, level: v.level, type: v.type, stops, exit: v.type === 'stair' ? v.exit ?? true : false };
     if (v.type === 'stair') {
       if (!(v.stair?.width_m > 0)) { err('E_LINK', `vertical_links/${v.id}: stair.width_m required`); continue; }
-      const rise = v.stair.rise_m ?? Math.abs(elev.get(stops[0].level)! - elev.get(stops[1].level)!);
+      const rise = v.stair.rise_m ?? (open ? levels.find((l) => l.id === stops[0].level)?.floor_to_floor_m : Math.abs(elev.get(stops[0].level)! - elev.get(stops[1].level)!));
+      if (!(rise > 0)) { err('E_LINK', `vertical_links/${v.id}: one-stop stair needs stair.rise_m or the level's floor_to_floor_m`); continue; }
       link.stair = { rise_m: rise, length_m: v.stair.length_m ?? 1.6 * rise, width_m: v.stair.width_m };
     } else {
       if (!Number.isInteger(v.elevator?.car_capacity)) { err('E_LINK', `vertical_links/${v.id}: elevator.car_capacity required`); continue; }

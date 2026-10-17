@@ -34,7 +34,7 @@ export function attachSim(io: WorkerIO) {
     }
     for (; snapCursor < sim.snapshots.length; snapCursor++) {
       const s = sim.snapshots[snapCursor];
-      io.post({ type: 'snapshot', runId, t_s: s.t_s, codes: s.codes, per_space: s.per_space });
+      io.post({ type: 'snapshot', runId, t_s: s.t_s, codes: s.codes, per_space: s.per_space, queues: s.queues });
     }
   }
 

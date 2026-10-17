@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "id": "typical-floor-single",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "One upper (typical) office floor on its own: no ground level, no street door, entrances[] empty, and each core link has ONE stop — the stair and lifts continue to floors not in the plan (owner requirement 2026-10-17: a single upper-floor plan must run). Loader rule 4 promotes el1, el2 and exit stair s1 to entrances; arrivals by lift step out in car batches ≤ 13 at the car headway; leavers wait for a car.",
+    "promoted_shares": {
+      "s1": 0.5,
+      "el1": 0.25,
+      "el2": 0.25
+    },
+    "stair_length_m": 6.4,
+    "stair_length_note": "one stop ⇒ rise = level floor_to_floor_m 4.0; length = 1.6 × 4.0 (§1.2, D)",
+    "p4": {
+      "k_meas": 1,
+      "k_user": {
+        "L03-work": 2
+      },
+      "population": 16,
+      "note": "P = ⌊160 / 20 × 1 × 2⌋ = 16"
+    }
+  },
+  "levels": [
+    {
+      "id": "L03",
+      "elevation_m": 12,
+      "floor_to_floor_m": 4,
+      "kind": "typical"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "L03-work",
+      "level": "L03",
+      "tag": "open-plan",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          16,
+          0
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "L03-elev",
+      "level": "L03",
+      "tag": "elevator-lobby",
+      "polygon": [
+        [
+          16,
+          0
+        ],
+        [
+          22,
+          0
+        ],
+        [
+          22,
+          10
+        ],
+        [
+          16,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "L03-stair",
+      "level": "L03",
+      "tag": "stair",
+      "polygon": [
+        [
+          22,
+          0
+        ],
+        [
+          26,
+          0
+        ],
+        [
+          26,
+          10
+        ],
+        [
+          22,
+          10
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    {
+      "id": "L03-d-work",
+      "level": "L03",
+      "segment": [
+        [
+          16,
+          4
+        ],
+        [
+          16,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L03-d-stair",
+      "level": "L03",
+      "segment": [
+        [
+          22,
+          4.5
+        ],
+        [
+          22,
+          5.5
+        ]
+      ]
+    }
+  ],
+  "entrances": [],
+  "service_points": [],
+  "vertical_links": [
+    {
+      "id": "el1",
+      "level": "L03",
+      "type": "elevator",
+      "stops": [
+        {
+          "level": "L03",
+          "point": [
+            17.5,
+            5
+          ]
+        }
+      ],
+      "elevator": {
+        "interval_s": 25,
+        "car_capacity": 13
+      }
+    },
+    {
+      "id": "el2",
+      "level": "L03",
+      "type": "elevator",
+      "stops": [
+        {
+          "level": "L03",
+          "point": [
+            20.5,
+            5
+          ]
+        }
+      ],
+      "elevator": {
+        "interval_s": 25,
+        "car_capacity": 13
+      }
+    },
+    {
+      "id": "s1",
+      "level": "L03",
+      "type": "stair",
+      "exit": true,
+      "stops": [
+        {
+          "level": "L03",
+          "point": [
+            24,
+            5
+          ]
+        }
+      ],
+      "stair": {
+        "width_m": 1.2
+      }
+    }
+  ]
+}

@@ -58,25 +58,36 @@ describe('P3 audit regressions', () => {
   });
 
   it('audit3_4.elevator_cost_uses_preset_interval_and_run_config_timing', () => {
-    // Residential plan with no interval_s on its elevator: one resident rides L00 → L01; ride time = elevator edge cost (spec §7).
+    // Residential plan with no interval_s on its elevator: one resident rides L00 → L01. Since Phase 4 the wait is measured
+    // at the stop (state 3, `queue` record) and state 4 is the ride only (door cycle + travel); the route cost keeps the
+    // expected wait (spec §7). So: interval resolution → the sim's car schedule and its routing edge; wait_factor → the edge; boarding → ride.
     const f = raw('residential-floor');
     delete f.vertical_links[0].elevator.interval_s;
-    const ride = (preset: 'office' | 'residential', plan = load(f), extra: Record<string, any> = {}) => {
+    const run = (preset: 'office' | 'residential', plan = load(f), extra: Record<string, any> = {}) => {
       const sim = createSim(plan, {
-        preset, run: { seed: 1, dt_s: DT, duration_s: 120, walk_cell_m: 0.25, record_every_steps: 1 },
+        preset, run: { seed: 1, dt_s: DT, duration_s: 200, walk_cell_m: 0.25, record_every_steps: 1 },
         parameters: { speed: { free_sd_mps: 0 }, ...extra },
         population: { actors: [{ arrive_s: 0, entrance: 'e-street', access: 'invited', agenda: [{ target: 'u1-t0' }], depart: false }] },
       });
       while (!sim.done) sim.step();
       let riding = 0;
       for (let i = 0; i < sim.log.count; i++) if (decodeFrame(sim.log.frames, i, sim.max_actors).actors[0].state === 4) riding++;
-      return riding * DT;
+      const waits = sim.events.filter((e) => e.kind === 'queue' && e.queue === sim.movement.elev.stops[0].key);
+      expect(waits.length, 'one elevator queue record').toBe(1);
+      const stop = sim.movement.elev.stops[0];
+      const edge = sim.graph.edges.find((e) => e.kind === 'elevator')!; // the sim's own routing graph, not a rebuilt one (P4 report G1)
+      return { ride: riding * DT, interval: stop.interval_s, cost: edge.cost_s! };
     };
-    const near = (got: number, want: number) => expect(Math.abs(got - want), `ride ${got} s vs ${want} s`).toBeLessThanOrEqual(2 * DT);
-    near(ride('residential'), 0.55 * 60 + 2 + 3 + 1.5); // 39.5 s: residential preset interval 60
-    near(ride('office'), 0.55 * 25 + 2 + 3 + 1.5); // 20.25 s: office preset interval 25
-    near(ride('office', load(raw('residential-floor'))), 39.5); // the plan's own interval (60) wins over the preset
-    near(ride('residential', load(f), { elevator: { wait_factor: 0.5, boarding: { door_open_s: 4 } } }), 0.5 * 60 + 4 + 3 + 1.5); // 38.5 s
+    const near = (got: number, want: number) => expect(Math.abs(got - want), `${got} vs ${want}`).toBeLessThanOrEqual(2 * DT);
+    const res = run('residential'), off = run('office'), plan60 = run('office', load(raw('residential-floor')));
+    expect(res.interval).toBe(60); expect(off.interval).toBe(25); expect(plan60.interval).toBe(60); // plan value wins over the preset
+    near(res.cost, 0.55 * 60 + 2 + 3 + 1.5); // 39.5 s
+    near(off.cost, 0.55 * 25 + 2 + 3 + 1.5); // 20.25 s
+    near(plan60.cost, 39.5); // the plan's own interval reaches the routing edge too
+    near(res.ride, 2 + 3 + 1.5); // 6.5 s ride; the wait is not in state 4 any more
+    const tuned = run('residential', load(f), { elevator: { wait_factor: 0.5, boarding: { door_open_s: 4 } } });
+    near(tuned.cost, 0.5 * 60 + 4 + 3 + 1.5); // 38.5 s
+    near(tuned.ride, 4 + 3 + 1.5); // 8.5 s
   });
 
   it('audit5.dwell_accumulator_is_exact_over_hours', () => {

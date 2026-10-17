@@ -3,7 +3,7 @@ import type { Plan } from '../plan/schema';
 import { stopNode, type LinkEdge } from './vertical';
 
 export interface GraphNode { id: string; kind: 'room' | 'outside' | 'stop'; level: string }
-export interface GraphEdge { a: string; b: string; kind: 'door' | 'stop' | 'stair' | 'elevator'; via: string; cost_s?: number }
+export interface GraphEdge { a: string; b: string; kind: 'door' | 'stop' | 'stair' | 'elevator'; via: string; cost_s?: number; wait_s?: number }
 export interface RoomGraph { nodes: GraphNode[]; edges: GraphEdge[] }
 
 export const outsideNode = (entranceId: string) => `outside:${entranceId}`;

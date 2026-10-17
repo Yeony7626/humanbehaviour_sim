@@ -24,7 +24,7 @@ export type FromWorker =
   | { type: 'frames'; runId: string; t0_s: number; count: number; buffer: Float32Array }
   | { type: 'keyframe'; runId: string; index: number; t_s: number; state: ArrayBuffer }
   | { type: 'events'; runId: string; t0_s: number; t1_s: number; records: EventRecord[] }
-  | { type: 'snapshot'; runId: string; t_s: number; codes: Uint8Array; per_space: Record<string, number> }
+  | { type: 'snapshot'; runId: string; t_s: number; codes: Uint8Array; per_space: Record<string, number>; queues?: Record<string, number> }
   | { type: 'accumulators'; runId: string; which: AccumulatorName[]; t_s: number; buffers: Record<string, Float32Array> }
   | { type: 'progress'; runId: string; t_s: number; steps_per_wall_s: number }
   | { type: 'seeked'; runId: string; t_s: number }

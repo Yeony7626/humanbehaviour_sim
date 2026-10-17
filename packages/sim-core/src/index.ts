@@ -29,3 +29,14 @@ export type { RunRecord } from './record/runRecord';
 export { FrameLog } from './record/log';
 export * as protocol from './protocol';
 export { encodeFrame, decodeFrame, frameStride, batchFrames, type ToWorker, type FromWorker, type LevelMeta, type SimEnv, type ActorFrame } from './protocol';
+// Phase 4: crowd & vertical movement, encounter detector, observer codes.
+export { Movement, walkAlong, counted, GRIDLOCK_S, type Mover } from './movement/steering';
+export { buildDensity, blockRho, dcell, cellCap, kladekFactor, losClass, losClassGrid, stairLosFactor, type DensityGrid } from './movement/density';
+export { Doors, doorRate } from './movement/doors';
+export { Stairs, stairFreeSpeed } from './movement/stairs';
+export { Elevators, type Stop } from './movement/elevator';
+export { Service, QUEUE_SPACING_M } from './movement/service';
+export { Q } from './movement/queue';
+export { KEYFRAME_VERSION } from './record/keyframe';
+export { EncounterDetector, type EncActor, type EncParams, type EncKind } from './encounter/detector';
+export { observerCodes, CODE, type ObserverCodes } from './encounter/codes';

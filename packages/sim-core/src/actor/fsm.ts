@@ -1,6 +1,7 @@
 // Agent FSM (architecture Layer D; spec §3.1 state codes, §5 step order). One actor per call, in ascending id order.
 // Phase 3: event goals (the event layer sets goals, never positions — §9 boundary rule), until_s / exit goals, access.
-import { centroid, dist, distPointSeg, pointInPolygon, segIntersect, type Pt } from '../geom';
+// Phase 4: movement through movement/steering (Kladek speed, door / cell / stair capacity, elevator and service queues).
+import { centroid, pointInPolygon, type Pt } from '../geom';
 import type { Door, Entrance, Plan, Target } from '../plan/schema';
 import type { Posture, RunConfig, ScriptedActor } from '../config';
 import type { EventRecord } from '../record/events';
@@ -8,6 +9,10 @@ import type { WalkGrid } from '../spatial/grid';
 import { accessRank, Router, type Place, type Route, type RouteOpts } from './route';
 import { dwellSeconds, postureOf } from './dwell';
 import { stepsOf, timeAt } from '../clock';
+import { GRIDLOCK_S, remaining, walkAlong, type Movement } from '../movement/steering';
+import { Q } from '../movement/queue';
+import { stairFreeSpeed } from '../movement/stairs';
+import { QUEUE_SPACING_M } from '../movement/service';
 
 /** Frame state codes (spec §3.1). */
 export const STATE = { inactive: 0, routing: 1, moving: 2, queued: 3, riding: 4, stair: 5, sitting: 6, standing: 7 } as const;
@@ -25,21 +30,33 @@ export interface Actor {
   travel_steps: number; distance_m: number; last_cell: number;
   /** Event id holding this actor (−1 none); key of the goal the current route serves; access rank; next trip draw. */
   event: number; goal_key: number; access: number; next_trip_step: number;
+  /** P4: free stair speed along slope; why the actor waits (movement/queue Q), on what, since which step; service time. */
+  stair_speed: number; q_kind: number; q_ref: number; q_join: number; svc_steps: number;
   route: Route | null; // not in keyframes: recomputed (spec §3.2)
+  /** Derived, not keyframed (recomputed by the world-pass recount): density cell now / at the last world pass, stair link. */
+  dc: number; dc_prev: number; dc_level: number; on_link: number;
+  /** Derived from the goal at route start: service point index of the goal counter (−1 none). */
+  svc_goal: number;
+  /** Derived each world pass: FIFO place in a service queue. */
+  svc_rank: number;
 }
 
 export const ACTOR_FIELDS = [
   'arrive_step', 'state', 'level', 'x', 'y', 'speed', 'heading', 'free_speed', 'goal_i', 'leg_i', 'seg_i', 's',
   'dwell_left', 'dwell_t0', 'dwell_room', 'dwell_target', 'route_from_level', 'route_from_x', 'route_from_y',
   'travel_steps', 'distance_m', 'last_cell', 'event', 'goal_key', 'access', 'next_trip_step',
+  'stair_speed', 'q_kind', 'q_ref', 'q_join', 'svc_steps',
 ] as const;
 
 export interface World {
   plan: Plan; config: RunConfig; grids: WalkGrid[]; router: Router; dt: number; eps: number; stairMps: number;
   doorsByLevel: Door[][]; events: EventRecord[]; warnings: string[];
   counts: { arrived: number; departed: number };
-  /** Free walking speed draw on the `movement` stream (clipped). */
-  drawSpeed(): number;
+  mv: Movement;
+  /** All actors by id. */
+  actors: Actor[];
+  /** Standard normal deviate on the `movement` stream; free speed = clip(mean + sd × z) × age/sex modifier, stair speed shares z (A). */
+  drawZ(): number;
   /** Goal set by the event layer for an actor it holds (null = none; the agenda goal applies). */
   eventGoal(a: Actor): ResolvedGoal | null;
 }
@@ -59,7 +76,9 @@ export function makeActor(w: World, id: number, script: ScriptedActor): Actor {
     state: STATE.inactive, level: 0, x: NaN, y: NaN, speed: 0, heading: 0, free_speed: 0,
     goal_i: 0, leg_i: 0, seg_i: 0, s: 0, dwell_left: 0, dwell_t0: 0, dwell_room: -1, dwell_target: -1,
     route_from_level: 0, route_from_x: 0, route_from_y: 0, travel_steps: 0, distance_m: 0, last_cell: -1,
-    event: -1, goal_key: -1, access: accessRank(access), next_trip_step: -1, route: null,
+    event: -1, goal_key: -1, access: accessRank(access), next_trip_step: -1,
+    stair_speed: 0, q_kind: Q.none, q_ref: -1, q_join: 0, svc_steps: 0,
+    route: null, dc: -1, dc_prev: -1, dc_level: 0, on_link: -1, svc_goal: -1, svc_rank: 0,
   };
 }
 
@@ -133,6 +152,12 @@ export function stepActor(w: World, a: Actor, step: number) {
       if (a.goal_key !== goalKey(a)) { if (startRoute(w, a, step)) advance(w, a, step); }
       else advance(w, a, step);
       break;
+    case STATE.queued:
+      // A goal change (event claim / release) leaves any queue; otherwise elevator and service waiters wait for the
+      // world pass, and door / cell / stair waiters retry their move.
+      if (a.goal_key !== goalKey(a) && a.q_kind !== Q.served) { leaveQueue(w, a); if (startRoute(w, a, step)) advance(w, a, step); }
+      else if (a.q_kind !== Q.elevator) advance(w, a, step); // service waiters creep up to their queue place
+      break;
     case STATE.stair: case STATE.riding:
       advance(w, a, step);
       break;
@@ -145,21 +170,37 @@ export function stepActor(w: World, a: Actor, step: number) {
   if (isTransit(a.state)) a.travel_steps++;
 }
 
+/** Arrive at the entrance point when its density cell has room (else retry next step); the door token is taken by the first move. */
 function spawn(w: World, a: Actor) {
   const { level, p } = spawnPlace(w, a);
+  const at = { ...a, level, x: p[0], y: p[1] };
+  // Arriving by elevator (typical floor, rule 4): board a car that opened at this stop (q_kind riding while not yet
+  // out), then step out as soon as the landing cell has room — a full landing never loses the place in the car.
+  const car = carStop(w, a);
+  if (car >= 0 && a.q_kind !== Q.riding) { if (w.mv.elev.released[car] <= 0) return; w.mv.elev.released[car]--; a.q_kind = Q.riding; }
+  if (!w.mv.admits({ ...at, dc: -1 }, p[0], p[1])) return;
   a.level = level; a.x = p[0]; a.y = p[1];
-  if (!a.free_speed) a.free_speed = a.script.speed_mps ?? w.drawSpeed();
-  a.speed = 0; a.state = STATE.routing; a.arrive_step = Infinity;
+  if (!a.free_speed) {
+    const role = a.script.role ?? 'occupant', sp = w.config.parameters.speed;
+    const z = a.script.speed_mps === undefined ? w.drawZ() : 0;
+    const mod = sp.age_sex_modifier[w.config.profiles.find((x) => x.role === role)?.speed_class ?? 'mixed'] ?? 1;
+    a.free_speed = a.script.speed_mps ?? Math.min(sp.clip[1], Math.max(sp.clip[0], (sp.free_mean_mps + sp.free_sd_mps * z) * mod)); // S2 scales the speed, S1 clip applies after
+    a.stair_speed = stairFreeSpeed(w.config, z, !!a.script.impaired && !w.config.parameters.vertical.stair_share.impaired_always_lift);
+  }
+  a.speed = 0; a.state = STATE.routing; a.arrive_step = Infinity; a.q_kind = Q.none;
+  w.mv.relocate(a);
   w.counts.arrived++;
 }
 
 function startRoute(w: World, a: Actor, step: number): boolean {
   const goal = goalOf(w, a);
+  a.svc_goal = serviceGoal(w, a, goal);
   const from: Place = { level: a.level, p: [a.x, a.y] };
   const route = w.router.route(from, goal.place, routeOpts(w, a, goal.room));
   if (!route) {
     w.warnings.push(`W_NO_ROUTE actor ${a.id} goal ${a.event >= 0 ? `event ${a.event}` : a.goal_i} at t=${timeAt(step, w.dt)}: removed from the run`);
-    a.state = STATE.inactive; a.route = null; a.arrive_step = Infinity; w.counts.departed++;
+    a.state = STATE.inactive; a.route = null; a.arrive_step = Infinity; a.q_kind = Q.none; w.counts.departed++;
+    w.mv.relocate(a);
     return false;
   }
   a.route = route; a.leg_i = 0; a.seg_i = 0; a.s = 0; a.goal_key = goalKey(a);
@@ -169,78 +210,168 @@ function startRoute(w: World, a: Actor, step: number): boolean {
 
 /** Recompute the route of a restored actor (A* is deterministic, spec §3.2). */
 export function reroute(w: World, a: Actor) {
+  const goal = goalOf(w, a);
+  a.svc_goal = serviceGoal(w, a, goal);
   a.route = isTransit(a.state) && a.state !== STATE.routing
-    ? w.router.route({ level: a.route_from_level, p: [a.route_from_x, a.route_from_y] }, goalOf(w, a).place, routeOpts(w, a, goalOf(w, a).room))
+    ? w.router.route({ level: a.route_from_level, p: [a.route_from_x, a.route_from_y] }, goal.place, routeOpts(w, a, goal.room))
     : null;
 }
 
-/** Move for one step with a time budget of dt, carrying leftover time across legs (so leg boundaries do not quantise). */
+/** Service point whose counter is this goal's target (−1 none); staff at a counter are its servers, never its customers (A). */
+function serviceGoal(w: World, a: Actor, goal: ResolvedGoal): number {
+  if (goal.target < 0 || a.script.role === 'staff') return -1;
+  return w.mv.svc.byTarget.get(goal.target) ?? -1;
+}
+
+/** Elevator stop of an elevator-kind entrance on its level (−1 for doors and stairs). */
+function carStop(w: World, a: Actor): number {
+  const link = a.entrance.vertical_link;
+  if (link === undefined) return -1;
+  const li = w.mv.linkIndex.get(link)!;
+  return w.plan.vertical_links[li].type === 'elevator' ? w.mv.elev.stopOf(li, levelIndex(w.plan, a.entrance.level)) : -1;
+}
+
+/** Hold the actor (state 3) for a reason; the join step is kept while the reason is unchanged. */
+function hold(a: Actor, kind: number, ref: number, step: number) {
+  if (a.q_kind !== kind || a.q_ref !== ref) { a.q_kind = kind; a.q_ref = ref; a.q_join = step; }
+  a.state = STATE.queued; a.speed = 0;
+}
+
+/** Leave a door / stair / cell / elevator / service queue without being served. */
+function leaveQueue(w: World, a: Actor) {
+  if (a.q_kind === Q.riding || a.q_kind === Q.served) return;
+  a.q_kind = Q.none; a.q_ref = -1;
+  w.mv.relocate(a);
+}
+
+/** A held actor moves on: record the wait for a door or stair (spec §10 `queue`) and clear the hold. */
+function release(w: World, a: Actor, step: number) {
+  if (a.q_kind === Q.door) w.events.push({ kind: 'queue', queue: w.plan.doors[a.q_ref].id, actor: a.id, t_join: timeAt(a.q_join, w.dt), t_served: timeAt(step, w.dt) });
+  if (a.q_kind === Q.stair) w.events.push({ kind: 'queue', queue: w.plan.vertical_links[a.q_ref].id, actor: a.id, t_join: timeAt(a.q_join, w.dt), t_served: timeAt(step, w.dt) });
+  if (a.q_kind === Q.door || a.q_kind === Q.stair || a.q_kind === Q.blocked) { a.q_kind = Q.none; a.q_ref = -1; }
+}
+
+/**
+ * Move for one step with a time budget of dt, carrying leftover time across legs (so leg boundaries do not quantise).
+ * Walk: speed = free speed × Kladek factor (previous-step density); the move is refused whole (actor waits, state 3) if
+ * it would cross a door without a token, enter a full density cell, or join a service queue. Stair: entry needs on-link
+ * capacity; speed = stair speed × LOS factor. Elevator: wait at the stop until a car boards the actor (world pass), ride.
+ */
 function advance(w: World, a: Actor, step: number) {
+  const mv = w.mv;
+  const wasOnStair = a.state === STATE.stair;
   let budget = w.dt;
-  let p0: Pt = [a.x, a.y], level0 = a.level;
   for (;;) {
-    const leg = a.route!.legs[a.leg_i];
-    if (!leg) { crossDoors(w, a, level0, p0, step); arrive(w, a, step); return; }
+    const legs = a.route!.legs, leg = legs[a.leg_i];
+    if (!leg) { finishRoute(w, a, step); return; }
     if (leg.kind === 'walk') {
       // A goal changed while on a link: re-route from the far stop rather than finishing the stale route.
-      if (a.leg_i > 0 && a.seg_i === 0 && a.s === 0 && a.goal_key !== goalKey(a)) { crossDoors(w, a, level0, p0, step); a.state = STATE.routing; a.route = null; return; }
+      if (a.leg_i > 0 && a.seg_i === 0 && a.s === 0 && a.goal_key !== goalKey(a)) { a.state = STATE.routing; a.route = null; return; }
       const poly = leg.polyline;
-      let d = a.free_speed * budget;
-      while (a.seg_i < poly.length - 1) {
-        const q0 = poly[a.seg_i], q1 = poly[a.seg_i + 1];
-        const rem = dist(q0, q1) - a.s;
-        a.heading = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]);
-        if (d < rem - 1e-12) {
-          a.s += d; a.distance_m += d;
-          const f = a.s / dist(q0, q1);
-          a.x = q0[0] + (q1[0] - q0[0]) * f; a.y = q0[1] + (q1[1] - q0[1]) * f;
-          d = 0;
-          break;
-        }
-        d -= rem; a.distance_m += rem; a.seg_i++; a.s = 0; a.x = q1[0]; a.y = q1[1];
+      // Service queue: join within 0.5 m × (queue + 1) of the counter on the final leg; a waiter creeps forward to 0.5 m ×
+      // (its place in the FIFO + 1), so the queue closes up as the head is served (A).
+      let creep = Infinity;
+      if (a.svc_goal >= 0 && a.q_kind !== Q.served && a.leg_i === legs.length - 1) {
+        const rem = remaining(poly, a.seg_i, a.s);
+        const stop = a.q_kind === Q.service ? QUEUE_SPACING_M * (a.svc_rank + 1) : mv.svc.joinDistance(a.svc_goal);
+        if (rem <= stop + 1e-9) { hold(a, Q.service, a.svc_goal, step); return; }
+        if (a.q_kind === Q.service) creep = rem - stop;
       }
-      a.state = STATE.moving; a.speed = a.free_speed;
-      if (a.seg_i < poly.length - 1) break; // budget spent inside this leg
-      a.leg_i++; a.seg_i = 0; a.s = 0; budget = d / a.free_speed;
-    } else {
-      a.s += budget;
-      a.state = leg.kind === 'stair' ? STATE.stair : STATE.riding;
-      a.speed = leg.kind === 'stair' ? w.stairMps : 0;
-      if (a.s < leg.duration_s - 1e-12) break;
-      budget = a.s - leg.duration_s;
-      crossDoors(w, a, level0, p0, step);
-      a.level = leg.to_level; a.x = leg.to[0]; a.y = leg.to[1];
-      p0 = leg.to; level0 = a.level;
+      const waiting = a.q_kind === Q.service; // a creeping service waiter keeps its place whatever stops it
+      const v = a.free_speed * mv.walkFactor(a);
+      if (!(v > 0)) { if (waiting) a.speed = 0; else hold(a, a.q_kind === Q.door ? Q.door : Q.blocked, a.q_kind === Q.door ? a.q_ref : -1, step); return; }
+      const m = walkAlong(poly, a.seg_i, a.s, Math.min(v * budget, creep), a.x, a.y, a.heading);
+      const pts: Pt[] = [[a.x, a.y], ...m.pts];
+      if (!mv.admits(a, m.x, m.y)) {
+        const stuck = a.q_kind === Q.blocked && step - a.q_join >= stepsOf(GRIDLOCK_S, w.dt);
+        if (waiting) { a.speed = 0; return; }
+        if (!stuck) { hold(a, Q.blocked, -1, step); return; }
+        w.warnings.push(`W_GRIDLOCK actor ${a.id} at t=${timeAt(step, w.dt)}: entered a full cell after ${GRIDLOCK_S} s`);
+      }
+      const crossed = mv.doors.crossed(a.level, pts);
+      if (crossed.length && !mv.doors.tryPass(crossed.map((c) => c[0]))) { if (waiting) a.speed = 0; else hold(a, Q.door, crossed[0][0], step); return; }
+      release(w, a, step);
+      for (const [d, k] of crossed) recordCrossing(w, a, d, pts[k + 1], step);
+      a.seg_i = m.seg_i; a.s = m.s; a.x = m.x; a.y = m.y; a.heading = m.heading; a.distance_m += m.used;
+      a.state = waiting ? STATE.queued : STATE.moving; a.speed = v;
+      mv.relocate(a);
+      if (!m.end) return; // budget spent inside this leg
+      a.leg_i++; a.seg_i = 0; a.s = 0; budget = m.left / v;
+    } else if (leg.kind === 'stair') {
+      const li = mv.linkIndex.get(leg.link)!;
+      if (a.state !== STATE.stair) {
+        if (!mv.stairs.canEnter(li)) { hold(a, Q.stair, li, step); return; }
+        release(w, a, step);
+        mv.stairs.count[li]++;
+        a.state = STATE.stair; a.on_link = li; a.s = 0;
+        mv.relocate(a); // off the floor grid while on the link
+      }
+      const v = mv.stairs.speed(li, wasOnStair ? 1 : 0, a.stair_speed);
+      a.speed = v; a.s += v * budget;
+      if (a.s < leg.length_m - 1e-12) return;
+      budget = (a.s - leg.length_m) / v;
+      mv.stairs.count[li]--;
+      a.level = leg.to_level; a.x = leg.to[0]; a.y = leg.to[1]; a.on_link = -1;
       a.leg_i++; a.seg_i = 0; a.s = 0; a.distance_m += leg.length_m;
+      a.state = STATE.moving;
+      mv.relocate(a);
+    } else {
+      if (a.q_kind !== Q.riding) {
+        // Wait at the stop (not counted on the floor grid, A); a car boards the actor in the world pass.
+        if (a.q_kind !== Q.elevator) { hold(a, Q.elevator, mv.elev.stopOf(mv.linkIndex.get(leg.link)!, leg.from_level), step); mv.relocate(a); }
+        a.state = STATE.queued; a.speed = 0;
+        return;
+      }
+      a.state = STATE.riding; a.speed = 0; a.s += budget;
+      if (a.s < leg.duration_s - 1e-12) return;
+      budget = a.s - leg.duration_s;
+      a.level = leg.to_level; a.x = leg.to[0]; a.y = leg.to[1];
+      a.leg_i++; a.seg_i = 0; a.s = 0; a.distance_m += leg.length_m;
+      a.q_kind = Q.none; a.q_ref = -1; a.state = STATE.moving;
+      mv.relocate(a);
     }
   }
-  crossDoors(w, a, level0, p0, step);
 }
 
-/** door_crossing for every door segment the move p0 → (a.x, a.y) crosses; a move ending on a door is recorded when it leaves. */
-function crossDoors(w: World, a: Actor, level: number, p0: Pt, step: number) {
-  const p1: Pt = [a.x, a.y];
-  if (p0[0] === p1[0] && p0[1] === p1[1]) return;
-  for (const d of w.doorsByLevel[level]) {
-    if (!segIntersect([p0, p1], d.segment) || distPointSeg(p1, d.segment) <= w.eps) continue;
-    const ra = w.plan.rooms.find((r) => r.id === d.rooms[0])!;
-    w.events.push({ kind: 'door_crossing', door: d.id, actor: a.id, t: timeAt(step, w.dt), dir: pointInPolygon(p1, ra.polygon) ? 'ba' : 'ab' });
-  }
+/** door_crossing record (spec §10) for a move piece ending at p1; a move ending on a door is recorded when it leaves. */
+function recordCrossing(w: World, a: Actor, door: number, p1: Pt, step: number) {
+  const d = w.plan.doors[door], ra = w.plan.rooms.find((r) => r.id === d.rooms[0])!;
+  w.events.push({ kind: 'door_crossing', door: d.id, actor: a.id, t: timeAt(step, w.dt), dir: pointInPolygon(p1, ra.polygon) ? 'ba' : 'ab' });
 }
 
-function arrive(w: World, a: Actor, step: number) {
+/** End of the route: join a service queue, pass the entrance door on the way out (token), else arrive. */
+function finishRoute(w: World, a: Actor, step: number) {
+  if (a.svc_goal >= 0 && a.q_kind !== Q.served) { hold(a, Q.service, a.svc_goal, step); return; }
   const goal = goalOf(w, a);
+  if ((goal.depart || goal.exit) && a.entrance.door) {
+    const di = w.mv.doors.index(a.entrance.door);
+    if (!w.mv.doors.tryPass([di])) { hold(a, Q.door, di, step); return; }
+  }
+  // Leaving by elevator (typical floor): wait at the stop until a car boards the actor, then leave with it.
+  const car = goal.depart || goal.exit ? carStop(w, a) : -1;
+  if (car >= 0 && a.q_kind !== Q.riding) {
+    if (a.q_kind !== Q.elevator) { hold(a, Q.elevator, car, step); w.mv.relocate(a); }
+    a.state = STATE.queued; a.speed = 0;
+    return;
+  }
+  release(w, a, step);
+  arrive(w, a, step, goal);
+}
+
+function arrive(w: World, a: Actor, step: number, goal: ResolvedGoal) {
   a.route = null; a.speed = 0;
   if (goal.depart || goal.exit) {
     if (a.entrance.door) w.events.push({ kind: 'door_crossing', door: a.entrance.door, actor: a.id, t: timeAt(step, w.dt), dir: 'ab' });
-    a.state = STATE.inactive; w.counts.departed++;
+    a.state = STATE.inactive; a.q_kind = Q.none; a.q_ref = -1; w.counts.departed++;
     a.arrive_step = goal.exit ? Math.max(step + 1, goal.until_step ?? step + 1) : Infinity;
     if (goal.exit) a.goal_i++;
+    w.mv.relocate(a);
     return;
   }
   a.state = goal.posture === 'sitting' ? STATE.sitting : STATE.standing;
   if (goal.target >= 0) a.heading = (w.plan.targets[goal.target].heading_deg * Math.PI) / 180;
-  a.dwell_left = goal.until_step !== undefined ? Math.max(0, goal.until_step - step) : goal.dwell_steps;
+  // A served customer dwells for the drawn service time (spec §1.2 service_time) instead of dwell_per_visit.
+  a.dwell_left = a.q_kind === Q.served ? a.svc_steps : goal.until_step !== undefined ? Math.max(0, goal.until_step - step) : goal.dwell_steps;
   a.dwell_t0 = step; a.dwell_room = goal.room; a.dwell_target = goal.target;
   if (a.dwell_left === 0) finishDwell(w, a, step);
 }
@@ -252,6 +383,7 @@ export function endDwell(w: World, a: Actor, step: number) {
     t0: timeAt(a.dwell_t0, w.dt), t1: timeAt(step, w.dt), posture: a.state === STATE.sitting ? 'sitting' : 'standing',
   });
   a.dwell_room = -1; a.dwell_target = -1; a.dwell_left = 0; a.state = STATE.routing;
+  if (a.q_kind === Q.served) a.q_kind = Q.none; // frees the server at the next world pass
 }
 
 function finishDwell(w: World, a: Actor, step: number) {
@@ -265,12 +397,12 @@ function finishDwell(w: World, a: Actor, step: number) {
 export function claimActor(w: World, a: Actor, eventId: number, step: number) {
   a.event = eventId;
   if (isDwelling(a.state)) endDwell(w, a, step);
-  else if (a.state === STATE.moving) a.state = STATE.routing;
+  else if (a.state === STATE.moving) { a.state = STATE.routing; if (a.q_kind === Q.served) a.q_kind = Q.none; }
   a.next_trip_step = -1;
 }
 
 export function releaseActor(w: World, a: Actor, step: number) {
   a.event = -1;
   if (isDwelling(a.state)) endDwell(w, a, step);
-  else if (a.state === STATE.moving) a.state = STATE.routing;
+  else if (a.state === STATE.moving) { a.state = STATE.routing; if (a.q_kind === Q.served) a.q_kind = Q.none; }
 }

@@ -124,7 +124,7 @@ JSON, versioned, `config_version: "1.0"`. Every field has a preset default; a de
 | `speed.age_sex_modifier[]` | decade-sex means 0.94–1.43 ÷ 1.34 (**D**); default class "mixed" = 1.0 | S2 |
 | `speed.impaired_stair_mps` | 0.33 ± 0.16 | S7 |
 | `kladek.v0` / `gamma` / `rho_jam` | 1.34 / 1.913 / 5.4 → 0.606 m/s at ρ = 2 (**D**) | S4 S5 |
-| `density.corridor_cap` / `stair_cap` | 5.4 / 3.4 (field; lab 2.9 rejected, **A**) | S5 S9 |
+| `density.corridor_cap` / `stair_cap` / `stair_admit` | 5.4 / 3.4 (field; lab 2.9 rejected, **A**) / 2.0 (stair entry admitted up to ⌊2.0 × area⌋: flow ρ × v(ρ) of the S6 stair factors peaks at ρ = 2, 0.864 P/s on a 1.2 m stair; `stair_cap` stays the never-exceed bound, **D**) | S5 S9 S6 |
 | `los.walkway` [m²/p] | A ≥ 12 · B 3.7–12 (**D**) · C 2.2–3.7 · D 1.4–2.2 (**D**) · E 0.6–1.4 · F < 0.6 | S6 |
 | `los.stair` [m²/p] | A ≥ 1.9 · B 1.6–1.9 (**D**) · C 1.1–1.6 · D 0.7–1.1 (**D**) · E 0.5–0.7 · F < 0.5 | S6 |
 | `stair.free_mps` (along slope) | 0.48 (sd 0.16) | S7 |
@@ -360,11 +360,11 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
 - `population.residential_units_cov_rule` (2-bed unit → 3 actors)
 
 **P4 — crowd & vertical** (`corridor-pinch`, `office-floor`)
-- `kladek.speed_at_2_per_m2` (mean speed at ρ = 2 ± 0.1 = 0.61 ± 10 %) · `density.corridor_never_exceeds_5_4` · `stair.density_never_exceeds_3_4`
+- `kladek.speed_at_2_per_m2` (mean speed at ρ = 2 ± 0.1 = 0.61 ± 10 %) · `density.corridor_never_exceeds_5_4` · `stair.density_never_exceeds_3_4` · `stair.overloaded_flow_holds_at_peak` (`two-levels-one-stair`, 80 climbers: while full, flow = 2 × 0.48 × 0.75 × 1.2 = 0.864 P/s ± 10 %; all 80 reach the top)
 - `door.throughput_1m_100_actors` (1 m door, 100 actors queued → measured ∈ [2.0, 2.25] p/s)
 - `stair.speed_along_slope` (single actor 0.48 ± 10 %) · `stair.los_factor_applied` (at LOS E, 0.75 × 0.48 ± 10 %)
 - `elevator.mean_wait_fraction_of_interval` (Poisson arrivals below capacity, 1000 riders → wait ∈ [0.50, 0.60] × interval)
-- `queue.reception_length_at_peak_ge_k` (office-floor 09:00 with `meta.k` = 3, **A**)
+- `queue.reception_matches_queueing_theory` (office-floor `sp-reception` at `meta.reception_load`: Poisson λ = 1/90 s, exp 45 s, 1 server ⇒ ρ = 0.5; time-average queue length over 64 runs × 4 h (900 s warm-up dropped) = M/M/1 Lq = ρ²/(1 − ρ) = 0.5 ± 20 %, and Lq = λ·Wq from `queue` records ± 20 % (§12 Little tolerance); FIFO and one server, **D**)
 - `sensitivity.move_cafe_shifts_flow` (`office-floor-cafe-moved`: route share on `meta.gain_segment` rises ≥ 20 % relative, on `meta.lose_segment` falls ≥ 20 %)
 - `encounter.classifier_planned_chance_copresence` (`synthetic-3-actor`: exactly 1 planned, 1 chance at t = 20 s, 1 co-presence) · `encounter.queued_and_riding_excluded` · `encounter.facing_required` · `encounter.recruitment_candidate_counted`
 - `snapshot.observer_codes_match_hand_labels` (`synthetic-3-actor` at the snapshot tick: codes, visiting, chatting)
@@ -429,7 +429,7 @@ Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one o
 ## To record in decisions.md
 
 - **Brief vs diagram conflicts, brief chosen**: (a) `02-build-process.mermaid` P5 still lists "chance encounters / person-hour" as a deliverable — spec demotes it to secondary (brief §5); (b) `fixtures/plans/README.md` states corridor-pinch throughput 0.8–1.2 p/s — spec uses 2.0–2.25 (brief §5 gate revisions); (c) appendix contract 1 has access classes `public/staff/private` — spec uses the brief's four classes `public · occupant · invited · staff`; P3 gate "visitor never enters private" is read as "rooms with access occupant or staff, without invitation"; (d) `CLAUDE.md` elevator "interval/2" → spec uses 0.5–0.6 × interval, default 0.55 (brief §5); (e) review-log loop 2 #20 stair 0.6–0.8 m/s → 0.48 (brief §5).
-- **Settled by the Architect (assumptions)**: §15 items 1–3; `record_every_steps` 5; density grid 1.0 m over a 3 × 3 block; snapshot tick at minute 07:30; `travel_s_per_level` 1.5 s; elevator interval 25 s office / 60 s residential; `p_recruit` 0 (v1) / 0.10 (v2); `impaired_share` 0; `other` tag, `waiting-area` zone tag; auto-target lattice offset 0.6 m; default queue strip 1.0 × 6 m; dwell-per-visit and intermediate-trip values marked A in §2.1; mixed-use entrance shares 0.6 / 0.3 / 0.1; transient-room sanity band ± 50 %; reception peak queue k = 3; "interacting" = stationary pair in any encounter kind.
+- **Settled by the Architect (assumptions)**: §15 items 1–3; `record_every_steps` 5; density grid 1.0 m over a 3 × 3 block; snapshot tick at minute 07:30; `travel_s_per_level` 1.5 s; elevator interval 25 s office / 60 s residential; `p_recruit` 0 (v1) / 0.10 (v2); `impaired_share` 0; `other` tag, `waiting-area` zone tag; auto-target lattice offset 0.6 m; default queue strip 1.0 × 6 m; dwell-per-visit and intermediate-trip values marked A in §2.1; mixed-use entrance shares 0.6 / 0.3 / 0.1; transient-room sanity band ± 50 %; reception peak queue k = 3 (retired 2026-10-17, see §13 P4); "interacting" = stationary pair in any encounter kind.
 - **New fixtures**: `typical-floor-no-entrance`, `no-entrance`, `office-floor-cafe-moved`, `syntax/office-floor.depthmapx.csv`, `logs/synthetic-3-actor.json`.
 - **Phase added**: "3-v2 Scheduler" after Phase 7 and before Phase 8 (brief §3: build v2 after the calibratable part is calibrated); Phase 3 ships `scheduler.ts` as a throwing stub so the toggle exists from the start.
 - **Determinism scope**: byte-identity promised within one engine (V8) and one build; cross-engine not promised.

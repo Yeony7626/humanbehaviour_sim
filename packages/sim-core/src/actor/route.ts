@@ -112,7 +112,8 @@ export class Router {
       legs.push(w);
       const to_level = this.levelOf(sb.level);
       const length_m = link.type === 'stair' ? link.stair!.length_m : 0;
-      const duration_s = link.type === 'stair' ? length_m / this.stairMps : e.cost_s!; // elevator: §7 expected cost (A until P4)
+      // Stair: nominal climb (the sim moves by distance at the actor's stair speed). Elevator: door cycle + travel; the wait is measured at the stop (P4).
+      const duration_s = link.type === 'stair' ? length_m / this.stairMps : e.cost_s! - (e.wait_s ?? 0);
       legs.push({ kind: link.type, link: link.id, from_level: cur.level, to_level, from: sa.point, to: sb.point, duration_s, length_m });
       cur = { level: to_level, p: sb.point };
     }

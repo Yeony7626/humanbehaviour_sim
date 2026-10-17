@@ -47,9 +47,12 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   const vis = profile('visitor');
   const counter = plan.targets.find((t) => t.type === 'counter' && plan.rooms.find((r) => r.id === t.room)?.tag === 'reception');
   const nVisitors = vis && vis.share > 0 && P > 0 ? Math.round((P * vis.share) / occ.share) : 0;
+  // Hosts: occupants present at some point in the window (an empty agenda = never present, no desk to visit).
+  const hosts = actors.filter((a) => a.agenda.length > 0);
   if (nVisitors && !counter) warnings.push('W_NO_RECEPTION: visitors skipped — no counter target in a reception room');
+  else if (nVisitors && !hosts.length) warnings.push('W_NO_HOST: visitors skipped — no occupant present in the window');
   else for (let i = 0; i < nVisitors; i++) {
-    const host = actors[Math.floor(gen.float() * P)];
+    const host = hosts[Math.floor(gen.float() * hosts.length)];
     const arrive_s = arr.float() * Math.max(0, (sc.hour1 - sc.hour0) * 3600 - VISIT_DWELL_S - 600);
     actors.push({
       role: 'visitor', arrive_s, entrance: drawEntrance(sc, arr),

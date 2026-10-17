@@ -49,7 +49,7 @@ export interface RunConfig {
   parameters: {
     speed: { free_mean_mps: number; free_sd_mps: number; clip: [number, number]; impaired_stair_mps: number; age_sex_modifier: Record<string, number> };
     kladek: { v0: number; gamma: number; rho_jam: number };
-    density: { corridor_cap: number; stair_cap: number };
+    density: { corridor_cap: number; stair_cap: number; stair_admit: number };
     los: { walkway: Record<string, [number, number]>; stair: Record<string, [number, number]> };
     stair: { free_mps: number; free_sd_mps: number; los_factor: Record<string, number> };
     door: { rate_p_per_m_s: number; rate_impaired: number; rate_leaf_into_path: number; ceiling: number };
@@ -96,7 +96,7 @@ export function defaultConfig(preset: Preset = 'office'): RunConfig {
     parameters: {
       speed: { free_mean_mps: 1.34, free_sd_mps: 0.26, clip: [0.5, 2.2], impaired_stair_mps: 0.33, age_sex_modifier: { mixed: 1.0 } }, // S1 S2 S7
       kladek: { v0: 1.34, gamma: 1.913, rho_jam: 5.4 }, // S4 S5
-      density: { corridor_cap: 5.4, stair_cap: 3.4 }, // S5 S9
+      density: { corridor_cap: 5.4, stair_cap: 3.4, stair_admit: 2.0 }, // S5 S9; stair_admit D: flow peak of the S6 factors
       los: {
         walkway: { A: [12, Infinity], B: [3.7, 12], C: [2.2, 3.7], D: [1.4, 2.2], E: [0.6, 1.4], F: [0, 0.6] }, // S6
         stair: { A: [1.9, Infinity], B: [1.6, 1.9], C: [1.1, 1.6], D: [0.7, 1.1], E: [0.5, 0.7], F: [0, 0.5] },
