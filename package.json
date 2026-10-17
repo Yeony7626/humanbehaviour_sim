@@ -1,5 +1,11 @@
 {
   "name": "behavior-sim",
   "private": true,
-  "workspaces": ["packages/sim-core", "packages/ui"]
+  "workspaces": [
+    "packages/sim-core",
+    "packages/ui"
+  ],
+  "engines": {
+    "node": ">=24"
+  }
 }

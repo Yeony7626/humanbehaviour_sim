@@ -16,7 +16,7 @@ If a request conflicts with these, say so before acting. Never silently redesign
 - Stack: browser, TypeScript end-to-end. `packages/sim-core` is a pure TS package: no DOM, no React, no `Math.random`, no `Date.now`; tested in Node with vitest. `packages/ui` is Vite + React + PixiJS/Canvas and talks to the core only through the worker protocol.
 - Default paradigm is a hybrid (event backbone + crowd-dynamics movement). Phase 0's decision maker confirms or rejects it.
 - Walk grid v1 (0.25–0.5 m), navmesh later. Elevator = simple wait model (0.5–0.6 × interval, default 0.55, + car capacity). Calibration compares only observables (door counts, occupancy snapshots, queue lengths).
-- Deterministic by seed: same plan + config + seed + build hash ⇒ byte-identical log.
+- Deterministic by seed: same plan + config + seed + build hash ⇒ byte-identical log, within one engine (V8); cross-engine identity is not promised (spec §5).
 
 ## Phase discipline
 - The current phase is stated in `docs/04-decisions.md`. Work only on that phase.
@@ -35,6 +35,7 @@ State which role you are taking at the start of a reply. Role prompts are in `.c
 - Flag assumptions as assumptions. Known ones: the massing tool is the same stack and exports the ground floor; reference-building data is a clipboard count sheet; VGA grid spacing matches the depthmapX fixture.
 
 ## Commands
+- Node 24 required: the ui worker gate runs `worker_threads` with native type stripping and fails on older Node.
 - typecheck core: `npm run typecheck -w packages/sim-core` (covers `src` and `test`)
 - test UI (worker gate): `npm test -w packages/ui`
 - test core: `npm test -w packages/sim-core`

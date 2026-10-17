@@ -9,8 +9,6 @@ import { matchLabel } from './synonyms';
 import { hexLattice } from './targets';
 import { splitPromotedShares, STAIR_SHARE_PLUS_ONE } from '../population/presets';
 
-const ELEVATOR_DEFAULTS = { door_open_s: 2, door_close_s: 3, board_s: 1.2, alight_s: 1.0, travel_s_per_level: 1.5 }; // S12; travel A
-const ELEVATOR_INTERVAL_DEFAULT_S = 25; // office preset (spec To record); residential 60 is set by the run preset
 const ARRAYS = ['levels', 'rooms', 'zones', 'targets', 'obstacles', 'doors', 'entrances', 'service_points', 'vertical_links'] as const;
 
 const isPt = (p: any): p is Pt => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
@@ -93,7 +91,10 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
     const L = segLength(seg);
     if (d.width_m !== undefined && Math.abs(d.width_m - L) > eps) err('E_DOOR_WIDTH', `doors/${d.id}: width_m ${d.width_m} ≠ segment length ${L.toFixed(3)}`);
     let pair: [string, string] | undefined = d.rooms;
-    if (!pair) {
+    if (pair) {
+      const known = (id: string) => id === 'outside' || rooms.some((r) => r.id === id && r.level === d.level);
+      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(known)) { err('E_REF', `doors/${d.id}: rooms must name two rooms on ${d.level} (or "outside")`); continue; }
+    } else {
       const on = rooms.filter((r) => r.level === d.level && edges(r.polygon).some((e) => segOnSeg(seg, e, eps))).map((r) => r.id);
       if (on.length === 2) pair = [on[0], on[1]];
       else if (on.length === 1 && d.level === groundId) pair = [on[0], 'outside'];
@@ -122,7 +123,7 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
       link.stair = { rise_m: rise, length_m: v.stair.length_m ?? 1.6 * rise, width_m: v.stair.width_m };
     } else {
       if (!Number.isInteger(v.elevator?.car_capacity)) { err('E_LINK', `vertical_links/${v.id}: elevator.car_capacity required`); continue; }
-      link.elevator = { interval_s: ELEVATOR_INTERVAL_DEFAULT_S, ...ELEVATOR_DEFAULTS, ...v.elevator } as ElevatorSpec;
+      link.elevator = { ...v.elevator } as ElevatorSpec; // omitted timings resolve from the run config (preset interval, boarding)
     }
     links.push(link);
   }
@@ -148,6 +149,9 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
     promoted.forEach((l, i) =>
       entrances.push({ id: `auto-${l.id}`, level: l.level, vertical_link: l.id, kind: l.type, arrival_share: shares[i], auto_generated: true }));
     warnings.push('W_TYPICAL_FLOOR: no ground level — elevators and exit stairs promoted to entrances; lobby scenes skipped');
+  } else {
+    // Rule 3 with a ground level: links are only promoted on a typical floor (rule 4), so the plan needs an entrance.
+    err('E_NO_ENTRANCE', `plan has ground level ${groundId} but no entrance`);
   }
 
   // Targets (rule 7): derive room; auto-generate where absent.

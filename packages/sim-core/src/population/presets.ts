@@ -18,8 +18,6 @@ export const PRESET_PROFILES: Record<Preset, Profile[]> = {
   'mixed-use': OFFICE_PROFILES, // units take `invited` from their anchor tag (generator), the rest follow the office profiles (A)
 };
 
-/** Elevator interval per preset (spec §2.1 S10 S12). */
-export const PRESET_ELEVATOR_INTERVAL_S: Record<Preset, number> = { office: 25, residential: 60, 'mixed-use': 25 };
 
 /** Mixed-use entrance shares by kind when the plan declares none (spec §2.3, A). */
 export const MIXED_USE_ENTRANCE_SHARE: Record<string, number> = { street: 0.6, 'parkade-elevator': 0.3, loading: 0.1 };

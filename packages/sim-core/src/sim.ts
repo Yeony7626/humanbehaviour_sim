@@ -20,8 +20,8 @@ import { encodeFrame, frameStride, type LevelMeta, type SimEnv } from './protoco
 
 /** Observer codes per actor at a snapshot tick (spec §10): 0 absent · 1 sitting · 2 standing · 3 walking · 4 interacting (P4). */
 export interface Snapshot { t_s: number; codes: Uint8Array; per_space: Record<string, number> }
-/** Per level, one float per walk-grid cell: dwell seconds; flow = cell entries while moving. Density arrives in P4. */
-export interface Accumulators { dwell: Float32Array[]; flow: Float32Array[] }
+/** Per level, one float per walk-grid cell: dwell seconds; flow = cell entries while moving. Density arrives in P4. Float64 so hour-long sums of dt stay exact (audit item 5). */
+export interface Accumulators { dwell: Float64Array[]; flow: Float64Array[] }
 
 export interface Sim {
   readonly plan: Plan; readonly config: RunConfig; readonly dt: number;
@@ -49,7 +49,12 @@ export interface Sim {
 export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {}): Sim {
   const config = resolveConfig(partial);
   if (config.run.event_manager === 'v2') createScheduler(); // throws E_V2_NOT_BUILT until Phase 3-v2 (spec §14)
-  const { grids, graph } = buildSpatial(plan, { walk_cell_m: config.run.walk_cell_m, stair_free_mps: config.parameters.stair.free_mps });
+  const el = config.parameters.elevator;
+  const { grids, graph } = buildSpatial(plan, {
+    walk_cell_m: config.run.walk_cell_m, stair_free_mps: config.parameters.stair.free_mps,
+    // Preset interval (residential 60 s, else office 25 s) for links whose plan omits one (spec §2.1 S10 S12).
+    elevator: { interval_s: el[config.preset === 'residential' ? 'residential' : 'office'].interval_s, wait_factor: el.wait_factor, ...el.boarding },
+  });
   const dt = config.run.dt_s;
   const streams = createStreams(config.run.seed);
   const router = new Router({ plan, grids, graph }, config.parameters.speed.free_mean_mps, config.parameters.stair.free_mps);
@@ -76,7 +81,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   const log = new FrameLog(stride);
   const accumulators: Accumulators = { dwell: grids.map(cells), flow: grids.map(cells) };
   const nRooms = plan.rooms.length;
-  const occ = { steps: new Float32Array(nRooms), sum: new Float32Array(nRooms), peak: new Float32Array(nRooms), now: new Int32Array(nRooms) };
+  const occ = { steps: new Float64Array(nRooms), sum: new Float64Array(nRooms), peak: new Float64Array(nRooms), now: new Int32Array(nRooms) };
   const total_steps = stepsOf(config.run.duration_s!, dt) + 1; // frames at t = 0 … duration inclusive
   const recordEvery = config.run.record_every_steps;
   const snapOffset = stepsOf(config.run.snapshot_offset_s, dt), snapEvery = Math.max(1, stepsOf(config.run.snapshot_every_s, dt));
@@ -137,7 +142,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
 
   const frame = () => encodeFrame(timeAt(steps - 1, dt), actors, M);
   const kfState = (): KeyframeState => ({
-    step: steps, frames: log.count, events: events.length, snapshots: snapshots.length, counts: world.counts, actors, streams,
+    step: steps, frames: log.count, events: events.length, snapshots: snapshots.length, warnings: warnings.length, counts: world.counts, actors, streams,
     buffers: [...accumulators.dwell, ...accumulators.flow, occ.steps, occ.sum, occ.peak], extra: manager.serialize(),
   });
 
@@ -153,7 +158,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     keyframe: () => encodeKeyframe(kfState()),
     restore(buf) {
       const k = decodeKeyframe(buf, kfState());
-      steps = k.step; log.truncate(k.frames); events.length = k.events; snapshots.length = k.snapshots;
+      steps = k.step; log.truncate(k.frames); events.length = k.events; snapshots.length = k.snapshots; warnings.length = k.warnings;
       manager.restore(k.extra);
       for (const a of actors) reroute(world, a);
     },
@@ -179,5 +184,5 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   };
 }
 
-const cells = (g: WalkGrid) => new Float32Array(g.nx * g.ny);
+const cells = (g: WalkGrid) => new Float64Array(g.nx * g.ny);
 export { levelIndex };

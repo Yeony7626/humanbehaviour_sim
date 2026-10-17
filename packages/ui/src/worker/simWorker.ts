@@ -125,8 +125,9 @@ export function attachSim(io: WorkerIO) {
           if (!sim) return fail('E_STATE', 'snapshot before init');
           const buffers: Record<string, Float32Array> = {};
           for (const which of msg.which) {
-            const acc = (sim.accumulators as unknown as Record<string, Float32Array[] | undefined>)[which];
-            acc?.forEach((b, li) => { buffers[`${which}:${sim!.levels[li].id}`] = b.slice() as Float32Array<ArrayBuffer>; });
+            const acc = (sim.accumulators as unknown as Record<string, Float64Array[] | undefined>)[which];
+            // Core sums in Float64; the wire format (contract 3) stays Float32.
+            acc?.forEach((b, li) => { buffers[`${which}:${sim!.levels[li].id}`] = Float32Array.from(b); });
           }
           io.post({ type: 'accumulators', runId, which: msg.which, t_s: sim.t, buffers }, Object.values(buffers).map((b) => b.buffer as ArrayBuffer));
           return;

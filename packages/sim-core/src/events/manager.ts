@@ -12,9 +12,12 @@ const PRESENCE_HOURS_PER_DAY = 8; // A: `intermediate.per_day` counts are per 8 
 const MIN_PARTICIPANTS: Partial<Record<EventKind, number>> = { meeting: 2, chat: 2 };
 /** Out of the building for good (departed or removed), as opposed to not yet arrived or temporarily out. */
 const hasLeft = (a: Actor) => a.state === STATE.inactive && a.arrive_step === Infinity;
+const isLive = (e: SimEvent) => e.state === 'pending' || e.state === 'gathering' || e.state === 'running';
 
 export class EventManager {
   readonly events = new Map<number, SimEvent>();
+  /** Pending / gathering / running events in creation order: the per-step scan skips finished ones (audit item 6). */
+  private live: SimEvent[] = [];
   nextId = 0;
   dropped = 0;
   private w: World;
@@ -44,6 +47,7 @@ export class EventManager {
       state: 'pending', t_start_step, duration_steps: stepsOf(duration_s, this.w.dt), t0_step: -1, t_end_step: -1,
     };
     this.events.set(ev.id, ev);
+    this.live.push(ev);
     return ev;
   }
 
@@ -63,11 +67,12 @@ export class EventManager {
   /** Phase 1 of step n: intermediate-trip rule, then every event due. */
   step(n: number) {
     if (this.tripRate > 0) for (const a of this.actors) this.tripRule(a, n);
-    for (const ev of this.events.values()) {
+    for (const ev of this.live) {
       if (ev.state === 'pending' && ev.t_start_step <= n) this.fire(ev, n);
       if (ev.state === 'gathering') this.gather(ev, n);
       if (ev.state === 'running' && n >= ev.t_end_step) this.finish(ev, n, false);
     }
+    this.live = this.live.filter(isLive);
   }
 
   private tripRule(a: Actor, n: number) {
@@ -89,7 +94,12 @@ export class EventManager {
       if (hasLeft(a)) { w.warnings.push(`W_EVENT_PARTICIPANT_ABSENT event ${ev.id} (${ev.kind}) actor ${id} at t=${timeAt(n, w.dt)}`); continue; } // a late arrival is waited for
       if (a.event >= 0) {
         const other = this.events.get(a.event)!;
-        if (ev.priority > other.priority) this.finish(other, n, true); // skeleton interrupts a spontaneous event
+        if (ev.priority > other.priority) {
+          // Skeleton beats spontaneous: a running event is cut (recorded, interrupted); one still gathering never started
+          // (t0 unset), so it is dropped rather than recorded with t0 < 0 (audit item 1).
+          if (other.state === 'running') this.finish(other, n, true);
+          else this.drop(other, n, `pre-empted by event ${ev.id} (${ev.kind}) before it started`);
+        }
         else if (ev.priority < other.priority || ev.priority === PRIORITY.spontaneous) { this.drop(ev, n, `actor ${id} busy with event ${other.id} (${other.kind})`); return; }
         else continue; // two skeleton events: the earlier one keeps the actor (A)
       }
@@ -99,7 +109,7 @@ export class EventManager {
     ev.participants = keep;
     if (keep.length < (MIN_PARTICIPANTS[ev.kind] ?? 1)) { this.drop(ev, n, `${keep.length} participant(s) left`); return; }
     if (ev.space) {
-      const s = resolveSpace(w, this.actors, this.events.values(), ev);
+      const s = resolveSpace(w, this.actors, this.live, ev);
       if (!s) { this.drop(ev, n, `no free ${ev.space.tag} reachable (W_EVENT_NO_SPACE)`); return; }
       ev.room = s.room; ev.seats = s.seats; ev.state = 'gathering';
       for (const id of keep) claimActor(w, this.actors[id], ev.id, n);
@@ -151,7 +161,7 @@ export class EventManager {
   /** Keyframe payload: live events only (done / dropped ones are already in the event log). */
   serialize(): number[] {
     const out: number[] = [this.nextId, this.dropped];
-    const live = [...this.events.values()].filter((e) => e.state === 'pending' || e.state === 'gathering' || e.state === 'running');
+    const live = this.live.filter(isLive);
     out.push(live.length);
     for (const e of live) {
       out.push(
@@ -176,5 +186,6 @@ export class EventManager {
       const space = tagI < 0 ? null : { tag: PROGRAMME_TAGS[tagI], ...(cap >= 0 ? { capacity: cap } : {}), ...(nearest_to >= 0 ? { nearest_to: this.w.plan.rooms[nearest_to].id } : {}) };
       this.events.set(id, { id, kind, priority, participants, seats, space, room, nearest_to, state, t_start_step, duration_steps, t0_step, t_end_step });
     }
+    this.live = [...this.events.values()];
   }
 }

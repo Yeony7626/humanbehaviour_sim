@@ -90,9 +90,10 @@ export interface ServicePoint {
 
 export interface Stop { level: string; point: Pt; zone?: string; room: string }
 
+/** Timings the plan omits come from the run config (`parameters.elevator`: preset interval, `boarding`) — spatial/vertical.ts. */
 export interface ElevatorSpec {
-  interval_s: number; car_capacity: number; door_open_s: number; door_close_s: number;
-  board_s: number; alight_s: number; travel_s_per_level: number;
+  car_capacity: number; interval_s?: number; door_open_s?: number; door_close_s?: number;
+  board_s?: number; alight_s?: number; travel_s_per_level?: number;
 }
 
 export interface VerticalLink {
