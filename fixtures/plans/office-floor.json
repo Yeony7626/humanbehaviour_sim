@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "id": "office-floor",
+  "name": "Office — ground + one typical floor",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "30 × 16 m per level. East–west corridor y 6–10 from x 10 to 30. Rooms carry Rhino-style labels (tags come from the synonym table). 2 elevators + 1 stair in the east core; street door on the lobby west wall.",
+    "hand_calc": {
+      "L00": "lobby 160 + corridor 80 + elevator lobby 36 + stair 24 = 300 circulation of 480",
+      "L01": "corridor 80 + elevator lobby 36 + stair 24 = 140 circulation of 480",
+      "ratio": "440 / 960"
+    },
+    "circulation_ratio": 0.4583333333333333,
+    "expected_tags": { "L01-work": "open-plan", "L00-cafe": "cafe-kitchen", "L01-office": "cellular", "L00-wc": "wc", "L01-print": "print-aux" },
+    "auto_desks": { "L01-work": 8, "L01-office": 3 }
+  },
+  "levels": [
+    { "id": "L00", "name": "Ground", "elevation_m": 0, "floor_to_floor_m": 4.0, "kind": "ground" },
+    { "id": "L01", "name": "Level 1", "elevation_m": 4.0, "floor_to_floor_m": 4.0, "kind": "typical" }
+  ],
+  "rooms": [
+    { "id": "L00-lobby", "level": "L00", "label": "Lobby", "polygon": [[0, 0], [10, 0], [10, 16], [0, 16]] },
+    { "id": "L00-corr", "level": "L00", "label": "Corridor", "polygon": [[10, 6], [30, 6], [30, 10], [10, 10]] },
+    { "id": "L00-cafe", "level": "L00", "label": "Café", "polygon": [[10, 0], [20, 0], [20, 6], [10, 6]] },
+    { "id": "L00-reception", "level": "L00", "label": "Reception", "polygon": [[10, 10], [20, 10], [20, 16], [10, 16]] },
+    { "id": "L00-wc", "level": "L00", "label": "WC", "polygon": [[20, 0], [30, 0], [30, 6], [20, 6]] },
+    { "id": "L00-elev", "level": "L00", "label": "Elevator Lobby", "polygon": [[20, 10], [26, 10], [26, 16], [20, 16]] },
+    { "id": "L00-stair", "level": "L00", "label": "Stair", "polygon": [[26, 10], [30, 10], [30, 16], [26, 16]] },
+
+    { "id": "L01-work", "level": "L01", "label": "Workstations", "polygon": [[0, 0], [10, 0], [10, 16], [0, 16]] },
+    { "id": "L01-corr", "level": "L01", "label": "Corridor", "polygon": [[10, 6], [30, 6], [30, 10], [10, 10]] },
+    { "id": "L01-meet", "level": "L01", "label": "Meeting Room 1", "polygon": [[10, 0], [20, 0], [20, 6], [10, 6]] },
+    { "id": "L01-office", "level": "L01", "label": "Private Office", "polygon": [[10, 10], [20, 10], [20, 16], [10, 16]] },
+    { "id": "L01-print", "level": "L01", "label": "Print", "polygon": [[20, 0], [25, 0], [25, 6], [20, 6]] },
+    { "id": "L01-wc", "level": "L01", "label": "Washroom", "polygon": [[25, 0], [30, 0], [30, 6], [25, 6]] },
+    { "id": "L01-elev", "level": "L01", "label": "Elevator Lobby", "polygon": [[20, 10], [26, 10], [26, 16], [20, 16]] },
+    { "id": "L01-stair", "level": "L01", "label": "Stair", "polygon": [[26, 10], [30, 10], [30, 16], [26, 16]] }
+  ],
+  "zones": [],
+  "targets": [
+    { "id": "L00-counter", "level": "L00", "point": [15, 14], "type": "counter", "assignment": "shared" }
+  ],
+  "obstacles": [],
+  "doors": [
+    { "id": "L00-d-street", "level": "L00", "segment": [[0, 7], [0, 9]] },
+    { "id": "L00-d-lobby", "level": "L00", "segment": [[10, 7], [10, 9]] },
+    { "id": "L00-d-cafe", "level": "L00", "segment": [[14, 6], [15, 6]] },
+    { "id": "L00-d-reception", "level": "L00", "segment": [[14, 10], [15, 10]] },
+    { "id": "L00-d-wc", "level": "L00", "segment": [[24, 6], [25, 6]] },
+    { "id": "L00-d-elev", "level": "L00", "segment": [[22, 10], [24, 10]] },
+    { "id": "L00-d-stair", "level": "L00", "segment": [[27.5, 10], [28.5, 10]] },
+
+    { "id": "L01-d-work", "level": "L01", "segment": [[10, 7], [10, 9]] },
+    { "id": "L01-d-meet", "level": "L01", "segment": [[14, 6], [15, 6]] },
+    { "id": "L01-d-office", "level": "L01", "segment": [[14, 10], [15, 10]] },
+    { "id": "L01-d-print", "level": "L01", "segment": [[22, 6], [23, 6]] },
+    { "id": "L01-d-wc", "level": "L01", "segment": [[27, 6], [28, 6]] },
+    { "id": "L01-d-elev", "level": "L01", "segment": [[22, 10], [24, 10]] },
+    { "id": "L01-d-stair", "level": "L01", "segment": [[27.5, 10], [28.5, 10]] }
+  ],
+  "entrances": [{ "id": "e-street", "level": "L00", "door": "L00-d-street", "kind": "street", "arrival_share": 1 }],
+  "service_points": [
+    { "id": "sp-reception", "level": "L00", "target": "L00-counter", "servers": 1, "service_time": { "dist": "exp", "mean_s": 45 } }
+  ],
+  "vertical_links": [
+    {
+      "id": "el1", "level": "L00", "type": "elevator",
+      "stops": [{ "level": "L00", "point": [21.5, 14] }, { "level": "L01", "point": [21.5, 14] }],
+      "elevator": { "interval_s": 25, "car_capacity": 13 }
+    },
+    {
+      "id": "el2", "level": "L00", "type": "elevator",
+      "stops": [{ "level": "L00", "point": [24.5, 14] }, { "level": "L01", "point": [24.5, 14] }],
+      "elevator": { "interval_s": 25, "car_capacity": 13 }
+    },
+    {
+      "id": "s1", "level": "L00", "type": "stair",
+      "stops": [{ "level": "L00", "point": [28, 13] }, { "level": "L01", "point": [28, 13] }],
+      "stair": { "width_m": 1.2 }
+    }
+  ]
+}

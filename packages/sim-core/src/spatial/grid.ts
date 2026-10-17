@@ -1,0 +1,164 @@
+// Walk grid v1 (spec §7): square cells, 8-connected, boundaries passable only at doors; A* + string pulling.
+import { distPointSeg, edges, pointInPolygon, segIntersect, subtractSegs, dist, type Pt, type Seg } from '../geom';
+import type { Plan } from '../plan/schema';
+
+export interface WalkGrid {
+  level: string; x0: number; y0: number; cell: number; nx: number; ny: number;
+  walkable: Uint8Array;
+  /** Room index (into plan.rooms) per cell, -1 if none. */
+  room: Int32Array;
+  /** Bit d set ⇔ the move in DIRS[d] from this cell is legal. */
+  nbr: Uint8Array;
+  /** Room boundaries minus door segments, plus obstacle edges: what a straight line may not cross. */
+  walls: Seg[];
+}
+
+export const DIRS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+
+export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
+  const eps = plan.epsilon_m;
+  const rooms = plan.rooms.map((r, i) => [r, i] as const).filter(([r]) => r.level === level);
+  const obstacles = plan.obstacles.filter((o) => o.level === level);
+  const doors = plan.doors.filter((d) => d.level === level).map((d) => d.segment);
+  const xs = rooms.flatMap(([r]) => r.polygon.map((p) => p[0])), ys = rooms.flatMap(([r]) => r.polygon.map((p) => p[1]));
+  const x0 = xs.length ? Math.min(...xs) : 0, y0 = ys.length ? Math.min(...ys) : 0;
+  const nx = xs.length ? Math.ceil((Math.max(...xs) - x0) / cell) : 0, ny = ys.length ? Math.ceil((Math.max(...ys) - y0) / cell) : 0;
+  const walkable = new Uint8Array(nx * ny), room = new Int32Array(nx * ny).fill(-1), nbr = new Uint8Array(nx * ny);
+  const boundary = rooms.flatMap(([r]) => edges(r.polygon));
+  const walls = [...boundary.flatMap((e) => subtractSegs(e, doors, eps)), ...obstacles.flatMap((o) => edges(o.polygon))];
+  const g: WalkGrid = { level, x0, y0, cell, nx, ny, walkable, room, nbr, walls };
+
+  for (let iy = 0; iy < ny; iy++)
+    for (let ix = 0; ix < nx; ix++) {
+      const c = centre(g, iy * nx + ix);
+      const hit = rooms.find(([r]) => pointInPolygon(c, r.polygon));
+      if (hit && !obstacles.some((o) => pointInPolygon(c, o.polygon))) { walkable[iy * nx + ix] = 1; room[iy * nx + ix] = hit[1]; }
+    }
+
+  // A move may cross a room boundary only within eps + cell/2 of a door segment (rule 2, §7).
+  const tol = eps + cell / 2;
+  const legalCrossing = (s: Seg) => boundary.every((e) => {
+    const p = segIntersect(s, e);
+    return !p || doors.some((d) => distPointSeg(p, d) <= tol);
+  });
+  const ok = (ix: number, iy: number) => ix >= 0 && iy >= 0 && ix < nx && iy < ny && walkable[iy * nx + ix] === 1;
+  for (let iy = 0; iy < ny; iy++)
+    for (let ix = 0; ix < nx; ix++) {
+      if (!ok(ix, iy)) continue;
+      const i = iy * nx + ix;
+      for (let d = 0; d < 8; d++) {
+        const [dx, dy] = DIRS[d];
+        if (!ok(ix + dx, iy + dy)) continue;
+        if (dx && dy && (!ok(ix + dx, iy) || !ok(ix, iy + dy))) continue;
+        if (legalCrossing([centre(g, i), centre(g, (iy + dy) * nx + ix + dx)])) nbr[i] |= 1 << d;
+      }
+    }
+  return g;
+}
+
+export function centre(g: WalkGrid, i: number): Pt {
+  return [g.x0 + ((i % g.nx) + 0.5) * g.cell, g.y0 + (Math.floor(i / g.nx) + 0.5) * g.cell];
+}
+
+/** Walkable cell containing p, else the nearest walkable cell within 2 cells, else -1. */
+export function cellOf(g: WalkGrid, p: Pt): number {
+  const ix = Math.floor((p[0] - g.x0) / g.cell), iy = Math.floor((p[1] - g.y0) / g.cell);
+  let best = -1, bd = Infinity;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      const x = ix + dx, y = iy + dy;
+      if (x < 0 || y < 0 || x >= g.nx || y >= g.ny || !g.walkable[y * g.nx + x]) continue;
+      const d = dist(p, centre(g, y * g.nx + x));
+      if (d < bd) { bd = d; best = y * g.nx + x; }
+    }
+  return best;
+}
+
+export const lineOfSight = (g: WalkGrid, a: Pt, b: Pt) => g.walls.every((w) => !segIntersect([a, b], w));
+
+/** Cells reachable from cell `start` (BFS over legal moves). */
+export function reachable(g: WalkGrid, start: number): Uint8Array {
+  const seen = new Uint8Array(g.nx * g.ny), q = [start];
+  seen[start] = 1;
+  while (q.length) {
+    const i = q.pop()!;
+    for (let d = 0; d < 8; d++) {
+      if (!(g.nbr[i] & (1 << d))) continue;
+      const j = i + DIRS[d][1] * g.nx + DIRS[d][0];
+      if (!seen[j]) { seen[j] = 1; q.push(j); }
+    }
+  }
+  return seen;
+}
+
+/** A* (octile) from `from` to `to`, then string pulling to a polyline. null if unreachable. */
+export function findPath(g: WalkGrid, from: Pt, to: Pt): Pt[] | null {
+  if (lineOfSight(g, from, to)) return [from, to];
+  const s = cellOf(g, from), t = cellOf(g, to);
+  if (s < 0 || t < 0) return null;
+  const n = g.nx * g.ny, gs = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), closed = new Uint8Array(n);
+  const [tx, ty] = [t % g.nx, Math.floor(t / g.nx)];
+  const h = (i: number) => { const dx = Math.abs(i % g.nx - tx), dy = Math.abs(Math.floor(i / g.nx) - ty); return g.cell * (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)); };
+  const heap = new Heap();
+  gs[s] = 0; heap.push(s, h(s));
+  while (heap.size) {
+    const i = heap.pop();
+    if (i === t) break;
+    if (closed[i]) continue;
+    closed[i] = 1;
+    for (let d = 0; d < 8; d++) {
+      if (!(g.nbr[i] & (1 << d))) continue;
+      const j = i + DIRS[d][1] * g.nx + DIRS[d][0];
+      const c = gs[i] + (d < 4 ? g.cell : g.cell * Math.SQRT2);
+      if (c < gs[j]) { gs[j] = c; prev[j] = i; heap.push(j, c + h(j)); }
+    }
+  }
+  if (gs[t] === Infinity) return null;
+  const cells: Pt[] = [];
+  for (let i = t; i !== -1; i = prev[i]) cells.push(centre(g, i));
+  const pts = [from, ...cells.reverse(), to];
+  // String pulling: from each anchor jump to the farthest point still in line of sight.
+  const out: Pt[] = [from];
+  for (let i = 0; i < pts.length - 1;) {
+    let k = pts.length - 1;
+    while (k > i + 1 && !lineOfSight(g, pts[i], pts[k])) k--;
+    out.push(pts[k]);
+    i = k;
+  }
+  return out;
+}
+
+export const polylineLength = (p: Pt[]) => p.slice(1).reduce((s, q, i) => s + dist(p[i], q), 0);
+
+class Heap {
+  private ids: number[] = [];
+  private keys: number[] = [];
+  get size() { return this.ids.length; }
+  push(id: number, key: number) {
+    const { ids, keys } = this;
+    let i = ids.length;
+    ids.push(id); keys.push(key);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (keys[p] <= key) break;
+      ids[i] = ids[p]; keys[i] = keys[p]; i = p;
+    }
+    ids[i] = id; keys[i] = key;
+  }
+  pop(): number {
+    const { ids, keys } = this;
+    const top = ids[0], id = ids.pop()!, key = keys.pop()!;
+    if (ids.length) {
+      let i = 0;
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= ids.length) break;
+        if (c + 1 < ids.length && keys[c + 1] < keys[c]) c++;
+        if (keys[c] >= key) break;
+        ids[i] = ids[c]; keys[i] = keys[c]; i = c;
+      }
+      ids[i] = id; keys[i] = key;
+    }
+    return top;
+  }
+}

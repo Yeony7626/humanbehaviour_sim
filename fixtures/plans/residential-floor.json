@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "id": "residential-floor",
+  "name": "Residential — ground + one typical floor",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "L01: double-loaded corridor y 10–12, x 0–30, six 10 × 8 m units, elevator lobby x 30–34 opening the full corridor width. Elevator stop (32, 11) on both levels. Each unit door midpoint sees the stop in a straight line through the opening, so path = sqrt((32 − x)² + 1).",
+    "hand_calc": {
+      "L00": "lobby 160 + elevator lobby 16 = 176 circulation of 224 (parcel 48)",
+      "L01": "corridor 60 + elevator lobby 16 = 76 circulation of 556 (units 6 × 80)",
+      "ratio": "252 / 780",
+      "unit_door_to_lift": "x = 5 → sqrt(730); x = 15 → sqrt(290); x = 25 → sqrt(50)"
+    },
+    "circulation_ratio": 0.3230769230769231,
+    "residential_static": {
+      "L01": {
+        "units": 6,
+        "cores": 1,
+        "units_per_core": 6,
+        "corridor_length_per_unit_m": 5,
+        "unit_door_to_lift_m": {
+          "u1": 27.018512172212592, "u2": 17.029386365926403, "u3": 7.0710678118654755,
+          "u4": 27.018512172212592, "u5": 17.029386365926403, "u6": 7.0710678118654755
+        }
+      }
+    },
+    "unit_capacity": { "u1": 3, "u2": 2, "u3": 2, "u4": 1, "u5": 4, "u6": 3 },
+    "arrival_share_note": "street 0.7 / parkade-elevator 0.3 is a fixture assumption"
+  },
+  "levels": [
+    { "id": "L00", "name": "Ground", "elevation_m": 0, "floor_to_floor_m": 3.0, "kind": "ground" },
+    { "id": "L01", "name": "Level 1", "elevation_m": 3.0, "floor_to_floor_m": 3.0, "kind": "typical" }
+  ],
+  "rooms": [
+    { "id": "L00-lobby", "level": "L00", "label": "Lobby", "polygon": [[14, 6], [30, 6], [30, 16], [14, 16]] },
+    { "id": "L00-parcel", "level": "L00", "label": "Parcel Room", "polygon": [[14, 0], [22, 0], [22, 6], [14, 6]] },
+    { "id": "L00-elev", "level": "L00", "label": "Elevator Lobby", "polygon": [[30, 9], [34, 9], [34, 13], [30, 13]] },
+
+    { "id": "L01-corr", "level": "L01", "label": "Corridor", "polygon": [[0, 10], [30, 10], [30, 12], [0, 12]] },
+    { "id": "u1", "level": "L01", "tag": "unit", "unit": { "bedrooms": 2 }, "polygon": [[0, 12], [10, 12], [10, 20], [0, 20]] },
+    { "id": "u2", "level": "L01", "tag": "unit", "unit": { "bedrooms": 1 }, "polygon": [[10, 12], [20, 12], [20, 20], [10, 20]] },
+    { "id": "u3", "level": "L01", "tag": "unit", "unit": { "bedrooms": 1 }, "polygon": [[20, 12], [30, 12], [30, 20], [20, 20]] },
+    { "id": "u4", "level": "L01", "tag": "unit", "unit": { "bedrooms": 0 }, "polygon": [[0, 2], [10, 2], [10, 10], [0, 10]] },
+    { "id": "u5", "level": "L01", "tag": "unit", "unit": { "bedrooms": 3 }, "polygon": [[10, 2], [20, 2], [20, 10], [10, 10]] },
+    { "id": "u6", "level": "L01", "tag": "unit", "unit": { "bedrooms": 2 }, "polygon": [[20, 2], [30, 2], [30, 10], [20, 10]] },
+    { "id": "L01-elev", "level": "L01", "label": "Elevator Lobby", "polygon": [[30, 9], [34, 9], [34, 13], [30, 13]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    { "id": "L00-d-street", "level": "L00", "segment": [[14, 10], [14, 12]] },
+    { "id": "L00-d-parcel", "level": "L00", "segment": [[17.5, 6], [18.5, 6]] },
+    { "id": "L00-d-elev", "level": "L00", "segment": [[30, 10], [30, 12]] },
+
+    { "id": "L01-d-elev", "level": "L01", "segment": [[30, 10], [30, 12]] },
+    { "id": "d-u1", "level": "L01", "segment": [[4.5, 12], [5.5, 12]] },
+    { "id": "d-u2", "level": "L01", "segment": [[14.5, 12], [15.5, 12]] },
+    { "id": "d-u3", "level": "L01", "segment": [[24.5, 12], [25.5, 12]] },
+    { "id": "d-u4", "level": "L01", "segment": [[4.5, 10], [5.5, 10]] },
+    { "id": "d-u5", "level": "L01", "segment": [[14.5, 10], [15.5, 10]] },
+    { "id": "d-u6", "level": "L01", "segment": [[24.5, 10], [25.5, 10]] }
+  ],
+  "entrances": [
+    { "id": "e-street", "level": "L00", "door": "L00-d-street", "kind": "street", "arrival_share": 0.7 },
+    { "id": "e-parkade", "level": "L00", "vertical_link": "el1", "kind": "parkade-elevator", "arrival_share": 0.3 }
+  ],
+  "service_points": [],
+  "vertical_links": [
+    {
+      "id": "el1", "level": "L00", "type": "elevator",
+      "stops": [{ "level": "L00", "point": [32, 11] }, { "level": "L01", "point": [32, 11] }],
+      "elevator": { "interval_s": 60, "car_capacity": 8 }
+    }
+  ]
+}

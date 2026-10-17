@@ -1,15 +1,14 @@
 # Fixture plans (Phase 1)
 
-Hand-written `plan.json` files used by the test gates. Written against contract 1 in `docs/spec.md` (until then, the spec appendix in `docs/03-review-log.md`).
+Hand-written `plan.json` files used by the test gates, written against contract 1 in `docs/spec.md` §1. Each file carries `meta` with the hand-computed expected values its gate tests read.
 
-Minimum set:
-- `two-rooms-one-door.json` — P1 gate: 1 graph edge, grid connects through the door, walls impassable elsewhere
-- `two-levels-one-stair.json` — P1/P2 gates: levels linked at located points; 2-level travel time
-- `office-floor.json` — ground + 1 typical floor, reception, café, meeting rooms, WC, 2 elevators, 1 stair, street entrance
-- `residential-floor.json` — ground + 1 typical floor, units, elevator lobby, parcel room, parkade-elevator and street entrances
-- `corridor-pinch.json` — P4 gate: 1 m door, 100 actors, throughput 2.0–2.25 p/s (brief §5)
-- `typical-floor-no-entrance.json` — loader accepts; elevator + stair become entrances
-- `no-entrance.json` — loader rejects (no entrance, no vertical link)
-- `office-floor-cafe-moved.json` — P4 sensitivity test
+- `two-rooms-one-door.json` — P1: 1 room–room graph edge, grid connects through the door only, walls impassable elsewhere (also has a street door + entrance, required by rule 3)
+- `two-levels-one-stair.json` — P1/P2: stair stops located on both levels; 2-level travel time
+- `office-floor.json` — ground + 1 typical floor, labelled rooms (synonym table), reception, café, meeting, WC, 2 elevators, 1 stair, street entrance; circulation ratio hand calc
+- `residential-floor.json` — ground + 1 typical floor, 6 units, elevator lobby, parcel room, street + parkade-elevator entrances; circulation ratio + residential static hand calc
+- `corridor-pinch.json` — P4: 1 m door, 100 actors, throughput 2.0–2.25 p/s/m (spec §12, S8)
+- `typical-floor-no-entrance.json` — loader promotes 2 elevators + 1 exit stair to entrances (two identical typical levels, because a link needs ≥ 2 located stops)
+- `no-entrance.json` — loader rejects with `E_NO_ENTRANCE`
+- `office-floor-cafe-moved.json` — P4 sensitivity test (written at Phase 4)
 
-Every plan must have at least one entrance or the loader rejects it.
+Every plan must have at least one entrance or vertical link, or the loader rejects it.

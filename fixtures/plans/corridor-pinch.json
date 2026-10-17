@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "id": "corridor-pinch",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "P4 fixture. 10 × 10 m holding lobby, 1 m door at x = 10 into a 10 × 10 m corridor room. 100 actors released in the lobby must pass the pinch door.",
+    "pinch_door": "d-pinch",
+    "pinch_width_m": 1.0,
+    "actors": 100,
+    "expected_throughput_p_per_s_per_m": [2.0, 2.25],
+    "source_of_band": "brief §5 / spec §12 (S8); supersedes the 0.8–1.2 p/s in the earlier README",
+    "walk_cell_m": 0.25
+  },
+  "levels": [{ "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" }],
+  "rooms": [
+    { "id": "hold", "level": "L00", "tag": "lobby", "polygon": [[0, 0], [10, 0], [10, 10], [0, 10]] },
+    { "id": "run", "level": "L00", "tag": "corridor", "polygon": [[10, 0], [20, 0], [20, 10], [10, 10]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    { "id": "d-street", "level": "L00", "segment": [[0, 2], [0, 8]] },
+    { "id": "d-pinch", "level": "L00", "segment": [[10, 4.5], [10, 5.5]], "width_m": 1.0 }
+  ],
+  "entrances": [{ "id": "e-street", "level": "L00", "door": "d-street", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+}

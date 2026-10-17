@@ -1,0 +1,188 @@
+// plan.json loader (spec §1.2 schema, §1.3 rules 1–9).
+import { area, centroid, edges, pointInPolygon, segLength, segOnSeg, type Pt, type Seg } from '../geom';
+import {
+  ACCESS_CLASSES, AUTO_TARGET_TAGS, PROGRAMME_TAGS, TAG_DEFAULTS, ZONE_TAGS,
+  type Door, type ElevatorSpec, type Entrance, type LoaderError, type Plan, type ProgrammeTag, type Room,
+  type Target, type VerticalLink,
+} from './schema';
+import { matchLabel } from './synonyms';
+import { hexLattice } from './targets';
+
+const ELEVATOR_DEFAULTS = { door_open_s: 2, door_close_s: 3, board_s: 1.2, alight_s: 1.0, travel_s_per_level: 1.5 }; // S12; travel A
+const ELEVATOR_INTERVAL_DEFAULT_S = 25; // office preset (spec To record); residential 60 is set by the run preset
+const ARRAYS = ['levels', 'rooms', 'zones', 'targets', 'obstacles', 'doors', 'entrances', 'service_points', 'vertical_links'] as const;
+
+const isPt = (p: any): p is Pt => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+const isPoly = (p: any): p is Pt[] => Array.isArray(p) && p.length >= 3 && p.every(isPt);
+
+export function loadPlan(json: unknown): Plan | LoaderError[] {
+  const errs: LoaderError[] = [];
+  const err = (code: string, message: string) => errs.push({ code, message });
+  const j = json as any;
+  if (!j || typeof j !== 'object') return [{ code: 'E_SCHEMA', message: 'plan is not an object' }];
+  if (j.schema_version !== '1.0') err('E_SCHEMA', `schema_version must be "1.0"`);
+  if (typeof j.id !== 'string') err('E_SCHEMA', 'id required');
+  if (j.units !== 'm') err('E_SCHEMA', 'units must be "m"');
+  if (j.frame !== 'rhino-world-xy-zup') err('E_SCHEMA', 'frame must be "rhino-world-xy-zup"');
+  for (const k of ARRAYS) if (!Array.isArray(j[k])) err('E_SCHEMA', `${k}[] required`);
+  if (errs.length) return errs;
+
+  const eps: number = j.epsilon_m ?? 0.01;
+  const warnings: string[] = [];
+
+  // Rule 1: every entity's level exists; ids unique per array.
+  const levelIds = new Set<string>(j.levels.map((l: any) => l.id));
+  for (const k of ARRAYS) {
+    const seen = new Set<string>();
+    for (const e of j[k]) {
+      if (typeof e?.id !== 'string') err('E_SCHEMA', `${k}: entity without id`);
+      else if (seen.has(e.id)) err('E_DUPLICATE_ID', `${k}: duplicate id ${e.id}`);
+      seen.add(e?.id);
+      if (k !== 'levels' && !levelIds.has(e?.level)) err('E_LEVEL', `${k}/${e?.id}: level "${e?.level}" not in levels[]`);
+    }
+  }
+  for (const vl of j.vertical_links)
+    for (const s of vl.stops ?? []) if (!levelIds.has(s.level)) err('E_LEVEL', `vertical_links/${vl.id}: stop level "${s.level}" not in levels[]`);
+  if (j.levels.filter((l: any) => l.kind === 'ground').length > 1) err('E_SCHEMA', 'at most one level may be "ground"');
+  // Rule 3: entrance or vertical link.
+  if (j.entrances.length === 0 && j.vertical_links.length === 0)
+    err('E_NO_ENTRANCE', 'plan has no entrance and no vertical link');
+  if (errs.length) return errs;
+
+  const levels = [...j.levels].sort((a, b) => a.elevation_m - b.elevation_m);
+  const groundId: string | undefined = levels.find((l) => l.kind === 'ground')?.id;
+
+  // Rooms: tag from label (rule 9), defaults by tag, area check, capacity.
+  const rooms: Room[] = [];
+  for (const r of j.rooms) {
+    if (!isPoly(r.polygon)) { err('E_SCHEMA', `rooms/${r.id}: polygon needs ≥ 3 [x,y]`); continue; }
+    let tag: ProgrammeTag | undefined = r.tag;
+    if (tag === undefined) {
+      if (typeof r.label !== 'string') { err('E_SCHEMA', `rooms/${r.id}: tag or label required`); continue; }
+      tag = matchLabel(r.label, j.synonyms);
+      if (!tag) { tag = 'other'; warnings.push(`W_UNKNOWN_LABEL rooms/${r.id}: label "${r.label}" matched no synonym → other`); }
+    }
+    if (!PROGRAMME_TAGS.includes(tag)) { err('E_SCHEMA', `rooms/${r.id}: unknown tag "${tag}"`); continue; }
+    const d = TAG_DEFAULTS[tag];
+    const a = area(r.polygon);
+    if (r.area_m2 !== undefined && Math.abs(r.area_m2 - a) > 0.02 * a) err('E_AREA', `rooms/${r.id}: area_m2 ${r.area_m2} ≠ polygon ${a.toFixed(2)} (> 2 %)`);
+    if (r.access !== undefined && !ACCESS_CLASSES.includes(r.access)) err('E_SCHEMA', `rooms/${r.id}: unknown access "${r.access}"`);
+    let capacity: number = r.capacity ?? Math.floor(a / (r.density_m2_per_person ?? d.density));
+    if (tag === 'unit') {
+      // Rule 8: CoV EMG — 2 for the first bedroom + 1 per additional; studio 1 (T10).
+      const b = r.unit?.bedrooms;
+      if (!Number.isInteger(b) || b < 0) { err('E_UNIT', `rooms/${r.id}: unit.bedrooms (integer ≥ 0) required`); continue; }
+      capacity = b === 0 ? 1 : 2 + (b - 1);
+    }
+    rooms.push({
+      id: r.id, level: r.level, polygon: r.polygon, label: r.label, tag, area_m2: a, capacity,
+      access: r.access ?? d.access, is_circulation: r.is_circulation ?? d.circ, bookable: r.bookable ?? d.bookable,
+      unit: r.unit, density_m2_per_person: r.density_m2_per_person, ceiling_m2_per_person: r.ceiling_m2_per_person,
+    });
+  }
+  const roomAt = (level: string, p: Pt) => rooms.find((r) => r.level === level && pointInPolygon(p, r.polygon))?.id;
+
+  // Doors (rule 6): rooms by containment of the segment in room boundaries.
+  const doors: Door[] = [];
+  for (const d of j.doors) {
+    if (!Array.isArray(d.segment) || d.segment.length !== 2 || !d.segment.every(isPt)) { err('E_SCHEMA', `doors/${d.id}: segment [[x1,y1],[x2,y2]] required`); continue; }
+    const seg = d.segment as Seg;
+    const L = segLength(seg);
+    if (d.width_m !== undefined && Math.abs(d.width_m - L) > eps) err('E_DOOR_WIDTH', `doors/${d.id}: width_m ${d.width_m} ≠ segment length ${L.toFixed(3)}`);
+    let pair: [string, string] | undefined = d.rooms;
+    if (!pair) {
+      const on = rooms.filter((r) => r.level === d.level && edges(r.polygon).some((e) => segOnSeg(seg, e, eps))).map((r) => r.id);
+      if (on.length === 2) pair = [on[0], on[1]];
+      else if (on.length === 1 && d.level === groundId) pair = [on[0], 'outside'];
+      else if (on.length === 1) { err('E_DANGLING_DOOR', `doors/${d.id}: touches one room on non-ground level ${d.level}`); continue; }
+      else { err('E_DOOR_OFF_BOUNDARY', `doors/${d.id}: segment lies on ${on.length} room boundaries (need 1 or 2)`); continue; }
+    }
+    doors.push({
+      id: d.id, level: d.level, segment: seg, rooms: pair, width_m: d.width_m ?? L, swing: d.swing ?? 'none',
+      leaf_into_path: d.leaf_into_path ?? false, access_controlled: d.access_controlled ?? false,
+    });
+  }
+
+  // Vertical links: located stops, stair geometry defaults, elevator timing defaults.
+  const elev = new Map<string, number>(levels.map((l) => [l.id, l.elevation_m]));
+  const links: VerticalLink[] = [];
+  for (const v of j.vertical_links) {
+    if (v.type !== 'stair' && v.type !== 'elevator') { err('E_SCHEMA', `vertical_links/${v.id}: type must be stair|elevator`); continue; }
+    const stops = (v.stops ?? []).map((s: any) => ({ level: s.level, point: s.point, zone: s.zone, room: isPt(s.point) ? roomAt(s.level, s.point) : undefined }));
+    if (v.type === 'stair' ? stops.length !== 2 : stops.length < 2) { err('E_LINK', `vertical_links/${v.id}: ${v.type} has ${stops.length} stops`); continue; }
+    const bad = stops.filter((s: any) => !s.room);
+    if (bad.length) { err('E_LINK_STOP', `vertical_links/${v.id}: stop on ${bad.map((s: any) => s.level).join(',')} is not inside a room`); continue; }
+    const link: VerticalLink = { id: v.id, level: v.level, type: v.type, stops, exit: v.type === 'stair' ? v.exit ?? true : false };
+    if (v.type === 'stair') {
+      if (!(v.stair?.width_m > 0)) { err('E_LINK', `vertical_links/${v.id}: stair.width_m required`); continue; }
+      const rise = v.stair.rise_m ?? Math.abs(elev.get(stops[0].level)! - elev.get(stops[1].level)!);
+      link.stair = { rise_m: rise, length_m: v.stair.length_m ?? 1.6 * rise, width_m: v.stair.width_m };
+    } else {
+      if (!Number.isInteger(v.elevator?.car_capacity)) { err('E_LINK', `vertical_links/${v.id}: elevator.car_capacity required`); continue; }
+      link.elevator = { interval_s: ELEVATOR_INTERVAL_DEFAULT_S, ...ELEVATOR_DEFAULTS, ...v.elevator } as ElevatorSpec;
+    }
+    links.push(link);
+  }
+
+  // Entrances (rules 4, 5): validate, or promote links on a typical-floor plan.
+  const entrances: Entrance[] = [];
+  for (const e of j.entrances) {
+    if ((e.door === undefined) === (e.vertical_link === undefined)) { err('E_SCHEMA', `entrances/${e.id}: exactly one of door | vertical_link`); continue; }
+    if (e.door !== undefined && !doors.some((d) => d.id === e.door)) err('E_REF', `entrances/${e.id}: door ${e.door} not found`);
+    if (e.vertical_link !== undefined && !links.some((l) => l.id === e.vertical_link && l.stops.some((s) => s.level === e.level)))
+      err('E_REF', `entrances/${e.id}: vertical_link ${e.vertical_link} not found or has no stop on ${e.level}`);
+    if ((e.kind === 'elevator' || e.kind === 'stair') && groundId) err('E_ENTRANCE_KIND', `entrances/${e.id}: kind ${e.kind} only legal on a plan with no ground level`);
+    if (typeof e.arrival_share !== 'number') err('E_SCHEMA', `entrances/${e.id}: arrival_share required`);
+    entrances.push({ id: e.id, level: e.level, door: e.door, vertical_link: e.vertical_link, kind: e.kind, arrival_share: e.arrival_share });
+  }
+  if (entrances.length) {
+    const sum = entrances.reduce((s, e) => s + e.arrival_share, 0);
+    if (Math.abs(sum - 1) > 1e-6) err('E_SHARE', `entrance arrival_share sums to ${sum}, not 1`);
+  } else if (!groundId) {
+    // Rule 4: one entrance per elevator and per exit stair. Shares: equal split (A) until the run preset sets them.
+    const promoted = links.filter((l) => l.type === 'elevator' || l.exit);
+    for (const l of promoted)
+      entrances.push({ id: `auto-${l.id}`, level: l.level, vertical_link: l.id, kind: l.type, arrival_share: 1 / promoted.length, auto_generated: true });
+    warnings.push('W_TYPICAL_FLOOR: no ground level — elevators and exit stairs promoted to entrances; lobby scenes skipped');
+  }
+
+  // Targets (rule 7): derive room; auto-generate where absent.
+  const targets: Target[] = [];
+  const heading = (p: Pt, room: Room) => { const c = centroid(room.polygon); return p[0] === c[0] && p[1] === c[1] ? 0 : (Math.atan2(c[1] - p[1], c[0] - p[0]) * 180) / Math.PI; };
+  for (const t of j.targets) {
+    const room = rooms.find((r) => r.id === (t.room ?? roomAt(t.level, t.point)));
+    if (!isPt(t.point) || !room) { err('E_TARGET_OUTSIDE', `targets/${t.id}: point is in no room`); continue; }
+    targets.push({ id: t.id, level: t.level, point: t.point, room: room.id, type: t.type, assignment: t.assignment, heading_deg: t.heading_deg ?? heading(t.point, room) });
+  }
+  for (const r of rooms) {
+    if (!AUTO_TARGET_TAGS.includes(r.tag) || targets.some((t) => t.room === r.id)) continue;
+    const pts = hexLattice(r.polygon, r.capacity);
+    if (pts.length < r.capacity) warnings.push(`W_TARGETS rooms/${r.id}: only ${pts.length} of ${r.capacity} targets fit`);
+    pts.forEach((p, i) => targets.push({
+      id: `${r.id}-t${i}`, level: r.level, point: p, room: r.id, type: TAG_DEFAULTS[r.tag].target!,
+      assignment: r.tag === 'open-plan' || r.tag === 'cellular' || r.tag === 'unit' ? 'assigned' : 'shared',
+      heading_deg: heading(p, r), auto_generated: true,
+    }));
+  }
+
+  const zones = [];
+  for (const z of j.zones) {
+    if (!isPoly(z.polygon) || !ZONE_TAGS.includes(z.tag)) { err('E_SCHEMA', `zones/${z.id}: polygon and tag required`); continue; }
+    const room = z.room ?? roomAt(z.level, centroid(z.polygon));
+    if (!room) { err('E_ZONE_OUTSIDE', `zones/${z.id}: centroid is in no room`); continue; }
+    zones.push({ id: z.id, level: z.level, polygon: z.polygon, room, tag: z.tag, capacity: z.capacity });
+  }
+  for (const s of j.service_points) {
+    const t = targets.find((x) => x.id === s.target);
+    if (!t || t.type !== 'counter') err('E_REF', `service_points/${s.id}: target ${s.target} must be a counter`);
+  }
+
+  if (errs.length) return errs;
+  return {
+    schema_version: '1.0', id: j.id, name: j.name, source: j.source, units: 'm', frame: 'rhino-world-xy-zup', epsilon_m: eps,
+    synonyms: j.synonyms ?? {}, levels, rooms, zones, targets, obstacles: j.obstacles, doors, entrances,
+    service_points: j.service_points, vertical_links: links, warnings,
+  };
+}
+
+export const isLoaderError = (x: Plan | LoaderError[]): x is LoaderError[] => Array.isArray(x);

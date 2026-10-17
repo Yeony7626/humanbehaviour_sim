@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "id": "typical-floor-no-entrance",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "Typical office floor, no ground level, no street door, entrances[] empty. Two identical typical levels L03 / L04 are included only because §1.2 requires ≥ 2 located stops per link; the floor under test is the same plate. 2 elevators + 1 exit stair → loader promotes 3 entrances.",
+    "promoted_entrances": 3,
+    "promoted_kinds": { "elevator": 2, "stair": 1 },
+    "share_sum": 1
+  },
+  "levels": [
+    { "id": "L03", "elevation_m": 12, "floor_to_floor_m": 4, "kind": "typical" },
+    { "id": "L04", "elevation_m": 16, "floor_to_floor_m": 4, "kind": "typical" }
+  ],
+  "rooms": [
+    { "id": "L03-work", "level": "L03", "tag": "open-plan", "polygon": [[0, 0], [16, 0], [16, 10], [0, 10]] },
+    { "id": "L03-elev", "level": "L03", "tag": "elevator-lobby", "polygon": [[16, 0], [22, 0], [22, 10], [16, 10]] },
+    { "id": "L03-stair", "level": "L03", "tag": "stair", "polygon": [[22, 0], [26, 0], [26, 10], [22, 10]] },
+    { "id": "L04-work", "level": "L04", "tag": "open-plan", "polygon": [[0, 0], [16, 0], [16, 10], [0, 10]] },
+    { "id": "L04-elev", "level": "L04", "tag": "elevator-lobby", "polygon": [[16, 0], [22, 0], [22, 10], [16, 10]] },
+    { "id": "L04-stair", "level": "L04", "tag": "stair", "polygon": [[22, 0], [26, 0], [26, 10], [22, 10]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    { "id": "L03-d-work", "level": "L03", "segment": [[16, 4], [16, 6]] },
+    { "id": "L03-d-stair", "level": "L03", "segment": [[22, 4.5], [22, 5.5]] },
+    { "id": "L04-d-work", "level": "L04", "segment": [[16, 4], [16, 6]] },
+    { "id": "L04-d-stair", "level": "L04", "segment": [[22, 4.5], [22, 5.5]] }
+  ],
+  "entrances": [],
+  "service_points": [],
+  "vertical_links": [
+    {
+      "id": "el1", "level": "L03", "type": "elevator",
+      "stops": [{ "level": "L03", "point": [17.5, 5] }, { "level": "L04", "point": [17.5, 5] }],
+      "elevator": { "interval_s": 25, "car_capacity": 13 }
+    },
+    {
+      "id": "el2", "level": "L03", "type": "elevator",
+      "stops": [{ "level": "L03", "point": [20.5, 5] }, { "level": "L04", "point": [20.5, 5] }],
+      "elevator": { "interval_s": 25, "car_capacity": 13 }
+    },
+    {
+      "id": "s1", "level": "L03", "type": "stair", "exit": true,
+      "stops": [{ "level": "L03", "point": [24, 5] }, { "level": "L04", "point": [24, 5] }],
+      "stair": { "width_m": 1.2 }
+    }
+  ]
+}

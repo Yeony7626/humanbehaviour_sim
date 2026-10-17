@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "id": "two-levels-one-stair",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "Ground lobby + stair room on L00; open-plan + stair room on L01 (elevation 3.5). One stair s1, stops at (12, 3) on both levels inside the stair rooms.",
+    "stair_edges": 1,
+    "stair_rise_m": 3.5,
+    "stair_length_m": 5.6,
+    "stair_cost_s": 11.666666666666666,
+    "stop_rooms": { "L00": "L00-stair", "L01": "L01-stair" },
+    "walk_cell_m": 0.25
+  },
+  "levels": [
+    { "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" },
+    { "id": "L01", "elevation_m": 3.5, "floor_to_floor_m": 3.5, "kind": "typical" }
+  ],
+  "rooms": [
+    { "id": "L00-lobby", "level": "L00", "tag": "lobby", "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]] },
+    { "id": "L00-stair", "level": "L00", "tag": "stair", "polygon": [[10, 0], [14, 0], [14, 6], [10, 6]] },
+    { "id": "L01-office", "level": "L01", "tag": "open-plan", "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]] },
+    { "id": "L01-stair", "level": "L01", "tag": "stair", "polygon": [[10, 0], [14, 0], [14, 6], [10, 6]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    { "id": "d-street", "level": "L00", "segment": [[0, 2.5], [0, 3.5]] },
+    { "id": "d-L00-stair", "level": "L00", "segment": [[10, 2.5], [10, 3.5]] },
+    { "id": "d-L01-stair", "level": "L01", "segment": [[10, 2.5], [10, 3.5]] }
+  ],
+  "entrances": [{ "id": "e-street", "level": "L00", "door": "d-street", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": [
+    {
+      "id": "s1", "level": "L00", "type": "stair",
+      "stops": [{ "level": "L00", "point": [12, 3] }, { "level": "L01", "point": [12, 3] }],
+      "stair": { "width_m": 1.2 }
+    }
+  ]
+}
