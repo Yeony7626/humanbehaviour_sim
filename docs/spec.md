@@ -322,7 +322,9 @@ C = calibrated against tier 2 (compare pair exists) · B = literature benchmark 
 
 ## 13. Test gates per phase
 
-> Addendum 2026-10-16 (decisions.md): Phase 4 gates also include the applicable subset of the **RiMEA 4.1.1** verification tests (e.g. free-speed maintenance, fundamental-diagram, corridor/door flow, stair flow, route choice around obstacles); the exact subset and tolerances are selected at Phase 4 start and listed here. Reference implementation for Phase 4: CrowdSim Web (Apache-2.0).
+> Addendum 2026-10-16 (decisions.md): Phase 4 gates also include the applicable subset of the **RiMEA 4.1.1** verification tests (e.g. free-speed maintenance, fundamental-diagram, corridor/door flow, stair flow, route choice around obstacles); the exact subset and tolerances are listed under P4 below. Reference implementation for Phase 4: CrowdSim Web (Apache-2.0).
+
+**Gate authority and authorship (2026-10-17).** This section is the only source of gate lines; the phase nodes in `02-build-process.mermaid` are summaries. A gate line not written here is not a gate. From Phase 5 on, the **test agent** writes the gate tests from this section at phase start (gate-author mode), commits them, and records the commit in `docs/04-decisions.md`; the coding agent then builds against them and may not edit those files. At gate-run, the test agent checks that the gate files are unchanged since that commit (`git diff <gate-commit> -- <gate files>` empty). Gate lines too vague to test are sent back to the owner before any code is written. Phase 4 transition: its gate tests were written by the coding agent; the test agent audits them line by line against this section before running them.
 
 
 Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `office-floor`, `residential-floor`, `corridor-pinch` (README), plus **new**: `typical-floor-no-entrance` (one typical office level, 2 elevators, 1 exit stair, no street door), `no-entrance` (one ground room, no door to outside, no link → must be rejected), `office-floor-cafe-moved` (office-floor with the café swapped to the opposite wing; metadata names the corridor segments expected to gain / lose flow), `fixtures/syntax/office-floor.depthmapx.csv`, `fixtures/logs/synthetic-3-actor.json` (hand-written frames for the classifier). Each fixture carries `meta` with hand-computed expected values. Test files are `packages/sim-core/test/p{N}-*.test.ts` unless stated.
@@ -367,6 +369,15 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
 - `encounter.classifier_planned_chance_copresence` (`synthetic-3-actor`: exactly 1 planned, 1 chance at t = 20 s, 1 co-presence) · `encounter.queued_and_riding_excluded` · `encounter.facing_required` · `encounter.recruitment_candidate_counted`
 - `snapshot.observer_codes_match_hand_labels` (`synthetic-3-actor` at the snapshot tick: codes, visiting, chatting)
 - `los.class_per_cell_matches_bands` (lookup against the §2.1 table)
+- RiMEA 4.1.1 subset (`p4-rimea.test.ts`; selected by the coding agent at Phase 4 start, written here and **approved by the owner 2026-10-17**):
+  - `rimea.test1_corridor_speed` (2 × 40 m corridor, 1.33 m/s: transit ∈ [26, 34] s and = 40 / 1.33 ± dt)
+  - `rimea.test2_test3_stair_up_and_down` (2 m wide, 10 m along slope, `stair.free_sd_mps = 0`: up and down each = 10 / 0.48 ± dt)
+  - `rimea.test4_fundamental_diagram` (`corridor-pinch` crowd: every density sampled ≥ 20 times has mean speed within Kladek ± 10 %; sweep reaches ρ > 3) — measured sweep, not RiMEA's 1000 m periodic corridor
+  - `rimea.test6_corner` (20 persons, left-turning corner, 2 m legs, 12 m: no frame segment crosses a wall; all 20 arrive)
+  - `rimea.test7_speed_distribution` (50 persons: all free speeds ∈ [0.5, 2.2]; mean = 1.34 ± 3 SE; sd ∈ (0.18, 0.34)) — configured S1 normal, not RiMEA's Weidmann age table
+  - `rimea.test7b_age_sex_modifier_scales_speeds` (modifier 0.8 → each speed = clip(0.8 × base, 0.5, 2.2))
+  - `rimea.test12d_bottleneck_width` (pinch width 0.8 → 1.0 → 1.2 m, 100 actors: flow strictly rises; flow / width ≤ 2.25 P/m/s)
+  - Excluded, with reason: 5 premovement · 8 parameter study (documentation) · 9–11 evacuation and escape-route choice · 12a/12b goal position and bottleneck length (door model has no length) · 13 stair up ≠ down (one stair speed in v1) · 14 route choice (always shortest graph cost; documented) · 15 large crowd · 16 1D fundamental diagram
 
 **P5 — metrics** (`packages/sim-core/test/p5-*`, `packages/ui/test/p5-runset.test.ts`)
 - `vga.integration_matches_depthmapx` (± 5 % per cell) · `graph.depth_equals_hand_count`
@@ -396,7 +407,7 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
 | 3-v2 Scheduler (after Phase 7 "tune: yes") | `sim-core/src/events/scheduler.ts` filled in; toggle A/B test `events.v2_toggle_same_seed_delta_reported` | coding agent; face-validation: Yeony |
 | 8 Product | `tools/rhino/plan_exporter.py` (GH / Rhino full exporter), massing-tool exporter, run versioning, tab integration | Yeony + coding agent |
 
-Each phase: coding agent builds → test agent runs the gate in a separate session → pass is recorded in `docs/04-decisions.md` before the next phase starts.
+Each phase (from Phase 5): test agent writes and commits the gate tests from §13 → coding agent builds against them without editing them → test agent runs the gate in a separate session → pass is recorded in `docs/04-decisions.md` before the next phase starts.
 
 ---
 

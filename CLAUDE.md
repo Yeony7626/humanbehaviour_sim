@@ -4,11 +4,12 @@
 A floor-plan human-behaviour simulation tool for an architectural designer (Vancouver; office, residential and mixed-use plans). From a plan it simulates speed, dwell, path choice, programme-driven behaviour and interactions between people, records them visually, and compares plan options. Full goal: `docs/00-goal.md`. Every piece of work is judged against the five goals listed there.
 
 ## Source of truth, in order of authority
-1. `docs/03-review-log.md` — decisions made, rejected ideas with reasons, and the **spec appendix** (four contracts: plan.json, run config, worker protocol, run record; step order; tolerance defaults).
-2. `docs/01-architecture.mermaid` — what the system is (Layers A–G, research agents on top).
-3. `docs/02-build-process.mermaid` — how it is built (Phase 0 research → spec → Phases 1–6 with gates → Phase 7 validation → Phase 8 product).
-4. `docs/spec.md` — written by the Architect agent after Phase 0; once it exists it supersedes the appendix.
-5. `docs/research/papers/` — read only when acting as Researcher A or when a question needs them.
+1. `docs/spec.md` — approved 2026-10-16: contracts, step order, tolerances, and **§13, the only source of gate lines**. Supersedes the review-log appendix.
+2. `docs/04-decisions.md` — current phase, decisions since the spec, gate-author commits.
+3. `docs/01-architecture.mermaid` — what the system is (Layers A–G, research agents on top).
+4. `docs/02-build-process.mermaid` — how it is built (Phase 0 research → spec → Phases 1–6 with gates → Phase 7 validation → Phase 8 product). Gate text on its nodes is a summary of spec §13.
+5. `docs/03-review-log.md` — history: decisions made and rejected ideas with reasons. Its spec appendix is superseded.
+6. `docs/research/papers/` — read only when acting as Researcher A or when a question needs them.
 
 If a request conflicts with these, say so before acting. Never silently redesign.
 
@@ -20,9 +21,10 @@ If a request conflicts with these, say so before acting. Never silently redesign
 
 ## Phase discipline
 - The current phase is stated in `docs/04-decisions.md`. Work only on that phase.
-- Every phase ends with the gate written in `docs/02-build-process.mermaid`, implemented as runnable tests. A gate is never prose.
+- Every phase ends with the gate written in spec §13, implemented as runnable tests. A gate is never prose; a gate line not in §13 is not a gate.
+- Per phase (from Phase 5): test agent **gate-author** writes and commits the gate tests + fixtures from §13 → owner records the commit → coding agent builds without editing those files → test agent **gate-run** in a fresh session checks they are unchanged and passing. Phase 4's gate tests predate this and are audited at gate-run.
 - Do not start the next phase until the current gate passes and the owner has recorded it in `docs/04-decisions.md`.
-- Builder and tester are separate sessions. A test agent changes nothing.
+- Builder and tester are separate sessions. In gate-run mode the test agent changes nothing; in gate-author mode it writes only test files and fixtures.
 - Human gates belong to the owner: brief OK, spec OK, visualisation legible, face-validation. Stop and ask at those.
 
 ## Roles

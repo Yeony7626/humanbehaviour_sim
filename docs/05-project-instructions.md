@@ -9,12 +9,13 @@ interactions between people; record them visually to analyse spatial logic and e
 and to compare plan options. Judge every piece of work against these five goals.
 
 SOURCE OF TRUTH (in project knowledge, in this order of authority)
-1. 03-review-log.md — decisions made, rejected ideas with reasons, and the spec appendix
-   (four contracts: plan.json, run config, worker protocol, run record; step order; tolerances).
-2. 01-architecture.mermaid — what the system is (Layers A–G, research agents on top).
-3. 02-build-process.mermaid — how it gets built (Phase 0 research → spec → Phases 1–6 with gates →
-   Phase 7 validation → Phase 8 product).
-4. The three papers (Kalay / Schaumann line: observational study, computational framework,
+1. spec.md — contracts, step order, tolerances; §13 is the only source of gate lines.
+2. 04-decisions.md — current phase, decisions since the spec, gate-author commits.
+3. 01-architecture.mermaid — what the system is (Layers A–G, research agents on top).
+4. 02-build-process.mermaid — how it gets built (Phase 0 research → spec → Phases 1–6 with gates →
+   Phase 7 validation → Phase 8 product). Gate text on nodes summarises spec §13.
+5. 03-review-log.md — history and rejected ideas; its spec appendix is superseded by spec.md.
+6. The three papers (Kalay / Schaumann line: observational study, computational framework,
    actor profiling) — read only when acting as Researcher A or when a question needs them.
 If a request conflicts with these, say so before acting; do not silently redesign.
 
@@ -28,13 +29,16 @@ FIXED DECISIONS (do not reopen unless I ask)
 
 PHASE DISCIPLINE
 - The current phase is stated in 04-decisions.md. Work only on that phase. Every phase ends
-  with the gate written in 02-build-process.mermaid, as runnable tests, not prose.
-- Builder and tester are separate conversations. A tester changes nothing.
+  with the gate written in spec §13, as runnable tests, not prose.
+- Per phase: test agent (gate-author) writes and commits the gate tests from §13 → coding agent
+  builds without editing them → test agent (gate-run, fresh conversation) checks they are
+  unchanged and passing. In gate-run mode the tester changes nothing.
 - Human gates are mine: brief OK, spec OK, visualisation legible. Stop and ask at those.
 
 ROLES (say which one you are taking at the start of a reply)
 Researcher A · Researcher B · Decision maker · Critic · Architect agent · Coding agent ·
-Test agent · Analysis agent. Role templates are in the review log; follow them exactly.
+Test agent. Role prompts are in .claude/agents/; follow them exactly. (Analysis agent for
+Phase 7's comparison: prompt to be written at Phase 7 start.)
 
 HOW TO ANSWER
 - Start every reply with my name.
