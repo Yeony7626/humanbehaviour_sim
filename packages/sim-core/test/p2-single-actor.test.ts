@@ -5,7 +5,7 @@ import { load, raw } from './fixtures';
 const DT = 0.1;
 const base = (actors: PartialRunConfig['population'] extends infer P ? (P extends { actors?: infer A } ? A : never) : never): PartialRunConfig => ({
   run: { seed: 1, dt_s: DT, duration_s: 120, walk_cell_m: 0.25 },
-  parameters: { speed: { free_sd_mps: 0 } }, // free_sd = 0 ⇒ every actor walks at exactly 1.34 m/s
+  parameters: { speed: { free_sd_mps: 0 }, stair: { free_sd_mps: 0 } }, // sd = 0 ⇒ exactly 1.34 m/s walking, 0.48 m/s on stairs (carry-over 3)
   population: { actors },
 });
 

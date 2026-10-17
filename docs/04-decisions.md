@@ -1,6 +1,6 @@
 # Decisions
 
-**Current phase: 0 — Research & design brief.** Researcher A · B · Decision maker · Critic (HOLDS) all done. **Current phase: 1 — Plan model + static metrics** (spec §13 P1, §14). Brief and spec approved by Yeony 2026-10-16. Next human gate: none until Phase 6 (visualisation legible); the P1 gate is the test agent's.
+**Current phase: 3 — Population & events** (spec §13 P3, §14). Phase 2 gate passed 2026-10-17 (test agent, commit `eaf8dda` on `phase-1`). Next human gate: none until Phase 6 (visualisation legible); the P3 gate is the test agent's.
 
 One line per decision: date · decision · why · who.
 
@@ -38,6 +38,10 @@ One line per decision: date · decision · why · who.
 | 2026-10-16 | **RiMEA 4.1.1 verification tests adopted as additional Phase 4 gates** (the applicable subset of the 16 standard pedestrian-sim checks; selection in spec §13 at Phase 4 start) | External benchmark for the movement layer; CrowdSim Web passes 13/16 | Yeony |
 | 2026-10-16 | **CrowdSim Web** (github.com/lige-garin/crowdsim, Apache-2.0: TS, social force fitted to Weidmann, multi-floor incl. elevator dispatch, queues, ~1,200 vitest tests) recorded as the reference implementation for Phase 4; code may be lifted under its licence; it is not a dependency | Closest existing match to our stack | Yeony |
 | 2026-10-16 | Keep the current Rhino MCP; hov172/rhino_mcp (MIT, 358 tools) only if label reading is missing. planbeeGH (Grasshopper space syntax) as an in-Rhino VGA cross-check beside depthmapX | Skill / tool research | Yeony |
+| 2026-10-16 | **Phase 1 gate PASS** on `b4feaad` (`phase-1`): 15/15 vitest in Node, `tsc --noEmit` clean, no `Math.random` / `Date.now` / timers / DOM in `packages/sim-core/src`. Fixture `meta` hand-calcs re-derived independently (office 440/960, residential 252/780, unit-door→lift √730 √290 √50, stair 3.5 / 5.6 / 11.667 s) — all match. Assumptions accepted: `two-rooms-one-door` gate counts room–room edges only (rule 3 forces a street door); `typical-floor-no-entrance` has two identical levels (a link needs ≥ 2 located stops) | Test agent report | Test agent → Yeony |
+| 2026-10-16 | Spec rule 4 deviation accepted for now: promoted typical-floor entrances get **equal** arrival shares (`loader.ts` rule 4), not the preset stair-vs-lift share — the run preset (§2.3) does not exist until Phase 2/3; coding agent wires the preset share when it lands. Carry-over for the Phase 2 coding agent: add `test` to `packages/sim-core/tsconfig.json` `include` (tests are not type-checked today); add a graph-level assert that the A–B edge vanishes when `d1` is removed | Test agent gaps 1, 3, 4 | Yeony |
+| 2026-10-17 | **Phase 2 gate PASS** on `eaf8dda` (`phase-1`): sim-core 25/25 vitest in Node (p1 15 incl. the no-door ⇒ no-edge assert, p2 10), ui worker gate 2/2 over `worker_threads`, `tsc --noEmit` clean in both packages. Independently verified: no `Math.random` / `Date.now` / `performance.now` / timers / DOM / `postMessage` in `packages/sim-core/src`; hand-calcs 9 / 1.34 = 6.716 s and 19 / 1.34 + 5.6 / 0.48 = 25.846 s match `meta.p2` with ± dt = 0.1 s; frames + events compared as bytes (`Buffer.compare = 0`), different seeds differ; `rng.ts` = xoshiro128** seeded by splitmix32, six streams in spec order, reproduces the published test vector (11520, 0, 5927040, 70819200, …). Accepted assumptions: gate run on `phase-1` (no `phase-2` branch); browser `Worker` path untested — the gate is satisfied by `worker_threads` binding the same `attachSim` adapter; eslint half of the lint gate treated as a spec gap, not a failure. Full report: side-session note `p2-test-agent-report.md` | Test agent report | Test agent → Yeony |
+| 2026-10-17 | Carry-over for the Phase 3 coding agent (test-agent gaps): (1) hard-code the published xoshiro128** vector and literal `splitmix32(0)` outputs (1684164658, 3653269916, 2939563536) in the rng test — today it compares `rng.ts` with itself; (2) `path.never_crosses_wall` must also test `obstacles` once a fixture has any; (3) `single_actor.two_level_time` must set `stair.free_sd_mps = 0` before per-actor stair speed lands (P4); (4) either add eslint `no-restricted-properties` or amend spec §13 P2 lint line to "grep test only"; (5) `transitSteps` counts the routing step (spec §11 transit), leaving 0.016 s headroom on the corridor gate — keep, but note it when a new corridor fixture fails by < 1 dt | Test agent gaps 1–5 | Yeony |
 
 ## Revisit (owner asked to be reminded)
 - **After Phase 6 (visualisation legible gate): 3D view with human figures?** v1 = 2D dots in the browser + Rhino 3D context as viewer only. Options then: three.js view in the UI, or animated figures on exported paths in Rhino. The observational study found figures aid designer reflection ([OBS] §6). Raise this at the Phase 6 gate before moving to Phase 7.
@@ -63,4 +67,6 @@ One line per decision: date · decision · why · who.
 | Phase | Gate passed on | Notes |
 |---|---|---|
 | 0 | 2026-10-16 | brief + spec approved |
-| 1 | — | in progress |
+| 1 | 2026-10-16 | `b4feaad` · 15/15 · tsc clean · hand-calcs match · equal-share deviation accepted until run preset |
+| 2 | 2026-10-17 | `eaf8dda` · 25/25 + 2/2 worker · tsc clean · PRNG + hand-calcs verified independently |
+| 3 | — | in progress |

@@ -7,6 +7,7 @@ import {
 } from './schema';
 import { matchLabel } from './synonyms';
 import { hexLattice } from './targets';
+import { splitPromotedShares, STAIR_SHARE_PLUS_ONE } from '../population/presets';
 
 const ELEVATOR_DEFAULTS = { door_open_s: 2, door_close_s: 3, board_s: 1.2, alight_s: 1.0, travel_s_per_level: 1.5 }; // S12; travel A
 const ELEVATOR_INTERVAL_DEFAULT_S = 25; // office preset (spec To record); residential 60 is set by the run preset
@@ -15,7 +16,9 @@ const ARRAYS = ['levels', 'rooms', 'zones', 'targets', 'obstacles', 'doors', 'en
 const isPt = (p: any): p is Pt => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 const isPoly = (p: any): p is Pt[] => Array.isArray(p) && p.length >= 3 && p.every(isPt);
 
-export function loadPlan(json: unknown): Plan | LoaderError[] {
+export interface LoadOptions { /** Rule 4 stair share for promoted typical-floor entrances (preset +1-floor share, §2.1). */ stair_share?: number }
+
+export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | LoaderError[] {
   const errs: LoaderError[] = [];
   const err = (code: string, message: string) => errs.push({ code, message });
   const j = json as any;
@@ -139,10 +142,11 @@ export function loadPlan(json: unknown): Plan | LoaderError[] {
     const sum = entrances.reduce((s, e) => s + e.arrival_share, 0);
     if (Math.abs(sum - 1) > 1e-6) err('E_SHARE', `entrance arrival_share sums to ${sum}, not 1`);
   } else if (!groundId) {
-    // Rule 4: one entrance per elevator and per exit stair. Shares: equal split (A) until the run preset sets them.
+    // Rule 4: one entrance per elevator and per exit stair; shares = preset stair-vs-lift split (§2.3); the run config re-splits (scenario.ts).
     const promoted = links.filter((l) => l.type === 'elevator' || l.exit);
-    for (const l of promoted)
-      entrances.push({ id: `auto-${l.id}`, level: l.level, vertical_link: l.id, kind: l.type, arrival_share: 1 / promoted.length, auto_generated: true });
+    const shares = splitPromotedShares(promoted.map((l) => l.type), options.stair_share ?? STAIR_SHARE_PLUS_ONE);
+    promoted.forEach((l, i) =>
+      entrances.push({ id: `auto-${l.id}`, level: l.level, vertical_link: l.id, kind: l.type, arrival_share: shares[i], auto_generated: true }));
     warnings.push('W_TYPICAL_FLOOR: no ground level — elevators and exit stairs promoted to entrances; lobby scenes skipped');
   }
 

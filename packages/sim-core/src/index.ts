@@ -1,6 +1,6 @@
 // Public API (spec §6). Phase 1: loadPlan, buildSpatial, staticMetrics. Phase 2: createSim, config, protocol, rng.
 export * from './plan/schema';
-export { loadPlan, isLoaderError } from './plan/loader';
+export { loadPlan, isLoaderError, type LoadOptions } from './plan/loader';
 export { matchLabel, PRESET_SYNONYMS } from './plan/synonyms';
 export { staticMetrics, type StaticMetrics } from './metrics/static';
 export { buildGrid, findPath, lineOfSight, reachable, cellOf, centre, polylineLength, DIRS, type WalkGrid } from './spatial/grid';
@@ -9,12 +9,21 @@ export type { RoomGraph, GraphEdge, GraphNode } from './spatial/graph';
 export type { VerticalLinks } from './spatial/vertical';
 
 export { createSim, type Sim, type Snapshot, type Accumulators } from './sim';
-export { defaultConfig, resolveConfig, configHash, type RunConfig, type PartialRunConfig, type ScriptedActor, type Goal, type Preset } from './config';
+export { defaultConfig, resolveConfig, configHash, type RunConfig, type PartialRunConfig, type ScriptedActor, type Goal, type Preset, type Profile } from './config';
 export { hashOf, sha256Hex, canonicalJson } from './hash';
 export { createStreams, splitmix32, Xoshiro128, STREAMS, type Streams, type StreamName } from './rng';
 export { stepsOf, timeAt, DT_DEFAULT_S } from './clock';
 export { STATE, isTransit, isDwelling, type Actor } from './actor/fsm';
-export { Router, type Route, type Leg, type Place } from './actor/route';
+export { Router, accessRank, type Route, type Leg, type Place, type RouteOpts } from './actor/route';
+// Phase 3: population & events.
+export { generatePopulation, presentAt, VISIT_DWELL_S, type Population } from './population/generator';
+export { resolveScenario, arrivalShares, clockToSim, hourToSim, type Scenario } from './population/scenario';
+export { anchorPopulation, expectedOccupancy, ceilingCapacity, littleOccupancy, isAnchor, CEILING_M2_PER_PERSON } from './population/occupancy';
+export { fraction, NECB, SCHEDULE_OF_TAG, type Schedule, type DayType } from './population/schedules';
+export { PRESET_PROFILES, OFFICE_PROFILES, RESIDENTIAL_PROFILES, splitPromotedShares, STAIR_SHARE_PLUS_ONE, PRESET_ELEVATOR_INTERVAL_S } from './population/presets';
+export { EventManager } from './events/manager';
+export { createScheduler } from './events/scheduler';
+export { EVENT_KINDS, PRIORITY, CHAT_DURATION_S, V2NotBuilt, type EventKind, type PlannedEvent, type SpawnRequest, type SimEvent, type SpaceQuery } from './events/types';
 export type { EventRecord } from './record/events';
 export type { RunRecord } from './record/runRecord';
 export { FrameLog } from './record/log';

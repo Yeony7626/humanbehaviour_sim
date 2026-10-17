@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { canonicalJson, createSim, createStreams, sha256Hex, stepsOf, type PartialRunConfig } from '../src/index';
+import { canonicalJson, createSim, createStreams, sha256Hex, splitmix32, stepsOf, Xoshiro128, type PartialRunConfig } from '../src/index';
 import { load, raw } from './fixtures';
 
 const cfg = (seed: number): PartialRunConfig => ({
@@ -48,11 +48,15 @@ describe('P2 determinism', () => {
   });
 
   it('rng streams are xoshiro128** seeded by splitmix32 (reference values)', () => {
-    // splitmix32(0) first outputs, and xoshiro128** from state (1,2,3,4): reference sequences computed by hand from the algorithms.
+    // Published xoshiro128** vector from state {1,2,3,4} and literal splitmix32(0) outputs (decisions.md 2026-10-17 carry-over 1).
+    const x = new Xoshiro128(1, 2, 3, 4);
+    expect(Array.from({ length: 10 }, () => x.next())).toEqual([11520, 0, 5927040, 70819200, 2031721883, 1637235492, 1287239034, 3734860849, 3729100597, 4258142804]);
+    const sm = splitmix32(0);
+    expect([sm(), sm(), sm()]).toEqual([1684164658, 3653269916, 2939563536]);
+    // Stream k takes the next four splitmix32 outputs in STREAMS order: the generator stream of seed 0 starts with those literals.
     const s = createStreams(0);
+    expect(s.generator.state().slice(0, 3)).toEqual([1684164658, 3653269916, 2939563536]);
     expect(s.generator.state().slice(0, 4).every((x) => Number.isInteger(x) && x >= 0 && x < 2 ** 32)).toBe(true);
-    const t = createStreams(0);
-    for (let i = 0; i < 100; i++) expect(t.movement.next()).toBe(createStreamsAt(0, 'movement', i));
     const f = s.dwell.float();
     expect(f).toBeGreaterThanOrEqual(0); expect(f).toBeLessThan(1);
     // Two seeds give different first draws; same seed, same stream, same draw.
@@ -69,8 +73,3 @@ describe('P2 determinism', () => {
   });
 });
 
-function createStreamsAt(seed: number, name: 'movement', i: number): number {
-  const s = createStreams(seed);
-  for (let k = 0; k < i; k++) s[name].next();
-  return s[name].next();
-}

@@ -93,11 +93,16 @@ export function reachable(g: WalkGrid, start: number): Uint8Array {
   return seen;
 }
 
-/** A* (octile) from `from` to `to`, then string pulling to a polyline. null if unreachable. */
-export function findPath(g: WalkGrid, from: Pt, to: Pt): Pt[] | null {
-  if (lineOfSight(g, from, to)) return [from, to];
+/**
+ * A* (octile) from `from` to `to`, then string pulling to a polyline. null if unreachable.
+ * `forbidden[roomIndex]` = 1 blocks that room's cells (access classes, spec §1.4); the straight-line shortcut is then
+ * taken only inside one room (a chord through two aligned doors of a forbidden room is not checked, A).
+ */
+export function findPath(g: WalkGrid, from: Pt, to: Pt, forbidden?: Uint8Array): Pt[] | null {
   const s = cellOf(g, from), t = cellOf(g, to);
   if (s < 0 || t < 0) return null;
+  if (forbidden && (forbidden[g.room[s]] || forbidden[g.room[t]])) return null;
+  if ((!forbidden || g.room[s] === g.room[t]) && lineOfSight(g, from, to)) return [from, to];
   const n = g.nx * g.ny, gs = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), closed = new Uint8Array(n);
   const [tx, ty] = [t % g.nx, Math.floor(t / g.nx)];
   const h = (i: number) => { const dx = Math.abs(i % g.nx - tx), dy = Math.abs(Math.floor(i / g.nx) - ty); return g.cell * (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)); };
@@ -111,6 +116,7 @@ export function findPath(g: WalkGrid, from: Pt, to: Pt): Pt[] | null {
     for (let d = 0; d < 8; d++) {
       if (!(g.nbr[i] & (1 << d))) continue;
       const j = i + DIRS[d][1] * g.nx + DIRS[d][0];
+      if (forbidden && forbidden[g.room[j]]) continue;
       const c = gs[i] + (d < 4 ? g.cell : g.cell * Math.SQRT2);
       if (c < gs[j]) { gs[j] = c; prev[j] = i; heap.push(j, c + h(j)); }
     }

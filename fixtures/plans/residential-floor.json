@@ -27,7 +27,12 @@
       }
     },
     "unit_capacity": { "u1": 3, "u2": 2, "u3": 2, "u4": 1, "u5": 4, "u6": 3 },
-    "arrival_share_note": "street 0.7 / parkade-elevator 0.3 is a fixture assumption"
+    "arrival_share_note": "street 0.7 / parkade-elevator 0.3 is a fixture assumption",
+    "p3": {
+      "note": "Residents per unit = CoV rule (loader rule 8) = unit_capacity above; P = 15. population_surge 67 ⇒ Σ ⌊cap × 67⌋ = 201 + 134 + 134 + 67 + 268 + 201 = 1005 ≥ 1000 arrivals for the entrance-share gate.",
+      "population": 15,
+      "population_surge_67": 1005
+    }
   },
   "levels": [
     { "id": "L00", "name": "Ground", "elevation_m": 0, "floor_to_floor_m": 3.0, "kind": "ground" },

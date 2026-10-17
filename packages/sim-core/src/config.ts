@@ -1,17 +1,23 @@
 // Contract 2 — run config (spec §2). Every field has a preset default; `resolveConfig` merges a partial over them.
 import type { AccessClass, ProgrammeTag } from './plan/schema';
+import type { PlannedEvent } from './events/types';
 import { hashOf } from './hash';
 import { DT_DEFAULT_S } from './clock';
+import { PRESET_PROFILES } from './population/presets';
 
 export type Preset = 'office' | 'residential' | 'mixed-use';
 export type Posture = 'sitting' | 'standing';
 
-/** One agenda stop: a target id, or a point on a level. dwell_s overrides parameters.dwell_per_visit[room tag]. */
-export interface Goal { target?: string; level?: string; point?: [number, number]; dwell_s?: number; posture?: Posture }
+/**
+ * One agenda stop: a target id, or a point on a level. dwell_s overrides parameters.dwell_per_visit[room tag];
+ * until_s (sim seconds) dwells until an absolute time instead (Phase 3 skeleton). exit: leave the building via the
+ * actor's entrance and re-enter at until_s (the §8 lunch dip / residential day-out).
+ */
+export interface Goal { target?: string; level?: string; point?: [number, number]; dwell_s?: number; until_s?: number; posture?: Posture; exit?: boolean }
 
 /**
- * Scripted actor (Phase 2, **A**): until the Phase 3 generator exists, `population.actors` lists actors explicitly.
- * The generator will emit the same shape. `entrance` defaults to the first plan entrance; `depart` defaults to true.
+ * Scripted actor (Phase 2, **A**): `population.actors` lists actors explicitly; the Phase 3 generator emits the same
+ * shape when the list is empty. `entrance` defaults to the first plan entrance; `depart` defaults to true.
  */
 export interface ScriptedActor {
   role?: 'occupant' | 'visitor' | 'staff';
@@ -21,6 +27,14 @@ export interface ScriptedActor {
   depart?: boolean;
   /** Fixed free speed [m/s]; when absent it is drawn from speed.free_mean/sd on the `movement` stream. */
   speed_mps?: number;
+  /** Anchor room id (generator). */
+  anchor?: string;
+  /** Wheelchair / mobility-impaired: never routed via a stair (§2.1 `impaired_always_lift`). */
+  impaired?: boolean;
+  /** Initial access class; defaults by role from `profiles[]` (occupant / visitor → public / staff). */
+  access?: AccessClass;
+  /** Spontaneous intermediate trips (wc, cafe-kitchen, print-aux) drawn at run time; default true for occupants with an anchor. */
+  trips?: boolean;
 }
 
 export interface Profile {
@@ -62,8 +76,8 @@ export interface RunConfig {
     office_reshape: { peak_hours: [number, number]; mon: number; fri: number }; k_meas: { default: number; peak: number };
     k_user: Record<string, number>; ceiling_source: 'ashrae62.1';
   };
-  /** Phase 2 (A): scripted actors; Phase 3 adds the generator and `max_actors` = population × 1.1. */
-  population: { actors: ScriptedActor[]; max_actors?: number };
+  /** Scripted actors / planned events; empty `actors` ⇒ the Phase 3 generator fills both. `max_actors` = population × 1.1. */
+  population: { actors: ScriptedActor[]; events: PlannedEvent[]; max_actors?: number };
   run: {
     seed: number; dt_s: number; duration_s?: number; record_every_steps: number; batch_frames: number;
     keyframe_every_s: number; snapshot_every_s: number; snapshot_offset_s: number; event_manager: 'v1' | 'v2';
@@ -73,12 +87,6 @@ export interface RunConfig {
 
 type Deep<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? Deep<T[K]> : T[K] };
 export type PartialRunConfig = Deep<RunConfig> & { run: { seed: number } & Deep<RunConfig['run']> };
-
-const OFFICE_PROFILES: Profile[] = [
-  { role: 'occupant', share: 0.9, mobility: { impaired_share: 0 }, speed_class: 'mixed', presence: { own: 0.85, other: 0.01, aux: 0.02, out: 0.02 }, access: 'occupant', host_required: false },
-  { role: 'visitor', share: 0.08, mobility: { impaired_share: 0 }, speed_class: 'mixed', presence: { own: 0, other: 0, aux: 0, out: 1 }, access: 'public', host_required: true },
-  { role: 'staff', share: 0.02, mobility: { impaired_share: 0 }, speed_class: 'mixed', presence: { own: 0.5, other: 0.3, aux: 0.1, out: 0.1 }, access: 'staff', host_required: false },
-];
 
 /** Defaults per spec §2.1–2.6 (sources cited there). */
 export function defaultConfig(preset: Preset = 'office'): RunConfig {
@@ -108,13 +116,13 @@ export function defaultConfig(preset: Preset = 'office'): RunConfig {
       intermediate: { per_day: { wc: 3, 'cafe-kitchen': 2, 'print-aux': 1 } }, // A
       meeting: { duration_s: 3600, size: [3, 7], random_window: [32400, 41400], fixed_s: 50400 }, // S16
     },
-    profiles: OFFICE_PROFILES,
+    profiles: PRESET_PROFILES[preset],
     scenario: { day_type: 'weekday', window: { start_s: 25200, end_s: 68400 }, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1 },
     occupancy: {
       density_source: 'necb2020', schedules: {}, office_reshape: { peak_hours: [14, 16], mon: 1.05, fri: 0.85 },
       k_meas: { default: 0.41, peak: 0.68 }, k_user: {}, ceiling_source: 'ashrae62.1',
     },
-    population: { actors: [] },
+    population: { actors: [], events: [] },
     run: {
       seed: 0, dt_s: DT_DEFAULT_S, record_every_steps: 5, batch_frames: 20, keyframe_every_s: 60, snapshot_every_s: 3600,
       snapshot_offset_s: 450, event_manager: 'v1', headless: false, density_cell_m: 1.0, walk_cell_m: 0.5, vga_cell_m: 1.0,
@@ -134,6 +142,7 @@ function merge<T>(base: T, over: unknown): T {
 /** Partial config over the preset defaults. `run.seed` is required (spec §2.6). Throws RangeError on invalid run control. */
 export function resolveConfig(partial: PartialRunConfig): RunConfig {
   const c = merge(defaultConfig(partial.preset ?? 'office'), partial);
+  if (partial.profiles) c.profiles = partial.profiles as Profile[]; // arrays replace, never merge by index
   if (!Number.isInteger(c.run.seed) || c.run.seed < 0 || c.run.seed > 0xffffffff) throw new RangeError('run.seed must be a uint32');
   if (!(c.run.dt_s > 0)) throw new RangeError('run.dt_s must be > 0');
   if (c.run.walk_cell_m < 0.25 || c.run.walk_cell_m > 0.5) throw new RangeError(`run.walk_cell_m ${c.run.walk_cell_m} outside [0.25, 0.5]`);

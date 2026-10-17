@@ -7,6 +7,10 @@ import { createStreams } from './rng';
 import { cellOf, type WalkGrid } from './spatial/grid';
 import { buildSpatial } from './spatial/spatial';
 import { isDwelling, isTransit, levelIndex, makeActor, reroute, STATE, stepActor, type Actor, type World } from './actor/fsm';
+import { EventManager } from './events/manager';
+import { createScheduler } from './events/scheduler';
+import type { SpawnRequest } from './events/types';
+import { generatePopulation } from './population/generator';
 import { Router } from './actor/route';
 import { decodeKeyframe, encodeKeyframe, type KeyframeState } from './record/keyframe';
 import { FrameLog } from './record/log';
@@ -37,10 +41,14 @@ export interface Sim {
   restore(buf: ArrayBuffer): void;
   runRecord(): RunRecord;
   readonly actors: readonly Actor[];
+  /** Event manager v1 (spec §9): planned + spontaneous events; `spawn` queues a rule-triggered event for the next step. */
+  readonly manager: EventManager;
+  spawn(req: SpawnRequest): number;
 }
 
 export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {}): Sim {
   const config = resolveConfig(partial);
+  if (config.run.event_manager === 'v2') createScheduler(); // throws E_V2_NOT_BUILT until Phase 3-v2 (spec §14)
   const { grids, graph } = buildSpatial(plan, { walk_cell_m: config.run.walk_cell_m, stair_free_mps: config.parameters.stair.free_mps });
   const dt = config.run.dt_s;
   const streams = createStreams(config.run.seed);
@@ -52,8 +60,16 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     doorsByLevel: plan.levels.map((l) => plan.doors.filter((d) => d.level === l.id)),
     events, warnings, counts: { arrived: 0, departed: 0 },
     drawSpeed: () => Math.min(speed.clip[1], Math.max(speed.clip[0], streams.movement.normal(speed.free_mean_mps, speed.free_sd_mps))),
+    eventGoal: (a) => manager.goalFor(a),
   };
-  const actors = config.population.actors.map((s, i) => makeActor(world, i, s));
+  // Population: scripted (P2) or generated (P3, §8) when `population.actors` is empty.
+  let scripts = config.population.actors, planned = config.population.events;
+  if (!scripts.length) {
+    const g = generatePopulation(plan, config, streams);
+    scripts = g.actors; planned = [...planned, ...g.events]; warnings.push(...g.warnings);
+  }
+  const actors = scripts.map((s, i) => makeActor(world, i, s));
+  const manager = new EventManager(world, actors, streams.events, planned);
   const M = config.population.max_actors ?? Math.max(1, Math.ceil(actors.length * 1.1)); // §3.1, D
   if (actors.length > M) throw new RangeError(`population.max_actors ${M} < ${actors.length} actors`);
   const stride = frameStride(M);
@@ -103,7 +119,8 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
 
   function one() {
     const n = steps;
-    // 1 events due at n: arrivals are scripted (handled by the FSM); the event manager arrives in P3.
+    // 1 events due at n (arrivals are agenda-driven, handled by the FSM).
+    manager.step(n);
     // 2 actors in ascending id.
     for (const a of actors) stepActor(world, a, n);
     // 3 world pass.
@@ -121,7 +138,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   const frame = () => encodeFrame(timeAt(steps - 1, dt), actors, M);
   const kfState = (): KeyframeState => ({
     step: steps, frames: log.count, events: events.length, snapshots: snapshots.length, counts: world.counts, actors, streams,
-    buffers: [...accumulators.dwell, ...accumulators.flow, occ.steps, occ.sum, occ.peak],
+    buffers: [...accumulators.dwell, ...accumulators.flow, occ.steps, occ.sum, occ.peak], extra: manager.serialize(),
   });
 
   return {
@@ -137,6 +154,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     restore(buf) {
       const k = decodeKeyframe(buf, kfState());
       steps = k.step; log.truncate(k.frames); events.length = k.events; snapshots.length = k.snapshots;
+      manager.restore(k.extra);
       for (const a of actors) reroute(world, a);
     },
     runRecord(): RunRecord {
@@ -144,7 +162,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
       plan.rooms.forEach((r, i) => { per_space[r.id] = { time_of_use_s: occ.steps[i] * dt, mean_occupancy: steps ? occ.sum[i] / steps : 0, peak_occupancy: occ.peak[i], copresence_mean: 0 }; });
       const per_role: RunRecord['summary']['per_role'] = {};
       for (const role of ['occupant', 'visitor', 'staff']) {
-        const as = actors.filter((a) => (a.script.role ?? 'occupant') === role && a.arrive_step < steps);
+        const as = actors.filter((a) => (a.script.role ?? 'occupant') === role && a.free_speed > 0); // free_speed is set at the first spawn
         if (as.length) per_role[role] = { travel_time_s_mean: as.reduce((s, a) => s + a.travel_steps * dt, 0) / as.length, distance_m_mean: as.reduce((s, a) => s + a.distance_m, 0) / as.length };
       }
       return {
@@ -156,7 +174,8 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
         summary: { metrics: {}, per_space, per_role }, warnings: [...plan.warnings, ...warnings],
       };
     },
-    actors,
+    actors, manager,
+    spawn: (req) => manager.spawn(req, steps - 1),
   };
 }
 
