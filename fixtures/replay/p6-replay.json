@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "note": "P6 gate replay.scrub_then_play_equals_continuous (spec §3.2, §13 P6). Plan fixtures/plans/office-floor.json. Reference = the continuous in-process createSim run (frames compared as bytes, §12 replay tolerance 0). The UI replay plays frames received over the worker protocol from a ring buffer of ring_s = 600 s (§3.2, default) and seeks inside it UI-side, outside it via worker `seek` (restore keyframe ⌊t / keyframe_every_s⌋, step silently to t). The scenario puts the open audit item 7 (decisions.md Revisit: seek divergence for an actor whose goal changes mid-link) on keyframe 1.",
+    "hand_calc": {
+      "frame_interval": "record_every_steps 5 × dt 0.1 s = 0.5 s; the adapter records a frame after executing step n when n mod 5 = 0, and the frame time is t = n × dt, so frame i is step 5i, t = 0.5 i, index = t / 0.5",
+      "frames_total": "duration 800 s ⇒ steps 0 … 8000; frames at steps 0, 5, …, 8000 ⇒ 8000 / 5 + 1 = 1601 frames (index 0 … 1600)",
+      "fill": "client.step(7000) executes steps 0 … 6999; the last frame is step 6995 ⇒ t1 = 699.5 s; the last 600 s of frames start at 699.5 − 600 = 99.5 s (closed window) or 100 s (half-open), so 99.5 ≤ t0 ≤ 100",
+      "ring_after_run": "after the run ends the newest frame is t = 800 s (index 1600) ⇒ ring ≈ [200, 800] s",
+      "seek_512_3": "512.3 / 0.5 = 1024.6 ⇒ nearest recorded frame index 1025 (t 512.5; |512.5 − 512.3| = 0.2 < |512.0 − 512.3| = 0.3); inside [99.5, 699.5] ⇒ UI-side, no `seek` message; play to the last frame 1600 crosses the ring head at index 1399 (t 699.5) into frames the worker has not sent yet (index 1400, t 700)",
+      "seek_500": "500 / 0.5 = 1000 exactly; inside [200, 800] after the run ⇒ UI-side; play 50 frames to index 1050",
+      "seek_150": "150 < 200 ⇒ outside the ring ⇒ worker `seek`; keyframe k = ⌊150 / 60⌋ = 2 (state after step 1200, t 120 s); silent steps 1201 … 1499 (299 steps) ⇒ `seeked` t = 149.9 s (step 1499 × 0.1, the P2 convention); the next frame is step 1500 ⇒ index 300, t 150; play to index 400 (t 200)",
+      "seek_65": "65 is outside the ring ⇒ worker `seek`; k = ⌊65 / 60⌋ = 1 (state after step 600, t 60 s); silent steps 601 … 649 ⇒ `seeked` t = 64.9 s; next frame step 650 ⇒ index 130, t 65; play to index 400 (t 200)",
+      "audit_item_7": "actor 0 arrives 30 s at the street door, walks to stair s1 and is on it (state 5) from 53.1 s to 71.6 s; the planned meeting (participants 0, 1) fires at 56 s and claims a cafe-kitchen room nearest L00-cafe, i.e. on L00, so actor 0's goal changes to the other level while it climbs; it finishes the climb, turns back down (71.7–90.1 s) and sits in the café at 108.0 s. Keyframe 1 (t 60 s) therefore holds an actor on a stair whose goal changed mid-link. Probe on e94bead (sim-core restore = the worker's seek path): restore at keyframe 1 diverges from the continuous run at step 601 (restored actor 0 drops straight to state 6 at (28, 13)); keyframes 2 and 8 resume byte-identical."
+    },
+    "ring_s": 600,
+    "frames_total": 1601,
+    "frame_interval_s": 0.5,
+    "fill_steps": 7000,
+    "ring_after_fill": { "t1_s": 699.5, "t0_min_s": 99.5, "t0_max_s": 100 },
+    "seeks": [
+      { "name": "inside the ring, off the 0.5 s grid, played across the ring head into live worker frames", "t_s": 512.3, "source": "ring", "frame_index": 1025, "frame_t_s": 512.5, "play_to_index": 1600 },
+      { "name": "inside the ring, on the grid, after the run ended", "t_s": 500, "source": "ring", "frame_index": 1000, "frame_t_s": 500, "play_to_index": 1050 },
+      { "name": "outside the ring, clean keyframe 2", "t_s": 150, "source": "worker", "keyframe_index": 2, "seeked_t_s": 149.9, "frame_index": 300, "frame_t_s": 150, "play_to_index": 400 },
+      { "name": "outside the ring, keyframe 1 = audit item 7 (actor 0 on stair s1, goal changed mid-link at 56 s)", "t_s": 65, "source": "worker", "keyframe_index": 1, "seeked_t_s": 64.9, "frame_index": 130, "frame_t_s": 65, "play_to_index": 400 }
+    ]
+  },
+  "plan": "office-floor",
+  "config": {
+    "run": { "seed": 7, "duration_s": 800, "walk_cell_m": 0.25 },
+    "parameters": { "speed": { "free_sd_mps": 0 }, "intermediate": { "per_day": {} } },
+    "population": {
+      "actors": [
+        { "arrive_s": 30, "agenda": [{ "target": "L01-work-t0", "dwell_s": 30 }], "depart": false },
+        { "arrive_s": 0, "agenda": [{ "target": "L01-work-t1" }], "depart": false },
+        { "arrive_s": 470, "agenda": [{ "target": "L01-work-t2", "dwell_s": 60 }, { "target": "L00-cafe-t1", "dwell_s": 40 }], "depart": true }
+      ],
+      "events": [
+        { "kind": "meeting", "participants": [0, 1], "t_start_s": 56, "duration_s": 60, "space": { "tag": "cafe-kitchen", "nearest_to": "L00-cafe" } }
+      ]
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "note": "P6 gate ab.requires_same_scenario (goal doc: 'compared against another plan option at the same scenario'; architecture node UI 'plan A/B at same scenario'; scenario = run config `scenario`, spec §2.4). Side A = office-floor, side B = office-floor-cafe-moved (different plan.hash — that is what A/B compares). The two configs are written differently but resolve (resolveConfig, defaults filled) to the same scenario, so the pair is accepted. Each mutation changes one §2.4 scenario field on side B; every one must be refused with code E_AB_SCENARIO and the field named in the message.",
+    "hand_calc": {
+      "same_scenario": "A omits day_type and occupancy_fraction; B states day_type 'weekday' and occupancy_fraction 1.0 — the §2.4 defaults — and both state window 25200–68400 s (07:00–19:00, the default). Resolved: {day_type: weekday, window: {start_s: 25200, end_s: 68400}, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1} on both sides ⇒ same scenario",
+      "day_type": "weekday → saturday (NECB schedule column changes)",
+      "window": "start 25200 (07:00) → 28800 (08:00)",
+      "occupancy_fraction": "1.0 → 0.8",
+      "levels_in_run": "[] (all levels: L00, L01) → ['L00']",
+      "population_surge": "1.0 → 1.5",
+      "arrival_share_not_mutated": "office-floor has one entrance (e-street, share 1); any valid arrival_share is {e-street: 1}, the plan default, so no mutation of it is unambiguous on this plan pair"
+    },
+    "error_code": "E_AB_SCENARIO"
+  },
+  "seeds": [1, 2, 3],
+  "a": {
+    "plan": { "id": "office-floor", "hash": "plan-hash-a" },
+    "config": { "preset": "office", "scenario": { "window": { "start_s": 25200, "end_s": 68400 } } },
+    "metrics": { "copresence_share": [0.21, 0.24, 0.27], "chance_encounters_per_person_hour": [1.0, 1.2, 1.4] }
+  },
+  "b": {
+    "plan": { "id": "office-floor-cafe-moved", "hash": "plan-hash-b" },
+    "config": { "preset": "office", "scenario": { "day_type": "weekday", "window": { "start_s": 25200, "end_s": 68400 }, "occupancy_fraction": 1.0 } },
+    "metrics": { "copresence_share": [0.25, 0.28, 0.31], "chance_encounters_per_person_hour": [1.1, 1.3, 1.5] }
+  },
+  "mutations": [
+    { "field": "day_type", "value": "saturday" },
+    { "field": "window", "value": { "start_s": 28800, "end_s": 68400 } },
+    { "field": "occupancy_fraction", "value": 0.8 },
+    { "field": "levels_in_run", "value": ["L00"] },
+    { "field": "population_surge", "value": 1.5 }
+  ],
+  "base_record": {
+    "record_version": "1.0",
+    "run_id": "ab-fixture",
+    "plan": { "id": "", "hash": "" },
+    "config": { "hash": "" },
+    "seed": 0,
+    "build_hash": "build-hash-a",
+    "engine": "v8-test",
+    "duration_s": 43200,
+    "steps": 432000,
+    "headless": true,
+    "event_manager": "v1",
+    "levels_in_run": ["L00", "L01"],
+    "population": { "generated": 20, "arrived": 20, "departed": 20 },
+    "summary": { "metrics": {}, "per_space": {}, "per_role": {} },
+    "warnings": []
+  }
+}

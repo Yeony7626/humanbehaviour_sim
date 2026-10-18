@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "note": "P6 gate export.csv_matches_summary_metrics (spec §4 summary.metrics, §13 P6, architecture node EXP 'Export · PNG / SVG / CSV'). The CSV export of a run record's summary.metrics has one row per key with that key's value; parsed back, the set of metric names equals the set of keys and each value equals the record's value exactly (Object.is after Number(); an empty cell is accepted only for NaN). Values are chosen so that any rounding fails.",
+    "hand_calc": {
+      "rows": "7 keys in record.summary.metrics ⇒ 7 data rows after the header",
+      "copresence_share": "0.1 + 0.2 = 0.30000000000000004 in IEEE-754 double; toFixed(2) → '0.30', toPrecision(6) → '0.300000' would read back as 0.3 ≠ value",
+      "lift_awt_s": "100 / 3 = 33.333333333333336 (shortest round-trip); 33.3333 would fail",
+      "chance_encounters_per_person_hour": "1.5e-7: toFixed(4) → '0.0000' would read back as 0",
+      "peak_queue": "0 must be written as 0, not left empty",
+      "utilisation_average": "0.41 (S15 average) exact",
+      "utilisation_peak_hour": "0.68 (S15 peak) exact",
+      "copresence_per_100m2": "5.06 (S37) exact"
+    },
+    "rows": 7
+  },
+  "record": {
+    "record_version": "1.0",
+    "run_id": "export-fixture",
+    "plan": { "id": "office-floor", "hash": "plan-hash-a" },
+    "config": { "id": "office-default", "hash": "config-hash-a" },
+    "seed": 1,
+    "build_hash": "build-hash-a",
+    "engine": "v8-test",
+    "duration_s": 3600,
+    "steps": 36000,
+    "headless": true,
+    "event_manager": "v1",
+    "levels_in_run": ["L00", "L01"],
+    "population": { "generated": 20, "arrived": 20, "departed": 3 },
+    "summary": {
+      "metrics": {
+        "utilisation_average": 0.41,
+        "utilisation_peak_hour": 0.68,
+        "copresence_share": 0.30000000000000004,
+        "copresence_per_100m2": 5.06,
+        "chance_encounters_per_person_hour": 1.5e-7,
+        "lift_awt_s": 33.333333333333336,
+        "peak_queue": 0
+      },
+      "per_space": {
+        "L00-cafe": { "time_of_use_s": 1800, "mean_occupancy": 1.25, "peak_occupancy": 4, "copresence_mean": 0.2 }
+      },
+      "per_role": {
+        "occupant": { "travel_time_s_mean": 42.5, "distance_m_mean": 51.2 }
+      }
+    },
+    "warnings": []
+  }
+}
