@@ -158,7 +158,7 @@ JSON, versioned, `config_version: "1.0"`. Every field has a preset default; a de
 ### 2.6 Run control
 `{ seed: uint32 (req), dt_s: 0.1, duration_s: number (default = window length), record_every_steps: 5 (= 0.5 s frames, **D**), batch_frames: 20, keyframe_every_s: 60, snapshot_every_s: 3600 (= hourly rounds, S37), snapshot_offset_s: 450 (minute 07:30 = midpoint of the 00–15 circuit, **D**), event_manager: "v1"|"v2" (default "v1"), headless: boolean, density_cell_m: 1.0 (**A**), walk_cell_m: 0.25..0.5 (default 0.5), vga_cell_m: 1.0 }`.
 
-Config hash = SHA-256 of the canonical JSON (sorted keys, no whitespace); stored in the run record.
+Config hash = SHA-256 of the canonical JSON (sorted keys, no whitespace) of the resolved run config **with `run.seed` left out**, so runs of one config over N seeds share a hash; stored in the run record as `config.hash`, with the seed in its own field `seed` (§4) (owner 2026-10-18, question (j) option 1).
 
 ---
 
@@ -178,7 +178,7 @@ Worker → UI
 - `frames { t0_s, count, buffer: Float32Array (transferred) }` — layout §3.1
 - `keyframe { index, t_s, state: ArrayBuffer (transferred) }` — full serialised sim state (§3.2)
 - `events { t0_s, t1_s, records: EventRecord[] }` — every `batch_frames` frames
-- `snapshot { t_s, codes: Uint8Array (per actor, §10), per_space: {room_id: counts}[] }` — every `snapshot_every_s`
+- `snapshot { t_s, codes: Uint8Array (per actor, §10), per_space: {room_id: counts}[], queues?: {[id]: number} (absent key = 0, §10), visiting?: number[][], chatting?: number[][] (actor-id groups, §10) }` — every `snapshot_every_s` (optional fields: owner 2026-10-18, questions (d), (n))
 - `accumulators { which, t_s, buffers: {name: Float32Array} }` (transferred copies)
 - `progress { t_s, steps_per_wall_s }` · `seeked { t_s }` · `done { runRecord }` (§4) · `error { code, message }`
 
@@ -186,13 +186,13 @@ Worker → UI
 `frame_stride = 2 + 6 × max_actors` floats. Frame = `[t_s, active_count, actor_0 …, actor_{M−1}]`; actor record = `[x_m, y_m, level_index, speed_mps, heading_rad, state]`; `state` codes: 0 inactive · 1 routing · 2 moving · 3 queued · 4 riding · 5 stair · 6 dwelling-sitting · 7 dwelling-standing. An inactive actor has `x = NaN`. Actor ids are dense `0..M−1`, `M = max_actors` fixed at `init` (= generator population × 1.1, **D**). Batch byte length = `count × frame_stride × 4`. Headless runs post no `frames` and no `keyframe` messages.
 
 ### 3.2 `seek` semantics (settles deferred item 2)
-The UI keeps a ring buffer of the last `ring_s` = 600 s of frames (**A**) and every keyframe. **Seek inside the buffer is UI-side**: jump to the nearest recorded frame; the worker is not involved. **Seek outside the buffer**: UI sends `seek{t}`; the worker restores keyframe `k = ⌊t / keyframe_every_s⌋`, steps silently to `t`, replies `seeked`, then resumes posting frames from `t`. A keyframe holds: all actor arrays (position, FSM state, agenda cursor, current route target), the event queue, all PRNG stream states, accumulators, log cursor. Routes are not stored; A* is deterministic so recomputation is identical. Correctness rule: **frames produced after a seek are byte-identical to the continuous run** (gates P2 `keyframe.resume_equals_continuous`, P6 `replay.scrub_then_play_equals_continuous`).
+The UI keeps a ring buffer of the last `ring_s` = 600 s of frames (**A**) and every keyframe. **Seek inside the buffer is UI-side**: jump to the nearest recorded frame; the worker is not involved. **Seek outside the buffer**: UI sends `seek{t}`; the worker restores keyframe `k = ⌊t / keyframe_every_s⌋`, steps silently to `t` and replies `seeked`; the UI then requests frames from `t` (`step` while paused, or `start`) — the worker posts frames only while stepping or playing (owner 2026-10-18, question (p)). A keyframe holds: all actor arrays (position, FSM state, agenda cursor, current route target), the event queue, all PRNG stream states, accumulators, log cursor. Routes are not stored; A* is deterministic so recomputation is identical. Correctness rule: **frames produced after a seek are byte-identical to the continuous run** (gates P2 `keyframe.resume_equals_continuous`, P6 `replay.scrub_then_play_equals_continuous`).
 
 ---
 
 ## 4. Contract 4 — run record
 
-`{ record_version: "1.0", run_id: uuid, plan: {id, hash}, config: {id?, hash}, seed: uint32, build_hash: string (git commit of packages/sim-core at build), engine: string (e.g. "v8-12.4"), started_at, finished_at: ISO-8601 (UI clock; never read inside the core), duration_s, steps, headless: boolean, event_manager: "v1"|"v2", levels_in_run: string[], population: {generated, arrived, departed}, summary: { metrics (§11, one value each), per_space: {[room_id]: {time_of_use_s, mean_occupancy, peak_occupancy, copresence_mean}}, per_role: {[role]: {travel_time_s_mean, distance_m_mean}} }, warnings: string[] }`. The run set (IndexedDB, Phase 5) refuses to aggregate records whose `build_hash` or `plan.hash` or `config.hash` differ, except `seed`.
+`{ record_version: "1.0", run_id: uuid, plan: {id, hash}, config: {id?, hash}, seed: uint32, build_hash: string (git commit of packages/sim-core at build), engine: string (e.g. "v8-12.4"), started_at, finished_at: ISO-8601 (UI clock; never read inside the core), duration_s, steps, headless: boolean, event_manager: "v1"|"v2", levels_in_run: string[], population: {generated, arrived, departed}, summary: { metrics: {[key]: number} (one number per key for the scalar §11 metrics — `queue_wait_mean_s`, `queue_wait_p95_s`, `lift_awt_s`, `utilisation_average`, `utilisation_peak_hour`, `copresence_share`, `copresence_per_100m2`, `chance_encounters_per_person_hour`; a metric with no data is omitted; per-space, per-cell and distribution metrics live in `per_space`, the accumulators or the event log; owner 2026-10-18, questions (c), (g)), per_space: {[room_id]: {time_of_use_s, mean_occupancy, peak_occupancy, copresence_mean}}, per_role: {[role]: {travel_time_s_mean, distance_m_mean}} }, warnings: string[] }`. The run set (IndexedDB, Phase 5) refuses to aggregate records whose `build_hash` or `plan.hash` or `config.hash` differ; `seed` may differ (it is not part of `config.hash`, §2.6).
 
 ---
 
@@ -261,11 +261,11 @@ For every pair (a, b) with |p_a − p_b| ≤ `r_m` on the same level, in (id_a <
 1. **Planned**: both are participants of the same active event.
 2. **Chance**: else if both stationary (state 6 or 7), neither Queued (3) nor Riding/Stair (4, 5), not in a common event, mutually facing (|angle(heading_a, p_b − p_a)| ≤ 60° and symmetric; seated heading = target `heading_deg`, standing heading = last movement heading), and the pair's contact timer reaches `T_s` = 20 s (timer resets when any condition fails for > 1 step).
 3. **Co-presence**: every other pair within `r_m` — passing events (one or both moving) and stationary pairs that fail facing or duration.
-4. **Recruitment candidate** (S44 S45): a moving actor passing a stationary actor within 1.5 m with grid line-of-sight (Bresenham on the walk grid, no wall, no obstacle) is recorded as `candidate`; admitted with `p_recruit` (v1 0, v2 0.10 **A**) → chance (v2 unplanned event).
+4. **Recruitment candidate** (S44 S45): a moving actor passing a stationary actor within 1.5 m with line of sight (exact segment test between the two positions, `lineOfSight`, `src/spatial/grid.ts`, as §7 VGA: no wall, no obstacle; owner 2026-10-18, question (e)) is recorded as `candidate`; admitted with `p_recruit` (v1 0, v2 0.10 **A**) → chance (v2 unplanned event).
 
 `EventRecord` kinds: `encounter {kind: planned|chance|copresence|candidate, a, b, t0, t1, cell, level, posture_a, posture_b}`, `door_crossing {door, actor, t, dir}`, `queue {service_point|door|elevator, actor, t_join, t_served}`, `dwell {actor, room, target?, t0, t1, posture}`, `occupancy {room, t, n}` (at snapshot ticks), `event {event_id, kind, participants, t0, t1, space, interrupted?: boolean}`.
 
-**Observer codes per snapshot** (every `snapshot_every_s`, at `snapshot_offset_s`): per actor one of `sitting · standing · walking · interacting` (S37; interacting = currently in a planned/chance/co-presence pair with both stationary, **D**); plus `visiting` = standing actor ≤ 1.5 m from a sitting actor at a `desk` target, group ≤ 3; `chatting` = all sitting, ≥ 2 within 1.5 m (S38). Queue length at every service point, door and elevator stop is recorded at the same tick.
+**Observer codes per snapshot** (every `snapshot_every_s`, at `snapshot_offset_s`): per actor one of `sitting · standing · walking · interacting` (S37; interacting = currently in a planned/chance/co-presence pair with both stationary, **D**); plus `visiting` = standing actor ≤ 1.5 m from a sitting actor at a `desk` target, group ≤ 3; `chatting` = all sitting, ≥ 2 within 1.5 m (S38). Queue length at every service point, door and elevator stop is recorded at the same tick, in the snapshot `queues` map; a service point, door or stop absent from the map has queue length 0 (owner 2026-10-18, question (d)).
 
 ---
 
@@ -285,7 +285,7 @@ C = calibrated against tier 2 (compare pair exists) · B = literature benchmark 
 | Throughput | door crossings per 10-min window ÷ width | p/s/m | C (hourly main door) |
 | Travel time, distance per role | per completed route: Σ dt in states 1–5; polyline length | s, m | B (S31 S36), tier-1 gate |
 | Utilisation | (occupied desk-minutes / desk-minutes) for average and peak-hour | % | B vs 41 / 68 (S15) |
-| LOS class per cell | Fruin band of 1/ρ, time-weighted mode over the window | A–F | B (S6) |
+| LOS class per cell | Fruin band of 1/ρ. v1: **live** LOS per cell from the frame on screen (ρ by the §7 3 × 3 rule; lift riders and stair users excluded). The time-weighted mode over the window needs a time-resolved LOS accumulator in sim-core, later (owner 2026-10-18, question (q)) | A–F | B (S6) |
 | 5-min peak lobby / lift demand | max over 5-min windows of arrivals at lift stops ÷ P | % | B (S10 S12) |
 | **Co-presence per space per snapshot** (headline) | at each snapshot: people interacting ÷ people present; interacting per 100 m² | %, p/100 m² | C vs rounds; B vs 30 %, 5.06 / 2.43 / 1.13 (S37) |
 | Posture-code shares | sitting / standing / walking / interacting ÷ present, per space per snapshot | pp | C |
@@ -295,7 +295,9 @@ C = calibrated against tier 2 (compare pair exists) · B = literature benchmark 
 | Route share | crossings per corridor segment / vertical link ÷ total trips | % | F (sensitivity gate P4) |
 | Chance encounters | count per person-hour; secondary | /p·h | F |
 | Interruptions (v2) | count, location, delay caused | —, cell, s | F (S31) |
-| Lift AWT (residential) | mean elevator wait | s | B vs 25–42 (S12) |
+| Lift AWT | mean elevator wait (`t_served − t_join` of elevator `queue` records), `summary.metrics.lift_awt_s`; reported for any preset with elevator waits (owner 2026-10-18, question (g)) | s | B vs 25–42, residential (S12) |
+
+v1 scope (owner 2026-10-18, question (f); as built on `4ee3eb2`, P6 parts revisable in the P6 rework). Scalar rows are `summary.metrics` keys built in sim-core in P5 (§4). The P6 UI draws from the log, snapshots and accumulators: dwell per programme (p25–p75 bar with median, not a histogram), door use per 30 min, queue peak per 5 min, live LOS. Built in **P7** for the compare gates: posture-code shares per space per snapshot (`compare.posture_shares_within_10pp`), hourly main-door count (`compare.hourly_main_door_within_30pct`), peak-hour queue length from the snapshot `queues` (`compare.peak_queue_within_2`); occupancy per space per round is already the snapshot `per_space`. **Not built in v1** (definitions kept): 5-min peak lobby / lift demand; route share as a run metric (the P4 gate `sensitivity.move_cafe_shifts_flow` computes it in the test); throughput per 10-min window per door; the time-weighted LOS mode.
 
 ---
 
@@ -380,9 +382,9 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
   - Excluded, with reason: 5 premovement · 8 parameter study (documentation) · 9–11 evacuation and escape-route choice · 12a/12b goal position and bottleneck length (door model has no length) · 13 stair up ≠ down (one stair speed in v1) · 14 route choice (always shortest graph cost; documented) · 15 large crowd · 16 1D fundamental diagram
 
 **P5 — metrics** (`packages/sim-core/test/p5-*`, `packages/ui/test/p5-runset.test.ts`)
-- `vga.integration_matches_depthmapx` (± 5 % per cell) · `graph.depth_equals_hand_count`
+- `vga.integration_matches_depthmapx` (|ours − depthmapX| ÷ depthmapX ≤ 1e-6 per cell; tighter than the §12 band ± 5 % so the gate catches k-normalisation off-by-ones of 0.2–0.7 %, owner 2026-10-18) · `graph.depth_equals_hand_count`
 - `runset.refuses_mismatched_build_hash` (also plan / config hash) · `runset.mean_ci_over_n_seeds` (N = 5, CI = t₀.₉₇₅ × s / √N)
-- `metrics.utilisation_on_synthetic_log` · `metrics.copresence_snapshot_on_synthetic_log` · `metrics.residential_lift_awt`
+- `metrics.utilisation_on_synthetic_log` · `metrics.copresence_snapshot_on_synthetic_log` · `metrics.residential_lift_awt` (`summary.metrics.lift_awt_s` = mean el1 wait ∈ [30, 36] s = 0.55 × 60 ± 0.05 × 60 (§12) and ∈ [25, 42] s (§11, S12); owner 2026-10-18)
 
 **P6 — visualisation** (`packages/ui/test/p6-*`, vitest + jsdom; Playwright for the render check)
 - `replay.scrub_then_play_equals_continuous` (seek inside and outside the ring buffer; frames after seek byte-equal to the continuous run)
@@ -402,7 +404,7 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
 | 3 Population & events | `sim-core/src/population/{scenario,presets,occupancy,generator,schedules}.ts`, `src/events/{manager,planned,types}.ts`, `src/events/scheduler.ts` (v2, stub throwing `E_V2_NOT_BUILT` behind the toggle) | coding agent |
 | 4 Crowd & vertical | `sim-core/src/movement/{steering,density,doors,stairs,elevator,service}.ts`, `src/encounter/{detector,codes}.ts` | coding agent |
 | 5 Metrics | `sim-core/src/metrics/{simulated,residential}.ts`, `src/syntax/{vga,graphDepth}.ts`; `ui/src/runset/{db,aggregate}.ts`, `ui/src/analysis/{vgaWorker,vgaWorker.entry}.ts`; gate fixtures `fixtures/syntax/*` | coding agent; gate fixtures `fixtures/syntax/*`: test agent (gate-author, `8eeabbe`) |
-| 6 Visualisation | `ui/src/layers/{heatmap,flow,congestion,interaction,syntaxOverlay}.ts`, `ui/src/charts/*`, `ui/src/replay/{Timeline,Replay}.tsx`, `ui/src/ab/*`, `ui/src/export/*`; audit item 7 fix only: `sim-core/src/record/keyframe.ts` (v5, served goal) and the restore path in `sim-core/src/sim.ts` / `actor/*` (decisions.md 2026-10-17) | coding agent; legibility gate: Yeony |
+| 6 Visualisation | `ui/src/layers/*` (incl. `{heatmap,flow,congestion,interaction,syntaxOverlay,grid,plan,actors}.ts`), `ui/src/charts/*`, `ui/src/replay/{Timeline,Replay}.tsx`, `ui/src/ab/*`, `ui/src/export/*`, `ui/src/{app,view}/*`; edits `ui/src/main.tsx`, `ui/index.html`, `ui/src/worker/simWorker.ts` (owner 2026-10-18, question (o)); audit item 7 fix only: `sim-core/src/record/keyframe.ts` (v5, served goal) and the restore path in `sim-core/src/sim.ts` / `actor/*` (decisions.md 2026-10-17) | coding agent; legibility gate: Yeony |
 | 7 Validation & calibration | `tools/validation/count-sheet.csv` (template per brief §5), `docs/validation/{protocol,results}.md`, `ui/src/compare/*.ts` | count sheet + face-validation: Yeony; compare: analysis agent; config edits: agent proposes, Yeony approves |
 | 3-v2 Scheduler (after Phase 7 "tune: yes") | `sim-core/src/events/scheduler.ts` filled in; toggle A/B test `events.v2_toggle_same_seed_delta_reported` | coding agent; face-validation: Yeony |
 | 8 Product | `tools/rhino/plan_exporter.py` (GH / Rhino full exporter), massing-tool exporter, run versioning, tab integration | Yeony + coding agent |
