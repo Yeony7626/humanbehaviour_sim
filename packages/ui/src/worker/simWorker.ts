@@ -34,7 +34,12 @@ export function attachSim(io: WorkerIO) {
     }
     for (; snapCursor < sim.snapshots.length; snapCursor++) {
       const s = sim.snapshots[snapCursor];
-      io.post({ type: 'snapshot', runId, t_s: s.t_s, codes: s.codes, per_space: s.per_space, queues: s.queues });
+      // `visiting` / `chatting` (spec §10 groups, actor ids) ride along as optional extras for the P6 interaction layer;
+      // the sim-core protocol type is unchanged (sim-core edits were limited to audit item 7), so receivers that
+      // ignore them are unaffected (A).
+      const msg: Extract<FromWorker, { type: 'snapshot' }> & { visiting: number[][]; chatting: number[][] } =
+        { type: 'snapshot', runId, t_s: s.t_s, codes: s.codes, per_space: s.per_space, queues: s.queues, visiting: s.visiting, chatting: s.chatting };
+      io.post(msg);
     }
   }
 

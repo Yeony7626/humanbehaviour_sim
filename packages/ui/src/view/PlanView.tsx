@@ -1,0 +1,82 @@
+// One level of the plan as a canvas: fits the level into its box, Ctrl/⌘ + wheel = zoom about the cursor, drag = pan,
+// double-click = fit again. Repaints when the replay playhead, the session data or the layer settings change.
+import { useEffect, useRef } from 'react';
+import type { RunSession } from '../app/session';
+import { PlanRenderer, type LayerState, type Legend } from './PlanRenderer';
+import { fitView, levelBox, toWorld } from './transform';
+import type { VgaResult } from '../layers/syntaxOverlay';
+
+export function PlanView(props: {
+  session: RunSession; level: number; layers: LayerState; highlightRoom: string | null; vga: Map<string, VgaResult>;
+  version: number; onLegend?: (l: Legend) => void; register?: (level: number, r: PlanRenderer | null) => void; height: number;
+}) {
+  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
+  const r = useRef<PlanRenderer | null>(null);
+  const fitted = useRef(false);
+  const raf = useRef(0);
+  const { session, level } = props;
+
+  const paint = () => {
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(() => { r.current?.render(); if (r.current) props.onLegend?.(r.current.legend); });
+  };
+
+  useEffect(() => {
+    const ren = new PlanRenderer(cv.current!);
+    r.current = ren; props.register?.(level, ren);
+    const fit = () => {
+      const el = box.current;
+      if (!el) return;
+      ren.resize(el.clientWidth, el.clientHeight);
+      if (session.plan) ren.view = fitView(levelBox(session.plan, session.plan.levels[level].id), ren.width, ren.height, 1);
+      fitted.current = !!session.plan;
+      ren.render();
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(box.current!);
+    const offR = session.replay.onChange(paint), offS = session.onChange(() => { if (!fitted.current && session.plan) fit(); paint(); });
+    return () => { ro.disconnect(); offR(); offS(); props.register?.(level, null); cancelAnimationFrame(raf.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, level]);
+
+  useEffect(() => {
+    const ren = r.current;
+    if (!ren) return;
+    ren.session = session; ren.level = level; ren.layers = props.layers; ren.highlightRoom = props.highlightRoom; ren.vga = props.vga;
+    paint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.layers, props.highlightRoom, props.vga, props.version, session, level]);
+
+  // Zoom / pan.
+  useEffect(() => {
+    const c = cv.current!;
+    let drag: { x: number; y: number; ox: number; oy: number } | null = null;
+    const wheel = (e: WheelEvent) => {
+      const ren = r.current; if (!ren || !(e.ctrlKey || e.metaKey)) return; // plain wheel scrolls the page
+      e.preventDefault();
+      const [wx, wy] = toWorld(ren.view, e.offsetX, e.offsetY), k = Math.exp(-e.deltaY * 0.0015);
+      const scale = Math.max(4, Math.min(200, ren.view.scale * k));
+      ren.view = { scale, ox: wx - e.offsetX / scale, oy: wy + e.offsetY / scale };
+      paint();
+    };
+    const down = (e: PointerEvent) => { const ren = r.current; if (!ren) return; drag = { x: e.clientX, y: e.clientY, ox: ren.view.ox, oy: ren.view.oy }; c.setPointerCapture(e.pointerId); };
+    const move = (e: PointerEvent) => {
+      const ren = r.current; if (!ren || !drag) return;
+      ren.view = { ...ren.view, ox: drag.ox - (e.clientX - drag.x) / ren.view.scale, oy: drag.oy + (e.clientY - drag.y) / ren.view.scale };
+      paint();
+    };
+    const up = () => { drag = null; };
+    const dbl = () => { const ren = r.current; if (!ren || !session.plan) return; ren.view = fitView(levelBox(session.plan, session.plan.levels[level].id), ren.width, ren.height, 1); paint(); };
+    c.addEventListener('wheel', wheel, { passive: false }); c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move);
+    c.addEventListener('pointerup', up); c.addEventListener('dblclick', dbl);
+    return () => { c.removeEventListener('wheel', wheel); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('dblclick', dbl); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, level]);
+
+  return (
+    <div className="planview" style={{ height: props.height }}>
+      <div className="planview-label">{session.plan?.levels[level]?.id ?? ''}{session.plan?.levels[level]?.name ? ` · ${session.plan.levels[level].name}` : ''}</div>
+      <div ref={box} className="planview-box"><canvas ref={cv} /></div>
+    </div>
+  );
+}

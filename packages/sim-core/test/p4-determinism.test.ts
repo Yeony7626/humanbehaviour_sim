@@ -50,11 +50,11 @@ describe('P4 determinism + carry-overs', () => {
   });
 
   it('keyframe.rejects_older_versions', () => {
-    expect(KEYFRAME_VERSION).toBe(4);
+    expect(KEYFRAME_VERSION).toBe(5); // v5: Phase 6 audit item 7 (served route target), decisions.md 2026-10-17
     const kf = new Float64Array(a.keyframe());
-    for (const v of [2, 3]) {
+    for (const v of [2, 3, 4]) {
       const old = kf.slice(); old[0] = v;
-      expect(() => a.restore(old.buffer)).toThrow(`keyframe version ${v} ≠ 4`);
+      expect(() => a.restore(old.buffer)).toThrow(`keyframe version ${v} ≠ 5`);
     }
   });
 

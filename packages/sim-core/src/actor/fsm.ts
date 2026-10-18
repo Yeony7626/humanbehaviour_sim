@@ -32,6 +32,9 @@ export interface Actor {
   event: number; goal_key: number; access: number; next_trip_step: number;
   /** P4: free stair speed along slope; why the actor waits (movement/queue Q), on what, since which step; service time. */
   stair_speed: number; q_kind: number; q_ref: number; q_join: number; svc_steps: number;
+  /** Keyframe v5 (audit item 7): the target the current route serves — place, `dest` room and target index as at route
+   *  start — so a restore recomputes the same route even when the goal changed mid-route (spec §3.2 "current route target"). */
+  route_to_level: number; route_to_x: number; route_to_y: number; route_dest: number; route_target: number;
   route: Route | null; // not in keyframes: recomputed (spec §3.2)
   /** Derived, not keyframed (recomputed by the world-pass recount): density cell now / at the last world pass, stair link. */
   dc: number; dc_prev: number; dc_level: number; on_link: number;
@@ -46,6 +49,7 @@ export const ACTOR_FIELDS = [
   'dwell_left', 'dwell_t0', 'dwell_room', 'dwell_target', 'route_from_level', 'route_from_x', 'route_from_y',
   'travel_steps', 'distance_m', 'last_cell', 'event', 'goal_key', 'access', 'next_trip_step',
   'stair_speed', 'q_kind', 'q_ref', 'q_join', 'svc_steps',
+  'route_to_level', 'route_to_x', 'route_to_y', 'route_dest', 'route_target',
 ] as const;
 
 export interface World {
@@ -78,6 +82,7 @@ export function makeActor(w: World, id: number, script: ScriptedActor): Actor {
     route_from_level: 0, route_from_x: 0, route_from_y: 0, travel_steps: 0, distance_m: 0, last_cell: -1,
     event: -1, goal_key: -1, access: accessRank(access), next_trip_step: -1,
     stair_speed: 0, q_kind: Q.none, q_ref: -1, q_join: 0, svc_steps: 0,
+    route_to_level: 0, route_to_x: 0, route_to_y: 0, route_dest: -1, route_target: -1,
     route: null, dc: -1, dc_prev: -1, dc_level: 0, on_link: -1, svc_goal: -1, svc_rank: 0,
   };
 }
@@ -194,7 +199,7 @@ function spawn(w: World, a: Actor) {
 
 function startRoute(w: World, a: Actor, step: number): boolean {
   const goal = goalOf(w, a);
-  a.svc_goal = serviceGoal(w, a, goal);
+  a.svc_goal = serviceGoal(w, a, goal.target);
   const from: Place = { level: a.level, p: [a.x, a.y] };
   const route = w.router.route(from, goal.place, routeOpts(w, a, goal.room));
   if (!route) {
@@ -205,22 +210,27 @@ function startRoute(w: World, a: Actor, step: number): boolean {
   }
   a.route = route; a.leg_i = 0; a.seg_i = 0; a.s = 0; a.goal_key = goalKey(a);
   a.route_from_level = from.level; a.route_from_x = from.p[0]; a.route_from_y = from.p[1];
+  a.route_to_level = goal.place.level; a.route_to_x = goal.place.p[0]; a.route_to_y = goal.place.p[1];
+  a.route_dest = goal.room; a.route_target = goal.target;
   return true;
 }
 
-/** Recompute the route of a restored actor (A* is deterministic, spec §3.2). */
+/**
+ * Recompute the route of a restored actor (A* is deterministic, spec §3.2) from the keyframed route start and served
+ * target, not from the current goal: a goal that changed while the actor was on a link is acted on only at the far
+ * stop, so the continuous run is still on the old route (audit item 7).
+ */
 export function reroute(w: World, a: Actor) {
-  const goal = goalOf(w, a);
-  a.svc_goal = serviceGoal(w, a, goal);
+  a.svc_goal = serviceGoal(w, a, a.route_target);
   a.route = isTransit(a.state) && a.state !== STATE.routing
-    ? w.router.route({ level: a.route_from_level, p: [a.route_from_x, a.route_from_y] }, goal.place, routeOpts(w, a, goal.room))
+    ? w.router.route({ level: a.route_from_level, p: [a.route_from_x, a.route_from_y] }, { level: a.route_to_level, p: [a.route_to_x, a.route_to_y] }, routeOpts(w, a, a.route_dest))
     : null;
 }
 
-/** Service point whose counter is this goal's target (−1 none); staff at a counter are its servers, never its customers (A). */
-function serviceGoal(w: World, a: Actor, goal: ResolvedGoal): number {
-  if (goal.target < 0 || a.script.role === 'staff') return -1;
-  return w.mv.svc.byTarget.get(goal.target) ?? -1;
+/** Service point whose counter is the goal's target index (−1 none); staff at a counter are its servers, never its customers (A). */
+function serviceGoal(w: World, a: Actor, target: number): number {
+  if (target < 0 || a.script.role === 'staff') return -1;
+  return w.mv.svc.byTarget.get(target) ?? -1;
 }
 
 /** Elevator stop of an elevator-kind entrance on its level (−1 for doors and stairs). */
