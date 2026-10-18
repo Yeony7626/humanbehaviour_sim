@@ -8,7 +8,7 @@
       "occupancy_fraction": "1.0 → 0.8",
       "levels_in_run": "[] (all levels: L00, L01) → ['L00']",
       "population_surge": "1.0 → 1.5",
-      "arrival_share_not_mutated": "office-floor has one entrance (e-street, share 1); any valid arrival_share is {e-street: 1}, the plan default, so no mutation of it is unambiguous on this plan pair"
+      "arrival_share": "{} (plan defaults) → {e-street: 0.5, e-x: 0.5}; abCompare sees only configs and records and resolveConfig takes no plan, so the config-level scenario differs whatever the plan's entrances (owner-proxy amendment, decisions.md arrival_share row)"
     },
     "error_code": "E_AB_SCENARIO"
   },
@@ -28,7 +28,8 @@
     { "field": "window", "value": { "start_s": 28800, "end_s": 68400 } },
     { "field": "occupancy_fraction", "value": 0.8 },
     { "field": "levels_in_run", "value": ["L00"] },
-    { "field": "population_surge", "value": 1.5 }
+    { "field": "population_surge", "value": 1.5 },
+    { "field": "arrival_share", "value": { "e-street": 0.5, "e-x": 0.5 } }
   ],
   "base_record": {
     "record_version": "1.0",
