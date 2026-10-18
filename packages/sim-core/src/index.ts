@@ -40,3 +40,8 @@ export { Q } from './movement/queue';
 export { KEYFRAME_VERSION } from './record/keyframe';
 export { EncounterDetector, type EncActor, type EncParams, type EncKind } from './encounter/detector';
 export { observerCodes, CODE, type ObserverCodes } from './encounter/codes';
+// Phase 5: metrics and space syntax.
+export { utilisation, copresence, copresenceAt, roomAt, queueWait, type Utilisation, type CopresenceRow } from './metrics/simulated';
+export { liftAwt, liftStopKeys } from './metrics/residential';
+export { vga } from './syntax/vga';
+export { graphDepth } from './syntax/graphDepth';

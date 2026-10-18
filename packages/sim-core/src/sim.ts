@@ -21,6 +21,8 @@ import { encodeFrame, frameStride, type LevelMeta, type SimEnv } from './protoco
 import { counted, Movement } from './movement/steering';
 import { EncounterDetector } from './encounter/detector';
 import { observerCodes } from './encounter/codes';
+import { copresenceAt, queueWait, utilisation, type CopresenceRow } from './metrics/simulated';
+import { liftAwt } from './metrics/residential';
 
 /**
  * Snapshot at an observer tick (spec §10): codes per actor (0 absent · 1 sitting · 2 standing · 3 walking · 4 interacting),
@@ -75,6 +77,8 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   const streams = createStreams(config.run.seed);
   const router = new Router({ plan, grids, graph }, config.parameters.speed.free_mean_mps, config.parameters.stair.free_mps);
   const events: EventRecord[] = [], warnings: string[] = [], snapshots: Snapshot[] = [];
+  /** Room index per actor at each snapshot (parallel to `snapshots`, same room rule as `per_space`) for co-presence (§11). */
+  const snapRooms: Int32Array[] = [];
   const world: World = {
     plan, config, grids, router, dt, eps: plan.epsilon_m, stairMps: config.parameters.stair.free_mps,
     doorsByLevel: plan.levels.map((l) => plan.doors.filter((d) => d.level === l.id)),
@@ -175,8 +179,37 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     if (n >= snapOffset && (n - snapOffset) % snapEvery === 0) {
       const s = snapshot();
       snapshots.push(s);
+      snapRooms.push(Int32Array.from(actors, (a) => (a.state === STATE.inactive ? -1 : roomOf(a))));
       for (const r of plan.rooms) events.push({ kind: 'occupancy', room: r.id, t: s.t_s, n: s.per_space[r.id] ?? 0 });
     }
+  }
+
+  /** summary.metrics (§4: one value per §11 metric); a metric with no data in this run is omitted (A). */
+  function simMetrics(copres: CopresenceRow[][]): Record<string, number> {
+    const m: Record<string, number> = {};
+    const tEnd = steps ? timeAt(steps - 1, dt) : 0;
+    const qw = queueWait(events);
+    if (qw) { m.queue_wait_mean_s = qw.mean; m.queue_wait_p95_s = qw.p95; }
+    const awt = liftAwt(plan, events);
+    if (awt !== undefined) m.lift_awt_s = awt;
+    if (tEnd > 0 && plan.targets.some((t) => t.type === 'desk')) {
+      // Dwells still open at the last step count up to it (their record is only written when they end).
+      const open: EventRecord[] = actors.filter((a) => isDwelling(a.state) && a.dwell_target >= 0).map((a): EventRecord => ({
+        kind: 'dwell', actor: a.id, room: plan.rooms[a.dwell_room]?.id ?? '', target: plan.targets[a.dwell_target].id,
+        t0: timeAt(a.dwell_t0, dt), t1: tEnd, posture: a.state === STATE.sitting ? 'sitting' : 'standing',
+      }));
+      const u = utilisation(plan, open.length ? [...events, ...open] : events, { t0_s: 0, t1_s: tEnd });
+      m.utilisation_average = u.average; m.utilisation_peak_hour = u.peak_hour;
+    }
+    const rows = copres.flat().filter((r) => r.present > 0);
+    if (rows.length) {
+      m.copresence_share = rows.reduce((s, r) => s + r.interacting, 0) / rows.reduce((s, r) => s + r.present, 0);
+      m.copresence_per_100m2 = rows.reduce((s, r) => s + r.per_100m2, 0) / rows.length;
+    }
+    let personSteps = 0;
+    for (let r = 0; r < nRooms; r++) personSteps += occ.sum[r];
+    if (personSteps > 0) m.chance_encounters_per_person_hour = events.filter((e) => e.kind === 'encounter' && e.encounter === 'chance').length / ((personSteps * dt) / 3600);
+    return m;
   }
 
   const frame = () => encodeFrame(timeAt(steps - 1, dt), actors, M);
@@ -201,7 +234,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     keyframe: () => encodeKeyframe(kfState()),
     restore(buf) {
       const k = decodeKeyframe(buf, kfState());
-      steps = k.step; log.truncate(k.frames); events.length = k.events; snapshots.length = k.snapshots; warnings.length = k.warnings;
+      steps = k.step; log.truncate(k.frames); events.length = k.events; snapshots.length = k.snapshots; snapRooms.length = k.snapshots; warnings.length = k.warnings;
       let o = 0;
       const mLen = k.extra[o++]; manager.restore(k.extra.slice(o, o + mLen)); o += mLen;
       o++; o = mv.restore(k.extra, o);
@@ -212,7 +245,13 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     },
     runRecord(): RunRecord {
       const per_space: RunRecord['summary']['per_space'] = {};
-      plan.rooms.forEach((r, i) => { per_space[r.id] = { time_of_use_s: occ.steps[i] * dt, mean_occupancy: steps ? occ.sum[i] / steps : 0, peak_occupancy: occ.peak[i], copresence_mean: 0 }; });
+      const copres: CopresenceRow[][] = snapshots.map((s, k) => copresenceAt(plan, s.t_s, s.codes, (id) => snapRooms[k][id] ?? -1));
+      plan.rooms.forEach((r, i) => {
+        const occupied = copres.map((rows) => rows[i]).filter((x) => x.present > 0);
+        const copresence_mean = occupied.length ? occupied.reduce((s, x) => s + x.share, 0) / occupied.length : 0; // mean share over occupied snapshots (A)
+        per_space[r.id] = { time_of_use_s: occ.steps[i] * dt, mean_occupancy: steps ? occ.sum[i] / steps : 0, peak_occupancy: occ.peak[i], copresence_mean };
+      });
+      const metrics = simMetrics(copres);
       const per_role: RunRecord['summary']['per_role'] = {};
       for (const role of ['occupant', 'visitor', 'staff']) {
         const as = actors.filter((a) => (a.script.role ?? 'occupant') === role && a.free_speed > 0); // free_speed is set at the first spawn
@@ -224,7 +263,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
         duration_s: config.run.duration_s!, steps, headless: config.run.headless, event_manager: config.run.event_manager,
         levels_in_run: config.scenario.levels_in_run.length ? config.scenario.levels_in_run : plan.levels.map((l) => l.id),
         population: { generated: actors.length, arrived: world.counts.arrived, departed: world.counts.departed },
-        summary: { metrics: {}, per_space, per_role }, warnings: [...plan.warnings, ...warnings],
+        summary: { metrics, per_space, per_role }, warnings: [...plan.warnings, ...warnings],
       };
     },
     actors, manager,
