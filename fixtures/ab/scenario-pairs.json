@@ -2,13 +2,15 @@
   "meta": {
     "note": "P6 gate ab.requires_same_scenario (goal doc: 'compared against another plan option at the same scenario'; architecture node UI 'plan A/B at same scenario'; scenario = run config `scenario`, spec §2.4). Side A = office-floor, side B = office-floor-cafe-moved (different plan.hash — that is what A/B compares). The two configs are written differently but resolve (resolveConfig, defaults filled) to the same scenario, so the pair is accepted. Each mutation changes one §2.4 scenario field on side B; every one must be refused with code E_AB_SCENARIO and the field named in the message.",
     "hand_calc": {
-      "same_scenario": "A omits day_type and occupancy_fraction; B states day_type 'weekday' and occupancy_fraction 1.0 — the §2.4 defaults — and both state window 25200–68400 s (07:00–19:00, the default). Resolved: {day_type: weekday, window: {start_s: 25200, end_s: 68400}, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1} on both sides ⇒ same scenario",
+      "same_scenario": "A omits day_type and occupancy_fraction; B states day_type 'weekday' and occupancy_fraction 1.0 — the §2.4 defaults — and both state window 25200–68400 s (07:00–19:00, the default); neither states weekday or hybrid (§2.4 defaults 'wed', false). Resolved: {day_type: weekday, weekday: wed, window: {start_s: 25200, end_s: 68400}, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1, hybrid: false} on both sides ⇒ same scenario",
       "day_type": "weekday → saturday (NECB schedule column changes)",
       "window": "start 25200 (07:00) → 28800 (08:00)",
       "occupancy_fraction": "1.0 → 0.8",
       "levels_in_run": "[] (all levels: L00, L01) → ['L00']",
       "population_surge": "1.0 → 1.5",
-      "arrival_share": "{} (plan defaults) → {e-street: 0.5, e-x: 0.5}; abCompare sees only configs and records and resolveConfig takes no plan, so the config-level scenario differs whatever the plan's entrances (owner-proxy amendment, decisions.md arrival_share row)"
+      "arrival_share": "{} (plan defaults) → {e-street: 0.5, e-x: 0.5}; abCompare sees only configs and records and resolveConfig takes no plan, so the config-level scenario differs whatever the plan's entrances (owner-proxy amendment, decisions.md arrival_share row)",
+      "hybrid": "false (default) → true (hybrid k_meas 0.34 / 0.60 and day multipliers, §2.1, §2.4)",
+      "weekday": "wed (default) → fri (pre-hybrid day multiplier 1.0 → 0.85)"
     },
     "error_code": "E_AB_SCENARIO"
   },
@@ -29,7 +31,9 @@
     { "field": "occupancy_fraction", "value": 0.8 },
     { "field": "levels_in_run", "value": ["L00"] },
     { "field": "population_surge", "value": 1.5 },
-    { "field": "arrival_share", "value": { "e-street": 0.5, "e-x": 0.5 } }
+    { "field": "arrival_share", "value": { "e-street": 0.5, "e-x": 0.5 } },
+    { "field": "hybrid", "value": true },
+    { "field": "weekday", "value": "fri" }
   ],
   "base_record": {
     "record_version": "1.0",
