@@ -1,14 +1,18 @@
 // One level of the plan as a canvas: fits the level into its box, Ctrl/⌘ + wheel = zoom about the cursor, drag = pan,
-// double-click = fit again. Repaints when the replay playhead, the session data or the layer settings change.
+// double-click = fit again. Repaints when the replay playhead, the session data, the layer settings or the design
+// overlay change. `focus` (a finding pin) zooms to a point.
 import { useEffect, useRef } from 'react';
 import type { RunSession } from '../app/session';
-import { PlanRenderer, type LayerState, type Legend } from './PlanRenderer';
+import { PlanRenderer, type DesignOverlay, type LayerState, type Legend } from './PlanRenderer';
 import { fitView, levelBox, toWorld } from './transform';
 import type { VgaResult } from '../layers/syntaxOverlay';
+
+export interface Focus { level: string; point: [number, number]; key: number }
 
 export function PlanView(props: {
   session: RunSession; level: number; layers: LayerState; highlightRoom: string | null; vga: Map<string, VgaResult>;
   version: number; onLegend?: (l: Legend) => void; register?: (level: number, r: PlanRenderer | null) => void; height: number;
+  design?: DesignOverlay; focus?: Focus | null;
 }) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const r = useRef<PlanRenderer | null>(null);
@@ -24,18 +28,21 @@ export function PlanView(props: {
   useEffect(() => {
     const ren = new PlanRenderer(cv.current!);
     r.current = ren; props.register?.(level, ren);
+    let alive = true, fitRaf = 0;
+    // Guarded: the ResizeObserver can fire after unmount or while a scene with fewer levels is loading (the old
+    // null-ref: clientWidth / levels[level] read on a detached box or a missing level).
     const fit = () => {
-      const el = box.current;
-      if (!el) return;
+      const el = box.current, lv = session.plan?.levels[level];
+      if (!alive || !el || !cv.current) return;
       ren.resize(el.clientWidth, el.clientHeight);
-      if (session.plan) ren.view = fitView(levelBox(session.plan, session.plan.levels[level].id), ren.width, ren.height, 1);
-      fitted.current = !!session.plan;
+      if (lv) ren.view = fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1);
+      fitted.current = !!lv;
       ren.render();
     };
-    const ro = new ResizeObserver(fit);
-    ro.observe(box.current!);
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); });
+    if (box.current) ro.observe(box.current);
     const offR = session.replay.onChange(paint), offS = session.onChange(() => { if (!fitted.current && session.plan) fit(); paint(); });
-    return () => { ro.disconnect(); offR(); offS(); props.register?.(level, null); cancelAnimationFrame(raf.current); };
+    return () => { alive = false; ro.disconnect(); cancelAnimationFrame(fitRaf); offR(); offS(); props.register?.(level, null); cancelAnimationFrame(raf.current); r.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, level]);
 
@@ -43,9 +50,20 @@ export function PlanView(props: {
     const ren = r.current;
     if (!ren) return;
     ren.session = session; ren.level = level; ren.layers = props.layers; ren.highlightRoom = props.highlightRoom; ren.vga = props.vga;
+    if (props.design) ren.design = props.design;
     paint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.layers, props.highlightRoom, props.vga, props.version, session, level]);
+  }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level]);
+
+  // Zoom to a finding pin on this level.
+  useEffect(() => {
+    const ren = r.current, f = props.focus;
+    if (!ren || !f || session.plan?.levels[level]?.id !== f.level) return;
+    const scale = Math.max(ren.view.scale, 36);
+    ren.view = { scale, ox: f.point[0] - ren.width / 2 / scale, oy: f.point[1] + ren.height / 2 / scale };
+    paint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.focus?.key]);
 
   // Zoom / pan.
   useEffect(() => {
@@ -66,16 +84,17 @@ export function PlanView(props: {
       paint();
     };
     const up = () => { drag = null; };
-    const dbl = () => { const ren = r.current; if (!ren || !session.plan) return; ren.view = fitView(levelBox(session.plan, session.plan.levels[level].id), ren.width, ren.height, 1); paint(); };
+    const dbl = () => { const ren = r.current, lv = session.plan?.levels[level]; if (!ren || !lv) return; ren.view = fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1); paint(); };
     c.addEventListener('wheel', wheel, { passive: false }); c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move);
     c.addEventListener('pointerup', up); c.addEventListener('dblclick', dbl);
     return () => { c.removeEventListener('wheel', wheel); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('dblclick', dbl); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, level]);
 
+  const lv = session.plan?.levels[level];
   return (
     <div className="planview" style={{ height: props.height }}>
-      <div className="planview-label">{session.plan?.levels[level]?.id ?? ''}{session.plan?.levels[level]?.name ? ` · ${session.plan.levels[level].name}` : ''}</div>
+      <div className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</div>
       <div ref={box} className="planview-box"><canvas ref={cv} /></div>
     </div>
   );

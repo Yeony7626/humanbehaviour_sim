@@ -151,5 +151,12 @@ export function resolveConfig(partial: PartialRunConfig): RunConfig {
   return c;
 }
 
-/** SHA-256 of the canonical JSON (sorted keys, no whitespace) — spec §2.6. */
-export const configHash = (c: RunConfig) => hashOf(c);
+/**
+ * SHA-256 of the canonical JSON (sorted keys, no whitespace) of the resolved config with `run.seed` left out — spec §2.6
+ * (owner 2026-10-18, question (j) option 1): runs of one config over N seeds share a hash; the run record keeps the seed
+ * in its own field (§4).
+ */
+export function configHash(c: RunConfig): string {
+  const { seed: _seed, ...run } = c.run;
+  return hashOf({ ...c, run });
+}

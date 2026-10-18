@@ -1,0 +1,145 @@
+// Design model of one plan option over N seeds: the seed-independent geometry metrics (exact) plus every per-seed metric
+// reduced to mean ± CI. One registry of metrics serves the question panels, the findings, the A/B scorecard and the CSV.
+import { TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
+import { exactStat, statOf, type Stat } from './stats';
+
+/** Seat or desk rooms: where peak ÷ capacity is a use measure (A, thresholds.ts `capacity`). */
+export const seatedTag = (tag: string) => { const t = TAG_DEFAULTS[tag as keyof typeof TAG_DEFAULTS]?.target; return t === 'seat' || t === 'desk'; };
+
+export type Question = 1 | 2 | 3 | 4;
+export const QUESTIONS: Record<Question, { title: string; ask: string; lever: string }> = {
+  1: { title: 'Core & vertical placement', ask: 'How far is every desk from a stair or lift, and how long do people wait?', lever: 'move the core, change plate depth or shape, add a second stair' },
+  2: { title: 'Circulation sizing', ask: 'Where do people lose time queueing, and how much?', lever: 'widen the door, corridor or stair, reroute, add an opening' },
+  3: { title: 'Amenity & programme placement', ask: 'How far is each amenity from the desks, and is it crowded?', lever: 'relocate, resize, duplicate or re-mix programme' },
+  4: { title: 'Collaboration potential', ask: 'Where do people meet by chance or work side by side?', lever: 'shape shared spaces, overlap circulation with amenities' },
+};
+
+export interface MetricDef {
+  key: string; q: Question; label: string; unit: string;
+  /** Display multiplier (100 for shares shown in %). */
+  scale?: number; digits?: number;
+  /** 'geometry' = from the plan's routes, no seed variance; 'run' = per seed, mean ± CI. */
+  kind: 'geometry' | 'run';
+  better?: 'lower' | 'higher';
+  window: string;
+}
+
+const AMENITY_LABEL: Record<string, string> = { 'cafe-kitchen': 'café / kitchen', wc: 'WC', meeting: 'meeting room', 'print-aux': 'print / copy', amenity: 'amenity room', 'parcel-room': 'parcel room' };
+export const amenityLabel = (tag: string) => AMENITY_LABEL[tag] ?? tag;
+
+/** The metric registry for a plan option (amenity rows depend on which amenity tags the plan has). */
+export function metricDefs(tags: readonly string[]): MetricDef[] {
+  const G = 'plan geometry, free walking speed', D = 'whole run';
+  return [
+    { key: 'core_walk_mean_s', q: 1, label: 'Walk to nearest core (mean)', unit: 's', kind: 'geometry', better: 'lower', window: G },
+    { key: 'core_walk_p90_s', q: 1, label: 'Walk to nearest core (slowest tenth)', unit: 's', kind: 'geometry', better: 'lower', window: G },
+    { key: 'core_cross_share', q: 1, label: 'Desks whose core route crosses the plate', unit: '%', scale: 100, digits: 0, kind: 'geometry', better: 'lower', window: G },
+    { key: 'lift_wait_mean_s', q: 1, label: 'Lift wait (mean)', unit: 's', kind: 'run', better: 'lower', window: D },
+    { key: 'lift_wait_p95_s', q: 1, label: 'Lift wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
+    { key: 'stair_share', q: 1, label: 'Vertical trips by stair', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
+    { key: 'vertical_trips', q: 1, label: 'Vertical trips', unit: 'per day', digits: 0, kind: 'run', window: D },
+    { key: 'queue_delay_total_ps', q: 2, label: 'Time lost queueing, all elements', unit: 'p·s/day', kind: 'run', better: 'lower', window: D },
+    { key: 'queue_delay_worst_ps', q: 2, label: 'Time lost at the worst element', unit: 'p·s/day', kind: 'run', better: 'lower', window: D },
+    { key: 'queue_max', q: 2, label: 'Longest queue anywhere', unit: 'people', digits: 1, kind: 'run', better: 'lower', window: D },
+    { key: 'queue_wait_mean_s', q: 2, label: 'Queue wait (mean of waits)', unit: 's', kind: 'run', better: 'lower', window: D },
+    { key: 'queue_wait_p95_s', q: 2, label: 'Queue wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
+    ...tags.flatMap((t): MetricDef[] => [
+      { key: `amenity_${t}_mean_s`, q: 3, label: `Walk to ${amenityLabel(t)} (mean)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
+      { key: `amenity_${t}_p90_s`, q: 3, label: `Walk to ${amenityLabel(t)} (slowest tenth)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
+    ]),
+    { key: 'utilisation_average', q: 3, label: 'Desk utilisation (average)', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
+    { key: 'utilisation_peak_hour', q: 3, label: 'Desk utilisation (peak hour)', unit: '%', scale: 100, digits: 0, kind: 'run', window: 'busiest clock hour' },
+    { key: 'rooms_over_capacity', q: 3, label: 'Seated rooms over capacity at peak', unit: 'rooms', digits: 1, kind: 'run', better: 'lower', window: D },
+    { key: 'encounters_per_ph', q: 4, label: 'Planned + chance encounters', unit: '/person·h', digits: 2, kind: 'run', better: 'higher', window: D },
+    { key: 'chance_encounters_per_person_hour', q: 4, label: 'Chance encounters', unit: '/person·h', digits: 3, kind: 'run', better: 'higher', window: D },
+    { key: 'copresence_share', q: 4, label: 'Co-presence share (headline)', unit: '%', scale: 100, digits: 1, kind: 'run', better: 'higher', window: 'snapshot rounds' },
+    { key: 'copresence_per_100m2', q: 4, label: 'Interacting per 100 m²', unit: 'p/100 m²', digits: 2, kind: 'run', better: 'higher', window: 'snapshot rounds' },
+    { key: 'encounters_circulation_share', q: 4, label: 'Encounters in circulation', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
+  ];
+}
+
+/** Geometry numbers (no seed). */
+export function staticScalars(st: DesignStatic): Record<string, number> {
+  const rows = st.core.rows.filter((r) => r.core);
+  const s = rows.map((r) => r.core!.s).sort((a, b) => a - b);
+  const out: Record<string, number> = {};
+  if (s.length) {
+    out.core_walk_mean_s = s.reduce((a, b) => a + b, 0) / s.length;
+    out.core_walk_p90_s = s[Math.max(0, Math.ceil(0.9 * s.length) - 1)];
+    out.core_cross_share = rows.filter((r) => r.crosses_plate).length / rows.length;
+  }
+  for (const a of st.amenity) { out[`amenity_${a.tag}_mean_s`] = a.s.mean; out[`amenity_${a.tag}_p90_s`] = a.s.p90; }
+  return out;
+}
+
+/** Numbers of one seed. */
+export function runScalars(r: DesignRun, plan: Plan): Record<string, number> {
+  const m = r.metrics, e = r.encounters, out: Record<string, number> = {};
+  out.lift_wait_mean_s = r.vertical.lift_wait.mean; out.lift_wait_p95_s = r.vertical.lift_wait.p95;
+  out.stair_share = r.vertical.stair_share; out.vertical_trips = r.vertical.lift_trips + r.vertical.stair_trips;
+  out.queue_delay_total_ps = r.delays.reduce((s, d) => s + d.delay_ps, 0);
+  out.queue_delay_worst_ps = r.delays.length ? Math.max(...r.delays.map((d) => d.delay_ps)) : 0;
+  out.queue_max = r.delays.length ? Math.max(...r.delays.map((d) => d.max_queue)) : 0;
+  for (const k of ['queue_wait_mean_s', 'queue_wait_p95_s', 'utilisation_average', 'utilisation_peak_hour', 'chance_encounters_per_person_hour', 'copresence_share', 'copresence_per_100m2']) if (k in m) out[k] = m[k];
+  const circ = new Map(plan.rooms.map((x) => [x.id, x.is_circulation]));
+  out.rooms_over_capacity = r.crowding.filter((c) => !circ.get(c.room) && seatedTag(c.tag) && c.capacity > 0 && c.ratio > 1).length;
+  if (e.person_hours > 0) out.encounters_per_ph = (e.totals.planned + e.totals.chance) / e.person_hours;
+  const located = e.cells.reduce((s, c) => s + c.planned + c.chance + c.copresence, 0);
+  if (located) out.encounters_circulation_share = (e.by_category.circulation.planned + e.by_category.circulation.chance + e.by_category.circulation.copresence) / located;
+  return out;
+}
+
+export interface AggElement { id: string; kind: ElementDelay['kind']; label: string; at: ElementDelay['at']; width_m?: number;
+  delay: Stat; waits: Stat; max_queue: Stat; worst_queue: number; worst_queue_t: number; seeds_with_delay: number }
+export interface AggCrowd { room: string; tag: string; level: string; capacity: number; peak: Stat; peak_max: number; circulation: boolean }
+/** Encounters per 1 m world cell (A: 0.25 m walk cells read as single dots; 1 m keeps true scale and countable numbers). */
+export interface EncCell1m { level: string; x0: number; y0: number; planned: number; chance: number; copresence: number }
+export const ENC_CELL_M = 1;
+
+export interface DesignModel {
+  plan: Plan; config: RunConfig; seeds: number[]; n: number;
+  static: DesignStatic; runs: DesignRun[]; records: RunRecord[];
+  defs: MetricDef[];
+  /** Per metric key: values per seed (geometry: one value) and their Stat. */
+  values: Record<string, number[]>;
+  metrics: Record<string, Stat>;
+  elements: AggElement[];
+  crowd: AggCrowd[];
+  /** Mean count per seed (per run window) in each 1 m cell. */
+  enc: EncCell1m[];
+}
+
+export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs: DesignRun[], records: RunRecord[]): DesignModel {
+  const defs = metricDefs(st.amenity.map((a) => a.tag));
+  const stat = staticScalars(st), per = runs.map((r) => runScalars(r, plan));
+  const values: Record<string, number[]> = {}, metrics: Record<string, Stat> = {};
+  for (const d of defs) {
+    if (d.kind === 'geometry') { if (d.key in stat && Number.isFinite(stat[d.key])) { values[d.key] = [stat[d.key]]; metrics[d.key] = exactStat(stat[d.key]); } continue; }
+    const v = per.map((p) => (d.key in p ? p[d.key] : NaN));
+    if (v.some(Number.isFinite)) { values[d.key] = v; metrics[d.key] = statOf(v); }
+  }
+  // Elements: a seed with no waits at an element lost 0 s there.
+  const ids = new Map<string, ElementDelay>();
+  for (const r of runs) for (const d of r.delays) if (!ids.has(d.id)) ids.set(d.id, d);
+  const elements: AggElement[] = [...ids.values()].map((d) => {
+    const ofSeed = runs.map((r) => r.delays.find((x) => x.id === d.id));
+    let worst = 0, worstT = NaN;
+    for (const x of ofSeed) if (x && x.max_queue > worst) { worst = x.max_queue; worstT = x.max_queue_t; }
+    return { id: d.id, kind: d.kind, label: d.label, at: d.at, width_m: d.width_m,
+      delay: statOf(ofSeed.map((x) => x?.delay_ps ?? 0)), waits: statOf(ofSeed.map((x) => x?.waits ?? 0)), max_queue: statOf(ofSeed.map((x) => x?.max_queue ?? 0)),
+      worst_queue: worst, worst_queue_t: worstT, seeds_with_delay: ofSeed.filter((x) => x && x.delay_ps > 0).length };
+  }).sort((a, b) => b.delay.mean - a.delay.mean || (a.id < b.id ? -1 : 1));
+  const circ = new Map(plan.rooms.map((x) => [x.id, x.is_circulation]));
+  const crowd: AggCrowd[] = plan.rooms.map((room) => {
+    const peaks = runs.map((r) => r.crowding.find((c) => c.room === room.id)?.peak ?? 0);
+    return { room: room.id, tag: room.tag, level: room.level, capacity: room.capacity, peak: statOf(peaks), peak_max: Math.max(0, ...peaks), circulation: !!circ.get(room.id) };
+  });
+  const encMap = new Map<string, EncCell1m>();
+  for (const r of runs) for (const c of r.encounters.cells) {
+    const x0 = Math.floor(c.x / ENC_CELL_M) * ENC_CELL_M, y0 = Math.floor(c.y / ENC_CELL_M) * ENC_CELL_M, k = `${c.level}:${x0}:${y0}`;
+    const b = encMap.get(k) ?? { level: c.level, x0, y0, planned: 0, chance: 0, copresence: 0 };
+    b.planned += c.planned / runs.length; b.chance += c.chance / runs.length; b.copresence += c.copresence / runs.length;
+    encMap.set(k, b);
+  }
+  return { plan, config, seeds: records.map((r) => r.seed), n: runs.length, static: st, runs, records, defs, values, metrics, elements, crowd, enc: [...encMap.values()] };
+}

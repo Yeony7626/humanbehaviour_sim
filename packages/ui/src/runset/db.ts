@@ -1,5 +1,6 @@
 // Run-set store (spec §4, Phase 5): run records (contract 4) in IndexedDB, keyed by run_id and indexed by their set key
-// (build_hash | plan.hash | config.hash). Aggregation goes through aggregate(), which refuses mismatched hashes.
+// (build_hash | plan.hash | config.hash; the config hash leaves the seed out, spec §2.6, so one set = one config over N
+// seeds). Aggregation goes through aggregate(), which refuses mismatched hashes.
 // Browser only (IndexedDB); not exercised by the Node vitest gate.
 import type { RunRecord } from '@behavior-sim/sim-core';
 import { aggregate, type RunSetSummary } from './aggregate';

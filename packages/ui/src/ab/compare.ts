@@ -47,7 +47,8 @@ const seedList = (s: AbSide) => s.records.map((r) => r.seed).sort((x, y) => x - 
  * Compare two plan options. Order of checks: (1) same scenario (E_AB_SCENARIO, the gate line) — always first, so a
  * scenario difference is never reported as anything else; (2) build rules (decisions.md 2026-10-17 A/B pairing): the
  * same seed list and one build_hash on both sides (E_AB_PAIRING), and the same preset (E_AB_PRESET, owner question (i), A);
- * (3) per-side run-set aggregation (`aggregate`, which also refuses mixed plan / config hashes within a side).
+ * (3) per-side run-set aggregation over the N paired seeds (`aggregate`, which also refuses mixed plan / config hashes
+ * within a side; config.hash leaves the seed out, spec §2.6).
  */
 export function abCompare(a: AbSide, b: AbSide): AbResult {
   const scenario = checkSameScenario(a.config, b.config);

@@ -7,8 +7,8 @@ import { createClient, type Client, type ClientPort } from '../worker/workerClie
 import { createReplay, type Replay } from '../replay/Replay';
 
 export type ReadyMsg = Extract<FromWorker, { type: 'ready' }>;
-/** Worker `snapshot` message; `visiting` / `chatting` are optional extras posted by this repo's adapter (simWorker.ts). */
-export type SnapshotMsg = Extract<FromWorker, { type: 'snapshot' }> & { visiting?: number[][]; chatting?: number[][] };
+/** Worker `snapshot` message (spec §3; `queues` / `visiting` / `chatting` optional). */
+export type SnapshotMsg = Extract<FromWorker, { type: 'snapshot' }>;
 
 /** Copy of the cumulative accumulators at t (per `${which}:${levelId}`, walk-grid cells). */
 export interface AccSample { t_s: number; buffers: Record<string, Float32Array> }
@@ -65,7 +65,7 @@ export class RunSession {
     if (!this.analysing) return;
     switch (m.type) {
       case 'events': this.events.push(...m.records); break;
-      case 'snapshot': this.snapshots.push(m as SnapshotMsg); break;
+      case 'snapshot': this.snapshots.push(m); break;
       case 'frames': {
         const stride = m.buffer.length / m.count;
         for (let i = 0; i < m.count; i++) {

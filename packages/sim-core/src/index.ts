@@ -3,6 +3,7 @@ export * from './plan/schema';
 export { loadPlan, isLoaderError, type LoadOptions } from './plan/loader';
 export { matchLabel, PRESET_SYNONYMS } from './plan/synonyms';
 export { staticMetrics, type StaticMetrics } from './metrics/static';
+export { centroid, area as polygonArea, type Pt, type Seg } from './geom';
 export { buildGrid, findPath, lineOfSight, reachable, cellOf, centre, polylineLength, DIRS, type WalkGrid } from './spatial/grid';
 export { buildSpatial, type SpatialConfig } from './spatial/spatial';
 export type { RoomGraph, GraphEdge, GraphNode } from './spatial/graph';
@@ -45,3 +46,5 @@ export { utilisation, copresence, copresenceAt, roomAt, queueWait, type Utilisat
 export { liftAwt, liftStopKeys } from './metrics/residential';
 export { vga } from './syntax/vga';
 export { graphDepth } from './syntax/graphDepth';
+// Phase 6 rework: design-question metrics (core, circulation, amenity, collaboration).
+export { designSpatial, anchorsOf, tripOf, distOf, plateLength, coreAccess, amenityAccess, crowding, elementOf, elementDelays, verticalUse, roomCategory, locatedEncounters, designStatic, designRun, AMENITY_TAGS, ENCOUNTER_KINDS, type DesignSpatial, type Anchor, type Trip, type Dist, type CoreRow, type CoreLevel, type CoreAccess, type AmenityRow, type AmenityTag, type ElementKind, type ElementDelay, type VerticalUse, type RoomCategory, type EncounterKind, type EncounterCell, type LocatedEncounters, type DesignStatic, type DesignRun } from './metrics/design';

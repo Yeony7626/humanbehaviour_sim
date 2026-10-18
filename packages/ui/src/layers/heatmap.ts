@@ -27,22 +27,24 @@ export function accWindow(acc: readonly AccSample[], key: string, mode: AccWindo
   return { values: out, t0_s: lo ? lo.t_s : 0, t1_s: hi.t_s };
 }
 
-export interface ScaleInfo { max: number; unit: string; ramp: string[] }
+export interface ScaleInfo { max: number; unit: string; ramp: string[]; note?: string }
 
 /** Sequential paint with a sqrt scale capped at the 98th percentile of positive cells; returns the legend scale. */
 export function drawSequential(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, values: ArrayLike<number>, ramp: string[], unit: string, alpha = 0.85, interpolate = true): ScaleInfo {
   const max = positiveQuantile(values, 0.98);
   if (max > 0) paintCells(ctx, v, g, (i) => (values[i] > 0 ? rampAt(ramp, Math.sqrt(values[i] / max)) : null), alpha, interpolate);
-  return { max, unit, ramp };
+  return { max, unit, ramp, note: `square-root scale; cells above the 98th percentile show as ≥ max · ${interpolate ? 'smoothed (labelled toggle)' : `true-scale ${g.cell} m cells, unsmoothed`}` };
 }
 
-/** Smoothing radius in cells for a radius in metres (heat fields read better than 0.25 m point cells, A). */
+/** Smoothing radius in cells for a radius in metres (only when the labelled smoothing toggle is on, A). */
 export const radiusCells = (g: CellGrid, m: number) => Math.max(0, Math.round(m / g.cell));
 
-export function drawHeatmap(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, w: WindowValues, kind: 'dwell' | 'density', mask?: Uint8Array, key?: string): ScaleInfo {
-  const sm = smooth(g, w.values, radiusCells(g, 0.75), mask, key && `${key}:${kind}:${w.t0_s}:${w.t1_s}`);
-  if (kind === 'dwell') return drawSequential(ctx, v, g, sm, RAMP.blue, 's dwell per cell');
+/** Dwell [s per m²] or mean density [P/m²] over the window, at true cell size; Gaussian smoothing (0.75 m) only when asked. */
+export function drawHeatmap(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, w: WindowValues, kind: 'dwell' | 'density', mask?: Uint8Array, key?: string, smoothOn = false): ScaleInfo {
+  const sm = smoothOn ? smooth(g, w.values, radiusCells(g, 0.75), mask, key && `${key}:${kind}:${w.t0_s}:${w.t1_s}`) : w.values;
+  const area = g.cell * g.cell;
+  if (kind === 'dwell') return drawSequential(ctx, v, g, Array.from(sm, (s) => s / area / 3600), RAMP.blue, 'person-hours dwelt per m²', 0.85, smoothOn);
   // person-seconds → mean people per m² over the window
-  const span = Math.max(1e-9, w.t1_s - w.t0_s), area = g.cell * g.cell;
-  return drawSequential(ctx, v, g, Array.from(sm, (s) => s / (area * span)), RAMP.blue, 'mean P/m²');
+  const span = Math.max(1e-9, w.t1_s - w.t0_s);
+  return drawSequential(ctx, v, g, Array.from(sm, (s) => s / (area * span)), RAMP.blue, 'mean P/m²', 0.85, smoothOn);
 }

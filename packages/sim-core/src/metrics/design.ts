@@ -1,0 +1,365 @@
+// Design-question metrics (P6 rework, owner 2026-10-18): pure functions over the plan, the resolved run config and a
+// run's own contract types (EventRecord[], RunRecord). Nothing here is specific to one plan: anchors, cores and amenities
+// are found by programme tag, vertical-link type and target type, so any plan that loads through `loadPlan` works.
+//
+// (1) core & vertical placement — walk distance / time from each anchor to the nearest stair, lift and core stop;
+// (2) circulation sizing — time lost queueing (person-seconds vs free flow) per door, stair, lift stop, service point;
+// (3) amenity & programme placement — walk time from each anchor to the nearest room of each amenity tag; crowding;
+// (4) collaboration potential — encounters counted per walk-grid cell, per room category, per person-hour.
+import { centroid, dist, type Pt } from '../geom';
+import type { RunConfig } from '../config';
+import { TAG_DEFAULTS, type Plan, type ProgrammeTag } from '../plan/schema';
+import type { EventRecord } from '../record/events';
+import type { RunRecord } from '../record/runRecord';
+import { Router, accessRank, type Route } from '../actor/route';
+import type { WalkGrid } from '../spatial/grid';
+import type { RoomGraph } from '../spatial/graph';
+import { buildSpatial } from '../spatial/spatial';
+
+type QueueRec = Extract<EventRecord, { kind: 'queue' }>;
+
+export interface DesignSpatial { grids: WalkGrid[]; graph: RoomGraph; router: Router }
+
+/** Grids, graph and router exactly as `createSim` builds them for this plan and config (same walk cell, stair speed, lift timing). */
+export function designSpatial(plan: Plan, config: RunConfig): DesignSpatial {
+  const el = config.parameters.elevator;
+  const presetInterval = el[config.preset === 'residential' ? 'residential' : 'office'].interval_s;
+  const { grids, graph } = buildSpatial(plan, {
+    walk_cell_m: config.run.walk_cell_m, stair_free_mps: config.parameters.stair.free_mps,
+    elevator: { interval_s: presetInterval, wait_factor: el.wait_factor, ...el.boarding },
+  });
+  return { grids, graph, router: new Router({ plan, grids, graph }, config.parameters.speed.free_mean_mps, config.parameters.stair.free_mps) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Anchors
+
+/** Where people are based: a desk, a unit, or an anchor room without desks. */
+export interface Anchor { id: string; level: string; point: Pt; room: string; kind: 'desk' | 'unit-door' | 'room-centroid' }
+
+/**
+ * Anchors (A): every `desk` target in a room whose tag is an anchor tag (spec §1.4 role `anchor`: open-plan, cellular,
+ * unit, …); a `unit` room counts once, at the midpoint of its first door (as spec §11 "unit door → nearest elevator
+ * stop"); an anchor room with neither desks nor a unit door counts once at its centroid.
+ */
+export function anchorsOf(plan: Plan): Anchor[] {
+  const out: Anchor[] = [];
+  for (const r of plan.rooms) {
+    if (TAG_DEFAULTS[r.tag]?.role !== 'anchor') continue;
+    if (r.tag === 'unit') {
+      const d = plan.doors.find((x) => x.rooms.includes(r.id));
+      if (d) { out.push({ id: r.id, level: r.level, point: mid(d.segment[0], d.segment[1]), room: r.id, kind: 'unit-door' }); continue; }
+    }
+    const desks = plan.targets.filter((t) => t.room === r.id && t.type === 'desk');
+    if (desks.length) for (const t of desks) out.push({ id: t.id, level: t.level, point: t.point, room: r.id, kind: 'desk' });
+    else out.push({ id: r.id, level: r.level, point: centroid(r.polygon), room: r.id, kind: 'room-centroid' });
+  }
+  return out;
+}
+
+const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Route timing
+
+export interface Trip { m: number; s: number; levels: number; via: string[] }
+
+/**
+ * Time of a planned route at the mean free speed (no crowding): walk legs ÷ `speed.free_mean_mps`, stair legs at
+ * `stair.free_mps` (their `duration_s`), lift legs = door cycle + travel + the expected wait wait_factor × interval
+ * (spec §7 elevator edge cost; **A**: the expected, not the simulated, wait). m = walked + climbed length.
+ */
+export function tripOf(route: Route, config: RunConfig, graph: RoomGraph): Trip {
+  const v = config.parameters.speed.free_mean_mps;
+  let m = 0, s = 0, levels = 0;
+  const via: string[] = [];
+  for (const leg of route.legs) {
+    if (leg.kind === 'walk') { m += leg.length_m; s += leg.length_m / v; continue; }
+    levels++; via.push(leg.link);
+    m += leg.length_m; s += leg.duration_s;
+    if (leg.kind === 'elevator') s += graph.edges.find((e) => e.via === leg.link && e.kind === 'elevator')?.wait_s ?? 0;
+  }
+  return { m, s, levels, via };
+}
+
+const levelIdx = (plan: Plan, id: string) => plan.levels.findIndex((l) => l.id === id);
+
+/** Best trip from p to any of the candidate points, exact routes with a straight-line lower bound to prune (A* + string pulling, §7). */
+function nearestTrip(plan: Plan, config: RunConfig, sp: DesignSpatial, from: { level: string; point: Pt }, cands: { level: string; point: Pt; ref: string }[]):
+  (Trip & { ref: string }) | null {
+  const v = config.parameters.speed.free_mean_mps, opts = { access: accessRank('occupant'), no_stair: false };
+  const fi = levelIdx(plan, from.level);
+  const ordered = cands.map((c) => ({ c, lb: dist(from.point, c.point) / v })).sort((a, b) => a.lb - b.lb || (a.c.ref < b.c.ref ? -1 : 1));
+  let best: (Trip & { ref: string }) | null = null;
+  for (const { c, lb } of ordered) {
+    if (best && lb >= best.s) break;
+    const r = sp.router.route({ level: fi, p: from.point }, { level: levelIdx(plan, c.level), p: c.point }, opts);
+    if (!r) continue;
+    const t = tripOf(r, config, sp.graph);
+    if (!best || t.s < best.s - 1e-9) best = { ...t, ref: c.ref };
+  }
+  return best;
+}
+
+export interface Dist { n: number; mean: number; p90: number; max: number }
+/** Mean, 90th percentile (nearest rank, A) and max; n = 0 ⇒ NaN. */
+export function distOf(xs: readonly number[]): Dist {
+  if (!xs.length) return { n: 0, mean: NaN, p90: NaN, max: NaN };
+  const s = [...xs].sort((a, b) => a - b);
+  return { n: s.length, mean: s.reduce((a, b) => a + b, 0) / s.length, p90: s[Math.max(0, Math.ceil(0.9 * s.length) - 1)], max: s[s.length - 1] };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// (1) Core & vertical placement
+
+export interface CoreRow {
+  anchor: string; level: string; point: Pt; room: string;
+  stair: (Trip & { ref: string }) | null; lift: (Trip & { ref: string }) | null;
+  /** Nearest stop of either kind (by time). */
+  core: (Trip & { ref: string; type: 'stair' | 'elevator' }) | null;
+  /** Nearest-core route longer than half the plate's longest bounding-box side (A). */
+  crosses_plate: boolean;
+}
+export interface CoreLevel { level: string; anchors: number; plate_len_m: number; core_s: Dist; core_m: Dist; stair_s: Dist; lift_s: Dist; crosses_plate_share: number }
+export interface CoreAccess { rows: CoreRow[]; levels: CoreLevel[] }
+
+export function plateLength(plan: Plan, level: string): number {
+  const pts = plan.rooms.filter((r) => r.level === level).flatMap((r) => r.polygon);
+  if (!pts.length) return 0;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+}
+
+/** Walk distance and time from every anchor to the nearest stair stop, lift stop and core stop on its own level (geometry: no seed). */
+export function coreAccess(plan: Plan, config: RunConfig, sp: DesignSpatial = designSpatial(plan, config)): CoreAccess {
+  const stops = (level: string, type: 'stair' | 'elevator') => plan.vertical_links.filter((v) => v.type === type)
+    .flatMap((v) => v.stops.filter((s) => s.level === level).map((s) => ({ level, point: s.point, ref: v.id })));
+  const rows: CoreRow[] = anchorsOf(plan).map((a) => {
+    const stair = nearestTrip(plan, config, sp, a, stops(a.level, 'stair'));
+    const lift = nearestTrip(plan, config, sp, a, stops(a.level, 'elevator'));
+    const core = !stair && !lift ? null : !lift || (stair && stair.s <= lift.s) ? { ...stair!, type: 'stair' as const } : { ...lift, type: 'elevator' as const };
+    return { anchor: a.id, level: a.level, point: a.point, room: a.room, stair, lift, core, crosses_plate: !!core && core.m > plateLength(plan, a.level) / 2 };
+  });
+  const levels = plan.levels.map((l): CoreLevel => {
+    const rs = rows.filter((r) => r.level === l.id);
+    const withCore = rs.filter((r) => r.core);
+    return {
+      level: l.id, anchors: rs.length, plate_len_m: plateLength(plan, l.id),
+      core_s: distOf(withCore.map((r) => r.core!.s)), core_m: distOf(withCore.map((r) => r.core!.m)),
+      stair_s: distOf(rs.filter((r) => r.stair).map((r) => r.stair!.s)), lift_s: distOf(rs.filter((r) => r.lift).map((r) => r.lift!.s)),
+      crosses_plate_share: withCore.length ? withCore.filter((r) => r.crosses_plate).length / withCore.length : NaN,
+    };
+  }).filter((l) => l.anchors > 0);
+  return { rows, levels };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// (3) Amenity & programme placement
+
+/** Programme tags treated as amenities for walk-time catchments (A; whichever of them the plan has). */
+export const AMENITY_TAGS: readonly ProgrammeTag[] = ['cafe-kitchen', 'wc', 'meeting', 'print-aux', 'amenity', 'parcel-room'];
+
+export interface AmenityRow { anchor: string; level: string; point: Pt; trip: (Trip & { ref: string }) | null }
+export interface AmenityTag { tag: ProgrammeTag; rooms: string[]; rows: AmenityRow[]; s: Dist; m: Dist; other_level_share: number; unreachable: number }
+
+/**
+ * Per amenity tag present in the plan: from every anchor, the trip to the nearest room of that tag (any level; the
+ * destination is the room's nearest target, else its centroid). Geometry only (no seed).
+ */
+export function amenityAccess(plan: Plan, config: RunConfig, sp: DesignSpatial = designSpatial(plan, config), tags: readonly ProgrammeTag[] = AMENITY_TAGS): AmenityTag[] {
+  const anchors = anchorsOf(plan);
+  const out: AmenityTag[] = [];
+  for (const tag of tags) {
+    const rooms = plan.rooms.filter((r) => r.tag === tag);
+    if (!rooms.length) continue;
+    const cands = rooms.flatMap((r) => {
+      const ts = plan.targets.filter((t) => t.room === r.id);
+      return ts.length ? ts.map((t) => ({ level: r.level, point: t.point, ref: r.id })) : [{ level: r.level, point: centroid(r.polygon), ref: r.id }];
+    });
+    const rows = anchors.map((a): AmenityRow => {
+      // Per room keep only the target nearest to the anchor: the trip ends at the room, not at one particular seat.
+      const byRoom = new Map<string, { level: string; point: Pt; ref: string }>();
+      for (const c of cands) {
+        const k = byRoom.get(c.ref);
+        const d = c.level === a.level ? dist(a.point, c.point) : Infinity;
+        if (!k || d < (k.level === a.level ? dist(a.point, k.point) : Infinity)) byRoom.set(c.ref, c);
+      }
+      return { anchor: a.id, level: a.level, point: a.point, trip: nearestTrip(plan, config, sp, a, [...byRoom.values()]) };
+    });
+    const ok = rows.filter((r) => r.trip);
+    out.push({
+      tag, rooms: rooms.map((r) => r.id), rows,
+      s: distOf(ok.map((r) => r.trip!.s)), m: distOf(ok.map((r) => r.trip!.m)),
+      other_level_share: ok.length ? ok.filter((r) => r.trip!.levels > 0).length / ok.length : NaN,
+      unreachable: rows.length - ok.length,
+    });
+  }
+  return out;
+}
+
+/** Per room: peak occupancy (run record) against the plan capacity (spec §1.4 density rule); ratio > 1 = over capacity. */
+export function crowding(plan: Plan, record: RunRecord): { room: string; tag: ProgrammeTag; level: string; peak: number; capacity: number; ratio: number; time_of_use_s: number }[] {
+  return plan.rooms.map((r) => {
+    const ps = record.summary.per_space[r.id];
+    const peak = ps?.peak_occupancy ?? 0;
+    return { room: r.id, tag: r.tag, level: r.level, peak, capacity: r.capacity, ratio: r.capacity > 0 ? peak / r.capacity : NaN, time_of_use_s: ps?.time_of_use_s ?? 0 };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// (2) Circulation sizing
+
+export type ElementKind = 'door' | 'stair' | 'lift' | 'service';
+export interface ElementDelay {
+  /** Queue id as logged (door id, stair link id, `${lift}:${level}`, service point id). */
+  id: string; kind: ElementKind; label: string;
+  /** Where to pin it, per level it is on. */
+  at: { level: string; point: Pt }[];
+  /** Door / stair clear width [m] where the plan gives one. */
+  width_m?: number;
+  waits: number;
+  /** Σ (t_served − t_join): person-seconds lost queueing — in free flow nobody waits. */
+  delay_ps: number;
+  mean_s: number; p95_s: number;
+  /** Most people queueing at once, and the first sim time it happened. */
+  max_queue: number; max_queue_t: number;
+}
+
+/** Locate a queue id in the plan; null when the id is not a door, stair, lift stop or service point of this plan. */
+export function elementOf(plan: Plan, id: string): Pick<ElementDelay, 'kind' | 'label' | 'at' | 'width_m'> | null {
+  const d = plan.doors.find((x) => x.id === id);
+  if (d) return { kind: 'door', label: `door ${d.id}`, at: [{ level: d.level, point: mid(d.segment[0], d.segment[1]) }], width_m: d.width_m };
+  const sp = plan.service_points.find((x) => x.id === id);
+  if (sp) {
+    const t = plan.targets.find((x) => x.id === sp.target);
+    return { kind: 'service', label: `service point ${sp.id}`, at: t ? [{ level: t.level, point: t.point }] : [] };
+  }
+  const v = plan.vertical_links.find((x) => x.id === id);
+  if (v) return { kind: 'stair', label: `${v.type} ${v.id}`, at: v.stops.map((s) => ({ level: s.level, point: s.point })), width_m: v.stair?.width_m };
+  const k = id.lastIndexOf(':');
+  if (k > 0) {
+    const lv = plan.vertical_links.find((x) => x.id === id.slice(0, k) && x.type === 'elevator'), level = id.slice(k + 1);
+    const s = lv?.stops.find((x) => x.level === level);
+    if (lv && s) return { kind: 'lift', label: `lift ${lv.id} at ${level}`, at: [{ level, point: s.point }] };
+  }
+  return null;
+}
+
+/** Time lost queueing per element from the `queue` records whose join time lies in [t0, t1) (default: whole run), largest first. */
+export function elementDelays(plan: Plan, events: readonly EventRecord[], span: { t0_s: number; t1_s: number } = { t0_s: -Infinity, t1_s: Infinity }): ElementDelay[] {
+  const by = new Map<string, QueueRec[]>();
+  for (const e of events) if (e.kind === 'queue' && e.t_join >= span.t0_s && e.t_join < span.t1_s) (by.get(e.queue) ?? by.set(e.queue, []).get(e.queue)!).push(e);
+  const out: ElementDelay[] = [];
+  for (const [id, qs] of by) {
+    const el = elementOf(plan, id);
+    if (!el) continue;
+    const w = qs.map((q) => q.t_served - q.t_join).sort((a, b) => a - b);
+    const delay = w.reduce((s, x) => s + x, 0);
+    // Max concurrent queue: sweep joins (+1) and services (−1) over [t_join, t_served); a service at t ends before a join at t.
+    const ev = qs.flatMap((q) => (q.t_served > q.t_join ? [[q.t_join, 1], [q.t_served, -1]] : [])).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let n = 0, max = 0, maxT = NaN;
+    for (const [t, d] of ev) { n += d; if (n > max) { max = n; maxT = t; } }
+    out.push({ id, ...el, waits: w.length, delay_ps: delay, mean_s: delay / w.length, p95_s: w[Math.max(0, Math.ceil(0.95 * w.length) - 1)], max_queue: max, max_queue_t: maxT });
+  }
+  return out.sort((a, b) => b.delay_ps - a.delay_ps || (a.id < b.id ? -1 : 1));
+}
+
+export interface VerticalUse { lift_trips: number; stair_trips: number; stair_share: number; lift_wait: Dist & { p95: number } }
+
+/**
+ * Vertical trips (**A**, derived from the log): an actor's trip changes level where two of its consecutive
+ * `door_crossing` records are on different levels; it is a lift trip when that actor has a lift-stop `queue` record
+ * (every boarding writes one) joined between the two crossings, otherwise a stair trip. Lift wait from those records.
+ */
+export function verticalUse(plan: Plan, events: readonly EventRecord[]): VerticalUse {
+  const doorLevel = new Map(plan.doors.map((d) => [d.id, d.level]));
+  const liftKeys = new Set(plan.vertical_links.filter((v) => v.type === 'elevator').flatMap((v) => v.stops.map((s) => `${v.id}:${s.level}`)));
+  const crossings = new Map<number, { t: number; level: string }[]>(), boards = new Map<number, number[]>();
+  const waits: number[] = [];
+  for (const e of events) {
+    if (e.kind === 'door_crossing') (crossings.get(e.actor) ?? crossings.set(e.actor, []).get(e.actor)!).push({ t: e.t, level: doorLevel.get(e.door) ?? '' });
+    if (e.kind === 'queue' && liftKeys.has(e.queue)) { (boards.get(e.actor) ?? boards.set(e.actor, []).get(e.actor)!).push(e.t_join); waits.push(e.t_served - e.t_join); }
+  }
+  let lift = 0, stair = 0;
+  for (const [actor, cs] of crossings) {
+    cs.sort((a, b) => a.t - b.t);
+    const bs = boards.get(actor) ?? [];
+    for (let i = 1; i < cs.length; i++) {
+      if (cs[i].level === cs[i - 1].level) continue;
+      if (bs.some((t) => t >= cs[i - 1].t && t <= cs[i].t)) lift++; else stair++;
+    }
+  }
+  const d = distOf(waits), s = [...waits].sort((a, b) => a - b);
+  return { lift_trips: lift, stair_trips: stair, stair_share: lift + stair ? stair / (lift + stair) : NaN, lift_wait: { ...d, p95: s.length ? s[Math.max(0, Math.ceil(0.95 * s.length) - 1)] : NaN } };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// (4) Collaboration potential
+
+export type RoomCategory = 'circulation' | 'workspace' | 'amenity' | 'meeting' | 'other';
+export function roomCategory(tag: ProgrammeTag, isCirculation: boolean): RoomCategory {
+  if (isCirculation) return 'circulation';
+  if (tag === 'meeting') return 'meeting';
+  if (TAG_DEFAULTS[tag]?.role === 'anchor') return 'workspace';
+  if ((AMENITY_TAGS as readonly string[]).includes(tag)) return 'amenity';
+  return 'other';
+}
+
+export const ENCOUNTER_KINDS = ['planned', 'chance', 'copresence'] as const;
+export type EncounterKind = (typeof ENCOUNTER_KINDS)[number];
+export interface EncounterCell { level: string; cell: number; x: number; y: number; room: string | null; category: RoomCategory | null; planned: number; chance: number; copresence: number }
+export interface LocatedEncounters {
+  /** Walk-grid cells with at least one encounter (cell index = the sim's walk grid of that level, centre x, y in metres). */
+  cells: EncounterCell[];
+  totals: Record<EncounterKind, number>;
+  by_category: Record<RoomCategory, Record<EncounterKind, number>>;
+  /** Person-hours present in rooms over the run (Σ per_space.mean_occupancy × duration ÷ 3600). */
+  person_hours: number;
+}
+
+/** Encounter episodes (planned, chance, co-presence) counted where they started: per walk-grid cell, per room category. */
+export function locatedEncounters(plan: Plan, grids: readonly WalkGrid[], events: readonly EventRecord[], record?: RunRecord): LocatedEncounters {
+  const cells = new Map<string, EncounterCell>();
+  const zero = (): Record<EncounterKind, number> => ({ planned: 0, chance: 0, copresence: 0 });
+  const totals = zero();
+  const by_category = { circulation: zero(), workspace: zero(), amenity: zero(), meeting: zero(), other: zero() } as Record<RoomCategory, Record<EncounterKind, number>>;
+  for (const e of events) {
+    if (e.kind !== 'encounter' || !(ENCOUNTER_KINDS as readonly string[]).includes(e.encounter)) continue;
+    const k = e.encounter as EncounterKind;
+    totals[k]++;
+    const g = grids.find((x) => x.level === e.level);
+    if (!g || e.cell < 0 || e.cell >= g.nx * g.ny) continue;
+    const key = `${e.level}:${e.cell}`;
+    let c = cells.get(key);
+    if (!c) {
+      const ri = g.room[e.cell], room = ri >= 0 ? plan.rooms[ri] : undefined;
+      c = { level: e.level, cell: e.cell, x: g.x0 + ((e.cell % g.nx) + 0.5) * g.cell, y: g.y0 + (Math.floor(e.cell / g.nx) + 0.5) * g.cell,
+        room: room?.id ?? null, category: room ? roomCategory(room.tag, room.is_circulation) : null, ...zero() };
+      cells.set(key, c);
+    }
+    c[k]++;
+    if (c.category) by_category[c.category][k]++;
+  }
+  const person_hours = record ? Object.values(record.summary.per_space).reduce((s, r) => s + r.mean_occupancy, 0) * record.duration_s / 3600 : NaN;
+  return { cells: [...cells.values()].sort((a, b) => (a.level < b.level ? -1 : a.level > b.level ? 1 : a.cell - b.cell)), totals, by_category, person_hours };
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Bundles
+
+/** Seed-independent part (plan geometry + config): computed once per plan option. */
+export interface DesignStatic { anchors: Anchor[]; core: CoreAccess; amenity: AmenityTag[] }
+export function designStatic(plan: Plan, config: RunConfig, sp: DesignSpatial = designSpatial(plan, config)): DesignStatic {
+  return { anchors: anchorsOf(plan), core: coreAccess(plan, config, sp), amenity: amenityAccess(plan, config, sp) };
+}
+
+/** Per-seed part: from one run's event log and run record. */
+export interface DesignRun { seed: number; delays: ElementDelay[]; vertical: VerticalUse; encounters: LocatedEncounters; crowding: ReturnType<typeof crowding>; metrics: Record<string, number> }
+export function designRun(plan: Plan, grids: readonly WalkGrid[], record: RunRecord, events: readonly EventRecord[]): DesignRun {
+  return {
+    seed: record.seed, delays: elementDelays(plan, events), vertical: verticalUse(plan, events),
+    encounters: locatedEncounters(plan, grids, events, record), crowding: crowding(plan, record), metrics: { ...record.summary.metrics },
+  };
+}
+

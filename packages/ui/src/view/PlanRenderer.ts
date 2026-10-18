@@ -14,6 +14,9 @@ import { accWindow, drawHeatmap, type AccWindow, type ScaleInfo } from '../layer
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
 import { drawPlan, drawWalls } from '../layers/plan';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
+import { drawAmenity, drawCirculation, drawCore, drawEncounters, drawPins, drawScaleBar, resetLabels } from '../layers/design';
+import type { DesignModel, Question } from '../app/design/model';
+import { clockOf, perRun, type Finding } from '../app/design/findings';
 import { PLAN } from './theme';
 import type { View } from './transform';
 
@@ -30,19 +33,33 @@ export interface LayerState {
   headings: boolean;
   labels: boolean;
   targets: boolean;
+  /** Gaussian smoothing of the dwell / density / flow fields (off = true-scale cells; a labelled toggle). */
+  smooth: boolean;
+}
+
+/** Design-question overlay (P6 rework): whole-run evidence of one question over N seeds, plus finding pins. */
+export interface DesignOverlay {
+  q: Question | null;
+  model: DesignModel | null;
+  findings: readonly Finding[];
+  selected: string | null;
+  amenityTag: string;
+  encKinds: 'pc' | 'co';
+  /** Shared colour-scale top for the encounter squares (A ∪ B in a comparison); undefined = own max. */
+  encMax?: number;
 }
 
 export const DEFAULT_LAYERS: LayerState = {
   field: 'dwell', window: 'run', doorCounts: false, queues: true, encounters: false, livePairs: true,
-  actors: true, headings: true, labels: true, targets: true,
+  actors: true, headings: true, labels: true, targets: true, smooth: false,
 };
 /** Render-gate page: plan and actors only, nothing that could sit under an actor mark and change between screenshots. */
 export const TEST_LAYERS: LayerState = {
   field: 'none', window: 'run', doorCounts: false, queues: false, encounters: false, livePairs: false,
-  actors: true, headings: false, labels: true, targets: true,
+  actors: true, headings: false, labels: true, targets: true, smooth: false,
 };
 
-export interface Legend { field: FieldLayer; scale?: ScaleInfo; los?: Record<string, number>; vga?: { min: number; max: number }; window?: [number, number] }
+export interface Legend { field: FieldLayer; scale?: ScaleInfo; los?: Record<string, number>; vga?: { min: number; max: number }; window?: [number, number]; encMax?: number }
 
 export class PlanRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -60,6 +77,9 @@ export class PlanRenderer {
   highlight = -1;
   /** Room outlined on the plan (hover in the rooms chart). */
   highlightRoom: string | null = null;
+  design: DesignOverlay = { q: null, model: null, findings: [], selected: null, amenityTag: '', encKinds: 'pc' };
+  /** Scale bar and plan-frame axis (off on the render-gate page). */
+  scaleBar = true;
 
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
 
@@ -107,8 +127,8 @@ export class PlanRenderer {
         this.legend.window = [w.t0_s, w.t1_s];
         const m = this.mask(plan, lvl.id, g);
         const key = `${s.client.runId}:${lvl.id}`;
-        if (L.field === 'flow') this.legend.scale = drawFlow(ctx, v, g, w, m, key);
-        else this.legend.scale = drawHeatmap(ctx, v, g, w, L.field, m, key);
+        if (L.field === 'flow') this.legend.scale = drawFlow(ctx, v, g, w, m, key, L.smooth);
+        else this.legend.scale = drawHeatmap(ctx, v, g, w, L.field, m, key, L.smooth);
       }
     }
     if (s && g && L.field === 'los' && frame.length) this.legend.los = drawLos(ctx, v, g, this.mask(plan, lvl.id, g), frame, this.level, s.resolved ?? resolveConfig(s.config));
@@ -129,6 +149,12 @@ export class PlanRenderer {
       const w = L.window === 'run' ? [0, Infinity] : (this.legend.window ?? [0, Infinity]);
       drawDoorCounts(ctx, v, plan, lvl.id, doorCrossings(s.events, w[0], w[1]));
     }
+    const D = this.design, dm = D.model;
+    resetLabels();
+    if (dm && D.q === 1) drawCore(ctx, v, dm, lvl.id);
+    if (dm && D.q === 2) drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts));
+    if (dm && D.q === 3) drawAmenity(ctx, v, dm, lvl.id, D.amenityTag);
+    if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax);
     if (s && L.queues) drawQueues(ctx, v, plan, lvl.id, queuesAt(s.events, t));
     if (s && frame.length && L.livePairs) {
       drawLivePairs(ctx, v, frame, this.level, encountersIn(s.events, lvl.id, t, t), t);
@@ -136,6 +162,8 @@ export class PlanRenderer {
     }
     if (frame.length && L.headings) drawHeadings(ctx, v, frame, this.level);
     if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight);
+    if (D.findings.length) drawPins(ctx, v, D.findings, lvl.id, D.selected);
+    if (this.scaleBar) drawScaleBar(ctx, v, this.width, this.height);
     this.drawn = frame;
   }
 }

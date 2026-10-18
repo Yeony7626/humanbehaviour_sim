@@ -7,8 +7,10 @@ import type { CellGrid } from './grid';
 import { drawSequential, radiusCells, type ScaleInfo, type WindowValues } from './heatmap';
 import { smooth } from './grid';
 
-export function drawFlow(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, w: WindowValues, mask?: Uint8Array, key?: string): ScaleInfo {
-  return drawSequential(ctx, v, g, smooth(g, w.values, radiusCells(g, 0.4), mask, key && `${key}:flow:${w.t0_s}:${w.t1_s}`), RAMP.orange, 'cell entries (smoothed)');
+/** Flow = cell entries while moving: each person passing through a cell enters it once, so a cell's value is the number of passes. */
+export function drawFlow(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, w: WindowValues, mask?: Uint8Array, key?: string, smoothOn = false): ScaleInfo {
+  const vals = smoothOn ? smooth(g, w.values, radiusCells(g, 0.4), mask, key && `${key}:flow:${w.t0_s}:${w.t1_s}`) : w.values;
+  return drawSequential(ctx, v, g, vals, RAMP.orange, `passes per ${g.cell} m cell`, 0.85, smoothOn);
 }
 
 export function doorCrossings(events: readonly EventRecord[], t0: number, t1: number): Map<string, number> {

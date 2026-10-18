@@ -1,0 +1,47 @@
+// Multi-seed statistics for every number the design views show (spec §13 P5: N seeds, CI = t₀.₉₇₅ × s / √N).
+import { tQuantile } from '../../runset/aggregate';
+import { fmt } from '../../charts/format';
+
+/** Mean ± CI over seeds. `exact`: a plan-geometry number with no seed variance (shown without ±). */
+export interface Stat { n: number; mean: number; sd: number; ci: number; exact: boolean }
+
+/** Sample statistics over finite values; n = 1 ⇒ ci NaN (single seed, labelled), n = 0 ⇒ mean NaN. */
+export function statOf(values: readonly number[]): Stat {
+  const v = values.filter(Number.isFinite), n = v.length;
+  if (!n) return { n: 0, mean: NaN, sd: NaN, ci: NaN, exact: false };
+  const mean = v.reduce((s, x) => s + x, 0) / n;
+  const sd = n > 1 ? Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1)) : 0;
+  return { n, mean, sd, ci: n > 1 ? (tQuantile(0.975, n - 1) * sd) / Math.sqrt(n) : NaN, exact: false };
+}
+
+export const exactStat = (v: number): Stat => ({ n: 1, mean: v, sd: 0, ci: 0, exact: true });
+
+/**
+ * Paired difference B − A over seeds (A/B runs are paired by seed): Δᵢ = Bᵢ − Aᵢ, mean ± t₀.₉₇₅(N−1) × sd(Δ) / √N (A).
+ * `clear` iff the CI excludes 0; exact (geometry) numbers are clear whenever they differ.
+ */
+export interface Delta { mean: number; ci: number; rel: number; clear: boolean; verdict: 'clear difference' | 'within noise' | 'geometry: exact' | 'single seed' | 'no data' }
+export function pairedDelta(a: readonly number[], b: readonly number[], exact = false): Delta {
+  const am = statOf(a).mean;
+  if (exact) {
+    const d = (b[0] ?? NaN) - (a[0] ?? NaN);
+    return { mean: d, ci: 0, rel: am ? d / Math.abs(am) : NaN, clear: Number.isFinite(d) && Math.abs(d) > 1e-9, verdict: Number.isFinite(d) ? 'geometry: exact' : 'no data' };
+  }
+  const ds: number[] = [];
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (Number.isFinite(a[i]) && Number.isFinite(b[i])) ds.push(b[i] - a[i]);
+  const s = statOf(ds);
+  if (!s.n) return { mean: NaN, ci: NaN, rel: NaN, clear: false, verdict: 'no data' };
+  const rel = am ? s.mean / Math.abs(am) : NaN;
+  if (s.n < 2) return { mean: s.mean, ci: NaN, rel, clear: false, verdict: 'single seed' };
+  const clear = Math.abs(s.mean) > s.ci + 1e-12;
+  return { mean: s.mean, ci: s.ci, rel, clear, verdict: clear ? 'clear difference' : 'within noise' };
+}
+
+/** "48 ± 3 s" · "48 s (geometry)" · "48 s (1 seed)". `scale` multiplies (e.g. 100 for %). */
+export function fmtStat(s: Stat, unit: string, digits = 1, scale = 1): string {
+  if (!Number.isFinite(s.mean)) return '—';
+  const v = fmt(s.mean * scale, digits), u = unit ? ` ${unit}` : '';
+  if (s.exact) return `${v}${u}`;
+  if (s.n < 2) return `${v}${u} (1 seed)`;
+  return `${v} ± ${fmt(s.ci * scale, digits)}${u}`;
+}

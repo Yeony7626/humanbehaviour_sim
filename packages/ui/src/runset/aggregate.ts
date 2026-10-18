@@ -1,5 +1,6 @@
 // Run-set aggregation (spec §4 run-set rule, §13 P5): mean, sample sd and 95 % CI half-width per summary.metrics key
-// over N seeds. Records must share build_hash, plan.hash and config.hash; only the seed (and run id) may differ.
+// over N seeds. Records must share build_hash, plan.hash and config.hash; only the seed (and run id) may differ —
+// config.hash leaves run.seed out (spec §2.6, owner 2026-10-18), so the N runs of one config form one set.
 import type { RunRecord } from '@behavior-sim/sim-core';
 
 export interface MetricStat { n: number; mean: number; sd: number; ci: number }

@@ -1,18 +1,35 @@
-// Headless run through the sim worker (spec §2.6 `headless`, §3: no frames, no keyframes) for A/B run sets. Steps in
-// chunks; an empty accumulator request after each chunk acts as an in-order acknowledgement and progress tick.
-import type { PartialRunConfig, RunRecord } from '@behavior-sim/sim-core';
+// Headless run through the sim worker (spec §2.6 `headless`, §3: no frames, no keyframes) for multi-seed run sets. Steps
+// in chunks; an empty accumulator request after each chunk acts as an in-order acknowledgement and progress tick. The
+// adapter posts the event log and the snapshots in headless mode too, and at the end the whole-run accumulators are
+// requested once, so each seed carries everything the located design metrics need.
+import type { EventRecord, FromWorker, LevelMeta, PartialRunConfig, RunRecord } from '@behavior-sim/sim-core';
 import { createClient } from '../worker/workerClient';
 
 const CHUNK = 6000;
+export const HEADLESS_ACC = ['dwell', 'flow', 'density'] as const;
 
-export async function runHeadless(plan: unknown, config: PartialRunConfig, runId: string, onProgress?: (t_s: number) => void, env?: { build_hash?: string; engine?: string }): Promise<RunRecord> {
+export interface HeadlessRun {
+  record: RunRecord;
+  events: EventRecord[];
+  snapshots: Extract<FromWorker, { type: 'snapshot' }>[];
+  levels: LevelMeta[];
+  /** Whole-run accumulators per `${which}:${levelId}` (walk-grid cells, `levels` geometry). */
+  acc: Record<string, Float32Array>;
+}
+
+export async function runHeadless(plan: unknown, config: PartialRunConfig, runId: string, onProgress?: (t_s: number) => void, env?: { build_hash?: string; engine?: string }): Promise<HeadlessRun> {
   const w = new Worker(new URL('../worker/simWorker.entry.ts', import.meta.url), { type: 'module' });
   const client = createClient({ post: (m) => w.postMessage(m), onMessage: (cb) => w.addEventListener('message', (e) => cb(e.data)) }, runId);
   try {
-    const cfg: PartialRunConfig = { ...config, run: { ...config.run, headless: true } };
-    await client.init(plan, cfg, env);
+    const cfg: PartialRunConfig = { ...config, run: { ...config.run!, headless: true } };
+    const ready = await client.init(plan, cfg, env);
+    const events: EventRecord[] = [], snapshots: HeadlessRun['snapshots'] = [];
     let record: RunRecord | null = null;
-    const off = client.on((m) => { if (m.type === 'done') record = m.runRecord; });
+    const off = client.on((m) => {
+      if (m.type === 'done') record = m.runRecord;
+      if (m.type === 'events') events.push(...m.records);
+      if (m.type === 'snapshot') snapshots.push(m);
+    });
     const started = new Date().toISOString();
     while (!record) {
       const ack = client.waitFor('accumulators');
@@ -21,9 +38,24 @@ export async function runHeadless(plan: unknown, config: PartialRunConfig, runId
       const m = await ack;
       onProgress?.(m.t_s);
     }
+    const accMsg = client.waitFor('accumulators');
+    client.send({ type: 'snapshot', which: [...HEADLESS_ACC] });
+    const acc = (await accMsg).buffers;
     off();
-    return { ...(record as RunRecord), started_at: started, finished_at: new Date().toISOString() };
+    return { record: { ...(record as RunRecord), started_at: started, finished_at: new Date().toISOString() }, events, snapshots, levels: ready.levels, acc };
   } finally {
     w.terminate();
   }
 }
+
+/** Run tasks with at most `limit` in flight; results in task order. */
+export async function pool<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
+  const out = new Array<T>(tasks.length);
+  let next = 0;
+  const lane = async () => { while (next < tasks.length) { const i = next++; out[i] = await tasks[i](); } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, tasks.length)) }, lane));
+  return out;
+}
+
+/** Parallel worker lanes for seed runs: leave a core for the page and one for the replay session (A). */
+export const seedLanes = () => Math.max(1, Math.min(6, (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4) - 2));

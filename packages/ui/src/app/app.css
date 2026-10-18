@@ -33,7 +33,7 @@
 .run { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr); gap: 14px; padding: 14px 16px; align-items: start; }
 @media (max-width: 1100px) { .run { grid-template-columns: 1fr; } }
 .left { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-@media (min-width: 1101px) { .left { position: sticky; top: 56px; } }
+/* left column scrolls with the page: two stacked levels plus legend and timeline exceed one screen */
 .right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .layerbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .checks { display: flex; flex-wrap: wrap; gap: 10px; color: var(--ink-2); }
@@ -103,3 +103,47 @@
 .ab-form label { display: flex; flex-direction: column; gap: 2px; color: var(--ink-2); font-size: 12px; }
 .ab .note { color: var(--ink-2); margin: 0; max-width: 900px; }
 .ab .error { background: #fdecec; border: 1px solid #f1b5b5; color: #8f1d1d; border-radius: 8px; padding: 8px 10px; }
+
+/* P6 rework: design review */
+.runbar .seeds { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+.runbar .seeds input { width: 56px; }
+.panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 10px 12px; }
+.panel h3 { margin: 0; font-size: 14px; }
+.panel .sub, .sub { margin: 2px 0 6px; color: var(--muted); font-size: 12px; }
+.panel header.row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.findings ol { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.findings li .finding { display: flex; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; background: #fff; align-items: flex-start; }
+.findings li.on .finding { border-color: #e34948; box-shadow: 0 0 0 2px rgba(227, 73, 72, 0.25); }
+.finding .rank { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.findings li.on .rank { background: #e34948; }
+.finding .body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.finding .qtag { font-size: 11px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.finding .text { font-size: 13px; color: var(--ink); }
+.finding .meta { font-size: 12px; color: var(--ink-2); }
+.finding .lever { font-size: 12px; color: #1a6b4b; }
+.finding .src { font-size: 11px; color: var(--muted); }
+.cert { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #efeee9; color: var(--ink-2); margin-left: 4px; white-space: nowrap; }
+.cert.c-clear, .cert.c-clear-difference { background: #e2f3ea; color: #12664a; }
+.cert.c-within-noise { background: #fdf1d8; color: #7a5300; }
+.cert.c-geometry, .cert.c-geometry-exact { background: #e6effb; color: #184f95; }
+.cert.c-model-flag { background: #fdecec; color: #8f1d1d; }
+.flag { color: #b3261e; font-weight: 600; }
+.tile.over { border-color: #f1b5b5; background: #fff6f6; }
+.tile .tn.flag { color: #b3261e; }
+.question .table-wrap { margin-top: 6px; }
+.drawer { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 12px; }
+.drawer > summary { cursor: pointer; font-weight: 600; }
+.drawer section { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; scroll-margin-top: 70px; }
+.drawer h4 { margin: 4px 0 0; font-size: 13px; }
+.legendbar.design .seg { margin-right: 4px; }
+.score table td:first-child { max-width: 320px; }
+.score .good { color: #12664a; font-size: 11px; }
+.score .bad { color: #b3261e; font-size: 11px; }
+.delta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+@media (max-width: 1200px) { .delta-grid { grid-template-columns: 1fr; } }
+.pane { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; }
+.pane-title { font-weight: 600; color: var(--ink-2); padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+.pane canvas { display: block; }
+.ab { max-width: 1500px; }
+/* The right column scrolls on its own, so opening evidence never scrolls the plan out of view. */
+@media (min-width: 1101px) { .run > .right { position: sticky; top: 64px; max-height: calc(100vh - 78px); overflow: auto; padding-right: 4px; } }

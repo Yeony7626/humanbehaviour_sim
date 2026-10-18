@@ -1,0 +1,174 @@
+// Ranked plain-language findings (P6 rework): one sentence + number + uncertainty + location pin + design lever each.
+// Every rule names the thresholds it uses (thresholds.ts: a spec band or A). Severity = how far past its threshold the
+// number is (1 = at the threshold); findings are ranked by severity, informational notes (severity < 1) last.
+import { centroid, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
+import { fmt } from '../../charts/format';
+import { amenityLabel, QUESTIONS, seatedTag, type DesignModel, type Question } from './model';
+import { fmtStat, type Stat } from './stats';
+import { liftInterval, THRESHOLDS as T, type ThresholdKey } from './thresholds';
+
+export interface Pin { level: string; point: Pt }
+export interface Finding {
+  id: string; q: Question; severity: number;
+  /** One plain sentence with the number in it. */
+  text: string;
+  /** The headline number with its uncertainty ("48 ± 3 s", "16 s (geometry)"). */
+  number: string;
+  /** 'clear' (CI clears the threshold), 'within noise' (CI straddles it), 'geometry' (exact), 'single seed', 'note'. */
+  certainty: 'clear' | 'within noise' | 'geometry' | 'single seed' | 'note' | 'model flag';
+  pin?: Pin;
+  lever: string;
+  thresholds: ThresholdKey[];
+  /** Evidence section id in the evidence drawer. */
+  evidence: string;
+}
+
+const s1 = (v: number) => fmt(v, 1);
+const pct = (v: number) => `${fmt(100 * v, 0)} %`;
+
+/** Which side of the plate a point lies on, in the plan frame (+x / −x / +y / −y; north is not part of contract 1). */
+export function sideOf(plan: Plan, level: string, p: Pt): string {
+  const pts = plan.rooms.filter((r) => r.level === level).flatMap((r) => r.polygon);
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const w = Math.max(...xs) - Math.min(...xs) || 1, h = Math.max(...ys) - Math.min(...ys) || 1;
+  const dx = (p[0] - cx) / w, dy = (p[1] - cy) / h;
+  if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) return 'middle of the plate';
+  if (Math.abs(dx) >= 0.2 && Math.abs(dy) >= 0.2) return `${dx > 0 ? '+x' : '−x'} / ${dy > 0 ? '+y' : '−y'} corner (plan frame)`;
+  return Math.abs(dx) >= Math.abs(dy) ? `${dx > 0 ? '+x' : '−x'} end (plan frame)` : `${dy > 0 ? '+y' : '−y'} side (plan frame)`;
+}
+
+const meanPt = (ps: Pt[]): Pt => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length];
+const roomNames = (plan: Plan, ids: string[]) => [...new Set(ids)].map((id) => plan.rooms.find((r) => r.id === id)?.label ?? id).join(', ');
+const worstTenth = <T,>(rows: T[], key: (r: T) => number) => [...rows].sort((a, b) => key(b) - key(a)).slice(0, Math.max(1, Math.ceil(rows.length / 10)));
+
+/** Certainty of "value is above threshold" from a multi-seed Stat. */
+function above(s: Stat, threshold: number): Finding['certainty'] {
+  if (s.exact) return 'geometry';
+  if (s.n < 2) return 'single seed';
+  return s.mean - s.ci > threshold ? 'clear' : 'within noise';
+}
+
+export function perRun(config: RunConfig): string {
+  const d = config.run.duration_s ?? 0;
+  return d >= 8 * 3600 ? 'per day' : 'per run';
+}
+
+export function clockOf(config: RunConfig, t_s: number): string {
+  const s = config.scenario.window.start_s + t_s, h = Math.floor(s / 3600) % 24, m = Math.floor((s % 3600) / 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** What an anchor is called in sentences: units on a residential floor, desks otherwise. */
+export const anchorNoun = (m: DesignModel) => (m.static.anchors.length && m.static.anchors.every((a) => a.kind === 'unit-door') ? 'units' : 'desks');
+
+export function findings(m: DesignModel): Finding[] {
+  const { plan, config } = m, out: Finding[] = [], per = perRun(config), noun = anchorNoun(m), Noun = noun[0].toUpperCase() + noun.slice(1);
+
+  // (1) Core: slowest tenth vs level mean; plate crossing; lift wait.
+  for (const lv of m.static.core.levels) {
+    const rows = m.static.core.rows.filter((r) => r.level === lv.level && r.core);
+    if (!rows.length) continue;
+    const mean = lv.core_s.mean, group = worstTenth(rows, (r) => r.core!.s);
+    const g = group.reduce((s, r) => s + r.core!.s, 0) / group.length, gm = group.reduce((s, r) => s + r.core!.m, 0) / group.length;
+    const ratio = g / mean, pin = meanPt(group.map((r) => r.point));
+    if (ratio >= T.core_far_ratio.value && g >= T.core_far_min_s.value) {
+      out.push({ id: `core-far-${lv.level}`, q: 1, severity: ratio / T.core_far_ratio.value, certainty: 'geometry',
+        text: `${Noun} in ${roomNames(plan, group.map((r) => r.room))} (${lv.level}) walk ${s1(g)} s (${s1(gm)} m) to the nearest core, ${fmt(ratio, 1)} × the level average of ${s1(mean)} s.`,
+        number: `${s1(g)} s (geometry)`, pin: { level: lv.level, point: pin },
+        lever: `Consider a stair or core nearer the ${sideOf(plan, lv.level, pin)}, or a shallower plate.`, thresholds: ['core_far_ratio', 'core_far_min_s'], evidence: 'ev-core' });
+    }
+    const crossing = rows.filter((r) => r.crosses_plate);
+    if (lv.crosses_plate_share > T.plate_cross_share.value) {
+      const cp = meanPt(crossing.map((r) => r.point));
+      const coreAt = meanPt(rows.map((r) => plan.vertical_links.find((v) => v.id === r.core!.ref)?.stops.find((s) => s.level === lv.level)?.point ?? r.point));
+      out.push({ id: `core-cross-${lv.level}`, q: 1, severity: lv.crosses_plate_share / T.plate_cross_share.value, certainty: 'geometry',
+        text: `${crossing.length} of ${rows.length} ${noun} on ${lv.level} (${pct(lv.crosses_plate_share)}) cross more than half the plate (> ${s1(lv.plate_len_m / 2)} m) to reach a core, which sits at the ${sideOf(plan, lv.level, coreAt)}.`,
+        number: `${pct(lv.crosses_plate_share)} (geometry)`, pin: { level: lv.level, point: cp },
+        lever: `A central core, or a second stair at the ${sideOf(plan, lv.level, cp)}, would shorten these routes.`, thresholds: ['plate_cross', 'plate_cross_share'], evidence: 'ev-core' });
+    }
+  }
+  const lw = m.metrics.lift_wait_mean_s;
+  if (lw && Number.isFinite(lw.mean)) {
+    const busiest = m.elements.find((e) => e.kind === 'lift');
+    // Interval of the busiest lift (plan link value > run config); the wait itself is the mean over all lift boardings.
+    const res = config.preset === 'residential', interval = liftInterval(config, plan, busiest?.id.slice(0, busiest.id.lastIndexOf(':')));
+    const thr = res ? T.lift_awt_residential.value : T.lift_wait_interval.value * interval;
+    if (lw.mean > thr) out.push({ id: 'lift-wait', q: 1, severity: lw.mean / thr, certainty: above(lw, thr),
+      text: `Lift waits average ${fmtStat(lw, 's')}, above the ${res ? `${thr} s residential benchmark` : `${s1(thr)} s target (0.6 × the ${interval} s interval)`}.`,
+      number: fmtStat(lw, 's'), pin: busiest?.at[0], lever: `Add a car or shorten the dispatch interval, or bring more ${noun} within stair reach.`,
+      thresholds: [res ? 'lift_awt_residential' : 'lift_wait_interval'], evidence: 'ev-core' });
+  }
+
+  // (2) Circulation: pinch points by time lost.
+  for (const e of m.elements.filter((x) => x.delay.mean >= T.delay_min_ps.value).slice(0, 6)) {
+    const lever = e.kind === 'door'
+      ? `Widen it${e.width_m ? ` (a ${s1(e.width_m)} m door passes ${s1(e.width_m * T.door_rate.value)} p/s at 2.25 p/s per m)` : ''}, or add a second opening.`
+      : e.kind === 'stair' ? 'Widen the stair or add a second one.' : e.kind === 'lift' ? 'Add a car or shorten the interval.' : 'Add a server or a second service point.';
+    const peak = Number.isFinite(e.worst_queue_t) ? `, longest queue ${e.worst_queue} at ${clockOf(config, e.worst_queue_t)}` : '';
+    out.push({ id: `pinch-${e.id}`, q: 2, severity: e.delay.mean / T.delay_min_ps.value, certainty: above(e.delay, T.delay_min_ps.value),
+      text: `${e.label[0].toUpperCase()}${e.label.slice(1)}: ${fmtStat(e.delay, 'p·s')} lost queueing ${per}${peak}.`,
+      number: fmtStat(e.delay, 'p·s'), pin: e.at[0], lever, thresholds: ['delay_min_ps', ...(e.kind === 'door' ? ['door_rate' as const] : [])], evidence: 'ev-circulation' });
+  }
+
+  // (3) Amenities: far groups, level changes, crowding, utilisation flag.
+  for (const a of m.static.amenity) {
+    const rows = a.rows.filter((r) => r.trip);
+    if (!rows.length) continue;
+    const mean = a.s.mean, group = worstTenth(rows, (r) => r.trip!.s), g = group.reduce((s, r) => s + r.trip!.s, 0) / group.length;
+    const room = plan.rooms.find((r) => r.id === rows[0].trip!.ref);
+    const name = amenityLabel(a.tag);
+    if (a.other_level_share > T.amenity_other_level.value && mean >= T.amenity_far_min_s.value) {
+      const lvls = [...new Set(rows.map((r) => r.level))].join(', ');
+      out.push({ id: `amenity-level-${a.tag}`, q: 3, severity: mean / T.amenity_far_min_s.value, certainty: 'geometry',
+        text: `${pct(a.other_level_share)} of ${noun} (${lvls}) must change level to reach the ${name}: ${s1(mean)} s on average, ${s1(a.s.p90)} s for the slowest tenth.`,
+        number: `${s1(mean)} s (geometry)`, pin: room ? { level: room.level, point: centroid(room.polygon) } : undefined,
+        lever: `Bring a ${name} onto the ${noun === 'units' ? 'unit' : 'desk'} floor, or put it next to the core.`, thresholds: ['amenity_other_level', 'amenity_far_min_s'], evidence: 'ev-amenity' });
+    } else if (g / mean >= T.amenity_far_ratio.value && g >= T.amenity_far_min_s.value) {
+      const pin = meanPt(group.map((r) => r.point));
+      out.push({ id: `amenity-far-${a.tag}`, q: 3, severity: g / mean / T.amenity_far_ratio.value, certainty: 'geometry',
+        text: `The slowest tenth of ${noun} walks ${s1(g)} s to the nearest ${name}, ${fmt(g / mean, 1)} × the average of ${s1(mean)} s.`,
+        number: `${s1(g)} s (geometry)`, pin: { level: group[0].level, point: pin },
+        lever: `Consider a second ${name} near the ${sideOf(plan, group[0].level, pin)}.`, thresholds: ['amenity_far_ratio', 'amenity_far_min_s'], evidence: 'ev-amenity' });
+    }
+  }
+  for (const c of m.crowd.filter((x) => seatedTag(x.tag) && x.capacity > 0 && x.peak.mean > x.capacity * T.capacity.value)) {
+    const room = plan.rooms.find((r) => r.id === c.room)!;
+    out.push({ id: `crowd-${c.room}`, q: 3, severity: c.peak.mean / c.capacity, certainty: above(c.peak, c.capacity),
+      text: `${room.label ?? c.room} (${c.tag}) peaks at ${fmtStat(c.peak, 'people', 1)} for a capacity of ${c.capacity} (${pct(c.peak.mean / c.capacity)}).`,
+      number: fmtStat(c.peak, 'people', 1), pin: { level: c.level, point: centroid(room.polygon) },
+      lever: `Resize it or add a second ${amenityLabel(c.tag)}.`, thresholds: ['capacity'], evidence: 'ev-amenity' });
+  }
+  for (const k of ['utilisation_average', 'utilisation_peak_hour'] as const) {
+    const u = m.metrics[k];
+    if (u && u.mean > T.utilisation_max.value) out.push({ id: `util-${k}`, q: 3, severity: 2, certainty: 'model flag',
+      text: `Desk utilisation (${k === 'utilisation_average' ? 'average' : 'peak hour'}) is ${fmtStat(u, '%', 0, 100)} — over 100 % means two people were given one desk; read utilisation as invalid for this run.`,
+      number: fmtStat(u, '%', 0, 100), lever: 'Not a design lever: lower the population to one person per desk until the generator fix (Phase 7).', thresholds: ['utilisation_max'], evidence: 'ev-amenity' });
+  }
+
+  // (4) Collaboration: co-presence vs benchmark; where encounters happen.
+  const cs = m.metrics.copresence_share;
+  const top = [...m.enc].sort((a, b) => (b.planned + b.chance) - (a.planned + a.chance) || b.copresence - a.copresence)[0];
+  const topPin = top ? { level: top.level, point: [top.x0 + 0.5, top.y0 + 0.5] as Pt } : undefined;
+  // The 30 % benchmark is an office observation (S37): not applied to a residential preset.
+  if (config.preset !== 'residential' && cs && Number.isFinite(cs.mean) && cs.mean < T.copresence.value) {
+    out.push({ id: 'copresence-low', q: 4, severity: 1 + (T.copresence.value - cs.mean) / T.copresence.value, certainty: cs.n < 2 ? 'single seed' : cs.mean + cs.ci < T.copresence.value ? 'clear' : 'within noise',
+      text: `Co-presence share is ${fmtStat(cs, '%', 1, 100)} of people present, below the 30 % observed in offices (S37).`,
+      number: fmtStat(cs, '%', 1, 100), pin: topPin, lever: QUESTIONS[4].lever[0].toUpperCase() + QUESTIONS[4].lever.slice(1) + '.', thresholds: ['copresence'], evidence: 'ev-collab' });
+  }
+  const circ = m.metrics.encounters_circulation_share;
+  if (top && circ) {
+    const room = m.plan.rooms.find((r) => r.level === top.level && pointIn(r.polygon, [top.x0 + 0.5, top.y0 + 0.5]));
+    const n = top.planned + top.chance || top.copresence;
+    out.push({ id: 'encounters-where', q: 4, severity: 0.9, certainty: 'note',
+      text: `${fmtStat(circ, '%', 0, 100)} of encounters start in circulation; the busiest 1 m spot is in ${room?.label ?? room?.id ?? top.level} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'co-presence'} encounters ${per}.`,
+      number: fmtStat(circ, '%', 0, 100), pin: topPin, lever: 'Widen or furnish that spot, or route more trips past amenities, to keep encounters where they happen.', thresholds: [], evidence: 'ev-collab' });
+  }
+  return out.sort((a, b) => b.severity - a.severity || a.q - b.q || (a.id < b.id ? -1 : 1));
+}
+
+function pointIn(p: Pt[], [x, y]: Pt): boolean {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
+}

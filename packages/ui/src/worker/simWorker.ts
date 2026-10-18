@@ -27,20 +27,22 @@ export function attachSim(io: WorkerIO) {
       const buffer = batchFrames(frames, sim.frame_stride) as Float32Array<ArrayBuffer>;
       io.post({ type: 'frames', runId, t0_s: frameT0, count: frames.length, buffer }, [buffer.buffer]);
       frames = []; framesSinceBatch = 0;
-      if (sim.events.length > eventCursor || force) {
-        io.post({ type: 'events', runId, t0_s: eventT0, t1_s: sim.t, records: sim.events.slice(eventCursor) });
-        eventCursor = sim.events.length; eventT0 = sim.t;
-      }
+      postEvents(force);
+    } else if (headless && force) {
+      // Headless runs post no frames (§3.1) but still post their event log, at the end of every `step` request and at
+      // `done`, so multi-seed run sets can compute located metrics from it.
+      postEvents(true);
     }
     for (; snapCursor < sim.snapshots.length; snapCursor++) {
       const s = sim.snapshots[snapCursor];
-      // `visiting` / `chatting` (spec §10 groups, actor ids) ride along as optional extras for the P6 interaction layer;
-      // the sim-core protocol type is unchanged (sim-core edits were limited to audit item 7), so receivers that
-      // ignore them are unaffected (A).
-      const msg: Extract<FromWorker, { type: 'snapshot' }> & { visiting: number[][]; chatting: number[][] } =
-        { type: 'snapshot', runId, t_s: s.t_s, codes: s.codes, per_space: s.per_space, queues: s.queues, visiting: s.visiting, chatting: s.chatting };
-      io.post(msg);
+      io.post({ type: 'snapshot', runId, t_s: s.t_s, codes: s.codes, per_space: s.per_space, queues: s.queues, visiting: s.visiting, chatting: s.chatting });
     }
+  }
+
+  function postEvents(force: boolean) {
+    if (!sim || !(sim.events.length > eventCursor || force)) return;
+    io.post({ type: 'events', runId, t0_s: eventT0, t1_s: sim.t, records: sim.events.slice(eventCursor) });
+    eventCursor = sim.events.length; eventT0 = sim.t;
   }
 
   /** One sim step plus its recording side effects (frames, keyframes). */

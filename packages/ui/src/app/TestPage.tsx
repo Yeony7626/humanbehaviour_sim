@@ -52,6 +52,7 @@ export function TestPage() {
     const parsed = viewFromUrl(window.location.search);
     const r = new PlanRenderer(ref.current!);
     r.layers = { ...TEST_LAYERS };
+    r.scaleBar = false; // nothing that could sit under an actor mark (render gate)
     if (parsed) r.view = parsed.view;
     r.resize(800, 480);
     r.render();
