@@ -30,7 +30,7 @@ describe('P2 determinism', () => {
   it('determinism.different_seed_differs', () => {
     const a = run(42), b = run(43);
     expect(Buffer.compare(Buffer.from(a.log.bytes()), Buffer.from(b.log.bytes()))).not.toBe(0);
-    expect(a.runRecord().config.hash).not.toBe(b.runRecord().config.hash);
+    expect(a.runRecord().config.hash).toBe(b.runRecord().config.hash); // §2.6: config.hash leaves out run.seed (owner 2026-10-18, (j) option 1)
   });
 
   it('keyframe.resume_equals_continuous', () => {

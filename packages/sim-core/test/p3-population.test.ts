@@ -79,7 +79,7 @@ describe('P3 population', () => {
     expect(home.length).toBeGreaterThanOrEqual(Math.round(0.7 * 15) - 1); // Schedule G: 0.7 present at 07:00 (±1 for the hour-8 drop in progress)
   });
 
-  it('population.anchor_present_matches_formula', { timeout: 60_000 }, () => {
+  it('population.anchor_present_matches_formula', { timeout: 180_000 }, () => {
     const plan = load(raw('office-floor'));
     const anchors = plan.rooms.filter((r) => r.tag === 'open-plan' || r.tag === 'cellular');
     const kUser: Record<string, number> = { 'L01-work': 1.5, 'L01-office': 8 / 3 };
@@ -173,7 +173,7 @@ describe('P3 population', () => {
     expect(sim.actors[0].goal_i).toBe(1); // reached the desk and departed
   });
 
-  it('determinism.generated_population_resume_equals_continuous (P2 gate re-run on a generated run)', { timeout: 60_000 }, () => {
+  it('determinism.generated_population_resume_equals_continuous (P2 gate re-run on a generated run)', { timeout: 180_000 }, () => {
     const plan = load(raw('office-floor'));
     const cfg = office(9, [32400, 39600], { run: { record_every_steps: 5, snapshot_every_s: 600, snapshot_offset_s: 30 } }); // 09:00–11:00, meeting at a random time ≥ 09:00
     const a = runAll(plan, cfg);

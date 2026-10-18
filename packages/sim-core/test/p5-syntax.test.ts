@@ -12,7 +12,7 @@ describe('P5 syntax', () => {
     // Reference: depthmapXcli 0.9.1 VGA of office-floor L00, 1.0 m grid, centres (0.5 + i, 0.5 + j) in the plan frame
     // (fixtures/syntax/README.md). Our VGA grid (§7): 1.0 m cells aligned to the walk-grid origin — built here with
     // buildGrid directly (buildSpatial only accepts walk cells 0.25–0.5). vga() returns one value per grid cell
-    // (index iy × nx + ix); tolerance ± 5 % per cell (§12).
+    // (index iy × nx + ix); tolerance ≤ 1e-6 relative per cell (§13 P5, owner 2026-10-18; tighter than the §12 ± 5 % band).
     const g = buildGrid(load(raw('office-floor')), 'L00', 1.0);
     const rows = fixture('syntax/office-floor.depthmapx.csv').trim().split(/\r?\n/);
     const head = rows[0].split(',');
@@ -34,7 +34,7 @@ describe('P5 syntax', () => {
       expect(g.walkable[i], `(${x}, ${y}) walkable`).toBe(1);
       seen.add(i);
       const err = Math.abs(hh[i] - ref) / ref;
-      if (!(err <= 0.05)) bad.push(`(${x}, ${y}): vga ${hh[i]} vs depthmapX ${ref} (${(err * 100).toFixed(2)} %)`);
+      if (!(err <= 1e-6)) bad.push(`(${x}, ${y}): vga ${hh[i]} vs depthmapX ${ref} (${(err * 100).toFixed(2)} %)`);
     }
     expect(seen.size).toBe(480);
     expect(bad, bad.slice(0, 10).join('; ')).toEqual([]);
