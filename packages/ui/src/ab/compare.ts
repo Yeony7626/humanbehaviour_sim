@@ -27,7 +27,7 @@ const fail = (code: AbErrorCode, field: string, message: string): never => {
 };
 
 /** §2.4 fields, in spec order (any further key a later config version adds is compared too). */
-export const SCENARIO_FIELDS = ['day_type', 'window', 'occupancy_fraction', 'levels_in_run', 'arrival_share', 'population_surge'] as const;
+export const SCENARIO_FIELDS = ['day_type', 'weekday', 'window', 'occupancy_fraction', 'levels_in_run', 'arrival_share', 'population_surge', 'hybrid'] as const;
 
 /** Throws E_AB_SCENARIO naming the first §2.4 field whose resolved value differs. */
 export function checkSameScenario(a: PartialRunConfig, b: PartialRunConfig): RunConfig['scenario'] {

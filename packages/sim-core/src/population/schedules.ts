@@ -5,7 +5,8 @@ import type { RunConfig } from '../config';
 export type DayType = 'weekday' | 'saturday' | 'sunday';
 export interface Schedule { weekday: number[]; saturday: number[]; sunday: number[] }
 
-const A_WEEKDAY = [0, 0, 0, 0, 0, 0, 0, 0.1, 0.7, 0.9, 0.9, 0.9, 0.5, 0.5, 0.9, 0.9, 0.9, 0.7, 0.3, 0.1, 0.1, 0.1, 0.1, 0];
+// Hours 12–13: the NECB 0.5 noon dip is replaced by the §2.1 lunch rule (owner 2026-10-18) — they take the adjacent 0.9 (D).
+const A_WEEKDAY = [0, 0, 0, 0, 0, 0, 0, 0.1, 0.7, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.7, 0.3, 0.1, 0.1, 0.1, 0.1, 0];
 const A_SATURDAY = [0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0, 0, 0, 0, 0, 0]; // A: NECB A weekend not in brief
 const C_DAY = [0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.5, 0.5, 0.7, 0.7, 0.7, 0.7, 0.8, 0.7, 0.5, 0.3, 0.3, 0, 0, 0];
 const B_DAY = [0.3, 0.1, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.2, 0.5, 0.9, 0.8, 0.5, 0.2, 0.2, 0.3, 0.6, 0.9, 0.9, 0.9, 0.6, 0.4];

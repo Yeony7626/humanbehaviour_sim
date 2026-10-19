@@ -19,7 +19,7 @@ export { Router, accessRank, type Route, type Leg, type Place, type RouteOpts } 
 // Phase 3: population & events.
 export { generatePopulation, presentAt, VISIT_DWELL_S, type Population } from './population/generator';
 export { resolveScenario, arrivalShares, clockToSim, hourToSim, type Scenario } from './population/scenario';
-export { anchorPopulation, expectedOccupancy, ceilingCapacity, littleOccupancy, isAnchor, CEILING_M2_PER_PERSON } from './population/occupancy';
+export { anchorPopulation, expectedOccupancy, ceilingCapacity, littleOccupancy, isAnchor, isOfficeAnchor, dayMultiplier, kMeas, CEILING_M2_PER_PERSON } from './population/occupancy';
 export { fraction, NECB, SCHEDULE_OF_TAG, type Schedule, type DayType } from './population/schedules';
 export { PRESET_PROFILES, OFFICE_PROFILES, RESIDENTIAL_PROFILES, splitPromotedShares, STAIR_SHARE_PLUS_ONE } from './population/presets';
 export { EventManager } from './events/manager';

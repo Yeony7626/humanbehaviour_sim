@@ -28,7 +28,7 @@ export interface Actor {
   dwell_left: number; dwell_t0: number; dwell_room: number; dwell_target: number;
   route_from_level: number; route_from_x: number; route_from_y: number;
   travel_steps: number; distance_m: number; last_cell: number;
-  /** Event id holding this actor (−1 none); key of the goal the current route serves; access rank; next trip draw. */
+  /** Event id holding this actor (−1 none); key of the goal the current route serves; access rank; step its spawned trip fires (−1 none). */
   event: number; goal_key: number; access: number; next_trip_step: number;
   /** P4: free stair speed along slope; why the actor waits (movement/queue Q), on what, since which step; service time. */
   stair_speed: number; q_kind: number; q_ref: number; q_join: number; svc_steps: number;
@@ -136,9 +136,11 @@ export function goalOf(w: World, a: Actor): ResolvedGoal {
     room = w.router.roomOf(place.level, g.point);
   }
   const last = a.goal_i === a.script.agenda.length - 1 && a.script.depart === false;
+  // A visitor's wait (§9) lasts until its host collects it; the event layer ends it (or shortens it when the host cannot come).
+  const collect = !!g.collect && a.script.host !== undefined;
   return {
     place, room, target, posture: postureOf(g, t),
-    dwell_steps: last ? Infinity : stepsOf(dwellSeconds(g, w.plan.rooms[room], w.config), w.dt), depart: false, until_step,
+    dwell_steps: last || collect ? Infinity : stepsOf(dwellSeconds(g, w.plan.rooms[room], w.config), w.dt), depart: false, until_step,
   };
 }
 
@@ -396,7 +398,7 @@ export function endDwell(w: World, a: Actor, step: number) {
   if (a.q_kind === Q.served) a.q_kind = Q.none; // frees the server at the next world pass
 }
 
-function finishDwell(w: World, a: Actor, step: number) {
+export function finishDwell(w: World, a: Actor, step: number) {
   // Visitor via reception: a completed reception stop grants `invited` (spec §2.2, §1.4).
   if (a.dwell_room >= 0 && w.plan.rooms[a.dwell_room].tag === 'reception' && a.access < INVITED) a.access = INVITED;
   endDwell(w, a, step);

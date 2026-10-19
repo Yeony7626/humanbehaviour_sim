@@ -13,7 +13,11 @@ export type Posture = 'sitting' | 'standing';
  * until_s (sim seconds) dwells until an absolute time instead (Phase 3 skeleton). exit: leave the building via the
  * actor's entrance and re-enter at until_s (the §8 lunch dip / residential day-out).
  */
-export interface Goal { target?: string; level?: string; point?: [number, number]; dwell_s?: number; until_s?: number; posture?: Posture; exit?: boolean }
+export interface Goal {
+  target?: string; level?: string; point?: [number, number]; dwell_s?: number; until_s?: number; posture?: Posture; exit?: boolean;
+  /** Visitor wait (§9): dwell here until the host (`ScriptedActor.host`) collects, or for dwell_s if the host cannot come. */
+  collect?: boolean;
+}
 
 /**
  * Scripted actor (Phase 2, **A**): `population.actors` lists actors explicitly; the Phase 3 generator emits the same
@@ -35,7 +39,11 @@ export interface ScriptedActor {
   access?: AccessClass;
   /** Spontaneous intermediate trips (wc, cafe-kitchen, print-aux) drawn at run time; default true for occupants with an anchor. */
   trips?: boolean;
+  /** Visitor (generator, §9): actor id of the host who collects it at its `collect` goal. */
+  host?: number;
 }
+
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
 
 export interface Profile {
   role: 'occupant' | 'visitor' | 'staff'; share: number; mobility: { impaired_share: number }; speed_class: string;
@@ -63,13 +71,29 @@ export interface RunConfig {
     vertical: { stair_share: { up: Record<string, number>; down: Record<string, number>; impaired_always_lift: boolean } };
     encounter: { r_m: number; T_s: number; facing_deg: number; p_recruit: number };
     dwell_per_visit: Partial<Record<ProgrammeTag, number>>;
-    intermediate: { per_day: Partial<Record<ProgrammeTag, number>> };
+    intermediate: {
+      per_day: Partial<Record<ProgrammeTag, number>>;
+      /** Minimum time between two trips of one actor to the tag (§2.1 `intermediate.min_gap`). */
+      min_gap_s: Partial<Record<ProgrammeTag, number>>;
+      /** Café urge (§2.1 `intermediate.cafe_urge`, shape **A**): Gamma(gamma_shape) gaps since the last visit; first visit mean first_mean_s. */
+      cafe_urge: { first_mean_s: number; gamma_shape: number };
+    };
+    /** §2.1 `lunch` (generated office occupants; p = 0 turns it off). Times are clock seconds. */
+    lunch: {
+      p: number; start_mean_s: number; start_sd_s: number; start_clip_s: [number, number];
+      duration_mean_s: number; duration_sd_s: number; duration_clip_s: [number, number];
+      location: { desk: number; 'cafe-kitchen': number; out: number };
+    };
+    /** §2.1 `visitor.wait_s`: U(lo, hi) wait in the lobby until the host collects. */
+    visitor: { wait_s: [number, number] };
+    /** §2.1 `hybrid` (switch `scenario.hybrid`): office k_meas and day multipliers. */
+    hybrid: { k_meas: { default: number; peak: number }; day: Record<Weekday, number> };
     meeting: { duration_s: number; size: [number, number]; random_window: [number, number]; fixed_s: number };
   };
   profiles: Profile[];
   scenario: {
-    day_type: 'weekday' | 'saturday' | 'sunday'; window: { start_s: number; end_s: number }; occupancy_fraction: number;
-    levels_in_run: string[]; arrival_share: Record<string, number>; population_surge: number;
+    day_type: 'weekday' | 'saturday' | 'sunday'; weekday: Weekday; window: { start_s: number; end_s: number }; occupancy_fraction: number;
+    levels_in_run: string[]; arrival_share: Record<string, number>; population_surge: number; hybrid: boolean;
   };
   occupancy: {
     density_source: 'necb2020'; schedules: Record<string, { weekday: number[]; saturday: number[]; sunday: number[] }>;
@@ -112,12 +136,23 @@ export function defaultConfig(preset: Preset = 'office'): RunConfig {
       },
       vertical: { stair_share: { up: { '1': 0.5, '2': 0.2, '3+': 0 }, down: { '1': 0.6, '2': 0.3, '3+': 0 }, impaired_always_lift: true } }, // S10; A
       encounter: { r_m: 1.5, T_s: 20, facing_deg: 60, p_recruit: 0 }, // S41 S42 S38
-      dwell_per_visit: { wc: 155, meeting: 3600, 'cafe-kitchen': 600, 'print-aux': 120, reception: 90, 'parcel-room': 120, amenity: 2700, lobby: 0 }, // T17 T15; rest A
-      intermediate: { per_day: { wc: 3, 'cafe-kitchen': 2, 'print-aux': 1 } }, // A
+      dwell_per_visit: { wc: 155, meeting: 3600, 'cafe-kitchen': 166, 'print-aux': 60, reception: 90, 'parcel-room': 120, amenity: 2700, lobby: 0 }, // T17 T15 S20; rest A
+      intermediate: {
+        per_day: { wc: 2.8, 'cafe-kitchen': 3.8, 'print-aux': 1.5 }, // S20 Tables 9.5, 9.6; print-aux A
+        min_gap_s: { wc: 3600, 'print-aux': 300 }, // S20 pp. 58, 81, 201 (mindistance read as minutes, A)
+        cafe_urge: { first_mean_s: 3600, gamma_shape: 3 }, // shape A (decisions.md); S20 pp. 51–57, 135
+      },
+      lunch: {
+        p: 0.9, start_mean_s: 44100, start_sd_s: 1500, start_clip_s: [41400, 48600], // S20 p. 126; N(12:15, 25 min) in 11:30–13:30 (A)
+        duration_mean_s: 1680, duration_sd_s: 600, duration_clip_s: [480, 2880], // S20 p. 123; truncation ± 2 sd (A)
+        location: { desk: 0.45, 'cafe-kitchen': 0.3, out: 0.25 }, // A
+      },
+      visitor: { wait_s: [120, 300] }, // A
+      hybrid: { k_meas: { default: 0.34, peak: 0.6 }, day: { mon: 0.95, tue: 1.18, wed: 1.15, thu: 1.05, fri: 0.63 } }, // Kastle / CBRE / Spacewell; mon, thu A
       meeting: { duration_s: 3600, size: [3, 7], random_window: [32400, 41400], fixed_s: 50400 }, // S16
     },
     profiles: PRESET_PROFILES[preset],
-    scenario: { day_type: 'weekday', window: { start_s: 25200, end_s: 68400 }, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1 },
+    scenario: { day_type: 'weekday', weekday: 'wed', window: { start_s: 25200, end_s: 68400 }, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1, hybrid: false },
     occupancy: {
       density_source: 'necb2020', schedules: {}, office_reshape: { peak_hours: [14, 16], mon: 1.05, fri: 0.85 },
       k_meas: { default: 0.41, peak: 0.68 }, k_user: {}, ceiling_source: 'ashrae62.1',
@@ -143,6 +178,10 @@ function merge<T>(base: T, over: unknown): T {
 export function resolveConfig(partial: PartialRunConfig): RunConfig {
   const c = merge(defaultConfig(partial.preset ?? 'office'), partial);
   if (partial.profiles) c.profiles = partial.profiles as Profile[]; // arrays replace, never merge by index
+  // An explicitly empty `intermediate.per_day` silences every trip incl. the café urge (spec §9 "per_day is emptied"); a
+  // non-empty one still merges over the defaults (A).
+  const per = partial.parameters?.intermediate?.per_day;
+  if (per && isObj(per) && !Object.keys(per).length) c.parameters.intermediate.per_day = {};
   if (!Number.isInteger(c.run.seed) || c.run.seed < 0 || c.run.seed > 0xffffffff) throw new RangeError('run.seed must be a uint32');
   if (!(c.run.dt_s > 0)) throw new RangeError('run.dt_s must be > 0');
   if (c.run.walk_cell_m < 0.25 || c.run.walk_cell_m > 0.5) throw new RangeError(`run.walk_cell_m ${c.run.walk_cell_m} outside [0.25, 0.5]`);

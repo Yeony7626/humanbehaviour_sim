@@ -1,14 +1,17 @@
 // Population generator (spec §8, §2.2–2.4, §9 v1 meeting rule). Emits the Phase 2 `ScriptedActor` shape plus planned events.
-// Draws: `generator` stream for ranks, hosts, impairment, meetings; `arrivals` stream for entrance choice and arrival /
-// departure instants — all in actor-id order.
+// Draws: `generator` stream for ranks, hosts, impairment, meetings, visitor waits, lunch; `arrivals` stream for entrance
+// choice and arrival / departure instants — all in actor-id order.
 import type { Goal, Profile, RunConfig, ScriptedActor } from '../config';
-import type { PlannedEvent } from '../events/types';
-import type { Plan, Room } from '../plan/schema';
+import { PRIORITY, type PlannedEvent } from '../events/types';
+import { centroid, dist, distPointSeg, edges, pointInPolygon, type Pt } from '../geom';
+import type { Plan, Room, Target } from '../plan/schema';
+import { hexLattice } from '../plan/targets';
 import type { Streams, Xoshiro128 } from '../rng';
-import { anchorPopulation, expectedOccupancy, isAnchor } from './occupancy';
+import { anchorPopulation, expectedOccupancy, isAnchor, isOfficeAnchor } from './occupancy';
 import { clockToSim, hourToSim, resolveScenario, type Scenario } from './scenario';
 
 export const VISIT_DWELL_S = 1800; // A: a visitor stands at the host's desk for 30 min
+const PERCH_CLEAR_M = 0.6; // A: a perch point keeps this distance from every target and obstacle
 
 export interface Population { actors: ScriptedActor[]; events: PlannedEvent[]; warnings: string[] }
 
@@ -20,6 +23,7 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   const occ = profile('occupant') ?? { share: 1, access: 'occupant', mobility: { impaired_share: 0 }, host_required: false } as Profile;
   const anchors = sc.rooms.filter(isAnchor);
   const hours = hourInstants(sc);
+  const windowLen = (sc.hour1 - sc.hour0) * 3600;
 
   // Presence per anchor room per hour instant: round the summed formula, then largest remainder across rooms (§8).
   const pop = anchors.map((r) => anchorPopulation(r, config));
@@ -29,36 +33,50 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   anchors.forEach((r, ri) => {
     const targets = plan.targets.filter((t) => t.room === r.id && t.assignment === 'assigned').concat(plan.targets.filter((t) => t.room === r.id && t.assignment !== 'assigned'));
     if (!targets.length) { if (pop[ri] > 0) warnings.push(`W_NO_TARGETS rooms/${r.id}: anchor room without targets — population skipped`); return; }
-    if (pop[ri] > targets.length) warnings.push(`W_TARGETS_SHARED rooms/${r.id}: ${pop[ri]} actors over ${targets.length} targets`);
+    const office = isOfficeAnchor(r);
+    if (!office && pop[ri] > targets.length) warnings.push(`W_TARGETS_SHARED rooms/${r.id}: ${pop[ri]} actors over ${targets.length} targets`);
     const ranks = permutation(pop[ri], gen);
     for (let i = 0; i < pop[ri]; i++) {
       const sched = presenceIntervals(hours.map((_, hi) => ranks[i] < present[hi][ri]));
-      const { arrive_s, agenda, depart } = buildAgenda(targets[i % targets.length].id, sched, hours, config, arr);
+      // Office desks are assigned after every presence interval is known (deskAssignment, below); units keep their target.
+      const { arrive_s, agenda, depart } = buildAgenda(office ? '' : targets[i % targets.length].id, sched, hours, config, arr);
       // Never present in the window (rank ≥ max presence): still part of the population P, arrives after the run ends.
       actors.push({
-        role: 'occupant', arrive_s: agenda.length ? arrive_s : (sc.hour1 - sc.hour0) * 3600 + config.run.dt_s, entrance: drawEntrance(sc, arr), agenda, depart, anchor: r.id,
+        role: 'occupant', arrive_s: agenda.length ? arrive_s : windowLen + config.run.dt_s, entrance: drawEntrance(sc, arr), agenda, depart, anchor: r.id,
         impaired: gen.float() < occ.mobility.impaired_share, access: r.tag === 'unit' ? 'invited' : occ.access,
       });
     }
   });
   const P = actors.length;
+  deskAssignment(plan, actors, warnings);
 
-  // Visitors (§2.2): reception first (access public → invited), then the host's desk, then leave.
+  // Visitors (§2.2, §9): reception check-in (access public → invited), wait in the lobby until the host collects, then the
+  // host's desk, then leave.
   const vis = profile('visitor');
   const counter = plan.targets.find((t) => t.type === 'counter' && plan.rooms.find((r) => r.id === t.room)?.tag === 'reception');
   const nVisitors = vis && vis.share > 0 && P > 0 ? Math.round((P * vis.share) / occ.share) : 0;
   // Hosts: occupants present at some point in the window (an empty agenda = never present, no desk to visit).
-  const hosts = actors.filter((a) => a.agenda.length > 0);
+  const hosts = actors.map((_, id) => id).filter((id) => actors[id].agenda.length > 0);
   if (nVisitors && !counter) warnings.push('W_NO_RECEPTION: visitors skipped — no counter target in a reception room');
   else if (nVisitors && !hosts.length) warnings.push('W_NO_HOST: visitors skipped — no occupant present in the window');
-  else for (let i = 0; i < nVisitors; i++) {
-    const host = hosts[Math.floor(gen.float() * hosts.length)];
-    const arrive_s = arr.float() * Math.max(0, (sc.hour1 - sc.hour0) * 3600 - VISIT_DWELL_S - 600);
-    actors.push({
-      role: 'visitor', arrive_s, entrance: drawEntrance(sc, arr),
-      agenda: [{ target: counter!.id }, { target: host.agenda[0].target, posture: 'standing', dwell_s: VISIT_DWELL_S }],
-      depart: true, impaired: gen.float() < vis!.mobility.impaired_share, access: vis!.access,
-    });
+  else if (nVisitors) {
+    const wait = waitPlace(plan, counter!);
+    const [w0, w1] = config.parameters.visitor.wait_s;
+    for (let i = 0; i < nVisitors; i++) {
+      const arrive_s = arr.float() * Math.max(0, windowLen - VISIT_DWELL_S - 600);
+      // A host present for the whole expected visit when there is one (A), else any occupant present in the window.
+      const t0 = arrive_s + 300, t1 = t0 + VISIT_DWELL_S;
+      const here = hosts.filter((id) => presentAt(actors[id], t0) && presentAt(actors[id], t1));
+      const pool = here.length ? here : hosts;
+      const host = pool[Math.floor(gen.float() * pool.length)];
+      const wait_s = w0 + gen.float() * (w1 - w0);
+      const at = goalAt(actors[host], t0);
+      actors.push({
+        role: 'visitor', arrive_s, entrance: drawEntrance(sc, arr), host,
+        agenda: [{ target: counter!.id }, { ...wait, dwell_s: wait_s, collect: true }, { ...placeOf(at), posture: 'standing', dwell_s: VISIT_DWELL_S }],
+        depart: true, impaired: gen.float() < vis!.mobility.impaired_share, access: vis!.access,
+      });
+    }
   }
 
   // Staff (A): present all day at the reception counter (or the first public room), standing.
@@ -75,7 +93,7 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
     const times = [m.random_window[0] + gen.float() * (m.random_window[1] - m.random_window[0]), m.fixed_s];
     for (const clock of times) {
       const t = clockToSim(config, clock);
-      if (t < 0 || t + m.duration_s > (sc.hour1 - sc.hour0) * 3600) continue;
+      if (t < 0 || t + m.duration_s > windowLen) continue;
       const pool = actors.map((_, id) => id).filter((id) => id < P && presentAt(actors[id], t) && presentAt(actors[id], t + m.duration_s));
       const size = Math.min(pool.length, m.size[0] + Math.floor(gen.float() * (m.size[1] - m.size[0] + 1)));
       if (size < m.size[0]) { warnings.push(`W_MEETING_SKIPPED at ${clock}s: ${pool.length} occupants present`); continue; }
@@ -83,7 +101,140 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
       events.push({ kind: 'meeting', participants, t_start_s: t, duration_s: m.duration_s, space: { tag: 'meeting', capacity: size, nearest_to: actors[participants[0]].anchor } });
     }
   }
+
+  events.push(...lunches(plan, config, actors, P, events, gen));
   return { actors, events, warnings };
+}
+
+/**
+ * Lunch (§2.1 `lunch`, §9): one draw per generated office occupant per day — whether (p), start, duration, location — taken
+ * only when the actor is present for the whole lunch in one presence interval and no meeting of its own overlaps it (skeleton
+ * wins, §9; A). Desk and cafe-kitchen lunches are planned events at PRIORITY.lunch; an out-of-building lunch splits the desk
+ * goal around an exit whose absence is the lunch duration (A: the walk out and back is inside it). Without a cafe-kitchen in
+ * the plan the café share eats at the desk (A).
+ */
+function lunches(plan: Plan, config: RunConfig, actors: ScriptedActor[], P: number, meetings: PlannedEvent[], gen: Xoshiro128): PlannedEvent[] {
+  const L = config.parameters.lunch, out: PlannedEvent[] = [];
+  if (!(L.p > 0)) return out;
+  const hasCafe = plan.rooms.some((r) => r.tag === 'cafe-kitchen');
+  for (let id = 0; id < P; id++) {
+    const a = actors[id];
+    const room = plan.rooms.find((r) => r.id === a.anchor);
+    if (!room || !isOfficeAnchor(room) || !a.agenda.length) continue;
+    const takes = gen.float() < L.p;
+    const start = clockToSim(config, truncNormal(gen, L.start_mean_s, L.start_sd_s, L.start_clip_s));
+    const dur = truncNormal(gen, L.duration_mean_s, L.duration_sd_s, L.duration_clip_s);
+    const u = gen.float();
+    if (!takes) continue;
+    const gi = intervalGoal(a, start, start + dur);
+    if (gi < 0) continue;
+    if (meetings.some((e) => e.participants.includes(id) && e.t_start_s < start + dur && start < e.t_start_s + e.duration_s)) continue;
+    const loc = u < L.location.desk ? 'desk' : u < L.location.desk + L.location['cafe-kitchen'] ? (hasCafe ? 'cafe-kitchen' : 'desk') : 'out';
+    const g = a.agenda[gi];
+    if (loc === 'out') {
+      a.agenda.splice(gi, 1, { ...g, until_s: start }, { exit: true, until_s: start + dur }, { ...g });
+      continue;
+    }
+    const space = loc === 'cafe-kitchen' ? { tag: 'cafe-kitchen' as const, nearest_to: room.id } : g.target ? { tag: room.tag, target: g.target } : undefined;
+    out.push({ kind: 'lunch', participants: [id], t_start_s: start, duration_s: dur, ...(space ? { space } : {}), priority: PRIORITY.lunch });
+  }
+  return out;
+}
+
+/** Normal deviate truncated to [lo, hi] by rejection (bounded; clamps after 64 tries). */
+function truncNormal(rng: Xoshiro128, mean: number, sd: number, [lo, hi]: [number, number]): number {
+  for (let k = 0; k < 64; k++) { const x = mean + sd * rng.normal(0, 1); if (x >= lo && x <= hi) return x; }
+  return Math.min(hi, Math.max(lo, mean));
+}
+
+/** Index of the non-exit agenda goal whose presence interval holds [t0, t1], −1 if none. */
+function intervalGoal(a: ScriptedActor, t0: number, t1: number): number {
+  let start = a.arrive_s;
+  for (let i = 0; i < a.agenda.length; i++) {
+    const g = a.agenda[i];
+    if (g.exit) { start = g.until_s ?? Infinity; continue; }
+    const end = g.until_s ?? Infinity;
+    if (t0 >= start && t1 <= end) return i;
+    start = end;
+  }
+  return -1;
+}
+
+/** The non-exit goal an actor is at at time t (its desk or perch), else its first goal. */
+function goalAt(a: ScriptedActor, t: number): Goal {
+  const i = intervalGoal(a, t, t);
+  return a.agenda[i >= 0 ? i : 0];
+}
+
+const placeOf = (g: Goal): Goal => (g.target !== undefined ? { target: g.target } : { level: g.level, point: g.point });
+
+/**
+ * Desk assignment (spec §8, owner 2026-10-18): a desk is given only to an actor who is present, never two at once. Presence
+ * intervals of every office-anchor occupant are taken in start order; each takes the lowest free `assigned` target of its
+ * anchor room, else a free `shared` (touchdown) target of that room, else one of any office anchor room, else a perch point
+ * in its anchor room (A). A desk is held from arrival to departure, including an out-of-building lunch (A). Every interval
+ * without a desk is logged `W_NO_DESK` (A: a warning, one per interval).
+ */
+function deskAssignment(plan: Plan, actors: ScriptedActor[], warnings: string[]) {
+  type Iv = { id: number; gi: number; start: number; end: number; room: Room };
+  const ivs: Iv[] = [];
+  actors.forEach((a, id) => {
+    const room = plan.rooms.find((r) => r.id === a.anchor);
+    if (!room || !isOfficeAnchor(room)) return;
+    let start = a.arrive_s;
+    a.agenda.forEach((g, gi) => {
+      if (g.exit) { start = g.until_s ?? Infinity; return; }
+      ivs.push({ id, gi, start, end: g.until_s ?? Infinity, room });
+    });
+  });
+  if (!ivs.length) return;
+  ivs.sort((x, y) => x.start - y.start || x.id - y.id || x.gi - y.gi);
+  const officeRooms = new Set(plan.rooms.filter(isOfficeAnchor).map((r) => r.id));
+  const busy = new Map<string, number>(); // target or perch key → busy until
+  const free = (k: string, t: number) => (busy.get(k) ?? -Infinity) <= t;
+  const perches = new Map<string, Pt[]>();
+  for (const iv of ivs) {
+    const own = plan.targets.filter((t) => t.room === iv.room.id);
+    const pick = (ts: Target[]) => ts.find((t) => free(t.id, iv.start));
+    const desk = pick(own.filter((t) => t.assignment === 'assigned'));
+    const touch = desk ? undefined : pick(own.filter((t) => t.assignment === 'shared')) ?? pick(plan.targets.filter((t) => t.assignment === 'shared' && officeRooms.has(t.room)));
+    const g = actors[iv.id].agenda[iv.gi];
+    const t = desk ?? touch;
+    if (t) { g.target = t.id; busy.set(t.id, iv.end); }
+    else {
+      if (!perches.has(iv.room.id)) perches.set(iv.room.id, perchPoints(plan, iv.room));
+      const pts = perches.get(iv.room.id)!;
+      const k = pts.findIndex((_, i) => free(`${iv.room.id}#${i}`, iv.start));
+      const p = k >= 0 ? pts[k] : centroid(iv.room.polygon);
+      if (k >= 0) busy.set(`${iv.room.id}#${k}`, iv.end);
+      delete g.target;
+      g.level = iv.room.level; g.point = [p[0], p[1]]; g.posture = 'sitting';
+    }
+    if (!desk) warnings.push(`W_NO_DESK actor ${iv.id} rooms/${iv.room.id} t=${iv.start}: present without a free desk → ${t ? `touchdown ${t.id}` : 'perch in the anchor room'}`);
+  }
+}
+
+/** Points in a room clear of its targets and of obstacles, on a lattice denser than the targets (A). */
+function perchPoints(plan: Plan, r: Room): Pt[] {
+  const ts = plan.targets.filter((t) => t.room === r.id).map((t) => t.point);
+  const obs = plan.obstacles.filter((o) => o.level === r.level);
+  return hexLattice(r.polygon, 4 * (ts.length + 4)).filter((p) =>
+    ts.every((q) => dist(p, q) >= PERCH_CLEAR_M) && obs.every((o) => !pointInPolygon(p, o.polygon) && edges(o.polygon).every((e) => distPointSeg(p, e) >= PERCH_CLEAR_M)));
+}
+
+/**
+ * Where a visitor waits (§2.1 `visitor.wait_s`): a `waiting-area` zone where drawn (its centroid, standing), else a free-standing
+ * seat target in a lobby, else the centroid of the lobby on the counter's level, else of the reception room (A).
+ */
+function waitPlace(plan: Plan, counter: Target): Goal {
+  const zone = plan.zones.find((z) => z.tag === 'waiting-area' && z.level === counter.level) ?? plan.zones.find((z) => z.tag === 'waiting-area');
+  if (zone) { const c = centroid(zone.polygon); return { level: zone.level, point: [c[0], c[1]], posture: 'standing' }; }
+  const lobbies = plan.rooms.filter((r) => r.tag === 'lobby');
+  const seat = plan.targets.find((t) => t.type === 'seat' && lobbies.some((r) => r.id === t.room));
+  if (seat) return { target: seat.id, posture: 'sitting' };
+  const room = lobbies.find((r) => r.level === counter.level) ?? lobbies[0] ?? plan.rooms.find((r) => r.id === counter.room)!;
+  const c = centroid(room.polygon);
+  return { level: room.level, point: [c[0], c[1]], posture: 'standing' };
 }
 
 /** Integer hour instants h with hour0 ≤ h ≤ hour1 (the window start counts as its floor hour). */

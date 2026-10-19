@@ -14,6 +14,25 @@ export const isAnchor = (r: Room) => TAG_DEFAULTS[r.tag].role === 'anchor';
 /** Peak density ρ_tag [p/m²] (room override else NECB tag default). */
 export const density = (r: Room) => 1 / (r.density_m2_per_person ?? TAG_DEFAULTS[r.tag].density);
 
+export const isOfficeAnchor = (r: Room) => r.tag === 'open-plan' || r.tag === 'cellular';
+
+/**
+ * Office day multiplier m_d (spec §8, §2.4): `day_type` "weekday" only; pre-hybrid `office_reshape` Mon / Fri (Tue–Thu 1.0,
+ * T14), with `scenario.hybrid` the §2.1 `hybrid.day` set. 1 on weekends.
+ */
+export function dayMultiplier(c: RunConfig): number {
+  if (c.scenario.day_type !== 'weekday') return 1;
+  const d = c.scenario.weekday;
+  if (c.scenario.hybrid) return c.parameters.hybrid.day[d] ?? 1;
+  return d === 'mon' ? c.occupancy.office_reshape.mon : d === 'fri' ? c.occupancy.office_reshape.fri : 1;
+}
+
+/** k_meas of an anchor room: office anchors take the hybrid k_meas when `scenario.hybrid` is on, × m_d (spec §8 P_d). */
+export function kMeas(r: Room, c: RunConfig): number {
+  if (!isOfficeAnchor(r)) return c.occupancy.k_meas.default;
+  return (c.scenario.hybrid ? c.parameters.hybrid.k_meas.default : c.occupancy.k_meas.default) * dayMultiplier(c);
+}
+
 /** Scenario multiplier applied to every population (occupancy_fraction × population_surge, A). */
 export const scenarioFactor = (c: RunConfig) => c.scenario.occupancy_fraction * c.scenario.population_surge;
 
@@ -23,14 +42,14 @@ export const scenarioFactor = (c: RunConfig) => c.scenario.occupancy_fraction * 
  */
 export function anchorPopulation(r: Room, c: RunConfig): number {
   const k_user = c.occupancy.k_user[r.id] ?? 1;
-  const base = r.tag === 'unit' ? r.capacity * k_user : r.area_m2 * density(r) * c.occupancy.k_meas.default * k_user;
+  const base = r.tag === 'unit' ? r.capacity * k_user : r.area_m2 * density(r) * kMeas(r, c) * k_user;
   return Math.floor(base * scenarioFactor(c) + 1e-9);
 }
 
 /** Expected occupancy N_r(h) by the §8 formula (continuous, un-floored); units use the CoV capacity as A_r × ρ. */
 export function expectedOccupancy(r: Room, c: RunConfig, hour: number): number {
   const k_user = c.occupancy.k_user[r.id] ?? 1;
-  const peak = r.tag === 'unit' ? r.capacity * k_user : r.area_m2 * density(r) * c.occupancy.k_meas.default * k_user;
+  const peak = r.tag === 'unit' ? r.capacity * k_user : r.area_m2 * density(r) * kMeas(r, c) * k_user;
   return peak * scenarioFactor(c) * fraction(c, r.tag, hour);
 }
 
