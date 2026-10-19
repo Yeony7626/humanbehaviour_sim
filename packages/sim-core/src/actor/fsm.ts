@@ -243,9 +243,18 @@ function carStop(w: World, a: Actor): number {
   return w.plan.vertical_links[li].type === 'elevator' ? w.mv.elev.stopOf(li, levelIndex(w.plan, a.entrance.level)) : -1;
 }
 
-/** Hold the actor (state 3) for a reason; the join step is kept while the reason is unchanged. */
+/**
+ * Hold the actor (state 3) for a reason; the join step is kept while the reason is unchanged.
+ * A served customer stopped on its walk to the counter (full cell, Kladek speed 0, door token) keeps its server: the
+ * hold does not overwrite `Q.served` (else the world pass frees the server and the join rule re-queues the customer
+ * every other step, one spec §10 `queue` record per cycle; movement/service.ts). Its `q_join` is free once the `queue`
+ * record is written (FIFO order reads it only for Q.service), so it then marks
+ * the first step of the stop, which the gridlock escape (GRIDLOCK_S) counts from.
+ */
 function hold(a: Actor, kind: number, ref: number, step: number) {
-  if (a.q_kind !== kind || a.q_ref !== ref) { a.q_kind = kind; a.q_ref = ref; a.q_join = step; }
+  if (a.q_kind === Q.served && (kind === Q.blocked || kind === Q.door)) {
+    if (a.state !== STATE.queued) a.q_join = step;
+  } else if (a.q_kind !== kind || a.q_ref !== ref) { a.q_kind = kind; a.q_ref = ref; a.q_join = step; }
   a.state = STATE.queued; a.speed = 0;
 }
 
@@ -295,7 +304,7 @@ function advance(w: World, a: Actor, step: number) {
       const m = walkAlong(poly, a.seg_i, a.s, Math.min(v * budget, creep), a.x, a.y, a.heading);
       const pts: Pt[] = [[a.x, a.y], ...m.pts];
       if (!mv.admits(a, m.x, m.y)) {
-        const stuck = a.q_kind === Q.blocked && step - a.q_join >= stepsOf(GRIDLOCK_S, w.dt);
+        const stuck = (a.q_kind === Q.blocked || (a.q_kind === Q.served && a.state === STATE.queued)) && step - a.q_join >= stepsOf(GRIDLOCK_S, w.dt);
         if (waiting) { a.speed = 0; return; }
         if (!stuck) { hold(a, Q.blocked, -1, step); return; }
         w.warnings.push(`W_GRIDLOCK actor ${a.id} at t=${timeAt(step, w.dt)}: entered a full cell after ${GRIDLOCK_S} s`);
@@ -405,16 +414,19 @@ export function finishDwell(w: World, a: Actor, step: number) {
   a.goal_i++;
 }
 
+/** A served customer stopped on its walk to the counter (see hold): an event claim or release re-routes it like a walking one. */
+const stalledServed = (a: Actor) => a.state === STATE.queued && a.q_kind === Q.served;
+
 /** Event layer hooks: hold an actor for an event (re-route now) and release it back to its agenda. */
 export function claimActor(w: World, a: Actor, eventId: number, step: number) {
   a.event = eventId;
   if (isDwelling(a.state)) endDwell(w, a, step);
-  else if (a.state === STATE.moving) { a.state = STATE.routing; if (a.q_kind === Q.served) a.q_kind = Q.none; }
+  else if (a.state === STATE.moving || stalledServed(a)) { a.state = STATE.routing; if (a.q_kind === Q.served) a.q_kind = Q.none; }
   a.next_trip_step = -1;
 }
 
 export function releaseActor(w: World, a: Actor, step: number) {
   a.event = -1;
   if (isDwelling(a.state)) endDwell(w, a, step);
-  else if (a.state === STATE.moving) { a.state = STATE.routing; if (a.q_kind === Q.served) a.q_kind = Q.none; }
+  else if (a.state === STATE.moving || stalledServed(a)) { a.state = STATE.routing; if (a.q_kind === Q.served) a.q_kind = Q.none; }
 }

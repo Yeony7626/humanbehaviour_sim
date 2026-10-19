@@ -3,6 +3,8 @@
 // (A: queue spacing 0.5 m; the queue forms along the approach path, so it never leaves the walkable route) or reaches
 // it. The world pass gives each free server the queue head; the head walks on to the counter and is served for a time
 // drawn from `service_time` on the `dwell` stream. Staff standing at the counter are the servers, not customers (A).
+// A head stopped on that walk (full cell, door token) keeps its server and is never re-queued; a full counter cell is
+// entered by the gridlock escape (actor/fsm.ts `hold`).
 import { stepsOf, timeAt } from '../clock';
 import type { Plan } from '../plan/schema';
 import type { Xoshiro128 } from '../rng';
