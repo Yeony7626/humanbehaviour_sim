@@ -17,8 +17,20 @@ function inPoly([x, y]: P, poly: P[]): boolean {
 }
 const roomAt = (plan: Plan, level: number, p: P) => plan.rooms.find((r) => r.level === plan.levels[level].id && inPoly(p, r.polygon as P[]));
 
-// NECB 2015 Schedule A (office, weekday), hand-copied from brief §2b (T9) — independent of src/population/schedules.ts.
-const NECB_A = [0, 0, 0, 0, 0, 0, 0, 0.1, 0.7, 0.9, 0.9, 0.9, 0.5, 0.5, 0.9, 0.9, 0.9, 0.7, 0.3, 0.1, 0.1, 0.1, 0.1, 0];
+// NECB 2015 Schedule A (office, weekday), hand-copied from brief §2b (T9) — independent of src/population/schedules.ts —
+// with the spec §8 amendment (owner 2026-10-18): the noon dip is removed, hours 12 and 13 take the adjacent 0.9.
+const NECB_A = [0, 0, 0, 0, 0, 0, 0, 0.1, 0.7, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.7, 0.3, 0.1, 0.1, 0.1, 0.1, 0];
+
+/**
+ * Spec §8 lunch rule: F_out(t) = P(start ≤ t < start + duration) under the §2.1 `lunch` distributions — start N(12:15, 25 min)
+ * truncated to 11:30–13:30, duration N(28, 10 min) truncated to ± 2 sd = 8–48 min (the truncation is A; config default
+ * `duration_clip_s`). Hand-derived by the test agent: Simpson integration over the start density (20 000 panels per piece,
+ * split at the duration kinks; unchanged at 2 000 panels) and confirmed by a 4·10⁶-draw Monte Carlo (0.22398 / 0.23368 /
+ * 0.00098); ∫ F_out dt = 28.000000 min = E[duration]. Values at the on-the-hour samples; every other hour is 0 (start ≥ 11:30,
+ * end ≤ 14:18). Untruncated duration would give 0.2209 / 0.2368 / 0.00128 (≤ 0.011 persons different).
+ */
+const F_OUT: Record<number, number> = { 12: 0.224153403671, 13: 0.233573089484, 14: 0.000945928403 };
+const LUNCH_P = 0.9, LUNCH_OUT_SHARE = 0.25; // spec §2.1 `lunch`: p = 0.90, out of building 0.25
 
 /**
  * Office-floor population with exact integers: k_meas = 1, k_user 1.5 / 8⁄3 ⇒ P = ⌊160/20 × 1.5⌋ + ⌊60/20 × 8⁄3⌋ = 12 + 8 = 20,
@@ -83,7 +95,8 @@ describe('P3 population', () => {
     const plan = load(raw('office-floor'));
     const anchors = plan.rooms.filter((r) => r.tag === 'open-plan' || r.tag === 'cellular');
     const kUser: Record<string, number> = { 'L01-work': 1.5, 'L01-office': 8 / 3 };
-    const formula = (h: number) => anchors.reduce((s, r) => s + (r.area_m2 / 20) * NECB_A[h] * 1 * kUser[r.id], 0); // spec §8, k_meas = 1
+    // spec §8, k_meas = 1: P × s(h) × (1 − 0.90 × 0.25 × F_out(t)), sampled at t = h:00.
+    const formula = (h: number) => anchors.reduce((s, r) => s + (r.area_m2 / 20) * NECB_A[h] * 1 * kUser[r.id], 0) * (1 - LUNCH_P * LUNCH_OUT_SHARE * (F_OUT[h] ?? 0));
     const meta = raw('office-floor').meta.p3;
     const sim = createSim(plan, office(21, [25200, 68400])); // 07:00–19:00
     expect(sim.actors.filter((a) => a.script.role === 'occupant')).toHaveLength(20);
@@ -99,13 +112,14 @@ describe('P3 population', () => {
     for (const [h, got, exp] of samples) expect(Math.abs(got - exp), `hour ${h}: present ${got} vs formula ${exp}`).toBeLessThanOrEqual(0.1 * exp + 1e-9);
     expect(samples.map((s) => Math.round(s[2] * 1e6) / 1e6)).toEqual(meta.present_07_to_19); // fixture hand calc
     expect(NECB_A).toEqual(meta.necb_a_weekday);
-    // The lunch dip is departures then returns (§8): arrivals > 20 over the day.
+    expect(Object.entries(F_OUT).map(([h, f]) => [Number(h), f])).toEqual(meta.lunch_f_out_hours.map((h: number, i: number) => [h, meta.lunch_f_out[i]]));
+    // Out-of-building lunchers depart and return through entrances (§8): arrivals > 20 over the day.
     expect(sim.runRecord().population.arrived).toBeGreaterThan(20);
   });
 
   it('population.transient_room_little_law', { timeout: 60_000 }, () => {
     const plan = load(raw('office-floor'));
-    const sim = runAll(plan, office(8, [32400, 61200], { run: { record_every_steps: 200 } })); // 09:00–17:00, s_A ≥ 0.5 all day
+    const sim = runAll(plan, office(8, [32400, 61200], { run: { record_every_steps: 200 } })); // 09:00–17:00, s_A = 0.9 all day (§8, noon dip removed)
     expect(sim.warnings.filter((w) => w.startsWith('W_NO_ROUTE'))).toEqual([]);
     const wc = new Set(plan.rooms.filter((r) => r.tag === 'wc').map((r) => r.id));
     const visits = sim.events.filter((e): e is Extract<EventRecord, { kind: 'dwell' }> => e.kind === 'dwell' && wc.has(e.room));
@@ -116,10 +130,13 @@ describe('P3 population', () => {
     const rec = sim.runRecord();
     const N = [...wc].reduce((s, id) => s + rec.summary.per_space[id].mean_occupancy, 0);
     expect(Math.abs(N - lambda * W), `mean wc occupancy ${N} vs λW ${lambda * W}`).toBeLessThanOrEqual(0.2 * lambda * W);
-    // Trip rate sanity: ≈ per_day.wc (3) per 8 present hours per occupant ⇒ 3 × mean present × 8 h / 8 h; band ± 50 % (§8 sanity band).
-    const meanPresent = 20 * (3 * 0.9 + 2 * 0.5 + 3 * 0.9) / 8; // s_A over 09–17
-    expect(visits.length / (3 * meanPresent)).toBeGreaterThan(0.5);
-    expect(visits.length / (3 * meanPresent)).toBeLessThan(1.5);
+    // Trip rate sanity: ≈ per_day.wc (2.8, spec §2.1) per 8 present hours per occupant ⇒ 2.8 × mean present × 8 h / 8 h; band
+    // ± 50 % (§8 sanity band). Mean present over 09–17 (§8): 20 × 0.9 every hour (noon dip removed) minus the out-of-building
+    // lunchers, 20 × 0.9 × p 0.90 × out 0.25 × ∫F_out dt (= E[duration] = 28 min, symmetric truncation) spread over 8 h.
+    const perDayWc = 2.8;
+    const meanPresent = 20 * (8 * 0.9) / 8 - (20 * 0.9 * LUNCH_P * LUNCH_OUT_SHARE * (28 / 60)) / 8; // ≈ 17.764
+    expect(visits.length / (perDayWc * meanPresent)).toBeGreaterThan(0.5);
+    expect(visits.length / (perDayWc * meanPresent)).toBeLessThan(1.5);
   });
 
   it('access.visitor_never_enters_private', () => {

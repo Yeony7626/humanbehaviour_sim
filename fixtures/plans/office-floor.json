@@ -18,12 +18,15 @@
     "expected_tags": { "L01-work": "open-plan", "L00-cafe": "cafe-kitchen", "L01-office": "cellular", "L00-wc": "wc", "L01-print": "print-aux" },
     "auto_desks": { "L01-work": 8, "L01-office": 3 },
     "p3": {
-      "note": "Spec §8 with k_meas = 1 and k_user L01-work 1.5 / L01-office 8/3 so every hourly count is an integer: P = ⌊160/20 × 1.5⌋ + ⌊60/20 × 8/3⌋ = 12 + 8 = 20; present(h) = 20 × NECB-A(h). Default k_meas 0.41 would floor 3.28 → 3 and 1.23 → 1 (P = 4, 11 % under the continuous 4.51).",
+      "note": "Spec §8 with k_meas = 1 and k_user L01-work 1.5 / L01-office 8/3 so every hourly count is an integer: P = ⌊160/20 × 1.5⌋ + ⌊60/20 × 8/3⌋ = 12 + 8 = 20; present(h) = 20 × NECB-A(h) × (1 − 0.90 × 0.25 × F_out(h:00)) (spec §8 as amended 2026-10-18: noon dip removed, NECB-A hours 12–13 → 0.9, out-of-building lunchers subtracted). Default k_meas 0.41 would floor 3.28 → 3 and 1.23 → 1 (P = 4, 11 % under the continuous 4.51).",
       "k_meas": 1,
       "k_user": { "L01-work": 1.5, "L01-office": 2.6666666666666665 },
       "population": 20,
-      "necb_a_weekday": [0, 0, 0, 0, 0, 0, 0, 0.1, 0.7, 0.9, 0.9, 0.9, 0.5, 0.5, 0.9, 0.9, 0.9, 0.7, 0.3, 0.1, 0.1, 0.1, 0.1, 0],
-      "present_07_to_19": [2, 14, 18, 18, 18, 10, 10, 18, 18, 18, 14, 6, 2],
+      "necb_a_weekday": [0, 0, 0, 0, 0, 0, 0, 0.1, 0.7, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.7, 0.3, 0.1, 0.1, 0.1, 0.1, 0],
+      "lunch_f_out_note": "Test-agent hand calc (2026-10-19), spec §2.1 lunch + §8: F_out(t) = P(start ≤ t < start + duration), start N(12:15, 25 min) truncated 11:30–13:30, duration N(28, 10 min) truncated ± 2 sd = 8–48 min (truncation A, config default duration_clip_s). Simpson over the start density split at the duration kinks (20 000 and 2 000 panels agree to 1e-12); 4e6-draw Monte Carlo 0.22398 / 0.23368 / 0.00098; ∫F_out dt = 28.000000 min. Zero at every other on-the-hour sample 07–19. present = 18 × (1 − 0.225 × F_out): 17.092179 / 17.054029 / 17.996169 at 12 / 13 / 14 h. Untruncated duration: 0.2209 / 0.2368 / 0.00128.",
+      "lunch_f_out_hours": [12, 13, 14],
+      "lunch_f_out": [0.224153403671, 0.233573089484, 0.000945928403],
+      "present_07_to_19": [2, 14, 18, 18, 18, 17.092179, 17.054029, 17.996169, 18, 18, 14, 6, 2],
       "meeting_graph_cost_s": {
         "note": "§7 room-graph cost from L01-work = Σ centroid distances over door edges / 1.34: work(5,8) → corr(20,8) = 15; corr → meet(15,3) = 7.071; corr → wc(27.5,3) = 9.014",
         "L01-meet": 16.471,
