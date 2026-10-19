@@ -26,6 +26,11 @@ export const CODE_COLOUR = ['#898781', SERIES[6], SERIES[4], SERIES[0], SERIES[1
 /** Encounter kinds (spec §10). */
 export const ENCOUNTER_COLOUR: Record<string, string> = { planned: SERIES[6], chance: SERIES[1], copresence: SERIES[0], candidate: SERIES[3] };
 
+/** Trip purpose (sim-core PURPOSES order: none, desk, cafe, wc, meeting, core, out, visitor, other) → colour. */
+export const PURPOSE_COLOUR = ['#c3c2b7', SERIES[6], SERIES[1], SERIES[0], SERIES[4], SERIES[2], SERIES[3], SERIES[7], '#898781'];
+/** Flow lines: one neutral ink ramp (light → dark with volume), so purpose colours stay distinct. */
+export const FLOW_INK = ['#b9b7ae', '#8f8d85', '#66645e', '#3d3c39', '#1b1b1a'];
+
 /** Sequential ramps (100 → 700): blue for dwell, orange for flow, violet for VGA integration, red for LOS. */
 export const RAMP = {
   blue: ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b'],

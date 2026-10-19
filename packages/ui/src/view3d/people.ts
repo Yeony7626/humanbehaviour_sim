@@ -26,7 +26,8 @@ export class People {
   }
 
   /** Place the active actors of the shown levels; `z[levelIndex]` is the level floor elevation (undefined = hidden). */
-  update(frame: ArrayLike<number>, z: (number | undefined)[]) {
+  /** `colourOf` (flow view): colour per actor, overriding the state colour. */
+  update(frame: ArrayLike<number>, z: (number | undefined)[], colourOf?: (id: number, state: number) => Color) {
     const n = Math.floor((frame.length - 2) / 6), cap = this.mesh.instanceMatrix.count;
     let k = 0;
     for (let id = 0; id < n && k < cap; id++) {
@@ -37,7 +38,7 @@ export class People {
       const s = state === 6 ? SEATED_H_M / FIGURE_H_M : 1;
       this.m.makeScale(1, 1, s).setPosition(frame[o], frame[o + 1], lz);
       this.mesh.setMatrixAt(k, this.m);
-      this.mesh.setColorAt(k, this.colours[state] ?? this.colours[0]);
+      this.mesh.setColorAt(k, colourOf?.(id, state) ?? this.colours[state] ?? this.colours[0]);
       k++;
     }
     this.mesh.count = k;

@@ -18,6 +18,7 @@ import { drawAmenity, drawCirculation, drawCore, drawEncounters, drawPins, drawS
 import type { DesignModel, Question } from '../app/design/model';
 import { clockOf, perRun, type Finding } from '../app/design/findings';
 import { PLAN } from './theme';
+import { drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, type MovementOverlay } from '../layers/movement';
 import type { View } from './transform';
 
 export type FieldLayer = 'none' | 'dwell' | 'density' | 'flow' | 'los' | 'vga';
@@ -35,6 +36,8 @@ export interface LayerState {
   targets: boolean;
   /** Gaussian smoothing of the dwell / density / flow fields (off = true-scale cells; a labelled toggle). */
   smooth: boolean;
+  /** Walker trails at the playhead (last 20 s, coloured by trip purpose; from the run's trajectory store). */
+  trails?: boolean;
 }
 
 /** Design-question overlay (P6 rework): whole-run evidence of one question over N seeds, plus finding pins. */
@@ -80,6 +83,8 @@ export class PlanRenderer {
   design: DesignOverlay = { q: null, model: null, findings: [], selected: null, amenityTag: '', encKinds: 'pc' };
   /** Scale bar and plan-frame axis (off on the render-gate page). */
   scaleBar = true;
+  /** Animated flow layers (P6 legibility fix); off by default (render-gate page untouched). */
+  movement: MovementOverlay = EMPTY_MOVEMENT;
 
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
 
@@ -134,6 +139,7 @@ export class PlanRenderer {
     if (s && g && L.field === 'los' && frame.length) this.legend.los = drawLos(ctx, v, g, this.mask(plan, lvl.id, g), frame, this.level, s.resolved ?? resolveConfig(s.config));
     if (L.field === 'vga') { const r = this.vga.get(lvl.id); if (r) this.legend.vga = drawVga(ctx, v, r); }
 
+    if (this.movement.on && this.movement.show.heat) drawPresence(ctx, v, lvl.id, this.movement);
     drawWalls(ctx, v, plan, lvl.id, L);
     const hr = this.highlightRoom ? plan.rooms.find((r) => r.id === this.highlightRoom && r.level === lvl.id) : undefined;
     if (hr) {
@@ -155,11 +161,13 @@ export class PlanRenderer {
     if (dm && D.q === 2) drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts));
     if (dm && D.q === 3) drawAmenity(ctx, v, dm, lvl.id, D.amenityTag);
     if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax);
+    if (this.movement.on) drawMovement(ctx, v, plan, this.level, this.movement);
     if (s && L.queues) drawQueues(ctx, v, plan, lvl.id, queuesAt(s.events, t));
     if (s && frame.length && L.livePairs) {
       drawLivePairs(ctx, v, frame, this.level, encountersIn(s.events, lvl.id, t, t), t);
       drawGroups(ctx, v, frame, this.level, snapshotAt(s.snapshots, t), t);
     }
+    if (s?.trajectories && frame.length && L.trails && !this.movement.on) drawTrailsLayer(ctx, v, s.trajectories, this.level, t);
     if (frame.length && L.headings) drawHeadings(ctx, v, frame, this.level);
     if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight);
     if (D.findings.length) drawPins(ctx, v, D.findings, lvl.id, D.selected);

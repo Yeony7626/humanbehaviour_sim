@@ -44,7 +44,7 @@ export class FloorDrape {
 
   draw(layers: LayerState, design: DesignOverlay | undefined, vga: Map<string, VgaResult>) {
     const r = this.renderer;
-    r.layers = { ...layers, actors: false, headings: false };
+    r.layers = { ...layers, actors: false, headings: false, trails: false };
     if (design) r.design = design;
     r.vga = vga;
     r.render();

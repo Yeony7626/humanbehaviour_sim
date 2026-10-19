@@ -24,9 +24,9 @@ export function createClient(port: ClientPort, runId: string) {
   return {
     runId, send, waitFor,
     on(l: Listener) { listeners.add(l); return () => listeners.delete(l); },
-    init(plan: unknown, config: Extract<ToWorker, { type: 'init' }>['config'], env?: Extract<ToWorker, { type: 'init' }>['env']) {
+    init(plan: unknown, config: Extract<ToWorker, { type: 'init' }>['config'], env?: Extract<ToWorker, { type: 'init' }>['env'], movement?: Extract<ToWorker, { type: 'init' }>['movement']) {
       const ready = waitFor('ready');
-      send({ type: 'init', plan, config, env });
+      send(movement ? { type: 'init', plan, config, env, movement } : { type: 'init', plan, config, env });
       return ready;
     },
     start: (headless?: boolean) => send({ type: 'start', headless }),

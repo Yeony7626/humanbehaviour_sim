@@ -23,6 +23,7 @@ import { EncounterDetector } from './encounter/detector';
 import { observerCodes } from './encounter/codes';
 import { copresenceAt, queueWait, utilisation, type CopresenceRow } from './metrics/simulated';
 import { liftAwt } from './metrics/residential';
+import { purposeOf } from './metrics/purpose';
 
 /**
  * Snapshot at an observer tick (spec §10): codes per actor (0 absent · 1 sitting · 2 standing · 3 walking · 4 interacting),
@@ -61,6 +62,8 @@ export interface Sim {
   readonly encounters: EncounterDetector;
   /** The room graph the router searches (read-only; elevator edge costs carry the resolved interval and wait_factor, spec §7). */
   readonly graph: RoomGraph;
+  /** Trip purpose per actor now (metrics/purpose.ts codes; read-only, P6 animated flow). */
+  purposes(out?: Uint8Array): Uint8Array;
 }
 
 export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {}): Sim {
@@ -269,6 +272,10 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     actors, manager,
     spawn: (req) => manager.spawn(req, steps - 1),
     movement: mv, encounters: enc, graph,
+    purposes(out = new Uint8Array(M)) {
+      for (const a of actors) out[a.id] = purposeOf(plan, a, a.event >= 0 ? manager.events.get(a.event)?.kind : undefined);
+      return out;
+    },
   };
 }
 

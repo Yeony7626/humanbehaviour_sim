@@ -21,6 +21,7 @@ import { drawScaleBar, walkColour, WALK_COLOURS, walkBinLabels } from '../layers
 import { fitView, toScreen, type View } from '../view/transform';
 import { INK, PLAN as PLAN_INK, RAMP, SERIES } from '../view/theme';
 import type { CellGrid } from '../layers/grid';
+import { AbFlow } from './AbFlow';
 
 export function AbView({ env }: { env: { build_hash: string; engine: string } }) {
   const [planA, setPlanA] = useState('office-floor');
@@ -42,6 +43,7 @@ export function AbView({ env }: { env: { build_hash: string; engine: string } })
     const seeds = seedsFrom(1, nSeeds);
     const config: PartialRunConfig = { ...scene.config, run: { ...scene.config.run!, seed: seeds[0] } };
     const a = new SeedSet(PLANS[planA].json, config, seeds, env, 'ab-A'), b = new SeedSet(PLANS[planB].json, config, seeds, env, 'ab-B');
+    a.trajectoriesFirst = b.trajectoriesFirst = true; // time-lapse and trails of seed 1 in the flow panes
     setSets([a, b]);
     await Promise.all([a.run(), b.run()]);
     const err = a.state.phase === 'error' ? a.state.message : b.state.phase === 'error' ? b.state.message : null;
@@ -66,6 +68,7 @@ export function AbView({ env }: { env: { build_hash: string; engine: string } })
       <p className="note">Both sides use the same run config, so the same §2.4 scenario; only the plan differs. Seeds 1…{nSeeds} are paired: Δ is computed per seed (B − A) and its 95 % CI is t₀.₉₇₅ × sd(Δ) / √N. A row is a <b>clear difference</b> when that CI excludes 0, otherwise <b>within noise</b>; plan-geometry rows (walk times) have no seed variance and are exact. One seed = no CI, labelled.</p>
       {error && <div className="error"><b>Refused:</b> {error}</div>}
       {result && ma && mb && <Scorecard r={result} a={ma} b={mb} />}
+      {result && sets && sets[0].flow && sets[1].flow && <AbFlow a={sets[0]} b={sets[1]} start_s={result.scenario.window.start_s} />}
       {result && ma && mb && sets && <DeltaMaps a={ma} b={mb} runsA={sets[0].runs} runsB={sets[1].runs} />}
     </div>
   );

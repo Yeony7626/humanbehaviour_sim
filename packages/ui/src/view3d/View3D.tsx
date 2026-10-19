@@ -4,7 +4,10 @@
 // Orbit / pan / zoom; plan and axon presets; parallel or perspective projection; the App's level selector isolates a
 // level. Renders on demand (camera change, playhead change, layer change), so an idle view costs nothing.
 import { useEffect, useRef, useState } from 'react';
-import { OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { frameAt, purposeAt } from '@behavior-sim/sim-core';
+import type { FlowController } from '../app/flow/controller';
+import { PURPOSE_COLOUR } from '../view/theme';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RunSession } from '../app/session';
 import type { DesignOverlay, LayerState, Legend } from '../view/PlanRenderer';
@@ -25,6 +28,8 @@ const DRAPE_THROTTLE_MS = 300;
 export interface View3DProps {
   session: RunSession; levels: number[]; layers: LayerState; design?: DesignOverlay; vga: Map<string, VgaResult>;
   version: number; focus?: Focus | null; height: number; onLegend?: (l: Legend) => void;
+  /** Animated flow layers on a plane above each floor, people from the trajectory store at the flow clock. */
+  flow?: FlowController; flowOn?: boolean;
 }
 
 interface Ctx {
@@ -40,6 +45,7 @@ export default function View3D(props: View3DProps) {
   const [info, setInfo] = useState('');
   const { session } = props;
   const lastLegend = useRef('');
+  const flowActive = useRef(false);
   const layersKey = JSON.stringify(props.layers);
 
   const cam = (c: Ctx) => (c.projection === 'parallel' ? c.ortho : c.persp);
@@ -52,7 +58,7 @@ export default function View3D(props: View3DProps) {
     // Report only a changed legend: the App re-renders on it and passes a fresh layers object each render.
     const lg = shown[0]?.drape.renderer.legend, key = lg ? JSON.stringify(lg) : '';
     if (lg && key !== lastLegend.current) { lastLegend.current = key; q.onLegend?.(lg); }
-    c.plan.updatePeople(session.replay.frame(), q.layers.actors);
+    if (!flowActive.current) c.plan.updatePeople(session.replay.frame(), q.layers.actors);
     c.request();
   };
 
@@ -127,7 +133,7 @@ export default function View3D(props: View3DProps) {
       if (wait <= 0) drapeNow(); else drapeTimer = window.setTimeout(drapeNow, wait);
     };
     const onReplay = () => {
-      plan.updatePeople(session.replay.frame(), propsRef.current.layers.actors);
+      if (!flowActive.current) plan.updatePeople(session.replay.frame(), propsRef.current.layers.actors);
       if (timeDependent(propsRef.current.layers)) scheduleDrape();
       c.request();
     };
@@ -148,6 +154,36 @@ export default function View3D(props: View3DProps) {
     if (c) repaint(c);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layersKey, props.design, props.vga, props.version]);
+
+  // Animated flow: paint the flow planes and place people from the trajectory store on every tick (≤ 30 Hz).
+  useEffect(() => {
+    const c = ctx.current, f = props.flow;
+    if (!c) return;
+    if (!f || !props.flowOn) {
+      flowActive.current = false;
+      for (const l of c.plan.levels) l.flow.mesh.visible = false;
+      c.plan.updatePeople(session.replay.frame(), propsRef.current.layers.actors); c.request();
+      return;
+    }
+    flowActive.current = true;
+    const grey = new Color('#a8a69f'), pc = PURPOSE_COLOUR.map((x) => new Color(x));
+    let last = 0;
+    const sync = (force = false) => {
+      const now = performance.now();
+      if (!force && now - last < 33) return;
+      last = now;
+      const ov = f.overlay(), shown = propsRef.current.levels;
+      for (const l of c.plan.levels) if (shown.includes(l.index)) l.flow.paint(session.plan, l.index, ov); else l.flow.mesh.visible = false;
+      const st = f.store;
+      if (st) c.plan.updatePeople(frameAt(st, f.clock.t), true, (id, s) => (s >= 1 && s <= 5 ? pc[purposeAt(st, f.clock.t, id)] ?? grey : grey));
+      else c.plan.updatePeople(session.replay.frame(), false);
+      c.request();
+    };
+    sync(true);
+    const off = f.onTick(() => sync()), release = f.clock.hold();
+    return () => { off(); release(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.flow, props.flowOn, session, props.levels.join(',')]);
 
   // Level isolate / stack.
   const levelKey = props.levels.join(',');

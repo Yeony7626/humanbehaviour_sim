@@ -1,6 +1,6 @@
 // Worker adapter (spec §3, §6): owns the wall clock, speed, batching and transfer. Transport is injected, so the same
 // code runs under the browser Worker (simWorker.entry.ts) and under Node worker_threads (test/simWorkerNode.ts).
-import { createSim, loadPlan, batchFrames, stepsOf, type FromWorker, type Sim, type ToWorker } from '@behavior-sim/sim-core';
+import { createSim, loadPlan, batchFrames, stepsOf, MovementRecorder, TrajectoryRecorder, movementBuffers, trajectoryBuffers, type FromWorker, type RunRecord, type Sim, type ToWorker } from '@behavior-sim/sim-core';
 
 export interface WorkerIO {
   post(msg: FromWorker, transfer?: ArrayBuffer[]): void;
@@ -19,7 +19,18 @@ export function attachSim(io: WorkerIO) {
   const keyframes: ArrayBuffer[] = [];
   let kfEvery = 0, lastWall = 0, lastSteps = 0, lastTick = 0, owed = 0; // owed: fractional sim steps not yet run
 
+  // P6 animated flow: read-only observers of the first forward pass (never of a seek's silent re-simulation), at the
+  // frame cadence, in headless runs too; their records ride on the first `done` (buffers transferred, so only once).
+  let mvRec: MovementRecorder | null = null, trRec: TrajectoryRecorder | null = null, observedTo = -1, purp = new Uint8Array(0), movementSent = false;
+
   const fail = (code: string, message: string) => io.post({ type: 'error', runId, code, message });
+
+  function postDone(runRecord: RunRecord) {
+    if (movementSent || (!mvRec && !trRec)) { io.post({ type: 'done', runId, runRecord }); return; }
+    movementSent = true;
+    const movement = mvRec?.result(), trajectories = trRec?.result();
+    io.post({ type: 'done', runId, runRecord, movement, trajectories }, [...(movement ? movementBuffers(movement) : []), ...(trajectories ? trajectoryBuffers(trajectories) : [])]);
+  }
 
   function flush(force = false) {
     if (!sim) return;
@@ -49,6 +60,11 @@ export function attachSim(io: WorkerIO) {
   function stepOnce() {
     const s = sim!, n = s.steps;
     s.step();
+    if ((mvRec || trRec) && n > observedTo && n % s.config.run.record_every_steps === 0) {
+      observedTo = n;
+      const p = s.purposes(purp);
+      mvRec?.observe(s.t, s.actors, p); trRec?.observe(s.t, s.actors, p);
+    }
     if (!headless) {
       if (n % s.config.run.record_every_steps === 0) { if (!frames.length) frameT0 = s.t; frames.push(s.frame()); framesSinceBatch++; }
       if (kfEvery && n % kfEvery === 0) {
@@ -73,7 +89,7 @@ export function attachSim(io: WorkerIO) {
       io.post({ type: 'progress', runId, t_s: sim.t, steps_per_wall_s: ((sim.steps - lastSteps) * 1000) / Math.max(1, wall - lastWall) });
       lastWall = wall; lastSteps = sim.steps;
     }
-    if (sim.done) { flush(true); io.post({ type: 'done', runId, runRecord: sim.runRecord() }); return; }
+    if (sim.done) { flush(true); postDone(sim.runRecord()); return; }
     timer = io.schedule(tick, TICK_MS);
   }
 
@@ -91,6 +107,10 @@ export function attachSim(io: WorkerIO) {
           headless = sim.config.run.headless;
           frames = []; eventCursor = 0; eventT0 = 0; snapCursor = 0; framesSinceBatch = 0; keyframes.length = 0;
           kfEvery = stepsOf(sim.config.run.keyframe_every_s, sim.dt);
+          const mo = msg.movement ?? {};
+          mvRec = mo.flow === false ? null : new MovementRecorder(sim.levels, sim.max_actors, sim.config.run.duration_s!);
+          trRec = mo.trajectories ? new TrajectoryRecorder(sim.max_actors) : null;
+          observedTo = -1; purp = new Uint8Array(sim.max_actors); movementSent = false;
           io.post({ type: 'ready', runId, levels: sim.levels, max_actors: sim.max_actors, frame_stride: sim.frame_stride, dt_s: sim.dt, duration_s: sim.config.run.duration_s! });
           return;
         }
@@ -105,12 +125,12 @@ export function attachSim(io: WorkerIO) {
           if (!sim) return fail('E_STATE', 'step before init');
           for (let i = 0; i < msg.n && !sim.done; i++) stepOnce();
           flush(true);
-          if (sim.done) io.post({ type: 'done', runId, runRecord: sim.runRecord() });
+          if (sim.done) postDone(sim.runRecord());
           return;
         case 'speed': factor = Math.max(0, msg.factor); return;
         case 'abort':
           stop();
-          if (sim) { flush(true); io.post({ type: 'done', runId, runRecord: { ...sim.runRecord(), warnings: [...sim.warnings, 'W_ABORTED'] } }); }
+          if (sim) { flush(true); postDone({ ...sim.runRecord(), warnings: [...sim.warnings, 'W_ABORTED'] }); }
           sim = null;
           return;
         case 'seek': {

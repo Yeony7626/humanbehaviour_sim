@@ -153,3 +153,16 @@
 .ab { max-width: 1500px; }
 /* The right column scrolls on its own, so opening evidence never scrolls the plan out of view. */
 @media (min-width: 1101px) { .run > .right { position: sticky; top: 64px; max-height: calc(100vh - 78px); overflow: auto; padding-right: 4px; } }
+
+/* Animated flow (P6 legibility fix) */
+.flowbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 6px 0; }
+.flowbar .lapse { display: flex; align-items: center; gap: 8px; }
+.flowbar .scrub { width: 220px; }
+.planwrap { position: relative; }
+.flowclock { position: absolute; z-index: 3; top: 10px; right: 14px; pointer-events: none; background: rgba(252,252,251,0.86); border: 1px solid #c3c2b7; border-radius: 6px; padding: 2px 12px 4px; text-align: right; }
+.flowclock span { display: block; font: 600 34px/1.15 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; color: #0b0b0b; }
+.flowclock small { display: block; font-size: 11px; color: #52514e; }
+.flowlegend .wline { display: inline-block; width: 22px; margin: 0 4px 0 8px; vertical-align: middle; }
+.flowlegend .lg { flex-wrap: wrap; }
+.abflow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.abflow .planwrap h4 { margin: 4px 0; }

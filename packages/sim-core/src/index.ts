@@ -48,3 +48,7 @@ export { vga } from './syntax/vga';
 export { graphDepth } from './syntax/graphDepth';
 // Phase 6 rework: design-question metrics (core, circulation, amenity, collaboration).
 export { designSpatial, anchorsOf, tripOf, distOf, plateLength, coreAccess, amenityAccess, crowding, elementOf, elementDelays, verticalUse, roomCategory, locatedEncounters, designStatic, designRun, AMENITY_TAGS, ENCOUNTER_KINDS, type DesignSpatial, type Anchor, type Trip, type Dist, type CoreRow, type CoreLevel, type CoreAccess, type AmenityRow, type AmenityTag, type ElementKind, type ElementDelay, type VerticalUse, type RoomCategory, type EncounterKind, type EncounterCell, type LocatedEncounters, type DesignStatic, type DesignRun } from './metrics/design';
+// P6 legibility fix (animated flow): trip purpose, directional flow grid, trips, ribbons, trajectory store.
+export { PURPOSES, PURPOSE, PURPOSE_LABEL, purposeOf, purposeOfTag, purposeOfEvent, type Purpose } from './metrics/purpose';
+export { MovementRecorder, movementBuffers, binsOf, peakWindow, sectorCounts, sectorOf, doorFlows, deskZones, zoneTile, ribbons, ribbonIndex, FLOW_CELL_M, FLOW_BIN_S, SECTORS, type FlowLevel, type TripLog, type MovementRecord, type DeskZone, type Ribbon, type RibbonIndex } from './metrics/flow';
+export { TrajectoryRecorder, trajectoryBuffers, sampleAt, rowOf, frameAt, purposeAt, trailsAt, presenceGrids, TRAJ_SAMPLE_S, type TrajectoryStore, type Trail, type PresenceGrid } from './record/trajectory';

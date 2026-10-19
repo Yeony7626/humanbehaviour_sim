@@ -26,6 +26,10 @@ import { DesignLegend, FindingsPanel, QuestionPanel } from './DesignPanels';
 import type { Finding } from './design/findings';
 import { QUESTIONS, type Question } from './design/model';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from './design/seedSet';
+import { FlowController } from './flow/controller';
+import { PURPOSE_KEYS } from '../layers/movement';
+import { ClockFlow } from './flow/model';
+import { FlowBar, FlowClock, FlowLegend } from './flow/FlowControls';
 import './app.css';
 
 // 3D view (P6 scope addition): loaded on first use, so three.js stays out of the 2D app and the render-gate page.
@@ -42,7 +46,7 @@ const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
   { id: 'vga', label: 'visual integration', hint: 'VGA integration [HH], 1 m grid (plausibility only)' },
 ];
 
-type Tab = Question | 'replay';
+type Tab = Question | 'flow' | 'replay';
 
 export function App() {
   const [tab, setTab] = useState<'review' | 'ab'>('review');
@@ -88,6 +92,18 @@ export function App() {
   }, [session]);
   useEffect(() => set?.onChange(() => setTick((n) => n + 1)), [set]);
 
+  // Animated flow (P6 legibility fix): one controller per run; run-set flows when the set is done, the replay seed's
+  // cumulative flows, trajectory store and time-lapse clock when the replay run is done.
+  const flowCtl = useMemo(() => (session ? new FlowController() : null), [session]);
+  useEffect(() => { (window as unknown as { __flow?: FlowController | null }).__flow = flowCtl; }, [flowCtl]);
+  const setDone = set?.state.phase === 'done';
+  useEffect(() => {
+    if (!flowCtl || !set || !setDone) return;
+    flowCtl.update({ set: set.flow, plan: set.plan });
+    if (set.flow && !flowCtl.clock.playing) flowCtl.clock.set({ t: set.flow.peak.t0 + 1800 });
+  }, [flowCtl, set, setDone]);
+
+
   // VGA on demand, per level, in the analysis worker.
   useEffect(() => {
     if (layers.field !== 'vga' || view !== 'replay' || !session?.plan) return;
@@ -111,6 +127,12 @@ export function App() {
     return { queues: queueSeries(ev, duration, 300), doors: doorSeries(ev, duration, 1800), enc: encountersPerHour(ev, duration, ['planned', 'chance', 'copresence']), dwell: dwellByTag(ev, plan) };
   }, [session, done, plan, duration]);
   const seek = (ts: number) => { void session?.replay.seek(ts); };
+  useEffect(() => {
+    if (!flowCtl || !session || !done || !session.movement) return;
+    const cf = new ClockFlow(session.plan, { movement: session.movement, events: session.events }, session.resolved.run.seed, session.trajectories, session.levels);
+    flowCtl.clock.set({ duration: session.resolved.run.duration_s! });
+    flowCtl.update({ clockFlow: cf, store: session.trajectories, plan: session.plan });
+  }, [flowCtl, session, done]);
   // When the replay run finishes, park the playhead at the busiest moment (most people in the building).
   useEffect(() => {
     if (!session || !done || !session.series.length) return;
@@ -120,10 +142,12 @@ export function App() {
   }, [session, done]);
   const levels = plan ? (levelSel === 'all' ? plan.levels.map((_, i) => i) : [levelSel]) : [];
   const setL = (p: Partial<LayerState>) => setLayers((l) => ({ ...l, ...p }));
-  const q = view === 'replay' ? null : view;
-  const effLayers: LayerState = q === null ? layers
-    : { ...layers, field: 'none', queues: false, livePairs: false, headings: false, doorCounts: false, encounters: false, actors: showPeople };
-  const overlay: DesignOverlay = useMemo(() => ({ q, model, findings, selected, amenityTag: tag, encKinds }), [q, model, findings, selected, tag, encKinds]);
+  const q = view === 'replay' || view === 'flow' ? null : view;
+  const effLayers: LayerState = view === 'flow' ? { ...layers, field: 'none', queues: false, livePairs: false, headings: false, doorCounts: false, encounters: false, actors: false }
+    : q === null ? layers
+    : { ...layers, field: 'none', queues: false, livePairs: false, headings: false, doorCounts: false, encounters: false, actors: showPeople, trails: false };
+  // Finding pins stay off the Flow tab (they would cover door numbers and ribbons).
+  const overlay: DesignOverlay = useMemo(() => ({ q, model, findings: view === 'flow' ? [] : findings, selected, amenityTag: tag, encKinds }), [q, model, findings, selected, tag, encKinds, view]);
 
   const pick = (f: Finding) => {
     setSelected(f.id); setView(f.q);
@@ -176,6 +200,7 @@ export function App() {
             <div className="layerbar">
               <div className="seg" role="tablist" aria-label="design question">
                 {([1, 2, 3, 4] as Question[]).map((k) => <button key={k} className={view === k ? 'on' : ''} title={QUESTIONS[k].ask} onClick={() => setView(k)}>{k} · {QUESTIONS[k].title}</button>)}
+                <button className={view === 'flow' ? 'on' : ''} title="Where and which way people walk: flow lines, door counts, walker trails, destination ribbons, day time-lapse" onClick={() => setView('flow')}>Flow</button>
                 <button className={view === 'replay' ? 'on' : ''} onClick={() => setView('replay')}>Replay</button>
               </div>
               <div className="seg small" aria-label="2D or 3D">
@@ -190,6 +215,7 @@ export function App() {
               )}
               {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />people at the playhead (replay seed)</label>}
             </div>
+            {view === 'flow' && flowCtl && <FlowBar c={flowCtl} start_s={start_s} />}
             {view === 'replay' && (
               <div className="layerbar">
                 <div className="seg small" role="radiogroup" aria-label="field layer">
@@ -203,27 +229,31 @@ export function App() {
                 )}
                 <div className="checks">
                   {(layers.field === 'dwell' || layers.field === 'density' || layers.field === 'flow') && <label title="Gaussian smoothing, 0.75 m (flow 0.4 m); off = true-scale cells"><input type="checkbox" checked={layers.smooth} onChange={(e) => setL({ smooth: e.target.checked })} />smoothed (display only)</label>}
-                  {([['queues', 'queues'], ['doorCounts', 'door counts'], ['encounters', 'encounter spots'], ['livePairs', 'live encounters'], ['headings', 'heading'], ['actors', 'people'], ['labels', 'labels']] as const).map(([k, label]) => (
-                    <label key={k}><input type="checkbox" checked={layers[k]} onChange={(e) => setL({ [k]: e.target.checked } as Partial<LayerState>)} />{label}</label>
+                  {([['queues', 'queues'], ['doorCounts', 'door counts'], ['encounters', 'encounter spots'], ['livePairs', 'live encounters'], ['headings', 'heading'], ['actors', 'people'], ['trails', 'walker trails (20 s, by purpose)'], ['labels', 'labels']] as const).map(([k, label]) => (
+                    <label key={k}><input type="checkbox" checked={!!layers[k]} onChange={(e) => setL({ [k]: e.target.checked } as Partial<LayerState>)} />{label}</label>
                   ))}
                 </div>
               </div>
             )}
             {q !== null && !model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set failed: ${set.state.message}` : `Design evidence appears when the run set is done (${set?.state.message ?? ''}).`}</p>}
+            <div className="planwrap">
+            {view === 'flow' && flowCtl && <FlowClock c={flowCtl} start_s={start_s} />}
             {dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
-                <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} />
+                <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'} />
               </Suspense>
             ) : <div className={`plans n${levels.length}`}>
               {levels.map((i) => (
                 <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
                   height={levels.length > 1 ? 380 : 620} onLegend={i === levels[0] ? setLegend : undefined} design={overlay} focus={focus}
-                  register={(lv, r) => { if (r) renderers.current.set(lv, r); else renderers.current.delete(lv); }} />
+                  register={(lv, r) => { if (r) renderers.current.set(lv, r); else renderers.current.delete(lv); }} flow={flowCtl ?? undefined} flowOn={view === 'flow'} />
               ))}
             </div>}
+            </div>
             {q !== null && model && <DesignLegend model={model} q={q} amenityTag={tag} setAmenityTag={setAmenityTag} encKinds={encKinds} setEncKinds={setEncKinds} encMax={legend.encMax} />}
-            {q === null && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} />}
-            {(q === null || showPeople) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
+            {view === 'flow' && flowCtl && <FlowLegend c={flowCtl} start_s={start_s} />}
+            {view === 'replay' && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} />}
+            {(view === 'replay' || (q !== null && showPeople)) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
             <div className="exports">
               <span className="muted">Export</span>
               <button disabled={!set?.summary} onClick={() => set?.summary && downloadText(`${plan.id}-runset-${set.seeds.length}seeds.csv`, runSetCsv(set.summary))}>run-set aggregate CSV</button>
@@ -289,6 +319,7 @@ function LegendBar({ legend, layers, vgaBusy, start_s, seed }: { legend: Legend;
       {layers.field === 'vga' && (vgaBusy ? <span className="lg muted">computing visual integration…</span> : legend.vga && Number.isFinite(legend.vga.min) && (
         <span className="lg"><span>HH {fmt(legend.vga.min)}</span><i className="ramp" style={{ background: ramp(RAMP.violet) }} /><span>{fmt(legend.vga.max)} (more integrated)</span></span>
       ))}
+      {layers.trails && <span className="lg">trails (last 20 s){PURPOSE_KEYS.map((p) => <span key={p.p}><i className="dot" style={{ background: p.colour }} />{p.label}</span>)}</span>}
       {(layers.encounters || layers.livePairs) && <span className="lg">{['planned', 'chance', 'copresence'].map((k) => <span key={k}><i className="dot" style={{ background: ENCOUNTER_COLOUR[k] }} />{k}</span>)}</span>}
       <span className="lg muted">plan: drag = pan · Ctrl + wheel = zoom · double-click = fit</span>
     </div>

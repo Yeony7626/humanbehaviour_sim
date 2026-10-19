@@ -6,6 +6,8 @@ import type { RunSession } from '../app/session';
 import { PlanRenderer, type DesignOverlay, type LayerState, type Legend } from './PlanRenderer';
 import { fitView, levelBox, toWorld } from './transform';
 import type { VgaResult } from '../layers/syntaxOverlay';
+import type { FlowController } from '../app/flow/controller';
+import { EMPTY_MOVEMENT } from '../layers/movement';
 
 export interface Focus { level: string; point: [number, number]; key: number }
 
@@ -13,6 +15,8 @@ export function PlanView(props: {
   session: RunSession; level: number; layers: LayerState; highlightRoom: string | null; vga: Map<string, VgaResult>;
   version: number; onLegend?: (l: Legend) => void; register?: (level: number, r: PlanRenderer | null) => void; height: number;
   design?: DesignOverlay; focus?: Focus | null;
+  /** Animated flow layers (drawn while `flowOn`). */
+  flow?: FlowController; flowOn?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const r = useRef<PlanRenderer | null>(null);
@@ -54,6 +58,18 @@ export function PlanView(props: {
     paint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level]);
+
+  // Animated flow: hold the clock and repaint on every tick while on.
+  useEffect(() => {
+    const ren = r.current, f = props.flow;
+    if (!ren) return;
+    if (!f || !props.flowOn) { ren.movement = EMPTY_MOVEMENT; paint(); return; }
+    const sync = () => { if (r.current) { r.current.movement = f.overlay(); paint(); } };
+    sync();
+    const off = f.onTick(sync), release = f.clock.hold();
+    return () => { off(); release(); if (r.current) r.current.movement = EMPTY_MOVEMENT; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.flow, props.flowOn, session, level]);
 
   // Zoom to a finding pin on this level.
   useEffect(() => {

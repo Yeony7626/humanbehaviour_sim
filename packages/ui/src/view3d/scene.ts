@@ -11,6 +11,7 @@ import { CEILING_M, CHAIR_M, buildLevelModel, type LevelModel } from './model';
 import { buildLevelMeshes, floorGeometry, type MeshKey } from './geometry';
 import { FloorDrape } from './floorTexture';
 import { People } from './people';
+import { FlowPlane } from './flowOverlay';
 import { INK, PLAN } from '../view/theme';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -43,7 +44,7 @@ export function textSprite(lines: string[], h: number, colour = INK.primary, dep
   return s;
 }
 
-export interface Level3D { index: number; model: LevelModel; group: Group; drape: FloorDrape }
+export interface Level3D { index: number; model: LevelModel; group: Group; drape: FloorDrape; flow: FlowPlane }
 
 export class Plan3D {
   readonly scene = new Scene();
@@ -92,8 +93,9 @@ export class Plan3D {
       const label = textSprite([`${model.id}${model.name !== model.id ? ` · ${model.name}` : ''}`, `floor +${model.z.toFixed(2)} m · ${model.ftf.toFixed(2)} m floor to floor`], Math.min(1.5, Math.max(0.5, Math.max(model.bbox.x1 - model.bbox.x0, model.bbox.y1 - model.bbox.y0) / 45)), INK.primary, true); // hidden behind upper floors like the plan it names
       label.center.set(0, 0); label.position.set(model.bbox.x0, model.bbox.y1 + 0.8, CEILING_M + 0.3); // above this level's walls, under the next slab
       group.add(label); this.disposables.push(label.material.map!, label.material);
+      const flow = new FlowPlane(drape.box); group.add(flow.mesh);
       this.scene.add(group);
-      this.levels.push({ index: i, model, group, drape });
+      this.levels.push({ index: i, model, group, drape, flow });
     });
     this.scene.add(this.markers);
   }
@@ -119,7 +121,7 @@ export class Plan3D {
   }
 
   /** People at the replay frame; created on first use with the run's actor capacity. */
-  updatePeople(frame: ArrayLike<number>, visible: boolean) {
+  updatePeople(frame: ArrayLike<number>, visible: boolean, colourOf?: (id: number, state: number) => Color) {
     const n = Math.floor((frame.length - 2) / 6);
     if (!this.people || this.people.mesh.instanceMatrix.count < n) {
       if (this.people) { this.scene.remove(this.people.mesh); this.people.dispose(); }
@@ -127,7 +129,7 @@ export class Plan3D {
       this.scene.add(this.people.mesh);
     }
     this.people.mesh.visible = visible;
-    if (visible) this.people.update(frame, this.shownZ());
+    if (visible) this.people.update(frame, this.shownZ(), colourOf);
   }
 
   /** Scale bar (round length ≈ 1/5 of the plate width, alternating 1/5 ticks) and the plan "+y" arrow south of the plate. */
@@ -158,7 +160,7 @@ export class Plan3D {
 
   dispose() {
     for (const c of [...this.markers.children]) disposeTree(c);
-    for (const l of this.levels) l.drape.dispose();
+    for (const l of this.levels) { l.drape.dispose(); l.flow.dispose(); }
     for (const d of this.disposables) d.dispose();
     this.people?.dispose();
   }

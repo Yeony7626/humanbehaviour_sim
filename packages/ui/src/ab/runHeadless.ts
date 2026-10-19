@@ -2,7 +2,7 @@
 // in chunks; an empty accumulator request after each chunk acts as an in-order acknowledgement and progress tick. The
 // adapter posts the event log and the snapshots in headless mode too, and at the end the whole-run accumulators are
 // requested once, so each seed carries everything the located design metrics need.
-import type { EventRecord, FromWorker, LevelMeta, PartialRunConfig, RunRecord } from '@behavior-sim/sim-core';
+import type { EventRecord, FromWorker, LevelMeta, MovementRecord, PartialRunConfig, RunRecord, TrajectoryStore } from '@behavior-sim/sim-core';
 import { createClient } from '../worker/workerClient';
 
 const CHUNK = 6000;
@@ -15,18 +15,21 @@ export interface HeadlessRun {
   levels: LevelMeta[];
   /** Whole-run accumulators per `${which}:${levelId}` (walk-grid cells, `levels` geometry). */
   acc: Record<string, Float32Array>;
+  /** P6 animated flow: directional flow grid + trips; the trajectory store only when asked (`trajectories`). */
+  movement: MovementRecord | null;
+  trajectories: TrajectoryStore | null;
 }
 
-export async function runHeadless(plan: unknown, config: PartialRunConfig, runId: string, onProgress?: (t_s: number) => void, env?: { build_hash?: string; engine?: string }): Promise<HeadlessRun> {
+export async function runHeadless(plan: unknown, config: PartialRunConfig, runId: string, onProgress?: (t_s: number) => void, env?: { build_hash?: string; engine?: string }, opts: { trajectories?: boolean } = {}): Promise<HeadlessRun> {
   const w = new Worker(new URL('../worker/simWorker.entry.ts', import.meta.url), { type: 'module' });
   const client = createClient({ post: (m) => w.postMessage(m), onMessage: (cb) => w.addEventListener('message', (e) => cb(e.data)) }, runId);
   try {
     const cfg: PartialRunConfig = { ...config, run: { ...config.run!, headless: true } };
-    const ready = await client.init(plan, cfg, env);
+    const ready = await client.init(plan, cfg, env, { trajectories: !!opts.trajectories });
     const events: EventRecord[] = [], snapshots: HeadlessRun['snapshots'] = [];
-    let record: RunRecord | null = null;
+    let record: RunRecord | null = null, movement: MovementRecord | null = null, trajectories: TrajectoryStore | null = null;
     const off = client.on((m) => {
-      if (m.type === 'done') record = m.runRecord;
+      if (m.type === 'done') { record = m.runRecord; movement = m.movement ?? movement; trajectories = m.trajectories ?? trajectories; }
       if (m.type === 'events') events.push(...m.records);
       if (m.type === 'snapshot') snapshots.push(m);
     });
@@ -42,7 +45,7 @@ export async function runHeadless(plan: unknown, config: PartialRunConfig, runId
     client.send({ type: 'snapshot', which: [...HEADLESS_ACC] });
     const acc = (await accMsg).buffers;
     off();
-    return { record: { ...(record as RunRecord), started_at: started, finished_at: new Date().toISOString() }, events, snapshots, levels: ready.levels, acc };
+    return { record: { ...(record as RunRecord), started_at: started, finished_at: new Date().toISOString() }, events, snapshots, levels: ready.levels, acc, movement, trajectories };
   } finally {
     w.terminate();
   }
