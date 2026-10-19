@@ -2,7 +2,7 @@
 // A design review of one plan: four design questions, each answered on the plan at true scale with numbers over N seeds
 // and its design lever; ranked findings pinned on the plan; detailed charts in an evidence drawer; a replay of one seed;
 // A/B scorecard with delta maps. Talks to sim-core only through the worker protocol (sim, design and analysis workers).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AbView } from '../ab/AbView';
 import { ActivityChart } from '../charts/ActivityChart';
 import { DwellChart } from '../charts/DwellChart';
@@ -28,6 +28,9 @@ import { QUESTIONS, type Question } from './design/model';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from './design/seedSet';
 import './app.css';
 
+// 3D view (P6 scope addition): loaded on first use, so three.js stays out of the 2D app and the render-gate page.
+const View3D = lazy(() => import('../view3d/View3D'));
+
 const ENV = { build_hash: 'dev', engine: typeof navigator !== 'undefined' ? navigator.userAgent.match(/Chrom(e|ium)\/[\d.]+/)?.[0] ?? 'browser' : 'browser' };
 
 const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
@@ -52,6 +55,7 @@ export function App() {
   const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
   const [showPeople, setShowPeople] = useState(false);
   const [levelSel, setLevelSel] = useState<'all' | number>('all');
+  const [dim, setDim] = useState<'2d' | '3d'>(() => (new URLSearchParams(window.location.search).get('view') === '3d' ? '3d' : '2d')); // ?view=3d
   const [legend, setLegend] = useState<Legend>({ field: 'none' });
   const [hoverRoom, setHoverRoom] = useState<string | null>(null);
   const [vga, setVga] = useState(new Map<string, VgaResult>());
@@ -174,6 +178,10 @@ export function App() {
                 {([1, 2, 3, 4] as Question[]).map((k) => <button key={k} className={view === k ? 'on' : ''} title={QUESTIONS[k].ask} onClick={() => setView(k)}>{k} · {QUESTIONS[k].title}</button>)}
                 <button className={view === 'replay' ? 'on' : ''} onClick={() => setView('replay')}>Replay</button>
               </div>
+              <div className="seg small" aria-label="2D or 3D">
+                <button className={dim === '2d' ? 'on' : ''} onClick={() => setDim('2d')}>2D plan</button>
+                <button className={dim === '3d' ? 'on' : ''} onClick={() => setDim('3d')} title="Levels stacked at true scale; the same evidence draped on the floor">3D</button>
+              </div>
               {plan.levels.length > 1 && (
                 <div className="seg small" aria-label="level">
                   <button className={levelSel === 'all' ? 'on' : ''} onClick={() => setLevelSel('all')}>all levels</button>
@@ -202,13 +210,17 @@ export function App() {
               </div>
             )}
             {q !== null && !model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set failed: ${set.state.message}` : `Design evidence appears when the run set is done (${set?.state.message ?? ''}).`}</p>}
-            <div className={`plans n${levels.length}`}>
+            {dim === '3d' ? (
+              <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
+                <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} />
+              </Suspense>
+            ) : <div className={`plans n${levels.length}`}>
               {levels.map((i) => (
                 <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
                   height={levels.length > 1 ? 380 : 620} onLegend={i === levels[0] ? setLegend : undefined} design={overlay} focus={focus}
                   register={(lv, r) => { if (r) renderers.current.set(lv, r); else renderers.current.delete(lv); }} />
               ))}
-            </div>
+            </div>}
             {q !== null && model && <DesignLegend model={model} q={q} amenityTag={tag} setAmenityTag={setAmenityTag} encKinds={encKinds} setEncKinds={setEncKinds} encMax={legend.encMax} />}
             {q === null && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} />}
             {(q === null || showPeople) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
@@ -220,7 +232,7 @@ export function App() {
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-space.csv`, perSpaceCsv(rec))}>per-space CSV</button>
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-role.csv`, perRoleCsv(rec))}>per-role CSV</button>
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-run-record.json`, JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
-              {levels.map((i) => <button key={i} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas); }}>plan {plan.levels[i].id} PNG</button>)}
+              {dim === '2d' && levels.map((i) => <button key={i} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas); }}>plan {plan.levels[i].id} PNG</button>)}
             </div>
           </div>
           <div className="right">

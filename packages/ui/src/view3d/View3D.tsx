@@ -1,0 +1,223 @@
+// 3D view of the current plan (P6 scope addition "3D browser view"; decisions rows "Real plan supplied" (3D "Both") and
+// "ARCH540 3D model"): levels stacked at their elevations, walls to the 2.75 m ceiling with door openings, glass,
+// furniture blocks, chairs, full-height cores, people at the replay playhead, and the 2D evidence draped on the floor.
+// Orbit / pan / zoom; plan and axon presets; parallel or perspective projection; the App's level selector isolates a
+// level. Renders on demand (camera change, playhead change, layer change), so an idle view costs nothing.
+import { useEffect, useRef, useState } from 'react';
+import { OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { RunSession } from '../app/session';
+import type { DesignOverlay, LayerState, Legend } from '../view/PlanRenderer';
+import type { Focus } from '../view/PlanView';
+import type { VgaResult } from '../layers/syntaxOverlay';
+import { downloadCanvasPng } from '../export/download';
+import { timeDependent } from './floorTexture';
+import { Plan3D } from './scene';
+
+type Preset = 'plan' | 'axon';
+type Projection = 'parallel' | 'perspective';
+const FOV = 35;
+/** Isometric view from the south-west (azimuth 225°, elevation 35.26°). */
+const AXON_DIR = new Vector3(-1, -1, 1).normalize();
+const PLAN_DIR = new Vector3(0, -1e-4, 1).normalize(); // straight down, +y up the screen
+const DRAPE_THROTTLE_MS = 300;
+
+export interface View3DProps {
+  session: RunSession; levels: number[]; layers: LayerState; design?: DesignOverlay; vga: Map<string, VgaResult>;
+  version: number; focus?: Focus | null; height: number; onLegend?: (l: Legend) => void;
+}
+
+interface Ctx {
+  renderer: WebGLRenderer; plan: Plan3D; persp: PerspectiveCamera; ortho: OrthographicCamera; controls: OrbitControls;
+  projection: Projection; halfH: number; request: () => void;
+}
+
+export default function View3D(props: View3DProps) {
+  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
+  const ctx = useRef<Ctx | null>(null);
+  const propsRef = useRef(props); propsRef.current = props;
+  const [projection, setProjection] = useState<Projection>('parallel');
+  const [info, setInfo] = useState('');
+  const { session } = props;
+  const lastLegend = useRef('');
+  const layersKey = JSON.stringify(props.layers);
+
+  const cam = (c: Ctx) => (c.projection === 'parallel' ? c.ortho : c.persp);
+
+  /** Paint the drapes of the shown levels from the current props, report a changed legend (first shown level, as the
+   *  first 2D level does), place the people and render. */
+  const repaint = (c: Ctx) => {
+    const q = propsRef.current, shown = c.plan.levels.filter((l) => q.levels.includes(l.index));
+    for (const l of shown) l.drape.draw(q.layers, q.design, q.vga);
+    // Report only a changed legend: the App re-renders on it and passes a fresh layers object each render.
+    const lg = shown[0]?.drape.renderer.legend, key = lg ? JSON.stringify(lg) : '';
+    if (lg && key !== lastLegend.current) { lastLegend.current = key; q.onLegend?.(lg); }
+    c.plan.updatePeople(session.replay.frame(), q.layers.actors);
+    c.request();
+  };
+
+  const setOrtho = (c: Ctx, halfH: number) => {
+    const el = box.current!, aspect = Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight);
+    c.halfH = halfH;
+    Object.assign(c.ortho, { left: -halfH * aspect, right: halfH * aspect, top: halfH, bottom: -halfH });
+    c.ortho.updateProjectionMatrix();
+  };
+
+  /** Fit the shown levels from a direction (keeps the current direction when none is given). */
+  const fit = (c: Ctx, dir?: Vector3) => {
+    const b = c.plan.bounds(), centre = b.getCenter(new Vector3());
+    const cur = cam(c);
+    const d = (dir ?? cur.position.clone().sub(c.controls.target).normalize()).clone().normalize();
+    // Project the box corners on the view axes: the tightest frame from this direction (+ 8 % margin).
+    const right = new Vector3().crossVectors(d.clone().negate(), new Vector3(0, 0, 1));
+    if (right.lengthSq() < 1e-12) right.set(1, 0, 0);
+    right.normalize();
+    const upv = new Vector3().crossVectors(right, d.clone().negate()).normalize();
+    let ex = 0, ey = 0, ez = 0;
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+      const p = new Vector3(x, y, z).sub(centre);
+      ex = Math.max(ex, Math.abs(p.dot(right))); ey = Math.max(ey, Math.abs(p.dot(upv))); ez = Math.max(ez, Math.abs(p.dot(d)));
+    }
+    const el = box.current!, aspect = Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight);
+    const halfH = Math.max(1, ey, ex / aspect) * 1.08;
+    const dist = halfH / Math.tan(((FOV / 2) * Math.PI) / 180) + ez;
+    for (const camera of [c.persp, c.ortho]) { camera.up.set(0, 0, 1); camera.position.copy(centre).addScaledVector(d, dist); camera.lookAt(centre); }
+    c.ortho.zoom = 1; setOrtho(c, halfH);
+    c.controls.target.copy(centre); c.controls.update(); c.request();
+  };
+
+  useEffect(() => {
+    const canvas = cv.current!, el = box.current!;
+    const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); // PNG export reads the buffer
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const plan = new Plan3D(session, renderer.capabilities.getMaxAnisotropy());
+    const persp = new PerspectiveCamera(FOV, 1, 0.1, 5000), ortho = new OrthographicCamera(-1, 1, 1, -1, -5000, 5000);
+    persp.up.set(0, 0, 1); ortho.up.set(0, 0, 1);
+    const controls = new OrbitControls(projection === 'parallel' ? ortho : persp, canvas);
+    controls.enableDamping = false; controls.screenSpacePanning = true; controls.zoomToCursor = true;
+    let raf = 0;
+    const c: Ctx = {
+      renderer, plan, persp, ortho, controls, projection, halfH: 10,
+      request: () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => renderer.render(plan.scene, cam(c))); },
+    };
+    ctx.current = c;
+    (window as unknown as { __view3d?: Ctx }).__view3d = c; // console inspection (draw calls, frame time)
+    controls.addEventListener('change', c.request);
+
+    const size = () => {
+      const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
+      renderer.setSize(w, h, false); canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      persp.aspect = w / h; persp.updateProjectionMatrix(); setOrtho(c, c.halfH); c.request();
+    };
+    const ro = new ResizeObserver(size); ro.observe(el); size();
+
+    plan.show(propsRef.current.levels);
+    repaint(c);
+    fit(c, AXON_DIR);
+    const m = plan.levels.reduce((a, l) => a + l.model.furniture.length, 0), ch = plan.levels.reduce((a, l) => a + l.model.chairs.length, 0);
+    setInfo(`${plan.levels.length} level${plan.levels.length > 1 ? 's' : ''} · ${m} furniture blocks · ${ch} chairs`);
+
+    // Playhead: move the people; repaint the drapes at most every DRAPE_THROTTLE_MS when a layer follows the playhead.
+    // Session data (analysis pass, run done): always repaint, throttled the same way.
+    let lastDrape = 0, drapeTimer = 0;
+    const drapeNow = () => { lastDrape = performance.now(); drapeTimer = 0; repaint(c); };
+    const scheduleDrape = () => {
+      if (drapeTimer) return;
+      const wait = DRAPE_THROTTLE_MS - (performance.now() - lastDrape);
+      if (wait <= 0) drapeNow(); else drapeTimer = window.setTimeout(drapeNow, wait);
+    };
+    const onReplay = () => {
+      plan.updatePeople(session.replay.frame(), propsRef.current.layers.actors);
+      if (timeDependent(propsRef.current.layers)) scheduleDrape();
+      c.request();
+    };
+    const offR = session.replay.onChange(onReplay);
+    const offS = session.onChange(scheduleDrape);
+    return () => {
+      offR(); offS(); ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(drapeTimer);
+      controls.removeEventListener('change', c.request); controls.dispose();
+      plan.dispose(); renderer.dispose(); renderer.forceContextLoss();
+      ctx.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
+
+  // Layer / overlay change: repaint the drapes, report the legend (as the first 2D level does), move people.
+  useEffect(() => {
+    const c = ctx.current;
+    if (c) repaint(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layersKey, props.design, props.vga, props.version]);
+
+  // Level isolate / stack.
+  const levelKey = props.levels.join(',');
+  useEffect(() => {
+    const c = ctx.current;
+    if (!c) return;
+    c.plan.show(props.levels);
+    repaint(c);
+    fit(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levelKey]);
+
+  // Projection switch: carry the view over (same target and direction, same visible height).
+  useEffect(() => {
+    const c = ctx.current;
+    if (!c || c.projection === projection) return;
+    const from = cam(c), dir = from.position.clone().sub(c.controls.target), dist = dir.length();
+    const t = Math.tan(((FOV / 2) * Math.PI) / 180);
+    if (projection === 'parallel') {
+      c.ortho.position.copy(from.position); c.ortho.zoom = 1; setOrtho(c, dist * t);
+    } else {
+      const halfH = c.halfH / c.ortho.zoom;
+      c.persp.position.copy(c.controls.target).addScaledVector(dir.normalize(), halfH / t);
+    }
+    c.projection = projection;
+    c.controls.object = cam(c);
+    cam(c).lookAt(c.controls.target);
+    c.controls.update(); c.request();
+  }, [projection]);
+
+  // Finding pin: centre on it, closer in.
+  useEffect(() => {
+    const c = ctx.current, f = props.focus;
+    if (!c || !f) return;
+    const lv = c.plan.levels.find((l) => l.model.id === f.level);
+    if (!lv) return;
+    const target = new Vector3(f.point[0], f.point[1], lv.model.z);
+    const cur = cam(c), dir = cur.position.clone().sub(c.controls.target).normalize();
+    const dist = 30;
+    c.persp.position.copy(target).addScaledVector(dir, dist);
+    c.ortho.position.copy(target).addScaledVector(dir, Math.max(dist, 200));
+    c.ortho.zoom = Math.max(1, c.halfH / 12);
+    c.ortho.updateProjectionMatrix();
+    c.controls.target.copy(target); c.controls.update(); c.request();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.focus?.key]);
+
+  const preset = (p: Preset) => { const c = ctx.current; if (c) fit(c, p === 'plan' ? PLAN_DIR : AXON_DIR); };
+  const png = () => {
+    const c = ctx.current; if (!c) return;
+    c.renderer.render(c.plan.scene, cam(c));
+    downloadCanvasPng(`${session.plan.id}-3d.png`, c.renderer.domElement);
+  };
+
+  return (
+    <div className="view3d" style={{ height: props.height }}>
+      <div className="view3d-bar">
+        <div className="seg small" aria-label="camera preset">
+          <button onClick={() => preset('plan')} title="Top-down, +y up the screen">plan</button>
+          <button onClick={() => preset('axon')} title="Isometric from the south-west">axon</button>
+          <button onClick={() => { const c = ctx.current; if (c) fit(c); }} title="Fit the shown levels, same direction">fit</button>
+        </div>
+        <div className="seg small" aria-label="projection">
+          <button className={projection === 'parallel' ? 'on' : ''} onClick={() => setProjection('parallel')} title="Parallel projection: lengths read true at any depth">parallel</button>
+          <button className={projection === 'perspective' ? 'on' : ''} onClick={() => setProjection('perspective')}>perspective</button>
+        </div>
+        <button onClick={png}>3D PNG</button>
+        <span className="muted">{info} · drag = orbit · right-drag = pan · wheel = zoom</span>
+      </div>
+      <div ref={box} className="view3d-box"><canvas ref={cv} /></div>
+    </div>
+  );
+}
