@@ -6,6 +6,8 @@ import cafeMovedJson from '../../../../fixtures/plans/office-floor-cafe-moved.js
 import residentialJson from '../../../../fixtures/plans/residential-floor.json';
 import typicalJson from '../../../../fixtures/plans/typical-floor-single.json';
 import pinchJson from '../../../../fixtures/plans/corridor-pinch.json';
+import arch540AJson from '../../../../fixtures/plans/arch540-fit-a-open.json';
+import arch540BJson from '../../../../fixtures/plans/arch540-fit-b-private.json';
 
 export interface Scene { id: string; name: string; plan: unknown; config: PartialRunConfig; abPartner?: string }
 
@@ -20,9 +22,14 @@ export const PLANS: Record<string, { name: string; json: unknown }> = {
   'office-floor-cafe-moved': { name: 'office-floor-cafe-moved (café on L01)', json: cafeMovedJson },
   'residential-floor': { name: 'residential-floor', json: residentialJson },
   'typical-floor-single': { name: 'typical-floor-single', json: typicalJson },
+  'arch540-fit-a-open': { name: 'ARCH540 Floors 2–4 · fit A open plan', json: arch540AJson },
+  'arch540-fit-b-private': { name: 'ARCH540 Floors 2–4 · fit B private offices', json: arch540BJson },
 };
 
 export const SCENES: Scene[] = [
+  // Owner's studio plan (39,000 sf typical floor, same shell and core, two fit-outs); headcount follows the drawn desks.
+  { id: 'arch540-a', name: 'ARCH540 Floors 2–4 · fit A open plan · office day', plan: arch540AJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'arch540-fit-b-private' },
+  { id: 'arch540-b', name: 'ARCH540 Floors 2–4 · fit B private offices · office day', plan: arch540BJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'arch540-fit-a-open' },
   { id: 'office-day', name: 'Office day 07:00–19:00 · office-floor · one person per desk', plan: officeJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'office-floor-cafe-moved' },
   { id: 'office-day-cafe-moved', name: 'Office day 07:00–19:00 · café moved to L01 · one person per desk', plan: cafeMovedJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'office-floor' },
   { id: 'office-morning', name: 'Office morning 07:00–10:00 · office-floor · default occupancy', plan: officeJson, config: { preset: 'office', run: { ...DAY, duration_s: 10800 } } },
