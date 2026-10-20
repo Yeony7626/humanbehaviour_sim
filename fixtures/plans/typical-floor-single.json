@@ -21,7 +21,9 @@
         "L03-work": 2
       },
       "population": 16,
-      "note": "P = ⌊160 / 20 × 1 × 2⌋ = 16"
+      "note": "P = ⌊160 / 20 × 1 × 2⌋ = 16",
+      "comes_in": 14,
+      "comes_in_note": "People who come in that day (§8 presence), seed-independent: one anchor room L03-work, default scenario (weekday wed ⇒ m_d = 1, hybrid off, occupancy_fraction 1, window 07:00–19:00). NECB A weekday s(h) peaks at 0.9 (hours 9–16; 12–13 take 0.9 since the lunch rule replaced the noon dip, §8). Present at the peak hour = round(16 × 0.9) = round(14.4) = 14 (generator allocate(): Math.round of the summed formula, §8). Actors are ranked by a random permutation and present at hour h iff rank < present(h), so ranks 0–13 come in and ranks 14–15 never do (scheduled after the window). Hence exactly 14 distinct first entries. population.arrived counts every building entry = 14 + one re-entry per out-of-building luncher (§8 lunch rule, per-occupant p ≈ 0.9 × 0.25 = 0.225; a seeded generator draw, so not fixed here). Seed 3 at 7cdc0d1: 1 out-luncher ⇒ arrived 15. Before 7cdc0d1 the test asserted arrived ≥ 16, which held only when ≥ 2 people lunched out."
     }
   },
   "levels": [

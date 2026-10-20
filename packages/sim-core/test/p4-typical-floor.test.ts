@@ -61,10 +61,12 @@ describe('P4 single typical floor', () => {
     expect(sim.actors.filter((a) => a.script.role === 'occupant').length).toBe(f.meta.p4.population);
     expect(byLift.length).toBeGreaterThan(0);
     const spawnSteps = new Map<string, number[]>(); // per lift: steps at which someone stepped out
+    const entered = new Set<number>(); // actors seen stepping onto the floor at least once (any entrance)
     let prev = sim.actors.map((a) => a.state);
     while (!sim.done) {
       const n = sim.steps;
       sim.step();
+      for (const a of sim.actors) if (prev[a.id] === STATE.inactive && a.state !== STATE.inactive) entered.add(a.id);
       for (const a of byLift) if (prev[a.id] === STATE.inactive && a.state !== STATE.inactive) {
         const k = a.entrance.vertical_link!;
         (spawnSteps.get(k) ?? spawnSteps.set(k, []).get(k)!).push(n);
@@ -79,8 +81,15 @@ describe('P4 single typical floor', () => {
       for (let i = 1; i < groups.length; i++) expect((groups[i] - groups[i - 1]) * DT, link).toBeGreaterThanOrEqual(minHeadway - DT);
     }
     // Everyone who came reached the floor; nobody was stranded or jammed; lift leavers waited for a car.
+    // "Came" = comes in that day (§8 presence): meta.p4.comes_in of the 16, independent of the lunch draws. Each of them
+    // reached the floor, and nobody else did. `population.arrived` counts building entries: those first entries plus one
+    // re-entry per out-of-building lunch (§8, the only mid-day exit goal on this plan) — see meta.p4.comes_in_note.
     const rr = sim.runRecord();
-    expect(rr.population.arrived).toBeGreaterThanOrEqual(f.meta.p4.population);
+    const comesIn = sim.actors.filter((a) => a.script.agenda.length > 0).map((a) => a.id);
+    expect(comesIn.length).toBe(f.meta.p4.comes_in);
+    expect([...entered].sort((x, y) => x - y)).toEqual(comesIn);
+    const reEntries = sim.actors.reduce((s, a) => s + a.script.agenda.filter((g) => g.exit).length, 0);
+    expect(rr.population.arrived).toBe(entered.size + reEntries);
     expect(sim.warnings.filter((w) => /NO_ROUTE|GRIDLOCK/.test(w))).toEqual([]);
     expect(sim.events.some((e) => e.kind === 'dwell' && e.room === 'L03-work')).toBe(true);
     const liftLeaves = sim.events.filter((e) => e.kind === 'queue' && /^el[12]:L03$/.test(e.queue));
