@@ -3,6 +3,7 @@
 // legend for ≥ 2 series, text in ink tokens (never the series colour).
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { downloadText } from '../export/download';
+import { toCsv } from '../export/csv';
 import { INK } from '../view/theme';
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -45,7 +46,9 @@ export function ChartFrame(props: {
         </div>
         <div className="chart-actions">
           <button className="ghost" onClick={() => setShowTable(!showTable)}>{showTable ? 'chart' : 'table'}</button>
-          <button className="ghost" onClick={download} title="Download this chart as SVG">SVG</button>
+          {showTable
+            ? <button className="ghost" onClick={() => downloadText(`${props.fileName}.csv`, toCsv(props.table.head, props.table.rows))} title="Download this table as CSV">CSV</button>
+            : <button className="ghost" onClick={download} title="Download this chart as SVG">SVG</button>}
         </div>
       </header>
       {props.legend && props.legend.length > 1 && (

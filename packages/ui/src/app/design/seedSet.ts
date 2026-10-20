@@ -32,6 +32,11 @@ export class SeedSet {
   store: TrajectoryStore | null = null;
   duration = 0;
   state: SeedSetState = { phase: 'idle', message: '', progress: 0, finished: 0 };
+  /** Wall-clock start of the run (ms) and each seed's progress 0 … 1 (R2F2 progress card). */
+  startedAt = 0;
+  seedProgress = new Map<number, number>();
+  /** Restored from the run-set cache (R2F8e). */
+  restored = false;
   private listeners = new Set<() => void>();
   private cancelled = false;
 
@@ -43,6 +48,15 @@ export class SeedSet {
   private set(s: Partial<SeedSetState>) { if (this.cancelled) return; this.state = { ...this.state, ...s }; for (const l of this.listeners) l(); }
   cancel() { this.cancelled = true; this.listeners.clear(); }
 
+  /** Fill the set from a cached result (R2F8e): model, findings, summary and flow set; no per-seed runs. */
+  restore(c: { model: DesignModel; findings: Finding[]; summary: RunSetSummary; flow: FlowSet | null; duration: number }) {
+    const p = loadPlan(this.rawPlan);
+    if (Array.isArray(p)) return;
+    this.plan = p; this.model = { ...c.model, plan: p }; this.findings = c.findings; this.summary = c.summary; this.flow = c.flow; this.duration = c.duration;
+    this.restored = true;
+    this.set({ phase: 'done', message: `${this.seeds.length} seed${this.seeds.length > 1 ? 's' : ''} [${this.seeds.join(', ')}] · restored from cache`, progress: 1, finished: this.seeds.length });
+  }
+
   async run(): Promise<this> {
     const p = loadPlan(this.rawPlan);
     if (Array.isArray(p)) { this.set({ phase: 'error', message: p.map((e) => `${e.code} ${e.message}`).join('; ') }); return this; }
@@ -50,7 +64,8 @@ export class SeedSet {
     const resolved = resolveConfig(this.config), duration = resolved.run.duration_s!;
     this.duration = duration;
     const t = new Map<number, number>();
-    const tick = () => this.set({ progress: [...t.values()].reduce((s, x) => s + x, 0) / (duration * this.seeds.length) });
+    this.startedAt = Date.now(); this.seedProgress = new Map(this.seeds.map((x) => [x, 0]));
+    const tick = () => { for (const [k, v] of t) this.seedProgress.set(k, Math.min(1, v / duration)); this.set({ progress: [...t.values()].reduce((s, x) => s + x, 0) / (duration * this.seeds.length) }); };
     this.set({ phase: 'running', message: `${this.seeds.length} seed${this.seeds.length > 1 ? 's' : ''}, headless`, progress: 0, finished: 0 });
     try {
       let finished = 0;

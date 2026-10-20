@@ -32,6 +32,19 @@ export interface View3DProps {
   flow?: FlowController; flowOn?: boolean;
   /** Drawn inside the 3D canvas box (top-right, 8 px inset), never over the toolbar: the flow clock / window badge. */
   overlay?: ReactNode;
+  /** The App's tab: a change resets the camera to that tab's preset (R2F9b). */
+  tabKey?: string;
+  /** Cutaway walls and faded furniture (Flow and question tabs, R2F9c). */
+  cutaway?: boolean;
+}
+
+/** The camera must never be mirrored (R2F9a): a right-handed view (det of the view matrix > 0), +z up on screen and the
+ *  eye above the target. Returns the failed check, or an empty string when the camera is fine. */
+export function cameraCheck(cam: { matrixWorldInverse: { determinant(): number }; up: { z: number }; position: { z: number } }, target: { z: number }): string {
+  if (!(cam.matrixWorldInverse.determinant() > 0)) return 'view matrix determinant <= 0 (mirrored)';
+  if (!(cam.up.z > 0)) return 'camera up is not +z';
+  if (!(cam.position.z > target.z)) return 'eye below the target';
+  return '';
 }
 
 interface Ctx {
@@ -45,6 +58,7 @@ export default function View3D(props: View3DProps) {
   const propsRef = useRef(props); propsRef.current = props;
   const [projection, setProjection] = useState<Projection>('parallel');
   const [info, setInfo] = useState('');
+  const [flash, setFlash] = useState(0);
   const { session } = props;
   const lastLegend = useRef('');
   const flowActive = useRef(false);
@@ -120,8 +134,9 @@ export default function View3D(props: View3DProps) {
     const ro = new ResizeObserver(size); ro.observe(el); size();
 
     plan.show(propsRef.current.levels);
+    plan.setCutaway(!!propsRef.current.cutaway);
     repaint(c);
-    fit(c, AXON_DIR);
+    fit(c, propsRef.current.tabKey !== undefined && propsRef.current.tabKey !== 'replay' ? PLAN_DIR : AXON_DIR);
     const m = plan.levels.reduce((a, l) => a + l.model.furniture.length, 0), ch = plan.levels.reduce((a, l) => a + l.model.chairs.length, 0);
     setInfo(`${plan.levels.length} level${plan.levels.length > 1 ? 's' : ''} · ${m} furniture blocks · ${ch} chairs`);
 
@@ -175,7 +190,10 @@ export default function View3D(props: View3DProps) {
       if (!force && now - last < 33) return;
       last = now;
       const ov = f.overlay(), shown = propsRef.current.levels;
-      for (const l of c.plan.levels) if (shown.includes(l.index)) l.flow.paint(session.plan, l.index, ov); else l.flow.mesh.visible = false;
+      // Screen px per metre now: flow lines keep at least 2 screen px however far the camera is (R2F9c).
+      const el = box.current, hpx = Math.max(1, el?.clientHeight ?? 600);
+      const ppm = c.projection === 'parallel' ? hpx / (2 * c.halfH / c.ortho.zoom) : hpx / (2 * c.persp.position.distanceTo(c.controls.target) * Math.tan(((FOV / 2) * Math.PI) / 180));
+      for (const l of c.plan.levels) if (shown.includes(l.index)) l.flow.paint(session.plan, l.index, ov, ppm); else l.flow.mesh.visible = false;
       const st = f.store;
       if (st) c.plan.updatePeople(frameAt(st, f.clock.t), true, (id, s) => (s >= 1 && s <= 5 ? pc[purposeAt(st, f.clock.t, id)] ?? grey : grey));
       else c.plan.updatePeople(session.replay.frame(), false);
@@ -222,18 +240,26 @@ export default function View3D(props: View3DProps) {
     if (!c || !f) return;
     const lv = c.plan.levels.find((l) => l.model.id === f.level);
     if (!lv) return;
-    const target = new Vector3(f.point[0], f.point[1], lv.model.z);
-    const cur = cam(c), dir = cur.position.clone().sub(c.controls.target).normalize();
-    const dist = 30;
-    c.persp.position.copy(target).addScaledVector(dir, dist);
-    c.ortho.position.copy(target).addScaledVector(dir, Math.max(dist, 200));
-    c.ortho.zoom = Math.max(1, c.halfH / 12);
+    // Translate only (R2F9a): eye and target move by the same vector, so the view direction and the +z up-vector stay
+    // exactly as the preset left them; closer in by zoom (parallel) or by sliding along the same direction (perspective).
+    const target = new Vector3(f.point[0], f.point[1], lv.model.z), delta = target.clone().sub(c.controls.target);
+    c.persp.position.add(delta); c.ortho.position.add(delta);
+    const pd = c.persp.position.clone().sub(target), dist = Math.min(pd.length(), 30);
+    c.persp.position.copy(target).addScaledVector(pd.normalize(), dist);
+    c.ortho.zoom = Math.max(c.ortho.zoom, c.halfH / 12);
     c.ortho.updateProjectionMatrix();
-    c.controls.target.copy(target); c.controls.update(); c.request();
+    c.controls.target.copy(target); c.controls.update();
+    const camNow = cam(c); camNow.updateMatrixWorld();
+    const bad = cameraCheck(camNow, target);
+    if (bad) { console.warn(`3D focus: ${bad}; refitting`); fit(c, AXON_DIR); }
+    c.request();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus?.key]);
 
   const preset = (p: Preset) => { const c = ctx.current; if (c) fit(c, p === 'plan' ? PLAN_DIR : AXON_DIR); };
+  // Tab change: the tab's own preset (question and Flow tabs read the floor from above; Replay is axon) (R2F9b).
+  useEffect(() => { if (props.tabKey !== undefined) preset(props.tabKey === 'replay' ? 'axon' : 'plan'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.tabKey]);
+  useEffect(() => { const c = ctx.current; if (!c) return; c.plan.setCutaway(!!props.cutaway); c.request(); }, [props.cutaway]);
   const png = () => {
     const c = ctx.current; if (!c) return;
     c.renderer.render(c.plan.scene, cam(c));
@@ -246,7 +272,7 @@ export default function View3D(props: View3DProps) {
         <div className="seg small" aria-label="camera preset">
           <button onClick={() => preset('plan')} title="Top-down, +y up the screen">plan</button>
           <button onClick={() => preset('axon')} title="Isometric from the south-west">axon</button>
-          <button onClick={() => { const c = ctx.current; if (c) fit(c); }} title="Fit the shown levels, same direction">fit</button>
+          <button onClick={() => { const c = ctx.current; if (c) { fit(c); setFlash((n) => n + 1); } }} title="Fit the shown levels, same direction">fit</button>
         </div>
         <div className="seg small" aria-label="projection">
           <button className={projection === 'parallel' ? 'on' : ''} onClick={() => setProjection('parallel')} title="Parallel projection: lengths read true at any depth">parallel</button>
@@ -254,8 +280,9 @@ export default function View3D(props: View3DProps) {
         </div>
         <button onClick={png}>3D PNG</button>
         <span className="muted">{info} · drag = orbit · right-drag = pan · wheel = zoom</span>
+        <span className="caption3d">for presenting the space; read numbers in 2D</span>
       </div>
-      <div ref={box} className="view3d-box"><canvas ref={cv} />{props.overlay}</div>
+      <div ref={box} className={`view3d-box${flash ? ' flash' : ''}`} onAnimationEnd={() => setFlash(0)}><canvas ref={cv} />{props.overlay}</div>
     </div>
   );
 }

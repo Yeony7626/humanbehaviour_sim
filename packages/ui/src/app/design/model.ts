@@ -2,6 +2,7 @@
 // reduced to mean ± CI. One registry of metrics serves the question panels, the findings, the A/B scorecard and the CSV.
 import { TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type Pt, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
 import { exactStat, statOf, type Stat } from './stats';
+import { displayName, roomName } from '../names';
 
 /** Seat or desk rooms: where peak ÷ capacity is a use measure (A, thresholds.ts `capacity`). */
 export const seatedTag = (tag: string) => { const t = TAG_DEFAULTS[tag as keyof typeof TAG_DEFAULTS]?.target; return t === 'seat' || t === 'desk'; };
@@ -93,6 +94,23 @@ export function runScalars(r: DesignRun, plan: Plan): Record<string, number> {
   return out;
 }
 
+/** Plain-language element name (R2F10d): a door is named by the room it serves ("Women's Room door"), a stair or lift
+ *  by its link id, a service point by its room. */
+export function elementName(plan: Plan, d: { id: string; kind: string; label: string }): string {
+  if (d.kind === 'door') {
+    const door = plan.doors.find((x) => x.id === d.id);
+    if (!door) return d.label;
+    const [a, b] = door.rooms.map((id) => plan.rooms.find((r) => r.id === id));
+    const named = b && !b.is_circulation ? b : a && !a.is_circulation ? a : b ?? a;
+    return named ? `${displayName(named)} door` : d.label;
+  }
+  if (d.kind === 'service') {
+    const sp = plan.service_points.find((x) => x.id === d.id), t = sp && plan.targets.find((x) => x.id === sp.target);
+    return t ? `${roomName(plan, t.room)} service point` : d.label;
+  }
+  return d.label;
+}
+
 export interface AggElement { id: string; kind: ElementDelay['kind']; label: string; at: ElementDelay['at']; width_m?: number;
   delay: Stat; waits: Stat; max_queue: Stat; worst_queue: number; worst_queue_t: number; seeds_with_delay: number }
 export interface AggCrowd { room: string; tag: string; level: string; capacity: number; peak: Stat; peak_max: number; circulation: boolean }
@@ -164,7 +182,7 @@ export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs
     const ofSeed = runs.map((r) => r.delays.find((x) => x.id === d.id));
     let worst = 0, worstT = NaN;
     for (const x of ofSeed) if (x && x.max_queue > worst) { worst = x.max_queue; worstT = x.max_queue_t; }
-    return { id: d.id, kind: d.kind, label: d.label, at: d.at, width_m: d.width_m,
+    return { id: d.id, kind: d.kind, label: elementName(plan, d), at: d.at, width_m: d.width_m,
       delay: statOf(ofSeed.map((x) => x?.delay_ps ?? 0)), waits: statOf(ofSeed.map((x) => x?.waits ?? 0)), max_queue: statOf(ofSeed.map((x) => x?.max_queue ?? 0)),
       worst_queue: worst, worst_queue_t: worstT, seeds_with_delay: ofSeed.filter((x) => x && x.delay_ps > 0).length };
   }).sort((a, b) => b.delay.mean - a.delay.mean || (a.id < b.id ? -1 : 1));

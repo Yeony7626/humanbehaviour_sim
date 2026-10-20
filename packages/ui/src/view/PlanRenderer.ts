@@ -1,8 +1,9 @@
 // Plan canvas renderer (Canvas 2D): draws one level of the plan, the data layers and the actor layer for the frame at
 // the replay playhead. Synchronous `render()`, so the test hook can paint and resolve on the next animation frame.
-// Layer order, bottom → top: rooms · heatmap | flow | LOS | VGA · walls and doors · encounters · door counts · queues ·
-// headings · actors.
-import { resolveConfig, type Plan } from '@behavior-sim/sim-core';
+// Layer order, bottom → top: rooms · heatmap | flow | LOS | VGA · walls and doors · encounters · door counts · design
+// overlays · flow overlays · room labels (P6 visual review round 2, R2F10a: after the overlays, with a paper halo) ·
+// queues · trails · headings · actors · pins · Q3 callouts.
+import { resolveConfig, type Plan, type Pt } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
 import { snapshotAt } from '../app/session';
 import type { EventRecord } from '@behavior-sim/sim-core';
@@ -10,16 +11,20 @@ import { drawActors, drawHeadings } from '../layers/actors';
 import { drawLos, drawQueues } from '../layers/congestion';
 import { doorCrossings, drawDoorCounts, drawFlow } from '../layers/flow';
 import { cellMask, type CellGrid } from '../layers/grid';
-import { accWindow, drawHeatmap, type AccWindow, type ScaleInfo } from '../layers/heatmap';
+import { accWindow, drawDwell, drawHeatmap, dwellField, type AccWindow, type DwellField, type ScaleInfo } from '../layers/heatmap';
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
-import { drawPlan, drawWalls } from '../layers/plan';
+import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
 import { drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawPins, drawScaleBar, resetLabels, type Hit } from '../layers/design';
 import type { DesignModel, Question } from '../app/design/model';
 import { clockOf, perRun, type Finding } from '../app/design/findings';
+import { displayName } from '../app/names';
+import { fmtStat } from '../app/design/stats';
+import { fmt } from '../charts/format';
 import { PLAN } from './theme';
-import { drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, movementHits, type MovementOverlay } from '../layers/movement';
-import { toWorld, type View } from './transform';
+import { calloutRects, calloutRooms, drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, movementHits, type MovementOverlay } from '../layers/movement';
+import { toScreen, toWorld, type View } from './transform';
+import type { RoomInfo } from './interact';
 
 export type FieldLayer = 'none' | 'dwell' | 'density' | 'flow' | 'los' | 'vga';
 
@@ -38,6 +43,10 @@ export interface LayerState {
   smooth: boolean;
   /** Walker trails at the playhead (last 20 s, coloured by trip purpose; from the run's trajectory store). */
   trails?: boolean;
+  /** Dwell: leave out each desk's own seat cells (R2F5, a labelled toggle; default on). */
+  excludeDesks?: boolean;
+  /** People as 5 px white discs with a black outline (design-question tabs, R2F7e). */
+  plainPeople?: boolean;
 }
 
 /** Design-question overlay (P6 rework): whole-run evidence of one question over N seeds, plus finding pins. */
@@ -52,9 +61,10 @@ export interface DesignOverlay {
   encMax?: number;
 }
 
+/** Replay opens on the plan with people, queues and labels and no field (R2F5); fields are one click away. */
 export const DEFAULT_LAYERS: LayerState = {
-  field: 'dwell', window: 'run', doorCounts: false, queues: true, encounters: false, livePairs: true,
-  actors: true, headings: true, labels: true, targets: true, smooth: false,
+  field: 'none', window: 'run', doorCounts: false, queues: true, encounters: false, livePairs: true,
+  actors: true, headings: true, labels: true, targets: true, smooth: false, excludeDesks: true,
 };
 /** Render-gate page: plan and actors only, nothing that could sit under an actor mark and change between screenshots. */
 export const TEST_LAYERS: LayerState = {
@@ -87,18 +97,36 @@ export class PlanRenderer {
   movement: MovementOverlay = EMPTY_MOVEMENT;
   /** Cursor on the canvas (CSS px), for pin clusters that fan out and hover texts; null = not over the canvas. */
   hover: [number, number] | null = null;
-  /** Hover hits of the last paint (pins, door callouts). */
+  /** Pin clusters fanned out by a click (R2F1), until the next click. */
+  expanded = new Set<string>();
+  /** Hover / click hits of the last paint (pins, clusters, door callouts, Q2 element circles). */
   hits: Hit[] = [];
 
   /** What the cursor is over: a pin (cluster), a door callout, else the room (name, tag, label hidden or not). */
   hoverText(x: number, y: number): string {
     const h = this.hits.find((k) => Math.hypot(k.x - x, k.y - y) <= k.r);
     if (h) return h.text;
+    const room = this.roomAt(x, y);
+    return room ? `${displayName(room)} · ${room.tag}${room.is_circulation ? ' (circulation)' : ''}` : '';
+  }
+
+  /** Room of this level under a canvas point. */
+  roomAt(x: number, y: number) {
     const plan = this.plan ?? this.session?.plan, lvl = plan?.levels[this.level];
-    if (!plan || !lvl) return '';
+    if (!plan || !lvl) return undefined;
     const [wx, wy] = toWorld(this.view, x, y);
-    const room = plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, wx, wy));
-    return room ? `${room.label ?? room.id} · ${room.tag}${room.is_circulation ? ' (circulation)' : ''} · ${room.id}` : '';
+    return plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, wx, wy));
+  }
+
+  /** Popover of the room under a canvas point (R2F1): display name, area, peak occupancy over the run set and capacity. */
+  roomInfo(x: number, y: number): RoomInfo | null {
+    const room = this.roomAt(x, y);
+    if (!room) return null;
+    const c = this.design.model?.crowd.find((k) => k.room === room.id);
+    const lines = [`${room.tag}${room.is_circulation ? ' (circulation)' : ''} · ${fmt(room.area_m2, 0)} m²`];
+    if (c) lines.push(`peak occupancy ${fmtStat(c.peak, 'people', 1)}${c.capacity > 0 ? ` · capacity ${c.capacity}` : ''}`);
+    else lines.push(`${room.capacity > 0 ? `capacity ${room.capacity} · ` : ''}peak occupancy when the run set finishes`);
+    return { title: displayName(room), lines };
   }
 
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
@@ -124,6 +152,8 @@ export class PlanRenderer {
     return lv && lv.id === key ? { x0: lv.origin_xy[0], y0: lv.origin_xy[1], cell: lv.cell_m, cols: lv.cols, rows: lv.rows } : null;
   }
 
+  private dwellCache: { key: string; f: DwellField } | null = null;
+
   render() {
     const ctx = this.canvas.getContext('2d')!;
     const dpr = this.canvas.width / this.width;
@@ -148,16 +178,27 @@ export class PlanRenderer {
         const m = this.mask(plan, lvl.id, g);
         const key = `${s.client.runId}:${lvl.id}`;
         if (L.field === 'flow') this.legend.scale = drawFlow(ctx, v, g, w, m, key, L.smooth);
-        else this.legend.scale = drawHeatmap(ctx, v, g, w, L.field, m, key, L.smooth);
+        else if (L.field === 'dwell') {
+          // Dwell on 1 m cells, own-desk sitting left out by default (R2F5).
+          const ex = L.excludeDesks !== false, dk = `${key}:${w.t0_s}:${w.t1_s}:${ex}`;
+          if (this.dwellCache?.key !== dk) {
+            const desks = plan.targets.filter((x) => x.level === lvl.id && x.type === 'desk').map((x) => x.point);
+            this.dwellCache = { key: dk, f: dwellField(g, w.values, desks, plan.rooms.filter((r) => r.level === lvl.id).map((r) => r.polygon), ex) };
+          }
+          const f = this.dwellCache.f;
+          this.legend.scale = drawDwell(ctx, v, f, (i) => {
+            const x = f.g.x0 + (i % f.g.cols) + 0.5, y = f.g.y0 + Math.floor(i / f.g.cols) + 0.5;
+            const r = plan.rooms.find((k) => k.level === lvl.id && inPoly(k.polygon, x, y));
+            return r ? displayName(r) : lvl.id;
+          }, ex);
+        } else this.legend.scale = drawHeatmap(ctx, v, g, w, L.field, m, key, L.smooth);
       }
     }
     if (s && g && L.field === 'los' && frame.length) this.legend.los = drawLos(ctx, v, g, this.mask(plan, lvl.id, g), frame, this.level, s.resolved ?? resolveConfig(s.config));
     if (L.field === 'vga') { const r = this.vga.get(lvl.id); if (r) this.legend.vga = drawVga(ctx, v, r); }
 
     if (this.movement.on && this.movement.show.heat) drawPresence(ctx, v, lvl.id, this.movement);
-    // Room labels: rooms that carry a finding pin are placed first (P6 review round 1, V5).
-    const pinned = new Set(this.design.findings.filter((f) => f.pin && f.pin.level === lvl.id).map((f) => plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, f.pin!.point[0], f.pin!.point[1]))?.id));
-    drawWalls(ctx, v, plan, lvl.id, { ...L, labelPriority: (id) => (pinned.has(id) ? 1 : 0) });
+    drawWalls(ctx, v, plan, lvl.id, { ...L, labels: false });
     const hr = this.highlightRoom ? plan.rooms.find((r) => r.id === this.highlightRoom && r.level === lvl.id) : undefined;
     if (hr) {
       ctx.beginPath();
@@ -174,21 +215,37 @@ export class PlanRenderer {
     }
     const D = this.design, dm = D.model;
     resetLabels();
+    const designHits: Hit[] = [];
     if (dm && D.q === 1) drawCore(ctx, v, dm, lvl.id);
-    if (dm && D.q === 2) drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts));
+    if (dm && D.q === 2) designHits.push(...drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts)));
     if (dm && D.q === 3) drawAmenity(ctx, v, dm, lvl.id, D.amenityTag);
     if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax);
     if (this.movement.on) drawMovement(ctx, v, plan, this.level, this.movement);
+    else { calloutRects.length = 0; calloutRooms.clear(); }
+    // Room labels after the overlays (R2F10a): rooms carrying a pin or a door callout first; clear of callouts, desk
+    // dots and pins. On the render-gate page nothing is drawn between the walls and here, so its pixels do not move.
+    if (L.labels) {
+      const pinned = new Set(this.design.findings.filter((f) => f.pin && f.pin.level === lvl.id).map((f) => plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, f.pin!.point[0], f.pin!.point[1]))?.id));
+      const pts: Pt[] = [];
+      if (dm && (D.q === 1 || D.q === 3)) {
+        const rows = D.q === 1 ? dm.static.core.rows : dm.static.amenity.find((a) => a.tag === D.amenityTag)?.rows ?? [];
+        for (const r of rows) if (r.level === lvl.id) pts.push(toScreen(v, r.point[0], r.point[1]));
+      }
+      for (const f of D.findings) if (f.pin?.level === lvl.id) { const p = toScreen(v, f.pin.point[0], f.pin.point[1]); pts.push(p, [p[0], p[1] - 16]); }
+      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects], avoidPts: pts, halo: true });
+    }
     if (s && L.queues) drawQueues(ctx, v, plan, lvl.id, queuesAt(s.events, t));
     if (s && frame.length && L.livePairs) {
       drawLivePairs(ctx, v, frame, this.level, encountersIn(s.events, lvl.id, t, t), t);
       drawGroups(ctx, v, frame, this.level, snapshotAt(s.snapshots, t), t);
     }
     if (s?.trajectories && frame.length && L.trails && !this.movement.on) drawTrailsLayer(ctx, v, s.trajectories, this.level, t);
-    if (frame.length && L.headings) drawHeadings(ctx, v, frame, this.level);
-    if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight);
+    // Heading ticks only with the people they belong to (R2F5).
+    if (frame.length && L.headings && L.actors && !L.plainPeople) drawHeadings(ctx, v, frame, this.level);
+    if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight, L.plainPeople ? { plain: true } : L.field !== 'none' ? { alpha: 0.4 } : {});
     this.hits = this.movement.on ? [...movementHits] : [];
-    if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover));
+    this.hits.push(...designHits);
+    if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover, this.expanded));
     // Q3 capacity callouts last, so no pin covers them (P6 review round 1, A6).
     if (dm && D.q === 3) drawAmenityCallouts(ctx, v, dm, lvl.id, D.amenityTag);
     if (this.scaleBar) drawScaleBar(ctx, v, this.width, this.height);

@@ -68,6 +68,7 @@ export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: {
         <label>speed <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}</select></label>
         <span className="clock">{Number.isFinite(t) ? hhmmss(start_s + t) : '--:--'}<small>{Number.isFinite(t) ? ` · t = ${t.toFixed(1)} s` : ''}</small></span>
         {busy && <span className="muted">re-simulating from keyframe…</span>}
+        {drag !== null && !busy && <span className="muted">seeking…</span>}
       </div>
       <div ref={track} className="tl-track"
         onPointerDown={(e) => { if (disabled) return; (e.target as HTMLElement).setPointerCapture(e.pointerId); setDrag(timeAt(e.clientX)); }}

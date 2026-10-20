@@ -44,13 +44,19 @@ export function textSprite(lines: string[], h: number, colour = INK.primary, dep
   return s;
 }
 
-export interface Level3D { index: number; model: LevelModel; group: Group; drape: FloorDrape; flow: FlowPlane }
+export interface Level3D { index: number; model: LevelModel; group: Group; drape: FloorDrape; flow: FlowPlane; /** Wall, glass and core meshes (and their edges): cut to CUT_M in the cutaway. */ tall: Object3D[] }
+
+/** Cutaway wall height [m] on the Flow and question tabs (R2F9c) and the furniture opacity there. */
+export const CUT_M = 1.1, CUT_FURNITURE_OPACITY = 0.28;
 
 export class Plan3D {
   readonly scene = new Scene();
   readonly levels: Level3D[] = [];
   people: People | null = null;
   private mats = materials();
+  private chairMat = new MeshLambertMaterial({ color: 0x6f6b62 });
+  private furnEdge = new LineBasicMaterial({ color: PLAN.wall });
+  cutaway = false;
   private markers = new Group();
   private disposables: { dispose(): void }[] = [];
   private session: RunSession;
@@ -63,12 +69,13 @@ export class Plan3D {
     const plan = session.plan;
     const edgeMat = new LineBasicMaterial({ color: PLAN.wall });
     const chairGeom = new BoxGeometry(CHAIR_M, CHAIR_M, CHAIR_M).translate(0, 0, CHAIR_M / 2);
-    const chairMat = new MeshLambertMaterial({ color: 0x6f6b62 });
-    this.disposables.push(edgeMat, chairGeom, chairMat, ...Object.values(this.mats));
+    const chairMat = this.chairMat;
+    this.disposables.push(edgeMat, chairGeom, chairMat, this.furnEdge, ...Object.values(this.mats));
     plan.levels.forEach((_, i) => {
       const model = buildLevelModel(plan, session.rawPlan, i);
       const group = new Group(); group.position.z = model.z; group.name = model.id;
       const drape = new FloorDrape(session, i, model.bbox, anisotropy);
+      const tall: Object3D[] = [];
       const fg = floorGeometry(model, drape.box);
       if (fg) {
         const fm = new MeshBasicMaterial({ map: drape.texture }); // unlit: the drape keeps the 2D colours; slab top sits 1 cm below
@@ -77,10 +84,12 @@ export class Plan3D {
       for (const { key, geometry } of buildLevelMeshes(model)) {
         const mesh = new Mesh(geometry, this.mats[key]); mesh.name = `${model.id}:${key}`;
         group.add(mesh); this.disposables.push(geometry);
+        if (key === 'wall' || key === 'glass' || key === 'core') tall.push(mesh);
         if (key === 'wall' || key === 'core' || key === 'furniture' || key === 'structure') {
           const eg = new EdgesGeometry(geometry, 30);
-          const lines = new LineSegments(eg, edgeMat); lines.renderOrder = 1;
+          const lines = new LineSegments(eg, key === 'furniture' ? this.furnEdge : edgeMat); lines.renderOrder = 1;
           group.add(lines); this.disposables.push(eg);
+          if (key !== 'furniture' && key !== 'structure') tall.push(lines);
         }
       }
       if (model.chairs.length) {
@@ -95,9 +104,17 @@ export class Plan3D {
       group.add(label); this.disposables.push(label.material.map!, label.material);
       const flow = new FlowPlane(drape.box); group.add(flow.mesh);
       this.scene.add(group);
-      this.levels.push({ index: i, model, group, drape, flow });
+      this.levels.push({ index: i, model, group, drape, flow, tall });
     });
     this.scene.add(this.markers);
+  }
+
+  /** Cutaway (R2F9c): walls, glass and cores cut at CUT_M, furniture and chairs at CUT_FURNITURE_OPACITY, so the
+   *  evidence on the floor reads from above. */
+  setCutaway(on: boolean) {
+    this.cutaway = on;
+    for (const l of this.levels) for (const o of l.tall) o.scale.z = on ? CUT_M / CEILING_M : 1;
+    for (const m of [this.mats.furniture, this.chairMat, this.furnEdge] as Material[]) { m.transparent = on; m.opacity = on ? CUT_FURNITURE_OPACITY : 1; m.depthWrite = !on; m.needsUpdate = true; }
   }
 
   /** Show only these level indices; markers move to the lowest shown level. */
@@ -155,7 +172,7 @@ export class Plan3D {
     sh.moveTo(-al * 0.06, -al / 2); sh.lineTo(al * 0.06, -al / 2); sh.lineTo(al * 0.06, al * 0.2); sh.lineTo(al * 0.2, al * 0.2);
     sh.lineTo(0, al / 2); sh.lineTo(-al * 0.2, al * 0.2); sh.lineTo(-al * 0.06, al * 0.2); sh.closePath();
     const arrow = new Mesh(new ShapeGeometry(sh), black); arrow.position.set(ax, y, z); this.markers.add(arrow);
-    const yl = textSprite(['+y (plan)'], Math.max(0.6, L / 8)); yl.center.set(0, 0.5); yl.position.set(ax + al * 0.3, y + al * 0.3, z + 0.05); this.markers.add(yl);
+    const yl = textSprite(['plan +y (true north not set)'], Math.max(0.6, L / 8)); yl.center.set(0, 0.5); yl.position.set(ax + al * 0.3, y + al * 0.3, z + 0.05); this.markers.add(yl);
   }
 
   dispose() {

@@ -4,6 +4,9 @@ import { PLAN } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 
 export interface PlanLayerOpts { labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number }
+/** Room labels drawn after the overlays (P6 visual review round 2, R2F10a): screen boxes and points to keep clear of
+ *  (door callouts, desk dots, pins) and a 3 px paper halo. */
+export interface LabelOpts { priority?: (roomId: string) => number; avoid?: readonly Rect[]; avoidPts?: readonly (readonly [number, number])[]; halo?: boolean }
 
 export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: PlanLayerOpts) {
   const S = (x: number, y: number) => toScreen(v, x, y);
@@ -52,12 +55,22 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
     ctx.fillStyle = PLAN.target;
     for (const t of plan.targets.filter((x) => x.level === levelId)) { const [x, y] = S(t.point[0], t.point[1]); ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
   }
-  if (o.labels) drawRoomLabels(ctx, v, plan, levelId, placed, stopLabels, o.labelPriority);
+  if (o.labels) drawRoomLabels(ctx, v, plan, levelId, placed, stopLabels, { priority: o.labelPriority });
+}
+
+/** Room and stop labels alone, over everything drawn so far (R2F10a): call drawWalls with labels off first. */
+export function drawPlanLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: LabelOpts) {
+  const placed: Rect[] = [...(o.avoid ?? [])], stops: [string, number, number][] = [];
+  for (const l of plan.vertical_links) for (const s of l.stops.filter((x) => x.level === levelId)) {
+    const [x, y] = toScreen(v, s.point[0], s.point[1]);
+    placed.push([x - 6, y - 6, x + 6, y + 6]); stops.push([l.id, x, y]);
+  }
+  drawRoomLabels(ctx, v, plan, levelId, placed, stops, o);
 }
 
 // --- Room labels (P6 review round 1, A3 / V5) --------------------------------------------------------------------
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-type Rect = [number, number, number, number];
+export type Rect = [number, number, number, number];
 const hit = (a: Rect, b: Rect) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /** Amenity and open-plan rooms get the large caps label; cellular and everything else the small one. */
@@ -133,7 +146,27 @@ export function labelAnchor(poly: readonly (readonly [number, number])[]): [numb
  * (rooms carrying a pin or a door callout first, then amenities, then by area); clipped to the plate outline. The tag
  * line is not drawn (hover / legend).
  */
-function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, placed: Rect[], stops: [string, number, number][], priority?: (roomId: string) => number) {
+/** Sampled interior point of a room farthest from its walls and from the given screen points (desk dots, pins), in
+ *  world coordinates; null when no sample keeps 4 px from every point (R2F10a). */
+function clearAnchor(poly: readonly (readonly [number, number])[], v: View, pts: readonly (readonly [number, number])[], need: number): [number, number] | null {
+  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), N = 24;
+  const sx0 = (x0 - v.ox) * v.scale, sx1 = (x1 - v.ox) * v.scale, sy0 = (v.oy - y1) * v.scale, sy1 = (v.oy - y0) * v.scale;
+  const near = pts.filter((p) => p[0] >= sx0 - 40 && p[0] <= sx1 + 40 && p[1] >= sy0 - 40 && p[1] <= sy1 + 40);
+  let best: [number, number] | null = null, bd = need;
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) {
+    const x = x0 + ((x1 - x0) * i) / N, y = y0 + ((y1 - y0) * j) / N;
+    if (!inPoly(poly, x, y)) continue;
+    const sx = (x - v.ox) * v.scale, sy = (v.oy - y) * v.scale;
+    let d = edgeDist(poly, x, y) * v.scale;
+    for (const p of near) d = Math.min(d, Math.hypot(p[0] - sx, p[1] - sy) * 1.6);
+    if (d > bd) { bd = d; best = [x, y]; }
+  }
+  return best;
+}
+
+function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, placed: Rect[], stops: [string, number, number][], lo: LabelOpts = {}) {
+  const priority = lo.priority, pts = lo.avoidPts ?? [];
   const rooms = plan.rooms.filter((r) => r.level === levelId);
   ctx.save();
   ctx.beginPath();
@@ -147,7 +180,9 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
     const size = big ? 11 : 9, lh = size + 4;
     ctx.font = big ? `600 ${size}px ${FONT}` : `${size}px ${FONT}`;
-    const [ax, ay] = labelAnchor(r.polygon), [x, y] = toScreen(v, ax, ay);
+    // Large open rooms with desk dots or pins: the clearest interior spot, else the usual anchor (R2F10a).
+    const clear = pts.length && bw * bh > 120 * 80 ? clearAnchor(r.polygon, v, pts, 12) : null;
+    const [ax, ay] = clear ?? labelAnchor(r.polygon), [x, y] = toScreen(v, ax, ay);
     for (const cand of labelCandidates(r)) {
       const text = big ? cand.toUpperCase() : cand, w = ctx.measureText(text).width + 8;
       if (w > bw || lh > bh) continue;
@@ -156,7 +191,9 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
       const corner = (sx: number, sy: number) => inPoly(r.polygon, sx / v.scale + v.ox, v.oy - sy / v.scale);
       if (!(corner(rect[0], rect[1]) && corner(rect[2], rect[1]) && corner(rect[0], rect[3]) && corner(rect[2], rect[3]))) continue;
       if (placed.some((p) => hit(p, rect))) continue;
+      if (pts.some((p) => p[0] > rect[0] - 3 && p[0] < rect[2] + 3 && p[1] > rect[1] - 3 && p[1] < rect[3] + 3)) continue;
       placed.push(rect);
+      if (lo.halo) { ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,252,251,0.95)'; ctx.strokeText(text, x, y + 0.5); }
       ctx.fillStyle = PLAN.label; ctx.fillText(text, x, y + 0.5);
       break;
     }
@@ -166,7 +203,9 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
   for (const [id, x, y] of stops) {
     const w = ctx.measureText(id).width + 2, rect: Rect = [x + 7, y - 6, x + 7 + w, y + 6];
     if (placed.some((p) => hit(p, rect))) continue;
-    placed.push(rect); ctx.fillStyle = PLAN.stop; ctx.fillText(id, x + 8, y);
+    placed.push(rect);
+    if (lo.halo) { ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,252,251,0.95)'; ctx.strokeText(id, x + 8, y); }
+    ctx.fillStyle = PLAN.stop; ctx.fillText(id, x + 8, y);
   }
   ctx.restore();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

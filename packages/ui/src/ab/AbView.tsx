@@ -23,11 +23,24 @@ import { fitView, toScreen, type View } from '../view/transform';
 import { INK, PLAN as PLAN_INK } from '../view/theme';
 import type { CellGrid } from '../layers/grid';
 import { AbFlow } from './AbFlow';
+import { RunProgress } from '../app/RunProgress';
+import { roomName } from '../app/names';
 
-export function AbView({ env }: { env: { build_hash: string; engine: string } }) {
-  const [planA, setPlanA] = useState('office-floor');
-  const [planB, setPlanB] = useState('office-floor-cafe-moved');
-  const [sceneId, setSceneId] = useState('office-day');
+/** Plan key (PLANS) of a scene's plan, and its A/B partner (R2F8c). */
+export function planPair(sceneId: string): { a: string; b: string } | null {
+  const sc = SCENES.find((s) => s.id === sceneId);
+  const a = sc && Object.entries(PLANS).find(([, p]) => p.json === sc.plan)?.[0];
+  return a && sc?.abPartner ? { a, b: sc.abPartner } : null;
+}
+
+/** A/B view. Stays mounted while another tab shows (App hides it), so a running or finished comparison survives a tab
+ *  switch (R2F8b); plans and scenario start from the review scene and its A/B partner (R2F8c). */
+export function AbView({ env, reviewScene, onRunning }: { env: { build_hash: string; engine: string }; reviewScene?: string; onRunning?: (on: boolean) => void }) {
+  const init = (reviewScene && planPair(reviewScene)) || { a: 'office-floor', b: 'office-floor-cafe-moved' };
+  const scenarioOf = (id?: string) => (id && SCENES.some((s) => s.id === id && !s.config.population) ? id : 'office-day');
+  const [planA, setPlanA] = useState(init.a);
+  const [planB, setPlanB] = useState(init.b);
+  const [sceneId, setSceneId] = useState(() => scenarioOf(reviewScene));
   const [nSeeds, setNSeeds] = useState(DEFAULT_SEEDS);
   const [sets, setSets] = useState<[SeedSet, SeedSet] | null>(null);
   const [result, setResult] = useState<AbResult | null>(null);
@@ -36,7 +49,17 @@ export function AbView({ env }: { env: { build_hash: string; engine: string } })
   const scene = SCENES.find((s) => s.id === sceneId)!;
 
   useEffect(() => { if (!sets) return; const a = sets[0].onChange(() => setTick((n) => n + 1)), b = sets[1].onChange(() => setTick((n) => n + 1)); return () => { a(); b(); }; }, [sets]);
-  useEffect(() => () => { sets?.[0].cancel(); sets?.[1].cancel(); }, [sets]);
+  // Cancel only when the view really goes away (page unload / a new run), never on a tab switch (the view stays mounted).
+  const setsRef = useRef(sets); setsRef.current = sets;
+  useEffect(() => () => { setsRef.current?.[0].cancel(); setsRef.current?.[1].cancel(); }, []);
+  // Follow the review scene until a comparison has been run (R2F8c).
+  useEffect(() => {
+    if (sets || !reviewScene) return;
+    const pp = planPair(reviewScene);
+    if (pp) { setPlanA(pp.a); setPlanB(pp.b); }
+    setSceneId(scenarioOf(reviewScene));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewScene]);
 
   const run = async () => {
     sets?.[0].cancel(); sets?.[1].cancel();
@@ -54,7 +77,7 @@ export function AbView({ env }: { env: { build_hash: string; engine: string } })
   };
 
   const running = !!sets && sets.some((s) => s.state.phase === 'running' || s.state.phase === 'analysing');
-  const prog = sets ? Math.round(50 * (sets[0].state.progress + sets[1].state.progress)) : 0;
+  useEffect(() => { onRunning?.(running); }, [running, onRunning]);
   const ma = sets?.[0].model, mb = sets?.[1].model;
   return (
     <div className="ab">
@@ -64,8 +87,8 @@ export function AbView({ env }: { env: { build_hash: string; engine: string } })
         <label>Scenario &amp; population <select value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.filter((s) => !s.config.population).map((s) => <option key={s.id} value={s.id}>{s.name.replace(/ · [^·]*floor[^·]*/, '')}</option>)}</select></label>
         <label>Seeds (paired) <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} style={{ width: 60 }} /></label>
         <button className="primary" disabled={running} onClick={run}>{running ? 'running…' : 'Run A/B'}</button>
-        {running && <span className="muted"><progress max={100} value={prog} /> {prog} % · A: {sets![0].state.message} · B: {sets![1].state.message}</span>}
       </div>
+      {running && sets && <RunProgress title={`Simulating plan A and plan B, ${sets[0].seeds.length} seeds each × ${fmt(sets[0].duration / 3600 || 12, 0)} h`} sets={sets} labels={['A', 'B']} />}
       <p className="note">Both sides use the same run config, so the same §2.4 scenario; only the plan differs. Seeds 1…{nSeeds} are paired: Δ is computed per seed (B − A) and its 95 % CI is t₀.₉₇₅ × sd(Δ) / √N. A row is a <b>clear difference</b> when that CI excludes 0, otherwise <b>within noise</b>; plan-geometry rows (walk times) have no seed variance and are exact. One seed = no CI, labelled.</p>
       {error && <div className="error"><b>Refused:</b> {error}</div>}
       {result && ma && mb && <Scorecard r={result} a={ma} b={mb} />}
@@ -250,6 +273,20 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   const ends = (lo: string, hi: string, clipped: boolean) => (
     <span className="lg">B − A <span>{lo}{better === 'lower' && <b className="better-end"> ◀ better</b>}</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${DIVERGING.join(',')})` }} /><span>{better === 'higher' && <b className="better-end">better ▶ </b>}{hi}</span>{clipped && <span className="muted">colour clipped at the 98th percentile of |Δ| (≥ max shown as the end colour)</span>}</span>
   );
+  // Largest difference and where (R2F6g).
+  const largest = (() => {
+    const at = (p: [number, number]) => { for (const pl of [b.plan, a.plan]) { const r = pl.rooms.find((x) => x.level === level && inside(x.polygon, p)); if (r) return roomName(pl, r.id); } return level; };
+    if (field === 'core') {
+      const m = matched.reduce<(typeof matched)[number] | null>((w, x) => (!w || Math.abs(x.b! - x.a!) > Math.abs(w.b! - w.a!) ? x : w), null);
+      return m ? `Largest difference: ${m.b! - m.a! >= 0 ? '+' : ''}${fmt(m.b! - m.a!, 1)} s walk to core in ${at(m.point)}.` : '';
+    }
+    if (!data || !g) return '';
+    let k = -1;
+    for (let i = 0; i < data.d.length; i++) if (k < 0 || Math.abs(data.d[i]) > Math.abs(data.d[k])) k = i;
+    if (k < 0 || !data.d[k]) return '';
+    const p: [number, number] = [g.x0 + (k % g.cols) + 0.5, g.y0 + Math.floor(k / g.cols) + 0.5];
+    return `Largest difference: ${data.d[k] >= 0 ? '+' : ''}${fmt(data.d[k], 2)} ${unit} in ${at(p)}.`;
+  })();
   const dTitle = field === 'core' ? `B − A · matched ${matched.length} of ${desks.length} desks${zones ? ` · zones of ${fmt(zoneTile(b.plan), 0)} m shaded` : ''}` : 'B − A';
   return (
     <section className="panel">
@@ -265,6 +302,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
         <Pane title={`B · ${b.plan.id}`} g={g} draw={draw('b')} />
         <Pane title={dTitle} g={g} draw={draw('d')} />
       </div>}
+      <p className="caption"><b>{better === 'lower' ? 'Blue = lower in B = better for B; orange = worse for B.' : better === 'higher' ? 'Orange = higher in B = better for B; blue = worse for B.' : 'Blue = less in B, orange = more in B (presence is descriptive: neither is better).'}</b> {largest}</p>
       <div className="legendbar">
         {field === 'core'
           ? <><span className="lg">A, B [s]{sc.colours.map((c, i) => <span key={c + i}><i className="dot" style={{ background: c }} />{sc.labels[i]}</span>)}</span>
@@ -320,3 +358,9 @@ function Pane({ title, g, draw }: { title: string; g: CellGrid; draw: (ctx: Canv
   return <div className="pane" ref={box}><div className="pane-title">{title}</div><canvas ref={cv} /></div>;
 }
 
+
+function inside(p: readonly (readonly [number, number])[], [x, y]: [number, number]): boolean {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
+}

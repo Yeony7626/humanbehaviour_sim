@@ -1,15 +1,33 @@
-// One level of the plan as a canvas: fits the level into its box, Ctrl/⌘ + wheel = zoom about the cursor, drag = pan,
-// double-click = fit again. Repaints when the replay playhead, the session data, the layer settings or the design
-// overlay change. `focus` (a finding pin) zooms to a point.
-import { useEffect, useRef } from 'react';
+// One level of the plan as a canvas: fits the level into its box; drag = pan, Ctrl/⌘ + wheel = zoom about the cursor,
+// double-click / Esc / "Fit plan" = fit again. Repaints when the replay playhead, the session data, the layer settings
+// or the design overlay change. P6 visual review round 2: clicks and hover on the plan (R2F1: pins pick their finding,
+// "+N" chips fan out, door callouts / Q2 circles / rooms open a popover, a 150 ms custom tooltip, a pointer cursor over
+// anything clickable); `focus` frames a finding (R2F7a: its pin and members + 3 m, ≤ 2.5 × the fit scale, 300 ms).
+import { useEffect, useRef, useState } from 'react';
+import type { Pt } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
 import { PlanRenderer, type DesignOverlay, type LayerState, type Legend } from './PlanRenderer';
-import { fitView, levelBox, toWorld } from './transform';
+import { fitView, levelBox, type View } from './transform';
 import type { VgaResult } from '../layers/syntaxOverlay';
 import type { FlowController } from '../app/flow/controller';
 import { EMPTY_MOVEMENT } from '../layers/movement';
+import { dispatchClick, hitAt } from './interact';
+import { attachPlanPointer } from './pointer';
+import { PlanTips, usePlanTips } from './PlanTips';
 
-export interface Focus { level: string; point: [number, number]; key: number }
+export interface Focus { level: string; point: [number, number]; key: number; /** Points the frame must include (finding members). */ extent?: readonly Pt[] }
+
+/** Focus frame margin [m] and cap (× the fit scale), animation length [ms] (R2F7a). */
+export const FOCUS_PAD_M = 3, FOCUS_MAX_K = 2.5, FOCUS_MS = 300;
+
+/** View that frames `points` + FOCUS_PAD_M in a w × h canvas, at most FOCUS_MAX_K × the fit scale (never below fit). */
+export function focusView(points: readonly (readonly [number, number])[], w: number, h: number, fitScale: number): View {
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const x0 = Math.min(...xs) - FOCUS_PAD_M, x1 = Math.max(...xs) + FOCUS_PAD_M, y0 = Math.min(...ys) - FOCUS_PAD_M, y1 = Math.max(...ys) + FOCUS_PAD_M;
+  const scale = Math.max(fitScale, Math.min(FOCUS_MAX_K * fitScale, w / (x1 - x0), h / (y1 - y0)));
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return { scale, ox: cx - w / 2 / scale, oy: cy + h / 2 / scale };
+}
 
 export function PlanView(props: {
   session: RunSession; level: number; layers: LayerState; highlightRoom: string | null; vga: Map<string, VgaResult>;
@@ -17,17 +35,45 @@ export function PlanView(props: {
   design?: DesignOverlay; focus?: Focus | null;
   /** Animated flow layers (drawn while `flowOn`). */
   flow?: FlowController; flowOn?: boolean;
+  /** A finding pin was clicked (R2F1): select its card and frame it. */
+  onPick?: (findingId: string) => void;
+  /** Fit request (the "Fit plan" button lives here; Esc anywhere): bump to fit. */
+  fitKey?: number;
 }) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const r = useRef<PlanRenderer | null>(null);
   const fitted = useRef(false);
-  const raf = useRef(0);
+  const raf = useRef(0), anim = useRef(0);
   const { session, level } = props;
+  const tips = usePlanTips();
+  const tipsRef = useRef(tips); tipsRef.current = tips;
+  const pickRef = useRef(props.onPick); pickRef.current = props.onPick;
+  const [w, setW] = useState(800);
 
   const paint = () => {
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => { r.current?.render(); if (r.current) props.onLegend?.(r.current.legend); });
   };
+  const fitScale = () => { const ren = r.current, lv = session.plan?.levels[level]; return ren && lv ? fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1) : null; };
+  /** Animate the view to `to` over FOCUS_MS (ease-out). */
+  const animateTo = (to: View, ms = FOCUS_MS) => {
+    const ren = r.current; if (!ren) return;
+    cancelAnimationFrame(anim.current);
+    const from = ren.view, t0 = performance.now();
+    const step = (now: number) => {
+      const u = Math.min(1, (now - t0) / ms), e = 1 - (1 - u) ** 3;
+      if (!r.current) return;
+      // Interpolate the centre and the log of the scale (a straight zoom).
+      const cx = (a: View) => a.ox + ren.width / 2 / a.scale, cy = (a: View) => a.oy - ren.height / 2 / a.scale;
+      const scale = Math.exp(Math.log(from.scale) + (Math.log(to.scale) - Math.log(from.scale)) * e);
+      const x = cx(from) + (cx(to) - cx(from)) * e, y = cy(from) + (cy(to) - cy(from)) * e;
+      r.current.view = { scale, ox: x - ren.width / 2 / scale, oy: y + ren.height / 2 / scale };
+      r.current.render(); props.onLegend?.(r.current.legend);
+      if (u < 1) anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  };
+  const fit = (animated = false) => { const v = fitScale(); if (!v || !r.current) return; tipsRef.current.setPop(null); if (animated) animateTo(v); else { r.current.view = v; paint(); } };
 
   useEffect(() => {
     const ren = new PlanRenderer(cv.current!);
@@ -35,18 +81,18 @@ export function PlanView(props: {
     let alive = true, fitRaf = 0;
     // Guarded: the ResizeObserver can fire after unmount or while a scene with fewer levels is loading (the old
     // null-ref: clientWidth / levels[level] read on a detached box or a missing level).
-    const fit = () => {
+    const doFit = () => {
       const el = box.current, lv = session.plan?.levels[level];
       if (!alive || !el || !cv.current) return;
-      ren.resize(el.clientWidth, el.clientHeight);
+      ren.resize(el.clientWidth, el.clientHeight); setW(el.clientWidth);
       if (lv) ren.view = fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1);
       fitted.current = !!lv;
       ren.render();
     };
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); });
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(doFit); });
     if (box.current) ro.observe(box.current);
-    const offR = session.replay.onChange(paint), offS = session.onChange(() => { if (!fitted.current && session.plan) fit(); paint(); });
-    return () => { alive = false; ro.disconnect(); cancelAnimationFrame(fitRaf); offR(); offS(); props.register?.(level, null); cancelAnimationFrame(raf.current); r.current = null; };
+    const offR = session.replay.onChange(paint), offS = session.onChange(() => { if (!fitted.current && session.plan) doFit(); paint(); });
+    return () => { alive = false; ro.disconnect(); cancelAnimationFrame(fitRaf); cancelAnimationFrame(anim.current); offR(); offS(); props.register?.(level, null); cancelAnimationFrame(raf.current); r.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, level]);
 
@@ -71,56 +117,71 @@ export function PlanView(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.flow, props.flowOn, session, level]);
 
-  // Zoom to a finding pin on this level.
+  // Frame a finding on this level: its pin and members + FOCUS_PAD_M, ≤ FOCUS_MAX_K × fit, animated (R2F7a).
   useEffect(() => {
-    const ren = r.current, f = props.focus;
-    if (!ren || !f || session.plan?.levels[level]?.id !== f.level) return;
-    const scale = Math.max(ren.view.scale, 36);
-    ren.view = { scale, ox: f.point[0] - ren.width / 2 / scale, oy: f.point[1] + ren.height / 2 / scale };
-    paint();
+    const ren = r.current, f = props.focus, fv = fitScale();
+    if (!ren || !f || !fv || session.plan?.levels[level]?.id !== f.level) return;
+    animateTo(focusView([f.point, ...(f.extent ?? [])], ren.width, ren.height, fv.scale));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus?.key]);
 
-  // Zoom / pan.
+  // Fit on request ("Fit plan", Esc).
+  useEffect(() => { if (props.fitKey) fit(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.fitKey]);
+
+  // Pointer: pan / zoom / click / hover (R2F1).
   useEffect(() => {
     const c = cv.current!;
-    let drag: { x: number; y: number; ox: number; oy: number } | null = null;
-    const wheel = (e: WheelEvent) => {
-      const ren = r.current; if (!ren || !(e.ctrlKey || e.metaKey)) return; // plain wheel scrolls the page
-      e.preventDefault();
-      const [wx, wy] = toWorld(ren.view, e.offsetX, e.offsetY), k = Math.exp(-e.deltaY * 0.0015);
-      const scale = Math.max(4, Math.min(200, ren.view.scale * k));
-      ren.view = { scale, ox: wx - e.offsetX / scale, oy: wy + e.offsetY / scale };
-      paint();
-    };
-    const down = (e: PointerEvent) => { const ren = r.current; if (!ren) return; drag = { x: e.clientX, y: e.clientY, ox: ren.view.ox, oy: ren.view.oy }; c.setPointerCapture(e.pointerId); };
-    const move = (e: PointerEvent) => {
-      const ren = r.current; if (!ren) return;
-      if (!drag) {
-        // Hover: pin clusters fan out, the canvas title names what is under the cursor (pins, door callouts, rooms).
-        ren.hover = [e.offsetX, e.offsetY];
-        const t = ren.hoverText(e.offsetX, e.offsetY);
-        if (c.title !== t) c.title = t;
+    return attachPlanPointer(c, {
+      view: () => r.current?.view ?? null,
+      setView: (v) => { const ren = r.current; if (!ren) return; cancelAnimationFrame(anim.current); ren.view = v; paint(); },
+      hit: (x, y) => (r.current ? hitAt(r.current.hits, x, y) : null),
+      clickable: (x, y) => !!r.current?.roomAt(x, y),
+      click: (x, y, hit) => {
+        const ren = r.current; if (!ren) return;
+        const a = dispatchClick(hit, hit ? null : ren.roomInfo(x, y), x, y);
+        const hadExpanded = ren.expanded.size > 0;
+        if (a.type !== 'toggleCluster') ren.expanded.clear();
+        tipsRef.current.clearTip();
+        if (a.type === 'pick') { tipsRef.current.setPop(null); pickRef.current?.(a.id); }
+        else if (a.type === 'toggleCluster') { if (ren.expanded.has(a.key)) ren.expanded.delete(a.key); else { ren.expanded.clear(); ren.expanded.add(a.key); } tipsRef.current.setPop(null); }
+        else if (a.type === 'popover') tipsRef.current.setPop({ title: a.title, lines: a.lines, x: a.x, y: a.y });
+        else tipsRef.current.setPop(null);
+        if (hadExpanded || a.type === 'toggleCluster') paint();
+      },
+      hover: (x, y, hit) => {
+        const ren = r.current; if (!ren) return;
+        ren.hover = [x, y];
+        tipsRef.current.hover(hit ? hit.text : ren.hoverText(x, y), x, y);
         if (ren.design.findings.length) paint();
-        return;
-      }
-      ren.view = { ...ren.view, ox: drag.ox - (e.clientX - drag.x) / ren.view.scale, oy: drag.oy + (e.clientY - drag.y) / ren.view.scale };
-      paint();
+      },
+      leave: () => { const ren = r.current; tipsRef.current.hover('', 0, 0); if (ren && ren.hover) { ren.hover = null; paint(); } },
+      fit: () => fit(true),
+      wheelHint: () => tipsRef.current.wheelHint(),
+      panStart: () => { tipsRef.current.setPop(null); tipsRef.current.clearTip(); },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, level]);
+
+  // Esc: close the popover, else fit (R2F7b).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (e.target as HTMLElement)?.closest?.('input, select, textarea')) return;
+      if (tipsRef.current.pop) tipsRef.current.setPop(null); else fit(true);
     };
-    const up = () => { drag = null; };
-    const leave = () => { const ren = r.current; if (ren && ren.hover) { ren.hover = null; paint(); } };
-    const dbl = () => { const ren = r.current, lv = session.plan?.levels[level]; if (!ren || !lv) return; ren.view = fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1); paint(); };
-    c.addEventListener('wheel', wheel, { passive: false }); c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move);
-    c.addEventListener('pointerup', up); c.addEventListener('dblclick', dbl); c.addEventListener('pointerleave', leave);
-    return () => { c.removeEventListener('wheel', wheel); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('dblclick', dbl); c.removeEventListener('pointerleave', leave); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, level]);
 
   const lv = session.plan?.levels[level];
   return (
     <div className="planview" style={{ height: props.height }}>
-      <div className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</div>
+      <div className="planview-tl">
+        <button className="fitbtn" onClick={() => fit(true)} title="Fit the whole level (Esc, double-click)">Fit plan</button>
+        <span className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</span>
+      </div>
       <div ref={box} className="planview-box"><canvas ref={cv} /></div>
+      <PlanTips t={tips} width={w} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { fmt } from '../../charts/format';
 import { amenityLabel, QUESTIONS, seatedTag, type DesignModel, type Question } from './model';
 import { fmtStat, statOf, type Stat } from './stats';
 import { liftInterval, THRESHOLDS as T, type ThresholdKey } from './thresholds';
+import { planSide, roomList, roomName } from '../names';
 
 export interface Pin { level: string; point: Pt }
 export interface Finding {
@@ -25,21 +26,37 @@ export interface Finding {
   members?: Finding[];
   /** Rank in the full list over all questions (1 = most severe), assigned after sorting. */
   rank?: number;
+  /** Points the finding covers (flagged desks, member elements): the plan frames pin + extent (R2F7a). */
+  extent?: Pt[];
+  /** Amenity tag of a Q3 finding (the Q3 sub-tab follows the selected card, R2F7c). */
+  tag?: string;
 }
 
 const s1 = (v: number) => fmt(v, 1);
 const pct = (v: number) => `${fmt(100 * v, 0)} %`;
 
-/** Which side of the plate a point lies on, in the plan frame (+x / −x / +y / −y; north is not part of contract 1). */
+/** Which side of the plate a point lies on, in plain words (R2F10d): "east end of the east wing", "north side of the
+ *  plate". The drawing's +x is read as east and +y as north (true north is not set in contract 1; the plan's own room
+ *  names use the same words). The wing comes from the zone in the name of the room at the point, when it has one. */
 export function sideOf(plan: Plan, level: string, p: Pt): string {
   const pts = plan.rooms.filter((r) => r.level === level).flatMap((r) => r.polygon);
   const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const w = Math.max(...xs) - Math.min(...xs) || 1, h = Math.max(...ys) - Math.min(...ys) || 1;
-  const dx = (p[0] - cx) / w, dy = (p[1] - cy) / h;
-  if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) return 'middle of the plate';
-  if (Math.abs(dx) >= 0.2 && Math.abs(dy) >= 0.2) return `${dx > 0 ? '+x' : '−x'} / ${dy > 0 ? '+y' : '−y'} corner (plan frame)`;
-  return Math.abs(dx) >= Math.abs(dy) ? `${dx > 0 ? '+x' : '−x'} end (plan frame)` : `${dy > 0 ? '+y' : '−y'} side (plan frame)`;
+  const side = planSide((p[0] - cx) / w, (p[1] - cy) / h);
+  if (side === 'middle of the plate') return side;
+  const room = plan.rooms.find((r) => r.level === level && pointIn(r.polygon, p));
+  const wing = /\(([^)]*\bwing)\b[^)]*\)/i.exec(room?.label ?? '')?.[1];
+  return `${side} of the ${wing ?? 'plate'}`;
+}
+
+/** Pin of a group of desks: their centroid when it lies in one of their rooms, else the flagged desk nearest to it, so
+ *  the pin sits on the desks and not on a corridor between two wings (R2F7a). */
+function deskPin(plan: Plan, level: string, rows: { point: Pt; room?: string }[]): Pt {
+  const c = meanPt(rows.map((r) => r.point));
+  const rooms = new Set(rows.map((r) => r.room ?? plan.rooms.find((x) => x.level === level && pointIn(x.polygon, r.point))?.id));
+  if (plan.rooms.some((r) => r.level === level && rooms.has(r.id) && pointIn(r.polygon, c))) return c;
+  return rows.reduce((b, r) => (Math.hypot(r.point[0] - c[0], r.point[1] - c[1]) < Math.hypot(b[0] - c[0], b[1] - c[1]) ? r.point : b), rows[0].point);
 }
 
 /** Lift cars / elements closer than this to another member belong to one group (single linkage) [m] (A: a lift bank;
@@ -63,7 +80,7 @@ export function bankName(ids: string[]): string {
   return ls.every(Boolean) ? (ls.length > 1 ? `${ls[0]}–${ls[ls.length - 1]}` : ls[0]) : '';
 }
 const meanPt = (ps: Pt[]): Pt => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length];
-const roomNames = (plan: Plan, ids: string[]) => [...new Set(ids)].map((id) => plan.rooms.find((r) => r.id === id)?.label ?? id).join(', ');
+const roomNames = (plan: Plan, ids: string[]) => roomList(plan, ids);
 const worstTenth = <T,>(rows: T[], key: (r: T) => number) => [...rows].sort((a, b) => key(b) - key(a)).slice(0, Math.max(1, Math.ceil(rows.length / 10)));
 
 /** Certainty of "value is above threshold" from a multi-seed Stat. */
@@ -95,20 +112,20 @@ export function findings(m: DesignModel): Finding[] {
     if (!rows.length) continue;
     const mean = lv.core_s.mean, group = worstTenth(rows, (r) => r.core!.s);
     const g = group.reduce((s, r) => s + r.core!.s, 0) / group.length, gm = group.reduce((s, r) => s + r.core!.m, 0) / group.length;
-    const ratio = g / mean, pin = meanPt(group.map((r) => r.point));
+    const ratio = g / mean, pin = deskPin(plan, lv.level, group);
     if (ratio >= T.core_far_ratio.value && g >= T.core_far_min_s.value) {
       out.push({ id: `core-far-${lv.level}`, q: 1, severity: ratio / T.core_far_ratio.value, certainty: 'geometry',
         text: `${Noun} in ${roomNames(plan, group.map((r) => r.room))} (${lv.level}) walk ${s1(g)} s (${s1(gm)} m) to the nearest core, ${fmt(ratio, 1)} × the level average of ${s1(mean)} s.`,
-        number: `${s1(g)} s (geometry)`, pin: { level: lv.level, point: pin },
+        number: `${s1(g)} s (geometry)`, pin: { level: lv.level, point: pin }, extent: group.map((r) => r.point),
         lever: `Consider a stair or core nearer the ${sideOf(plan, lv.level, pin)}, or a shallower plate.`, thresholds: ['core_far_ratio', 'core_far_min_s'], evidence: 'ev-core' });
     }
     const crossing = rows.filter((r) => r.crosses_plate);
     if (lv.crosses_plate_share > T.plate_cross_share.value) {
-      const cp = meanPt(crossing.map((r) => r.point));
+      const cp = crossing.length ? deskPin(plan, lv.level, crossing) : meanPt(rows.map((r) => r.point));
       const coreAt = meanPt(rows.map((r) => plan.vertical_links.find((v) => v.id === r.core!.ref)?.stops.find((s) => s.level === lv.level)?.point ?? r.point));
       out.push({ id: `core-cross-${lv.level}`, q: 1, severity: lv.crosses_plate_share / T.plate_cross_share.value, certainty: 'geometry',
         text: `${crossing.length} of ${rows.length} ${noun} on ${lv.level} (${pct(lv.crosses_plate_share)}) cross more than half the plate (> ${s1(lv.plate_len_m / 2)} m) to reach a core, which sits at the ${sideOf(plan, lv.level, coreAt)}.`,
-        number: `${pct(lv.crosses_plate_share)} (geometry)`, pin: { level: lv.level, point: cp },
+        number: `${pct(lv.crosses_plate_share)} (geometry)`, pin: { level: lv.level, point: cp }, extent: crossing.map((r) => r.point),
         lever: `A central core, or a second stair at the ${sideOf(plan, lv.level, cp)}, would shorten these routes.`, thresholds: ['plate_cross', 'plate_cross_share'], evidence: 'ev-core' });
     }
   }
@@ -151,7 +168,7 @@ export function findings(m: DesignModel): Finding[] {
     const what = g[0].e.kind === 'lift' ? `Lift bank${bankName(g.map((x) => x.e.id)).replace(/^(?=.)/, ' ')}, ${g.length} cars` : `${g.length} ${g[0].e.kind === 'service' ? 'service points' : `${g[0].e.kind}s`} together`;
     out.push({ id: `pinch-group-${g[0].e.id}`, q: 2, severity: Math.max(...g.map((x) => x.f.severity)), certainty: above(sum, T.delay_min_ps.value),
       text: `${what} on ${lv}: ${fmtStat(sum, 'p·s')} lost queueing ${per} in total; longest queue ${longest.e.worst_queue}${Number.isFinite(longest.e.worst_queue_t) ? ` at ${clockOf(config, longest.e.worst_queue_t)}` : ''} (${shortId(longest.e.id)}); worst ${shortId(worst.e.id)} ${fmtStat(worst.e.delay, 'p·s')}.`,
-      number: fmtStat(sum, 'p·s'), pin: { level: lv, point: meanPt(g.map((x) => x.f.pin!.point)) }, lever: g[0].f.lever, thresholds: g[0].f.thresholds, evidence: 'ev-circulation',
+      number: fmtStat(sum, 'p·s'), pin: { level: lv, point: meanPt(g.map((x) => x.f.pin!.point)) }, extent: g.map((x) => x.f.pin!.point), lever: g[0].f.lever, thresholds: g[0].f.thresholds, evidence: 'ev-circulation',
       members: g.map((x) => x.f) });
   }
 
@@ -166,21 +183,21 @@ export function findings(m: DesignModel): Finding[] {
       const lvls = [...new Set(rows.map((r) => r.level))].join(', ');
       out.push({ id: `amenity-level-${a.tag}`, q: 3, severity: mean / T.amenity_far_min_s.value, certainty: 'geometry',
         text: `${pct(a.other_level_share)} of ${noun} (${lvls}) must change level to reach the ${name}: ${s1(mean)} s on average, ${s1(a.s.p90)} s at the 90th percentile (p90).`,
-        number: `${s1(mean)} s (geometry)`, pin: room ? { level: room.level, point: centroid(room.polygon) } : undefined,
+        number: `${s1(mean)} s (geometry)`, pin: room ? { level: room.level, point: centroid(room.polygon) } : undefined, tag: a.tag,
         lever: `Bring a ${name} onto the ${noun === 'units' ? 'unit' : 'desk'} floor, or put it next to the core.`, thresholds: ['amenity_other_level', 'amenity_far_min_s'], evidence: 'ev-amenity' });
     } else if (g / mean >= T.amenity_far_ratio.value && g >= T.amenity_far_min_s.value) {
-      const pin = meanPt(group.map((r) => r.point));
+      const pin = deskPin(plan, group[0].level, group);
       out.push({ id: `amenity-far-${a.tag}`, q: 3, severity: g / mean / T.amenity_far_ratio.value, certainty: 'geometry',
         text: `The ${noun} above the 90th percentile (p90) of walk time walk ${s1(g)} s on average to the nearest ${name}, ${fmt(g / mean, 1)} × the average of ${s1(mean)} s.`,
-        number: `${s1(g)} s (geometry)`, pin: { level: group[0].level, point: pin },
+        number: `${s1(g)} s (geometry)`, pin: { level: group[0].level, point: pin }, extent: group.map((r) => r.point), tag: a.tag,
         lever: `Consider a second ${name} near the ${sideOf(plan, group[0].level, pin)}.`, thresholds: ['amenity_far_ratio', 'amenity_far_min_s'], evidence: 'ev-amenity' });
     }
   }
   for (const c of m.crowd.filter((x) => seatedTag(x.tag) && x.capacity > 0 && x.peak.mean > x.capacity * T.capacity.value)) {
     const room = plan.rooms.find((r) => r.id === c.room)!;
     out.push({ id: `crowd-${c.room}`, q: 3, severity: c.peak.mean / c.capacity, certainty: above(c.peak, c.capacity),
-      text: `${room.label ?? c.room} (${c.tag}) peaks at ${fmtStat(c.peak, 'people', 1)} for a capacity of ${c.capacity} (${pct(c.peak.mean / c.capacity)}).`,
-      number: fmtStat(c.peak, 'people', 1), pin: { level: c.level, point: centroid(room.polygon) },
+      text: `${roomName(plan, c.room)} (${amenityLabel(c.tag)}) peaks at ${fmtStat(c.peak, 'people', 1)} for a capacity of ${c.capacity} (${pct(c.peak.mean / c.capacity)}).`,
+      number: fmtStat(c.peak, 'people', 1), pin: { level: c.level, point: centroid(room.polygon) }, tag: c.tag,
       lever: `Resize it or add a second ${amenityLabel(c.tag)}.`, thresholds: ['capacity'], evidence: 'ev-amenity' });
   }
   for (const k of ['utilisation_average', 'utilisation_peak_hour'] as const) {
@@ -205,7 +222,7 @@ export function findings(m: DesignModel): Finding[] {
     const room = m.plan.rooms.find((r) => r.level === top.level && pointIn(r.polygon, [top.x0 + 0.5, top.y0 + 0.5]));
     const n = top.planned + top.chance || top.copresence;
     out.push({ id: 'encounters-where', q: 4, severity: 0.9, certainty: 'note',
-      text: `${fmtStat(circ, '%', 0, 100)} of encounters start in circulation; the busiest 1 m spot is in ${room?.label ?? room?.id ?? top.level} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'co-presence'} encounters ${per}.`,
+      text: `${fmtStat(circ, '%', 0, 100)} of encounters start in circulation; the busiest 1 m spot is in ${room ? roomName(plan, room.id) : top.level} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'co-presence'} encounters ${per}.`,
       number: fmtStat(circ, '%', 0, 100), pin: topPin, lever: 'Widen or furnish that spot, or route more trips past amenities, to keep encounters where they happen.', thresholds: [], evidence: 'ev-collab' });
   }
   out.sort((a, b) => b.severity - a.severity || a.q - b.q || (a.id < b.id ? -1 : 1));

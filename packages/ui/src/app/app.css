@@ -191,3 +191,60 @@
 .flowlegend .lg { flex-wrap: wrap; }
 .abflow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .abflow .planwrap h4 { margin: 4px 0; }
+
+/* P6 visual review round 2 */
+.planview-tl { position: absolute; left: 8px; top: 6px; z-index: 2; display: flex; gap: 6px; align-items: center; }
+.planview-tl .planview-label { position: static; }
+.app button.fitbtn { padding: 1px 8px; font-size: 12px; background: rgba(252, 252, 251, 0.92); }
+.plantip { position: absolute; z-index: 6; pointer-events: none; max-width: 320px; background: #fff; border: 1px solid #c3c2b7; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #0b0b0b; }
+.planpop { position: absolute; z-index: 7; max-width: 300px; background: #fff; border: 1px solid #52514e; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); border-radius: 8px; padding: 6px 26px 8px 10px; font-size: 12px; color: #0b0b0b; display: flex; flex-direction: column; gap: 2px; }
+.planpop b { font-size: 13px; }
+.app .planpop button.close { position: absolute; right: 2px; top: 0; font-size: 16px; padding: 0 6px; }
+.planhint { position: absolute; z-index: 6; left: 50%; top: 45%; transform: translateX(-50%); pointer-events: none; background: rgba(11, 11, 11, 0.78); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+.planhint.static { top: auto; bottom: 46px; background: rgba(252, 252, 251, 0.95); color: #0b0b0b; border: 1px solid #c3c2b7; }
+.plankey { position: absolute; z-index: 3; left: 8px; top: 34px; background: rgba(252, 252, 251, 0.94); border: 1px solid #c3c2b7; border-radius: 6px; padding: 4px 8px; font-size: 11px; color: #52514e; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+.plankey > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.plankey span { display: inline-flex; align-items: center; gap: 3px; }
+.plankey i.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid #1b1b1a; }
+.plankey i.ramp { width: 70px; height: 8px; display: inline-block; border-radius: 3px; }
+.caption { margin: 0; font-size: 13px; color: #0b0b0b; }
+.ab .caption { color: #0b0b0b; }
+.navhint { margin: 0; }
+.app button.ghost.inline { padding: 0 4px; text-decoration: underline; color: var(--accent); }
+.runcard-wrap { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: rgba(244, 243, 239, 0.72); }
+.runcard { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 340px; max-width: 520px; }
+.runcard b { font-size: 14px; }
+.runcard progress { width: 100%; }
+.runcard .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.runcard .steps li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.runcard .step { border: 1px solid var(--ring); border-radius: 10px; padding: 0 7px; color: var(--muted); }
+.runcard .step.on { color: #184f95; border-color: #9ec5f4; background: #f0f6fd; }
+.runcard .step.done { color: #12664a; border-color: #b5dccb; }
+.ab > .runcard { align-self: flex-start; }
+.top .badge { margin-left: 6px; font-size: 10px; background: #e6effb; color: #184f95; border-radius: 8px; padding: 0 6px; font-weight: 600; }
+.runbar .banner { background: #fff7e0; border: 1px solid #edc65c; color: #5c4300; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+.checks label.off { opacity: 0.5; cursor: default; }
+.flowbadge.pulse { animation: badgepulse 0.9s ease-out; }
+@keyframes badgepulse { 0% { box-shadow: 0 0 0 0 rgba(42, 120, 214, 0.7); background: #e6effb; } 100% { box-shadow: 0 0 0 10px rgba(42, 120, 214, 0); } }
+.toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast { background: rgba(11, 11, 11, 0.86); color: #fff; padding: 7px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); }
+.sticky-sel { position: sticky; top: 0; z-index: 4; background: var(--page); padding-bottom: 6px; }
+.sticky-sel ol { list-style: none; margin: 0; padding: 0; }
+.sticky-sel .finding { display: flex; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; background: #fff; align-items: flex-start; border-color: #e34948; box-shadow: 0 0 0 2px rgba(227, 73, 72, 0.25); }
+.sticky-sel .rank { background: #e34948; }
+.findings .why, .sticky-sel .why { margin: 2px 0 0 32px; font-size: 11px; color: var(--muted); }
+.why summary { cursor: pointer; }
+.findings.folded > summary { cursor: pointer; font-weight: 600; }
+.legendbar details.how { flex-basis: 100%; font-size: 11px; color: var(--muted); }
+.legendbar details.how summary { cursor: pointer; }
+.legendbar details.how p { margin: 2px 0; }
+.shows h3 { margin: 0 0 4px; }
+.shows .verdict { margin: 2px 0 6px; }
+.shows-t { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.shows-t th, .shows-t td { text-align: right; padding: 2px 4px; border-bottom: 1px solid var(--grid); }
+.shows-t th:first-child, .shows-t td:first-child { text-align: left; }
+.shows-l { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.pane-canvas { position: relative; }
+.view3d-box.flash { animation: flash3d 0.5s ease-out; }
+@keyframes flash3d { 0% { box-shadow: inset 0 0 0 3px #2a78d6; } 100% { box-shadow: inset 0 0 0 0 rgba(42, 120, 214, 0); } }
+.caption3d { color: var(--ink-2); font-style: italic; }
