@@ -20,8 +20,37 @@ export const THRESHOLDS = {
   capacity: { value: 1.0, unit: 'peak ÷ capacity', meaning: 'peak occupancy above the room capacity → crowding finding; only rooms with seat or desk targets (meeting, café, amenity, workspace)', source: 'spec §1.4 room capacity from the NECB density (brief §2b); restriction to seated rooms A (a WC or print room occupant load is not a use capacity)' },
   utilisation_max: { value: 1.0, unit: 'desk utilisation', meaning: 'utilisation above 100 % means desks are double-booked — a model flag, not a design result', source: 'decisions.md 2026-10-18 (r)' },
   utilisation_peak: { value: 0.68, unit: 'desk utilisation, peak hour', meaning: 'benchmark for the peak hour', source: 'spec §2.3 / §11 k_meas.peak 0.68 (S15)' },
-  copresence: { value: 0.30, unit: 'co-presence share', meaning: 'benchmark share of present people interacting (office presets only: S37 observed offices)', source: 'spec §11 co-presence headline, B vs 30 % (S37)' },
+  copresence: { value: 0.30, unit: 'co-presence share', meaning: 'benchmark share of present people interacting (office presets only: S37 observed offices); NOT applied since 2026-10-20 — the share depends on desk pitch vs the 1.5 m radius, so it carries no finding and no verdict until validated', source: 'spec §11 co-presence headline, B vs 30 % (S37); withdrawn as a finding by owner decision 2026-10-20 (item 1)' },
+  // Materiality band (owner decision 2026-10-20, item 2; review round 5 band): a difference smaller than this reads
+  // "≈ same" — no ▲ / ▼, no better / worse words, no lever.
+  same_abs_s: { value: 1, unit: 's', meaning: 'a difference in seconds (walk, wait, time lost per person) smaller than this reads "≈ same"', source: 'owner decision 2026-10-20 (materiality band, item 2)' },
+  same_rel: { value: 0.05, unit: 'share of the reference value', meaning: 'a difference smaller than this share of the reference (A, or the threshold for a finding) reads "≈ same"', source: 'owner decision 2026-10-20 (materiality band, item 2)' },
+  same_pp: { value: 0.02, unit: 'share (percentage points ÷ 100)', meaning: 'a difference of two shares smaller than 2 percentage points reads "≈ same"', source: 'A (owner decision 2026-10-20 named 1 s or 5 %; the share rule is the review round 3 value)' },
+  // Held in a crowd (item 3): a zone is a finding when it holds people at least delay_min_ps person-seconds a day (ranked
+  // with the queueing elements by person-seconds), and carries a lever when that is at least same_abs_s per arrived person.
+  // Egress travel distance (item 8): NBC / VBBL 3.4.2.5 maximum travel distance to an exit, values from the owner.
+  egress_travel_m: { value: 40, unit: 'm', meaning: 'travel distance from a desk to the nearest exit-stair door, building not sprinklered', source: 'NBC / VBBL 3.4.2.5, 40 m (owner decision 2026-10-20, item 8)' },
+  egress_travel_m_sprinklered: { value: 45, unit: 'm', meaning: 'travel distance from a desk to the nearest exit-stair door, sprinklered building — the limit the verdict uses (sprinklered assumed, A)', source: 'NBC / VBBL 3.4.2.5, 45 m sprinklered (owner decision 2026-10-20, item 8); sprinklered assumed A' },
+  cafe_seats: { value: 1.0, unit: 'peak people ÷ seats', meaning: 'café / kitchen peak occupancy above its seat targets: more people than seats at the busiest moment', source: 'owner decision 2026-10-20 (item 4, scorecard row "Coffee Bar peak ÷ seats")' },
 } as const satisfies Record<string, Threshold>;
+
+/** Q4 verdict basis (owner-proxy note 2026-10-20, owner question open): 'density' = the verdict sits on the outside-WC
+ *  encounter rate divided by people per 100 m² (density-adjusted), the raw per-person-hour headline descriptive; 'raw' =
+ *  the verdict on the raw per-person-hour rate. One constant so the owner's answer is a one-line switch. */
+export const Q4_VERDICT_BASIS: 'density' | 'raw' = 'density';
+export const Q4_INTERIM = 'interim — owner to confirm basis';
+
+/** Materiality (owner decision 2026-10-20, item 2): is a difference `d` against a reference `ref` large enough to call?
+ *  Seconds: |d| ≥ 1 s AND |d| ≥ 5 % of |ref|; shares: |d| ≥ 2 percentage points (A); anything else: |d| ≥ 5 % of |ref|. */
+export function material(d: number, ref: number, kind: 'seconds' | 'share' | 'other'): boolean {
+  if (!Number.isFinite(d)) return false;
+  const a = Math.abs(d), rel = Math.abs(ref) > 0 ? a / Math.abs(ref) : Infinity;
+  if (kind === 'share') return a >= THRESHOLDS.same_pp.value;
+  if (kind === 'seconds') return a >= THRESHOLDS.same_abs_s.value && rel >= THRESHOLDS.same_rel.value;
+  return rel >= THRESHOLDS.same_rel.value;
+}
+/** Kind of a unit for the materiality band. */
+export const materialKind = (unit: string): 'seconds' | 'share' | 'other' => (unit === '%' ? 'share' : /^s\b|person-seconds|^s lost/.test(unit) ? 'seconds' : 'other');
 
 export type ThresholdKey = keyof typeof THRESHOLDS;
 

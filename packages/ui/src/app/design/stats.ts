@@ -20,7 +20,10 @@ export const exactStat = (v: number): Stat => ({ n: 1, mean: v, sd: 0, ci: 0, ex
  * Paired difference B − A over seeds (A/B runs are paired by seed): Δᵢ = Bᵢ − Aᵢ, mean ± t₀.₉₇₅(N−1) × sd(Δ) / √N (A).
  * `clear` iff the CI excludes 0; exact (geometry) numbers are clear whenever they differ.
  */
-export interface Delta { mean: number; ci: number; rel: number; clear: boolean; verdict: 'clear difference' | 'within noise' | 'geometry: exact' | 'single seed' | 'no data' }
+export interface Delta { mean: number; ci: number; rel: number; clear: boolean; verdict: 'clear difference' | 'within noise' | 'geometry: exact' | 'single seed' | 'no data';
+  /** Materiality band (owner decision 2026-10-20, item 2; thresholds `material`): false = the difference is smaller than
+   *  1 s or 5 % (shares: 2 percentage points) and reads "≈ same". Undefined = not assessed (treated as material). */
+  material?: boolean }
 export function pairedDelta(a: readonly number[], b: readonly number[], exact = false): Delta {
   const am = statOf(a).mean;
   if (exact) {

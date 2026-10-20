@@ -17,8 +17,12 @@ import { kindOfUnit, meanCiParts, type NumKind } from '../charts/format';
 import { downloadText } from '../export/download';
 import { toCsv } from '../export/csv';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from '../app/design/seedSet';
-import { amenityLabel, PER_PERSON_HOUR_HOW, PER_PH, PS_DAY, QUESTIONS, worstElement, type DesignModel, type MetricDef, type Question } from '../app/design/model';
-import { fmtStat, pairedDelta, statOf, type Delta, type Stat } from '../app/design/stats';
+import { PER_PERSON_HOUR_HOW, PER_PH, QUESTIONS, type DesignModel, type Question } from '../app/design/model';
+import { deltaUnit, questionSentence, questionTally, rowVerdict, sameMark, scorecardRows, showRel, summaryLines, type Row } from './scorecard';
+// Re-exported for callers and tests that import them from the view (moved to scorecard.ts, owner decisions 2026-10-20).
+export { deltaUnit, hasPerPerson, perPersonUnit, perSeed, questionSentence, questionTally, rowPhrase, rowVerdict, scorecardRows, showRel, summaryLines, type Row, type RowVerdict } from './scorecard';
+import { fmtStat, statOf, type Stat } from '../app/design/stats';
+import { Q4_INTERIM, THRESHOLDS } from '../app/design/thresholds';
 import { metricText } from '../app/DesignPanels';
 import { overUtilised, OVER_NOTE } from '../charts/MetricTiles';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
@@ -125,94 +129,12 @@ export function AbView({ env, reviewScene, onRunning, onFlowTops }: { env: { bui
   );
 }
 
-/** One scorecard row: a registry metric, or its per-person companion (`perPerson`: 'arrived' = per person who arrived,
- *  the primary row with the verdict; 'present' = per mean person present, grey, no verdict), or n/a on one level.
- *  `descriptive`: a total that scales with headcount — shown, never a verdict (R4-FIX6a). */
-interface Row { key: string; def: MetricDef; label: string; unit: string; sa?: Stat; sb?: Stat; d: Delta; better: boolean | null; perPerson?: 'arrived' | 'present'; na?: string; descriptive?: boolean }
-
-/** Unit of a total divided by people ("person-seconds lost a day" ÷ people = "s a day per person"). */
-export const perPersonUnit = (u: string) => (u === PS_DAY ? 's lost a day per person' : u === 'per day' ? 'per person per day' : `${u} per person`);
-/** A def gets per-person companions when it is a headcount total and not already per area (R3-FIX3). */
-export const hasPerPerson = (def: MetricDef) => !!def.total && !/100 m²/.test(def.unit);
-/** Per seed (paired): value_i ÷ denominator_i (NaN where the denominator is missing or 0). */
-export const perSeed = (values: readonly number[], den: readonly number[]) => values.map((v, i) => (den[i] > 0 ? v / den[i] : NaN));
-/** Δ of a share row in percentage points (R3-FIX3 ii). */
-export const deltaUnit = (def: MetricDef) => (def.unit === '%' ? ' percentage points' : '');
-/** Δ % is left blank for % rows (a difference of percentages is in pp, R4-FIX6b). */
-export const showRel = (def: MetricDef) => def.unit !== '%';
 const BETTER_GLYPH = { lower: ['↓', 'lower is better'], higher: ['↑', 'higher is better'] } as const;
 
-/** The one verdict of a scorecard row (R5-FIX8): the rendered cell AND the tally use it. A total that scales with
- *  headcount, an informational or secondary row, a row without a direction and desk utilisation (the scenario drives it)
- *  are descriptive: a grey tag, no pill, out of the tally. */
-export type RowVerdict = 'better' | 'worse' | 'same' | 'descriptive' | 'secondary' | 'na' | 'none';
-export function rowVerdict(x: Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>): RowVerdict {
-  if (x.na) return 'na';
-  if (x.perPerson === 'present') return 'secondary';
-  if (x.descriptive || x.def.info || !x.def.better || x.def.key.startsWith('utilisation')) return 'descriptive';
-  if (x.d.verdict === 'no data' || x.d.verdict === 'single seed') return 'none';
-  return x.better === true ? 'better' : x.better === false ? 'worse' : 'same';
-}
-/** The per-question summary (R4-FIX6e; R5-FIX8 from `rowVerdict`, the same predicate as the cells): ▲ B better / ▼ B
- *  worse / = same. */
-export function questionTally(rows: readonly Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>[], q: Question): { better: number; worse: number; same: number } {
-  const t = { better: 0, worse: 0, same: 0 };
-  for (const x of rows) {
-    if (x.def.q !== q) continue;
-    const v = rowVerdict(x);
-    if (v === 'better') t.better++; else if (v === 'worse') t.worse++; else if (v === 'same') t.same++;
-  }
-  return t;
-}
-/** What a row is about, in words for the question sentence (R5-FIX8). */
-export function rowPhrase(def: MetricDef): string {
-  const m = /^amenity_(.+)_(mean|p90)_s$/.exec(def.key);
-  if (m) return m[2] === 'mean' ? `walks to the ${amenityLabel(m[1])}` : `the longest walks to the ${amenityLabel(m[1])}`;
-  const P: Record<string, string> = {
-    core_walk_mean_s: 'walks to cores', core_walk_p90_s: 'the longest walks to cores', core_cross_share: 'desks crossing the plate', lift_wait_mean_s: 'lift waits', lift_wait_p95_s: 'long lift waits',
-    queue_delay_total_ps: 'time lost queueing', queue_delay_worst_ps: 'time lost at the worst element', queue_max: 'the longest queue', queue_wait_mean_s: 'queue waits', queue_wait_p95_s: 'long queue waits',
-    rooms_over_capacity: 'rooms over capacity', encounters_per_ph: 'encounters', chance_encounters_per_person_hour: 'chance encounters', copresence_share: 'sitting near a teammate', copresence_per_100m2: 'people sitting near a teammate per 100 m²',
-  };
-  return P[def.key] ?? def.label.toLowerCase();
-}
-const uniqWords = (xs: string[]) => [...new Set(xs)];
-const listWords = (xs: readonly string[]) => (xs.length <= 1 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-/** One sentence per question from its rows (R5-FIX8): "Q1: B is better on walks to cores; worse on lift waits; the
- *  rest is the same". */
-export function questionSentence(rows: readonly Row[], q: Question): string {
-  const mine = rows.filter((x) => x.def.q === q), v = (k: RowVerdict) => uniqWords(mine.filter((x) => rowVerdict(x) === k).map((x) => rowPhrase(x.def)));
-  const b = v('better'), w = v('worse'), same = mine.filter((x) => rowVerdict(x) === 'same').length;
-  if (!b.length && !w.length) return `Q${q}: ${same ? 'no clear difference between A and B' : 'descriptive rows only, no verdict'}.`;
-  return `Q${q}: ${[b.length ? `B is better on ${listWords(b)}` : '', w.length ? `${b.length ? 'worse' : 'B is worse'} on ${listWords(w)}` : '', same ? 'the rest is the same' : ''].filter(Boolean).join('; ')}.`;
-}
-
 export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignModel }) {
-  const defs = new Map<string, MetricDef>();
-  for (const d of [...a.defs, ...b.defs]) if (!defs.has(d.key)) defs.set(d.key, d);
-  const singleLevel = a.people.levels === 1 && b.people.levels === 1;
-  const verdictOf = (def: MetricDef, d: Delta) => (!def.better || def.info || !d.clear ? null : def.better === 'lower' ? d.mean < 0 : d.mean > 0);
   const hours = (a.config.run.duration_s ?? 0) / 3600;
-  const rows: Row[] = [];
-  for (const def of [...defs.values()].filter((d) => a.metrics[d.key] || b.metrics[d.key])) {
-    if (def.multiLevel && singleLevel) {
-      rows.push({ key: def.key, def, label: def.label, unit: def.unit, d: { mean: NaN, ci: NaN, rel: NaN, clear: false, verdict: 'no data' }, better: null, na: 'n/a: single level modelled' });
-      continue;
-    }
-    const d = pairedDelta(a.values[def.key] ?? [], b.values[def.key] ?? [], def.kind === 'geometry');
-    const per = hasPerPerson(def);
-    const wa = def.key === 'queue_delay_worst_ps' ? worstElement(a) : null, wb = def.key === 'queue_delay_worst_ps' ? worstElement(b) : null;
-    const base = wa || wb ? `${def.label} (A: ${wa?.name ?? 'none'} · B: ${wb?.name ?? 'none'})` : def.label;
-    const label = def.total ? `${base} — total` : base;
-    // A total that scales with headcount is descriptive (R4-FIX6a): its per-arrived-person row below carries the verdict.
-    rows.push({ key: def.key, def, label, unit: def.unit, sa: a.metrics[def.key], sb: b.metrics[def.key], d, better: def.total ? null : verdictOf(def, d), descriptive: !!def.total });
-    if (per) {
-      const va = perSeed(a.values[def.key] ?? [], a.people.arrived_distinct ?? []), vb = perSeed(b.values[def.key] ?? [], b.people.arrived_distinct ?? []), dp = pairedDelta(va, vb);
-      rows.push({ key: `${def.key}__per_arrived_person`, def, label: `${base} — per person who arrived`, unit: perPersonUnit(def.unit), sa: statOf(va), sb: statOf(vb), d: dp, better: verdictOf(def, dp), perPerson: 'arrived' });
-      const pa = perSeed(a.values[def.key] ?? [], a.people.present_mean), pb = perSeed(b.values[def.key] ?? [], b.people.present_mean), dq = pairedDelta(pa, pb);
-      rows.push({ key: `${def.key}__per_present_person`, def, label: `${base} — per mean person present (concurrent)`, unit: perPersonUnit(def.unit), sa: statOf(pa), sb: statOf(pb), d: dq, better: null, perPerson: 'present' });
-    }
-  }
-  const verdictText = (x: Row) => { const v = rowVerdict(x); return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? 'same' : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
+  const rows = scorecardRows(a, b), summary = summaryLines(rows);
+  const verdictText = (x: Row) => { const v = rowVerdict(x); return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? (x.d.material === false ? 'same (within the materiality band)' : 'same') : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
   const csv = () => downloadText('ab-scorecard.csv', toCsv(['question', 'metric', 'kind', 'a_mean', 'a_ci', 'b_mean', 'b_ci', 'delta', 'delta_ci', 'delta_rel', 'verdict', 'seeds', 'a_display', 'b_display', 'delta_display'],
     rows.map((x) => [x.def.q, x.key, x.def.kind, x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.d.rel, x.na ?? verdictText(x), r.seeds.join(' '), x.na ? '' : String(cell(x, x.sa)), x.na ? '' : String(cell(x, x.sb)), x.na ? '' : delta(x)])));
   const kindOf = (x: Row): NumKind => (x.def.unit === '%' ? 'pct' : x.perPerson ? 'sig' : kindOfUnit(x.def.unit));
@@ -232,7 +154,7 @@ export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignM
   const verdictTitle = (x: Row) => { const v = rowVerdict(x); return v === 'secondary' ? 'secondary row: per mean person present (concurrent), no verdict'
     : v === 'descriptive' ? (x.descriptive ? 'a total that scales with headcount: descriptive, no better / worse; read the per-person row below' : x.def.key.startsWith('utilisation') ? 'desk utilisation follows the scenario (people per desk), not the plan: descriptive' : 'no better direction: descriptive')
     : v === 'better' || v === 'worse' ? (x.d.verdict === 'geometry: exact' ? 'plan geometry: no seed variance, the difference is exact' : `the ${r.seeds.length} paired runs agree: the 95 % CI of B − A excludes 0`)
-    : v === 'same' ? 'the paired runs do not show a difference: the 95 % CI of B − A includes 0, or the geometry is equal'
+    : v === 'same' ? (x.d.material === false ? 'the difference is under 1 s or 5 % (shares: 2 percentage points): ≈ same in practice (materiality band, owner 2026-10-20)' : 'the paired runs do not show a difference: the 95 % CI of B − A includes 0, or the geometry is equal')
     : v === 'none' ? 'one seed or no data: no CI, no verdict' : 'n/a'; };
   const nameA = planShort(a.plan.id), nameB = planShort(b.plan.id);
   const totals = ([1, 2, 3, 4] as Question[]).reduce((t, q) => { const x = questionTally(rows, q); return { better: t.better + x.better, worse: t.worse + x.worse, same: t.same + x.same }; }, { better: 0, worse: 0, same: 0 });
@@ -246,6 +168,10 @@ export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignM
         </div>
         <button className="ghost" onClick={csv}>CSV</button>
       </header>
+      {/* The plain summary (owner decision 2026-10-20, item 4): the three largest per-person differences with a verdict. */}
+      <div className="absummary" data-testid="ab-summary">
+        {summary.length ? summary.map((l) => <p key={l}>{l}</p>) : <p>No per-person difference between A and B is large enough to act on (all under 1 s or 5 %, or within the run-to-run spread).</p>}
+      </div>
       {/* The bottom line (R5-FIX8): two lines built from the question sentences, on the per-person basis. */}
       <div className="bottomline">
         <p><b>Bottom line (per person who arrived):</b> B is better on {totals.better} of {totals.better + totals.worse + totals.same} rows with a verdict, worse on {totals.worse}, the same on {totals.same}.</p>
@@ -271,13 +197,13 @@ export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignM
                 );
                 return (
                   <tr key={x.key} title={flag ? OVER_NOTE : undefined} className={x.perPerson === 'present' ? 'pp secondary' : x.perPerson === 'arrived' ? 'pp primary' : verdict === 'descriptive' ? 'descriptive' : undefined}>
-                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}</td>
+                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{x.chip ? <i className="chip-desc" title={x.chip === Q4_INTERIM ? 'the Q4 verdict basis (density-adjusted vs per person-hour) is an open owner question' : undefined}> {x.chip}</i> : null}{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}</td>
                     <td>{cell(x, x.sa)}</td>
                     <td>{cell(x, x.sb)}</td>
                     <td>{delta(x)}</td>
                     <td title={verdictTitle(x)} data-verdict={verdict}>{verdict === 'secondary' ? <span className="muted">— (secondary)</span> : verdict === 'descriptive' ? <i className="chip-desc">descriptive</i>
                       : verdict === 'better' ? <b className="good" style={{ color: DELTA_BETTER }}>▲ B better</b> : verdict === 'worse' ? <b className="bad" style={{ color: DELTA_WORSE }}>▼ B worse</b>
-                      : verdict === 'same' ? <span className="same">= same</span> : <span className="muted">no verdict ({d.verdict})</span>}</td>
+                      : verdict === 'same' ? <span className="same">{sameMark(x)}</span> : <span className="muted">no verdict ({d.verdict})</span>}</td>
                     <td>{showRel(def) && Number.isFinite(d.rel) ? `${d.rel >= 0 ? '+' : ''}${fmt(100 * d.rel, 0)} %` : ''}</td>
                   </tr>
                 );
@@ -359,7 +285,9 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   const idx = useMemo(() => (g ? { a: cellRoomIndex(g, roomsA), b: cellRoomIndex(g, roomsB) } : null), [g, roomsA, roomsB]);
   const T = zoneTile(b.plan);
   // Better / worse only for a normalised scored field (R4-FIX7a): encounters per 100; totals and presence descriptive.
-  const better: 'lower' | 'higher' | null = field === 'core' ? 'lower' : field === 'encounters' && per100 ? 'higher' : null;
+  // Owner decision 2026-10-20 (item 6): encounters scale with density, so the encounter map is descriptive at either
+  // scale; the Q4 verdict is the scorecard's density-adjusted row.
+  const better: 'lower' | 'higher' | null = field === 'core' ? 'lower' : null;
   const data = useMemo(() => {
     if (!g || !idx || field === 'core') return null;
     const wb = wcMask(idx.b, roomsB), mask = field === 'encounters' && !showWc ? Uint8Array.from(wcMask(idx.a, roomsA), (x, i) => x | wb[i]) : undefined;
@@ -424,7 +352,9 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     return m && m.value ? { value: m.value, name: m.name, poly: m.poly, box: m.box, key: m.key } : null;
   }, [field, zones, matched, data, a, b, level]);
   const extOf = field === 'core' ? dExt : data?.ext ?? 0;
-  const largestSentence = largestText(largest, extOf, field === 'core' ? 's walk to core' : areaUnit, field === 'core' ? 1 : dg);
+  // Materiality (owner decision 2026-10-20, item 2): a largest walk difference under 1 s is not ringed.
+  const largestShown = field === 'core' && largest && Math.abs(largest.value) < THRESHOLDS.same_abs_s.value ? null : largest;
+  const largestSentence = largest && !largestShown ? `No desk walks ${THRESHOLDS.same_abs_s.value} s or more differently to its nearest core: ≈ same.` : largestText(largestShown, extOf, field === 'core' ? 's walk to core' : areaUnit, field === 'core' ? 1 : dg);
   const shownLabels = useMemo(() => (data ? labelledAreas(data.areas, dg) : new Set<string>()), [data, dg]);
   const draw = (side: 'a' | 'b' | 'd') => (ctx: CanvasRenderingContext2D, v: View) => {
     const m = side === 'a' ? a : b;
@@ -466,7 +396,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     }
     const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1);
     // The largest difference ringed and printed (R4-FIX7b), its tag kept inside the pane (R5-FIX10: no "−3.7 s" clip).
-    const tag = side === 'd' && largest ? ringLargest(ctx, v, largest, `${sign(largest.value, field === 'core' ? 1 : dg)}${field === 'core' ? ' s' : ''}`, W, H, named.rects) : null;
+    const tag = side === 'd' && largestShown ? ringLargest(ctx, v, largestShown, `${sign(largestShown.value, field === 'core' ? 1 : dg)}${field === 'core' ? ' s' : ''}`, W, H, named.rects) : null;
     for (const p of placeValueLabels(values.filter((x) => x.text), (t) => { ctx.font = VALUE_FONT; return ctx.measureText(t).width; }, [...named.rects, ...(tag ? [tag] : [])], W, H - 30)) valueText(ctx, p.text, (p.box[0] + p.box[2]) / 2, (p.box[1] + p.box[3]) / 2, p.fill);
   };
   // Hover (R3-FIX1f): the value under the cursor, as on the plans.
@@ -536,7 +466,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
         <Pane title={den('B', arrB, b.plan)} g={g} draw={draw('b')} info={info('b')} click={clickInfo} />
         <Pane title={dTitle} g={g} draw={draw('d')} info={info('d')} click={clickInfo} />
       </div>}
-      <p className="caption"><b>{better === 'lower' ? 'Blue = shorter walk in B = better for B; brown = worse for B.' : better === 'higher' ? 'Blue = more encounters per 100 people in B = better for B; brown = worse for B.' : field === 'encounters' ? 'Ink = more encounters in B, grey = fewer (totals are descriptive: switch to per 100 for better / worse).' : 'Ink = more time spent there in B, grey = less (presence is descriptive: neither is better).'}</b> {largestSentence} <span className="muted">Click a room for A · B · B − A.</span></p>
+      <p className="caption"><b>{better === 'lower' ? 'Blue = shorter walk in B = better for B; brown = worse for B.' : better === 'higher' ? 'Blue = more encounters per 100 people in B = better for B; brown = worse for B.' : field === 'encounters' ? 'Ink = more encounters in B, grey = fewer. Encounters scale with density: descriptive (the Q4 verdict is the density-adjusted row of the scorecard).' : 'Ink = more time spent there in B, grey = less (presence is descriptive: neither is better).'}</b> {largestSentence} <span className="muted">Click a room for A · B · B − A.</span></p>
       <div className="legendbar">
         {field === 'core'
           ? <><span className="lg">A, B [s]{sc.colours.map((c, i) => <span key={c + i}><i className="dot" style={{ background: c }} />{sc.labels[i]}</span>)}<span className="muted">{relBins ? 'quantiles of A ∪ B' : 'fixed absolute bins, as on the plans'}</span></span>

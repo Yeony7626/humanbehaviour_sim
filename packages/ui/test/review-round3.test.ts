@@ -30,7 +30,8 @@ describe('R3-FIX3 per person who arrived', () => {
     const by = (k: string) => defs.find((d) => d.key === k)!;
     expect(hasPerPerson(by('queue_delay_total_ps'))).toBe(true);
     // Already per area: no per-person companion ("Interacting per 100 m² per present person" is gone).
-    expect(hasPerPerson(by('copresence_per_100m2'))).toBe(false);
+    // Owner decision 2026-10-20 (item 1): "people sitting near a teammate per 100 m²" is dropped until validated.
+    expect(defs.some((d) => d.key === 'copresence_per_100m2')).toBe(false);
     expect(hasPerPerson(by('queue_wait_mean_s'))).toBe(false);
     expect(deltaUnit(by('copresence_share'))).toBe(' percentage points'); // R5-FIX9 plain words
     expect(deltaUnit(by('queue_max'))).toBe('');

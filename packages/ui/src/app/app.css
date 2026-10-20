@@ -319,3 +319,10 @@ abbr.gloss { text-decoration: underline dotted; text-underline-offset: 2px; curs
 .score .chip-desc { font-style: normal; font-size: 11px; color: #6f6e69; border: 1px solid #c3c2b7; border-radius: 4px; padding: 0 4px; }
 /* R5-FIX10: the 3D overlay card inset 16 px inside the canvas. */
 .view3d-box .flowclock, .view3d-box .flowbadge { top: 16px; right: 16px; max-width: calc(100% - 32px); }
+
+/* Owner decisions 2026-10-20: a card without a lever (materiality band / no code limit exceeded), the 3-line plain
+   A/B summary, and chips on question-table rows. */
+.finding .lever.none { color: var(--muted); font-style: italic; }
+.absummary { margin: 6px 0 4px; padding: 6px 10px; border-left: 3px solid var(--ink, #0b0b0b); background: rgba(252, 252, 251, 0.8); font-size: 14px; }
+.absummary p { margin: 3px 0; }
+.question .chip-desc { font-style: normal; font-size: 10px; margin-left: 6px; padding: 0 5px; border-radius: 4px; color: #6f6e69; border: 1px solid #c3c2b7; }

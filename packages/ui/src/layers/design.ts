@@ -12,6 +12,7 @@ import { formatMeanCI } from '../charts/format';
 import { CATCH_GREYS, HALO, INK, luminance, OVER, PLAN, RAMPS, rgb, rampAt, SELECTION, WHITE, withAlpha } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 import { fmt } from '../charts/core';
+import { THRESHOLDS } from '../app/design/thresholds';
 import { carName, deskName, displayName, roomName, verticalName } from '../app/names';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -223,8 +224,11 @@ export function drawCore(ctx: CanvasRenderingContext2D, v: View, m: DesignModel,
     const [x, y, rr] = marker(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : WHITE, r.core ? `${fmt(r.core.s, 0)} s` : 'no core');
     ctx.globalAlpha = 1;
     const lines = deskDotLines(m.plan, r.anchor, r.core, r.core ? verticalName(m.plan, r.core.ref, level) : 'a stair or lift', sorted);
+    // Egress (owner decision 2026-10-20, item 8): metres to the nearest exit-stair door against the code limit.
+    if (r.exit) lines.push(egressLine(r.exit.m));
     dotHits.push({ x, y, r: Math.max(5, rr + 1), text: `${lines[0]}: ${lines.slice(1).join('; ')}`, kind: 'mark', lines });
   }
+  ringEgress(ctx, v, rows);
   return [...dotHits, ...marginCallouts(ctx, v, m.plan, level, groups.map((g) => {
     const mine = rows.filter((r) => r.core && g.links.includes(r.core.ref));
     const lines = [`${g.name}${g.kind === 'lift' && g.links.length > 1 ? `: ${g.links.length} cars` : ''}`];
@@ -239,6 +243,52 @@ export function drawCore(ctx: CanvasRenderingContext2D, v: View, m: DesignModel,
     else lines.push('nearest for no desk');
     return { at: g.point, colour: g.colour, lines, key: g.key, letter: g.letter, dim: hi && groups.some((x) => x.key === hi) ? g.key !== hi : undefined };
   }))];
+}
+/** Held in a crowd under the Q2 circles (owner decision 2026-10-20, item 3): each room where people are held by full
+ *  spots is tinted by seconds held per person who arrived (one scale: the plan's worst zone at full tint) and labelled
+ *  "held 21.6 s / person" at its label anchor; hover and click give the numbers. Rooms under 0.5 s per person are
+ *  left blank (they would print "0"). */
+export function drawHeld(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, per: string): Hit[] {
+  const zones = (m.held ?? []).filter((z) => z.room && z.level === level && z.perPerson.mean >= 0.5);
+  const hits: Hit[] = [];
+  if (!zones.length) return hits;
+  const top = Math.max(...(m.held ?? []).map((z) => z.perPerson.mean));
+  for (const z of zones) {
+    const room = m.plan.rooms.find((r) => r.id === z.room);
+    if (!room) continue;
+    const k = Math.min(1, z.perPerson.mean / top);
+    ctx.save(); ctx.beginPath();
+    room.polygon.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.globalAlpha = 0.12 + 0.33 * k; ctx.fillStyle = rgb(rampAt(RAMPS.queueLoss, 0.25 + 0.6 * k)); ctx.fill();
+    ctx.globalAlpha = 1; ctx.setLineDash([5, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = RAMPS.queueLoss[4]; ctx.stroke(); ctx.restore();
+    const ps = room.polygon.map((p) => toScreen(v, p[0], p[1]));
+    const x = ps.reduce((s, p) => s + p[0], 0) / ps.length, y = ps.reduce((s, p) => s + p[1], 0) / ps.length;
+    const text = `held ${formatMeanCI(z.perPerson, 's')} / person`;
+    ctx.save(); ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = HALO; ctx.lineJoin = 'round';
+    ctx.strokeText(text, x, y + 16); ctx.fillStyle = INK.primary; ctx.fillText(text, x, y + 16); ctx.restore();
+    const lines = [`${z.name}: held in a crowd`, `${formatMeanCI(z.perPerson, 's')} a day per person who arrived`, `${formatMeanCI(z.stat, PS)} ${per}`, 'stopped by a full 1 m spot, not a queue'];
+    hits.push({ x, y: y + 12, r: 14, text: lines.join(' · '), kind: 'mark', lines });
+  }
+  return hits;
+}
+
+/** "23.4 m to an exit-stair door (limit 45 m, sprinklered assumed)" (item 8). */
+export const egressLine = (m: number) => `${fmt(m, 1)} m to an exit-stair door (limit ${THRESHOLDS.egress_travel_m_sprinklered.value} m sprinklered, assumed; ${THRESHOLDS.egress_travel_m.value} m unsprinklered)${m > THRESHOLDS.egress_travel_m_sprinklered.value ? ' — over the limit' : ''}`;
+/** Desks over the egress limit (owner decision 2026-10-20, item 8): a solid ring in the over colour; over the
+ *  unsprinklered limit only, a dashed one. Returns the number ringed over the sprinklered limit. */
+export function ringEgress(ctx: CanvasRenderingContext2D, v: View, rows: readonly { point: Pt; exit?: { m: number } | null }[]): number {
+  const L45 = THRESHOLDS.egress_travel_m_sprinklered.value, L40 = THRESHOLDS.egress_travel_m.value;
+  let n = 0;
+  ctx.save();
+  for (const r of rows) {
+    if (!r.exit || r.exit.m <= L40) continue;
+    const [x, y] = toScreen(v, r.point[0], r.point[1]), over = r.exit.m > L45;
+    if (over) n++;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(7, 0.55 * v.scale), 0, 2 * Math.PI);
+    ctx.setLineDash(over ? [] : [3, 2]); ctx.lineWidth = over ? 2.5 : 1.5; ctx.strokeStyle = OVER; ctx.stroke();
+  }
+  ctx.restore();
+  return n;
 }
 /** "modelled lift wait 9.8 ± 0.4 s (all lifts, assumed interval)": the Q1 table's "Lift wait (mean)" field (R5-FIX9). */
 export const liftWaitText = (m: DesignModel) => (m.metrics.lift_wait_mean_s ? `modelled lift wait ${formatMeanCI(m.metrics.lift_wait_mean_s, 's')} (all lifts, assumed interval)` : 'modelled lift wait: no boardings');
@@ -321,7 +371,7 @@ const cap1 = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
  *  = mean longest queue; a bank's bars per car inside its circle when zoomed in. The top Q2_CALLOUTS get a gutter box;
  *  every circle and every box is a hit (a box opens the element popover with a halo on its circle, R5-FIX3). */
 export function drawCirculation(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, per: string, clock: (t: number) => string, obstacles: readonly [number, number, number, number][] = []): Hit[] {
-  const hits: Hit[] = [];
+  const hits: Hit[] = drawHeld(ctx, v, m, level, per);
   const els = designElements(m).filter((e) => e.delay.mean > 0 && e.members.some((x) => x.at.some((a) => a.level === level)));
   // One scale for the plan: the worst element (all levels) at the largest circle.
   const top = designElements(m)[0]?.delay.mean ?? 1;

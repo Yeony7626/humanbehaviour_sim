@@ -14,7 +14,7 @@ import { clockOf, perRun, pinLabel, PS, whyText, type Finding } from './design/f
 import { Glossed } from './Glossary';
 import { amenityLabel, designElements, PER_PERSON_HOUR_HOW, PER_PH, QUESTIONS, seatedTag, worstElement, type DesignModel, type MetricDef, type Question } from './design/model';
 import { type Stat } from './design/stats';
-import { plainSource, THRESHOLDS } from './design/thresholds';
+import { plainSource, Q4_INTERIM, THRESHOLDS } from './design/thresholds';
 
 export const windowOf = (m: DesignModel) => `${clockOf(m.config, 0)}–${clockOf(m.config, m.config.run.duration_s ?? 0)}`;
 const seedsNote = (m: DesignModel) => (m.n > 1 ? `mean ± 95 % CI over ${m.n} seeds [${m.seeds.join(', ')}]` : `single seed ${m.seeds[0]} (no CI)`);
@@ -43,7 +43,7 @@ export function FindingCard({ f, selected, onSelect, byQuestion = false, total }
           <span className="qtag">Q{f.q} · {QUESTIONS[f.q].title}{byQuestion && f.rank ? <span className="overall"> overall #{f.rank}{total ? ` of ${total}` : ''}</span> : null}{f.artefact ? <span className="artefact" title="a model artefact or assumption, not a result of the plan"> · {f.artefact}</span> : null}</span>
           <span className="text"><Glossed text={f.text} /></span>
           <span className="meta"><b><Glossed text={f.number} /></b> <i className={`cert c-${f.certainty.replace(/\s/g, '-')}`}>{CERT[f.certainty]}</i>{f.pin ? <span className="onplan" aria-hidden> → on plan</span> : null}</span>
-          {!f.artefact && <span className="lever">Lever: {f.lever}</span>}
+          {!f.artefact && (f.noLever ? <span className="lever none">{f.noLever}</span> : <span className="lever">Lever: {f.lever}</span>)}
         </span>
       </button>
       <details className="why">
@@ -138,12 +138,21 @@ export function QuestionPanel({ model, q }: { model: DesignModel; q: Question })
         if (d.multiLevel && model.people.levels === 1) return [d.label, <span className="muted">n/a: single level modelled</span>, d.window];
         // The worst element is named (R5-FIX1a): the same element and number as the Q2 Answer and pin Q2-1.
         const lab = d.key === 'queue_delay_worst_ps' && worst ? `${d.label} (${worst.name})` : d.label;
-        return [lab, <span className={flag ? 'flag' : d.info ? 'muted' : ''} title={flag ? OVER_NOTE : d.info ? 'informational: not a finding, no ranking' : undefined}>{metricText(d, s)}{flag ? ' ⚠' : ''}</span>, d.kind === 'geometry' ? d.window : `${d.window} ${windowOf(model)}`];
+        return [<>{lab}{d.chip ? <i className="chip-desc"> {d.chip}</i> : null}</>, <span className={flag ? 'flag' : d.info ? 'muted' : ''} title={flag ? OVER_NOTE : d.info ? 'informational: not a finding, no ranking' : undefined}>{metricText(d, s)}{flag ? ' ⚠' : ''}</span>, d.kind === 'geometry' ? d.window : `${d.window} ${windowOf(model)}`];
       })} />
       {q === 1 && <Table head={['level', 'desks', 'to core: mean', 'slowest tenth (p90)', 'max', 'cross the plate']} rows={model.static.core.levels.map((l) => [l.level, l.anchors, `${fmt(l.core_s.mean, 1)} s · ${fmt(l.core_m.mean, 1)} m`, `${fmt(l.core_s.p90, 1)} s`, `${fmt(l.core_s.max, 1)} s`, `${fmt(100 * l.crosses_plate_share, 0)} %`])} />}
+      {/* Egress (owner decision 2026-10-20, item 8): metres to the nearest exit-stair door vs NBC / VBBL 3.4.2.5. */}
+      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <Table head={['level', 'to an exit-stair door: mean', 'p90', 'farthest', `over ${THRESHOLDS.egress_travel_m_sprinklered.value} m (sprinklered, the verdict)`, `over ${THRESHOLDS.egress_travel_m.value} m (unsprinklered)`]}
+        rows={model.static.core.levels.filter((l) => l.exit_m?.n).map((l) => { const rs = model.static.core.rows.filter((r) => r.level === l.level && r.exit); const over = (lim: number) => rs.filter((r) => r.exit!.m > lim).length; const o45 = over(THRESHOLDS.egress_travel_m_sprinklered.value);
+          return [l.level, `${fmt(l.exit_m!.mean, 1)} m`, `${fmt(l.exit_m!.p90, 1)} m`, `${fmt(l.exit_m!.max, 1)} m`, <span className={o45 ? 'flag' : ''}>{o45}{o45 ? ' ⚠' : ' ✓'}</span>, over(THRESHOLDS.egress_travel_m.value)]; })} />}
+      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <p className="sub">Travel distance = walk-grid route from each desk to the nearest door of an exit stair, compared with NBC / VBBL 3.4.2.5: {THRESHOLDS.egress_travel_m_sprinklered.value} m in a sprinklered building (the verdict; sprinklered assumed) and {THRESHOLDS.egress_travel_m.value} m without. Desks over the limit are ringed on the plan.</p>}
       {q === 2 && (model.elements.length
         ? <Table head={['element (a lift bank counts as one)', `${PS} lost ${per}`, 'waits', 'longest queue', 'when']} rows={designElements(model).filter((e) => e.delay.mean > 0).map((e) => [`${e.name}${e.members.length > 1 ? ` (${e.members.length} cars)` : ''}`, formatMeanCI(e.delay, ''), fmt(e.members.reduce((s, x) => s + x.waits.mean, 0), 1), e.worst_queue, Number.isFinite(e.worst_queue_t) ? clockOf(model.config, e.worst_queue_t) : '—'])} />
         : <p className="muted">Nobody queued at a door, stair, lift or service point in any seed.</p>)}
+      {/* Held in a crowd (owner decision 2026-10-20, item 3): stopped by a full spot, by zone, per person who arrived. */}
+      {q === 2 && (model.held?.length
+        ? <Table head={['zone (room)', 'held per person who arrived', `${PS} held ${per}`]} rows={model.held.filter((z) => z.stat.mean > 0).slice(0, 8).map((z) => [z.name, formatMeanCI(z.perPerson, 's'), formatMeanCI(z.stat, '')])} />
+        : model.held ? <p className="muted">Nobody was held in a crowd (stopped by a full spot) in any seed.</p> : <p className="muted">Held-in-a-crowd time is not in this run set (restored from an older cache): re-run to see it.</p>)}
       {q === 3 && <>
         <Table head={['amenity', 'rooms', 'walk: mean', 'slowest tenth (p90)', 'change level']} rows={model.static.amenity.map((a) => [amenityLabel(a.tag), a.rooms.length, `${fmt(a.s.mean, 1)} s · ${fmt(a.m.mean, 1)} m`, `${fmt(a.s.p90, 1)} s`, `${fmt(100 * a.other_level_share, 0)} %`])} />
         <Table head={['room', 'kind', 'peak people', 'capacity', 'peak ÷ capacity']} rows={model.crowd.filter((c) => !c.circulation && c.peak.mean > 0).sort((a, b) => b.peak.mean / (b.capacity || 1) - a.peak.mean / (a.capacity || 1)).map((c) => [displayName(model.plan.rooms.find((r) => r.id === c.room), c.room), amenityLabel(c.tag), formatMeanCI(c.peak, '', 1, 'people'), c.capacity, c.capacity > 0 ? (seatedTag(c.tag) ? <span className={c.peak.mean > c.capacity ? 'flag' : ''}>{fmt((100 * c.peak.mean) / c.capacity, 0)} %{c.peak.mean > c.capacity ? ' ⚠' : ''}</span> : <span className="muted" title="building-code occupant load, not a use capacity (assumption)">{fmt((100 * c.peak.mean) / c.capacity, 0)} % (load, not seats)</span>) : '—'])} />
@@ -154,7 +163,8 @@ export function QuestionPanel({ model, q }: { model: DesignModel; q: Question })
       })} />}
       {q === 4 && <p className="sub">Encounters {per}, mean over {model.n} seed{model.n > 1 ? 's' : ''}, counted where they started.</p>}
       {(q === 4 || q === 2) && <details className="how"><summary>how computed</summary>
-        {q === 4 && <p>An encounter is two people within 1.5 m, facing each other, for at least 20 s, counted where it started. A candidate (someone walking past) is not an encounter. "Sitting near each other" is the co-presence kind. {PER_PERSON_HOUR_HOW(Number(hours))} Rows in {PER_PH}.</p>}
+        {q === 4 && <p>An encounter is two people within 1.5 m, facing each other, for at least 20 s, counted where it started. A candidate (someone walking past) is not an encounter. "Sitting near each other" is the co-presence kind; its share depends on desk pitch vs the 1.5 m radius, so it carries no verdict. The headline is planned + chance encounters outside the WCs per person per hour (owner 2026-10-20); the A/B verdict sits on its density-adjusted form (÷ people per 100 m², {Q4_INTERIM}). {PER_PERSON_HOUR_HOW(Number(hours))} Rows in {PER_PH}.</p>}
+        {q === 2 && <p>Held in a crowd = time a person stands still because the next 1 m density cell is full (not a formal queue), sampled at every recorded frame ({model.config.run.record_every_steps * model.config.run.dt_s} s), by the room of the spot; per person = ÷ people who arrived. It is ranked with the queueing elements by person-seconds.</p>}
         {q === 2 && <p>Time lost = person-seconds spent queueing (10 people waiting 3 s each = 30 person-seconds). The worst element is the one with the highest mean over the seeds, a lift bank counted as one element with its cars summed (interim definition, for the owner to confirm); the evidence drawer also gives the worst element of each run, which varies by seed.</p>}
       </details>}
     </section>

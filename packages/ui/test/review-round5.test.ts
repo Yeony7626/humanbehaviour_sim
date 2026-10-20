@@ -142,7 +142,8 @@ describe('R5-FIX1 one worst element, one finding order', () => {
       const real = fs.filter((f) => f.q === q && !f.artefact);
       if (real.length) expect(pinLabel(real[0], true)).toBe(`Q${q}-1`);
     }
-    expect(fs.some((f) => f.artefact === 'capacity-1 room')).toBe(true);
+    // Owner decision 2026-10-20 (item 5): one-desk offices with a visitor are ONE grouped, low-ranked note.
+    expect(fs.filter((f) => f.id === 'crowd-one-place' && f.artefact === 'not crowding').length).toBe(1);
     // The panel: real cards first, model notes folded, their levers hidden.
     mount(createElement(FindingsPanel, { model: A, findings: fs, selected: null, onSelect: () => {}, q: 3 }));
     const notes = container!.querySelector('details.modelnotes')!;

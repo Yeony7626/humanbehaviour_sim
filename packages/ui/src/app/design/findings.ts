@@ -5,9 +5,9 @@
 // every real finding, so pin Qn-1 is always the finding the Answer quotes; the Answer is "Found … → Change …" (R5-FIX2).
 import { centroid, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
 import { fmt, fmtNum, formatMeanCI } from '../../charts/format';
-import { amenityLabel, designElements, isWc, QUESTIONS, seatedTag, worstElement, type DesignElement, type DesignModel, type Question } from './model';
+import { amenityLabel, CHIP_PITCH, designElements, PER_PH, heldZones, isWc, QUESTIONS, seatedTag, seatsOf, worstElement, type DesignElement, type DesignModel, type Question } from './model';
 import { statOf, type Stat } from './stats';
-import { liftInterval, THRESHOLDS as T, type ThresholdKey } from './thresholds';
+import { liftInterval, material, Q4_INTERIM, Q4_VERDICT_BASIS, THRESHOLDS as T, type ThresholdKey } from './thresholds';
 import { carName, displayName, planSide, roomList, roomName, withType } from '../names';
 
 // The lift-bank grouping lives with the element model (R5-FIX1); re-exported for the plan layers.
@@ -49,6 +49,14 @@ export interface Finding {
   element?: string;
   /** Rooms the finding names (labelled on the plan whatever the collision pass says, R5-FIX7). */
   rooms?: string[];
+  /** Materiality (owner decision 2026-10-20, item 2): the number, the limit it passed and the kind of band to apply. A
+   *  finding past its limit by less than 1 s or 5 % (shares: 2 percentage points) reads "≈ at the limit": no lever. */
+  value?: number; limit?: number; mkind?: 'seconds' | 'share' | 'other';
+  immaterial?: boolean;
+  /** Why the card carries no lever (materiality, or no code limit exceeded for a Q1 core rule, item 8). */
+  noLever?: string;
+  /** Q1 egress (item 8): desks over the code limit, ringed on the plan. */
+  ring?: Pt[];
 }
 
 /** "Q1-2" on a question tab, "#9" when all questions are listed by rank (R4-FIX2b). */
@@ -125,10 +133,25 @@ function elementLever(e: DesignElement): string {
 }
 
 export function findings(m: DesignModel): Finding[] {
-  const { plan, config } = m, out: Finding[] = [], per = perRun(config), noun = anchorNoun(m), Noun = noun[0].toUpperCase() + noun.slice(1);
-  void Noun;
+  const { plan, config } = m, out: Finding[] = [], per = perRun(config), noun = anchorNoun(m);
+  const arrived = statOf(m.people?.arrived_distinct ?? []).mean;
 
-  // (1) Core: desks above the level's 90th percentile (p90) vs level mean; plate crossing; lift wait.
+  // (1) Egress first (owner decision 2026-10-20, item 8): route length from each desk to the nearest exit-stair door vs
+  // NBC / VBBL 3.4.2.5 (45 m sprinklered — the verdict, sprinklered assumed; 40 m unsprinklered shown beside it). The
+  // "add an exit stair / move the core" lever exists only when a desk exceeds the limit; the relative core rules below
+  // then lose their lever.
+  const eg = egressOf(m);
+  if (eg && eg.over.length) {
+    const far = eg.over.reduce((b, r) => (r.exit!.m > b.exit!.m ? r : b), eg.over[0]), lv = far.level;
+    out.push({ id: 'egress-over', q: 1, severity: far.exit!.m / eg.limit, certainty: 'geometry',
+      text: `${eg.over.length} ${noun} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from an exit-stair door (farthest ${s1(far.exit!.m)} m, in ${zonesOf(plan, eg.over.map((r) => r.room))}); the limit is ${eg.limit} m sprinklered (sprinklered assumed) and ${eg.limit40} m unsprinklered (${eg.over40.length} ${noun} over).`,
+      found: `${eg.over.length} ${noun} are more than ${eg.limit} m from an exit-stair door, the farthest ${s1(far.exit!.m)} m (sprinklered limit; sprinklered assumed)`,
+      number: `${s1(far.exit!.m)} m (from the drawing)`, pin: { level: lv, point: deskPin(plan, lv, eg.over.filter((r) => r.level === lv)) }, extent: eg.over.map((r) => r.point), ring: eg.over.map((r) => r.point), rooms: uniq(eg.over.map((r) => r.room)),
+      // A code maximum is pass / fail: no materiality band on it (A).
+      lever: `Add an exit stair or move the core nearer the ${sideOf(plan, lv, far.point)}.`, thresholds: ['egress_travel_m_sprinklered', 'egress_travel_m'], evidence: 'ev-core' });
+  }
+  const noCodeLever = eg && !eg.over.length ? `No code-based lever: every ${anchorNoun(m) === 'units' ? 'unit' : 'desk'} is within ${eg.limit} m of an exit-stair door (farthest ${s1(eg.max)} m; sprinklered assumed).` : undefined;
+  // Core: desks above the level's 90th percentile (p90) vs level mean; plate crossing; lift wait.
   for (const lv of m.static.core.levels) {
     const rows = m.static.core.rows.filter((r) => r.level === lv.level && r.core);
     if (!rows.length) continue;
@@ -142,7 +165,8 @@ export function findings(m: DesignModel): Finding[] {
         text: `${group.length} ${noun} in ${where} walk ${s1(g)} s (${s1(gm)} m) to the nearest stair or lift, ${fmt(ratio, 1)} times the floor average of ${s1(mean)} s.`,
         found: `${group.length} ${noun} in ${where} walk ${s1(g)} s to the nearest stair or lift; the floor average is ${s1(mean)} s`,
         number: `${s1(g)} s (from the drawing)`, pin: { level: lv.level, point: pin }, extent: group.map((r) => r.point), rooms: uniq(group.map((r) => r.room)),
-        lever: `Consider a stair or core nearer the ${sideOf(plan, lv.level, pin)}, or a shallower plate.`, thresholds: ['core_far_ratio', 'core_far_min_s'], evidence: 'ev-core' });
+        lever: `Consider a stair or core nearer the ${sideOf(plan, lv.level, pin)}, or a shallower plate.`, thresholds: ['core_far_ratio', 'core_far_min_s'], evidence: 'ev-core',
+        value: g, limit: Math.max(T.core_far_ratio.value * mean, T.core_far_min_s.value), mkind: 'seconds', ...(noCodeLever ? { noLever: noCodeLever } : {}) });
     }
     const crossing = rows.filter((r) => r.crosses_plate);
     if (lv.crosses_plate_share > T.plate_cross_share.value) {
@@ -152,7 +176,8 @@ export function findings(m: DesignModel): Finding[] {
         text: `${crossing.length} of ${rows.length} ${noun} on ${lv.level} (${pct(lv.crosses_plate_share)}) walk more than half the plate (over ${s1(lv.plate_len_m / 2)} m) to the nearest stair or lift, which sits at the ${sideOf(plan, lv.level, coreAt)}.`,
         found: `${crossing.length} of ${rows.length} ${noun} (${pct(lv.crosses_plate_share)}) walk more than half the plate, over ${s1(lv.plate_len_m / 2)} m, to the nearest stair or lift`,
         number: `${pct(lv.crosses_plate_share)} (from the drawing)`, pin: { level: lv.level, point: cp }, extent: crossing.map((r) => r.point), rooms: uniq(crossing.map((r) => r.room)),
-        lever: `A central core, or a second stair at the ${sideOf(plan, lv.level, cp)}, would shorten these routes.`, thresholds: ['plate_cross', 'plate_cross_share'], evidence: 'ev-core' });
+        lever: `A central core, or a second stair at the ${sideOf(plan, lv.level, cp)}, would shorten these routes.`, thresholds: ['plate_cross', 'plate_cross_share'], evidence: 'ev-core',
+        value: lv.crosses_plate_share, limit: T.plate_cross_share.value, mkind: 'share', ...(noCodeLever ? { noLever: noCodeLever } : {}) });
     }
   }
   const lw = m.metrics.lift_wait_mean_s;
@@ -166,7 +191,7 @@ export function findings(m: DesignModel): Finding[] {
     if (lw.mean > thr) out.push({ id: 'lift-wait', q: 1, severity: lw.mean / thr, certainty: above(lw, thr),
       text: `Modelled lift waits average ${formatMeanCI(lw, 's')}, above ${res ? `the ${thr} s residential benchmark` : `0.6 times the assumed ${interval} s dispatch interval`}; this follows from the lift assumption, not from the plan.`,
       number: formatMeanCI(lw, 's'), pin: busiest?.at[0], lever: 'Check the dispatch interval and car count with the lift consultant before reading this as a plan result.',
-      thresholds: [res ? 'lift_awt_residential' : 'lift_wait_interval'], evidence: 'ev-core', artefact: 'lift wait model (assumed interval)' });
+      thresholds: [res ? 'lift_awt_residential' : 'lift_wait_interval'], evidence: 'ev-core', artefact: 'lift wait model (assumed interval)', value: lw.mean, limit: thr, mkind: 'seconds' });
   }
 
   // (2) Circulation: pinch points by time lost, one card per design element (R5-FIX1): a lift bank (cars of one level
@@ -188,7 +213,21 @@ export function findings(m: DesignModel): Finding[] {
       text, number: num, element: e.id, rooms: room ? [room] : [],
       found: `people lose ${num} queueing ${per} at ${bank ? e.name : `the ${e.name}`}`,
       pin: { level: lv, point: e.point }, ...(bank ? { extent: e.members.map((x) => x.at[0].point), members } : {}),
-      lever, thresholds: ['delay_min_ps', ...(e.kind === 'door' ? ['door_rate' as const] : [])], evidence: 'ev-circulation' });
+      lever, thresholds: ['delay_min_ps', ...(e.kind === 'door' ? ['door_rate' as const] : [])], evidence: 'ev-circulation',
+      // Materiality per person who arrived (item 2): under 1 s a day each reads "≈ free flow".
+      ...(arrived > 0 ? { value: e.delay.mean / arrived, limit: 0, mkind: 'seconds' as const } : {}) });
+  }
+  // Held in a crowd (owner decision 2026-10-20, item 3): time stopped by a full density cell, by room, ranked with the
+  // queueing elements by person-seconds (same floor, delay_min_ps); the lever needs ≥ 1 s per person who arrived.
+  for (const z of (heldZones(m) ?? []).filter((x) => x.room && x.stat.mean >= T.delay_min_ps.value).slice(0, 4)) {
+    const room = plan.rooms.find((r) => r.id === z.room)!, pp = formatMeanCI(z.perPerson, 's');
+    out.push({ id: `held-${z.room}`, q: 2, severity: z.stat.mean / T.delay_min_ps.value, certainty: above(z.stat, T.delay_min_ps.value),
+      text: `People are held in a crowd (stopped by a full spot, not a queue) for ${pp} a day per person who arrived in the ${z.name}: ${formatMeanCI(z.stat, PS)} ${per}.`,
+      found: `people are held in a crowd for ${pp} a day each in the ${z.name} (${formatMeanCI(z.stat, PS)} ${per})`,
+      number: `${pp} per person`, pin: { level: room.level, point: centroid(room.polygon) }, rooms: [room.id], element: `held:${room.id}`,
+      lever: `Give the through-traffic its own clear 1.5–1.8 m walkway through the ${z.name}, or a bypass route around it.`, thresholds: ['delay_min_ps'], evidence: 'ev-circulation',
+      how: `Held = queued because the next 1 m density cell is full, sampled every recorded frame (${m.config.run.record_every_steps * m.config.run.dt_s} s), by the walk-grid room of the spot; per person = ÷ people who arrived.`,
+      value: z.perPerson.mean, limit: 0, mkind: 'seconds' });
   }
 
   // (3) Amenities: far groups, level changes, crowding, utilisation flag.
@@ -204,26 +243,42 @@ export function findings(m: DesignModel): Finding[] {
         text: `${pct(a.other_level_share)} of ${noun} (${lvls}) must change floor to reach the ${name}: ${s1(mean)} s on average, ${s1(a.s.p90)} s for the slowest tenth.`,
         found: `${pct(a.other_level_share)} of ${noun} must change floor to reach the ${name}, ${s1(mean)} s on average`,
         number: `${s1(mean)} s (from the drawing)`, pin: room ? { level: room.level, point: centroid(room.polygon) } : undefined, tag: a.tag, rooms: a.rooms,
-        lever: `Bring a ${name} onto the ${noun === 'units' ? 'unit' : 'desk'} floor, or put it next to the core.`, thresholds: ['amenity_other_level', 'amenity_far_min_s'], evidence: 'ev-amenity' });
+        lever: `Bring a ${name} onto the ${noun === 'units' ? 'unit' : 'desk'} floor, or put it next to the core.`, thresholds: ['amenity_other_level', 'amenity_far_min_s'], evidence: 'ev-amenity',
+        value: mean, limit: T.amenity_far_min_s.value, mkind: 'seconds' });
     } else if (g / mean >= T.amenity_far_ratio.value && g >= T.amenity_far_min_s.value) {
       const pin = deskPin(plan, group[0].level, group), where = zonesOf(plan, group.map((r) => roomIdAt(plan, r.level, r.point)));
       out.push({ id: `amenity-far-${a.tag}`, q: 3, severity: g / mean / T.amenity_far_ratio.value, certainty: 'geometry',
         text: `${group.length} ${noun} in ${where} walk ${s1(g)} s to the nearest ${name}, ${fmt(g / mean, 1)} times the average of ${s1(mean)} s.`,
         found: `${group.length} ${noun} in ${where} walk ${s1(g)} s to the nearest ${name}; the average is ${s1(mean)} s`,
         number: `${s1(g)} s (from the drawing)`, pin: { level: group[0].level, point: pin }, extent: group.map((r) => r.point), tag: a.tag, rooms: uniq(group.map((r) => roomIdAt(plan, r.level, r.point))),
-        lever: `Consider a second ${name} near the ${sideOf(plan, group[0].level, pin)}.`, thresholds: ['amenity_far_ratio', 'amenity_far_min_s'], evidence: 'ev-amenity' });
+        lever: `Consider a second ${name} near the ${sideOf(plan, group[0].level, pin)}.`, thresholds: ['amenity_far_ratio', 'amenity_far_min_s'], evidence: 'ev-amenity',
+        value: g, limit: Math.max(T.amenity_far_ratio.value * mean, T.amenity_far_min_s.value), mkind: 'seconds' });
     }
   }
-  for (const c of m.crowd.filter((x) => seatedTag(x.tag) && x.capacity > 0 && x.peak.mean > x.capacity * T.capacity.value)) {
-    const room = plan.rooms.find((r) => r.id === c.room)!, name = withType(roomName(plan, c.room), amenityLabel(c.tag));
-    out.push({ id: `crowd-${c.room}`, q: 3, severity: c.peak.mean / c.capacity, certainty: above(c.peak, c.capacity),
-      text: `${name} peaks at ${formatMeanCI(c.peak, 'people')} for a capacity of ${c.capacity} (${pct(c.peak.mean / c.capacity)}).`,
-      found: `${name} peaks at ${formatMeanCI(c.peak, 'people')} for ${c.capacity} places`,
+  // Crowding (owner decisions 2026-10-20, items 4–5): ranked by extra people (peak − places), not by %; a café / kitchen
+  // is measured against its seat targets; one-place rooms (a 1-desk office with a visitor) are one grouped, low-ranked
+  // note, never "over capacity".
+  const onePlace: Finding[] = [];
+  for (const c of m.crowd.filter((x) => seatedTag(x.tag) && x.capacity > 0)) {
+    const seats = c.tag === 'cafe-kitchen' ? seatsOf(plan, c.room) : 0, places = seats || c.capacity, what = seats ? 'seats' : 'places';
+    if (!(c.peak.mean > places * (seats ? T.cafe_seats.value : T.capacity.value))) continue;
+    const room = plan.rooms.find((r) => r.id === c.room)!, name = withType(roomName(plan, c.room), amenityLabel(c.tag)), extra = c.peak.mean - places;
+    const f: Finding = { id: `crowd-${c.room}`, q: 3, severity: 1 + extra, certainty: above(c.peak, places),
+      text: `${name} peaks at ${formatMeanCI(c.peak, 'people')} for ${places} ${what} (${pct(c.peak.mean / places)}, ${fmt(extra, 1)} people more than ${what}).`,
+      found: `${name} peaks at ${formatMeanCI(c.peak, 'people')} for ${places} ${what} (${pct(c.peak.mean / places)})`,
       number: formatMeanCI(c.peak, 'people'), pin: { level: c.level, point: centroid(room.polygon) }, tag: c.tag, rooms: [c.room],
-      lever: `Resize it or add a second ${amenityLabel(c.tag)}.`, thresholds: ['capacity'], evidence: 'ev-amenity',
-      // A one-seat room (a 1-desk office) "over capacity" is a visitor or a passer-by: an artefact until the owner sets the
-      // capacity of 1-desk offices (owner question, round 4).
-      ...(c.capacity <= 1 ? { artefact: 'capacity-1 room' } : {}) });
+      lever: seats ? `Scale the ${amenityLabel(c.tag)} seating with headcount, or add a second coffee point nearer the far desks.` : `Resize it or add a second ${amenityLabel(c.tag)}.`,
+      thresholds: [seats ? 'cafe_seats' : 'capacity'], evidence: 'ev-amenity', value: c.peak.mean, limit: places, mkind: 'other' };
+    if (places <= 1) onePlace.push(f); else out.push(f);
+  }
+  if (onePlace.length) {
+    const extra = onePlace.reduce((s, f) => s + (f.value ?? 0) - (f.limit ?? 0), 0);
+    const peakMax = Math.max(...onePlace.map((f) => m.crowd.find((c) => `crowd-${c.room}` === f.id)?.peak_max ?? 0));
+    out.push({ id: 'crowd-one-place', q: 3, severity: extra, certainty: 'note', artefact: 'not crowding',
+      text: `${onePlace.length} one-${noun === 'units' ? 'unit' : 'desk'} room${onePlace.length > 1 ? 's' : ''} sometimes ${onePlace.length > 1 ? 'have' : 'has'} a visitor (up to ${fmt(peakMax, 0)} people at once): ${fmt(extra, 1)} extra people in all at their peaks — a visit, not crowding.`,
+      number: `${fmt(extra, 1)} extra people`, rooms: onePlace.flatMap((f) => f.rooms ?? []), extent: onePlace.flatMap((f) => (f.pin ? [f.pin.point] : [])), pin: onePlace[0].pin,
+      lever: 'None: a one-place office with a visitor is how it is meant to be used.', thresholds: ['capacity'], evidence: 'ev-amenity',
+      members: onePlace.map((f) => ({ ...f, text: f.text.replace(/ \(.*\)\.$/, '.') })) });
   }
   for (const k of ['utilisation_average', 'utilisation_peak_hour'] as const) {
     const u = m.metrics[k];
@@ -233,36 +288,49 @@ export function findings(m: DesignModel): Finding[] {
       number: formatMeanCI(u, '%', 100), lever: 'Not a design lever: lower the population to one person per desk until the generator fix (Phase 7).', thresholds: ['utilisation_max'], evidence: 'ev-amenity' });
   }
 
-  // (4) Collaboration: co-presence vs benchmark; where encounters happen.
-  const cs = m.metrics.copresence_share;
-  // The busiest spot outside WCs (R3-FIX7, display only): a WC cell is a model artefact (no stall targets), so the next
-  // non-WC spot is shown and badged; the counting rule stays with the owner.
-  const { top, wcTop, room: topRoom } = topEncounterCell(m);
+  // (4) Collaboration (owner decision 2026-10-20, items 1 and 6): the headline is planned + chance encounters outside the
+  // WCs per person per hour, where they happen. No set limit exists, so it is a note; better / worse is an A/B question
+  // (scorecard, verdict basis Q4_VERDICT_BASIS, interim). The co-presence share and its 30 % benchmark carry no finding:
+  // the share depends on desk pitch vs the 1.5 m radius.
+  // The busiest spot outside WCs (R3-FIX7, display only): a WC cell is a model artefact (no stall targets).
+  const { top, room: topRoom } = topEncounterCell(m);
   const topPin = top ? { level: top.level, point: [top.x0 + 0.5, top.y0 + 0.5] as Pt } : undefined;
-  // The 30 % benchmark is an office observation: not applied to a residential preset.
-  if (config.preset !== 'residential' && cs && Number.isFinite(cs.mean) && cs.mean < T.copresence.value) {
-    out.push({ id: 'copresence-low', q: 4, severity: 1 + (T.copresence.value - cs.mean) / T.copresence.value, certainty: cs.n < 2 ? 'single seed' : cs.mean + cs.ci < T.copresence.value ? 'clear' : 'within noise',
-      text: `${formatMeanCI(cs, '%', 100)} of the people present sit near someone they work with, below the 30 % seen in observed offices.`,
-      found: `${formatMeanCI(cs, '%', 100)} of the people present sit near someone they work with, below the 30 % seen in observed offices`,
-      number: formatMeanCI(cs, '%', 100), pin: topPin, rooms: topRoom ? [topRoom.id] : [], lever: QUESTIONS[4].lever[0].toUpperCase() + QUESTIONS[4].lever.slice(1) + '.', thresholds: ['copresence'], evidence: 'ev-collab',
-      how: 'Benchmark: the share sitting near a teammate in observed offices.' });
-  }
-  const circ = m.metrics.encounters_circulation_share;
-  if (top && circ) {
+  const nw = m.metrics.encounters_nonwc_per_ph, circ = m.metrics.encounters_circulation_share;
+  if (top && nw) {
     const n = top.planned + top.chance || top.copresence, where = topRoom ? roomName(plan, topRoom.id) : top.level;
+    const head = `${formatMeanCI(nw, PER_PH)} planned + chance encounters outside the WCs`;
     out.push({ id: 'encounters-where', q: 4, severity: 0.9, certainty: 'note',
-      text: `${formatMeanCI(circ, '%', 100)} of encounters start in corridors; the busiest 1 m spot${wcTop ? ' outside the WCs' : ''} is in ${where} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'sitting-near'} encounters ${per}.`,
-      found: `${formatMeanCI(circ, '%', 100)} of encounters start in corridors; the busiest 1 m spot${wcTop ? ' outside the WCs' : ''} is in ${where}, ${fmt(n, 1)} encounters ${aRun(config)}`,
-      number: formatMeanCI(circ, '%', 100), pin: topPin, rooms: topRoom ? [topRoom.id] : [], lever: 'Widen or furnish that spot, or route more trips past amenities, to keep encounters where they happen.', thresholds: [], evidence: 'ev-collab',
-      ...(wcTop ? { how: 'The busiest cell overall lies in a WC: the WC fallback point (no stall targets) gathers people, a model artefact, so the next spot is shown.', artefact: 'WC excluded' } : {}) });
+      text: `${head}; the busiest 1 m spot outside the WCs is in ${where} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'sitting-near'} encounters ${per}${circ ? `; ${formatMeanCI(circ, '%', 100)} of all encounters start in corridors` : ''}.`,
+      found: `${head}; the busiest 1 m spot outside the WCs is in ${where}, ${fmt(n, 1)} encounters ${aRun(config)}`,
+      number: formatMeanCI(nw, PER_PH), pin: topPin, rooms: topRoom ? [topRoom.id] : [], lever: 'Widen or furnish that spot, or route more trips past amenities, to keep encounters where they happen.', thresholds: [], evidence: 'ev-collab',
+      how: `WC rooms are left out (the WC fallback point gathers people, a model artefact). Better or worse is read in the A/B scorecard on the ${Q4_VERDICT_BASIS === 'density' ? 'density-adjusted' : 'per-person-hour'} rate (${Q4_INTERIM}).`,
+    });
   }
-  // Real findings first, model notes after (R5-FIX1c); then by severity.
-  out.sort((a, b) => Number(!!a.artefact) - Number(!!b.artefact) || b.severity - a.severity || a.q - b.q || (a.id < b.id ? -1 : 1));
+  // Materiality (item 2): past the limit by less than the band → "≈ at the limit", no lever.
+  for (const f of out) {
+    if (f.value === undefined || f.limit === undefined || !f.mkind || f.artefact) continue;
+    if (!material(f.value - f.limit, f.limit === 0 ? f.value : f.limit, f.mkind)) {
+      f.immaterial = true;
+      f.noLever = f.limit === 0 ? `≈ free flow: under ${T.same_abs_s.value} s a day per person who arrived, so no lever.` : `≈ at the limit: within ${T.same_abs_s.value} s or ${fmt(100 * T.same_rel.value, 0)} % of it, so no lever.`;
+    }
+  }
+  // Real findings first, model notes after (R5-FIX1c); "≈" (immaterial) cards after the material ones; then by severity.
+  out.sort((a, b) => Number(!!a.artefact) - Number(!!b.artefact) || Number(!!a.immaterial) - Number(!!b.immaterial) || b.severity - a.severity || a.q - b.q || (a.id < b.id ? -1 : 1));
   out.forEach((f, i) => { f.rank = i + 1; });
   // Numbered within the question (R4-FIX2b), in rank order: Qn-1 is the first real finding of the question.
   const k: Record<number, number> = {};
   for (const f of out) f.qn = k[f.q] = (k[f.q] ?? 0) + 1;
   return out;
+}
+
+/** Egress (owner decision 2026-10-20, item 8): desks with a route to an exit-stair door, those over the sprinklered limit
+ *  (the verdict) and over the unsprinklered one; null when the plan has no exit stair on an anchor level. */
+export function egressOf(m: Pick<DesignModel, 'static'>) {
+  const rows = m.static.core.rows.filter((r) => r.exit);
+  if (!rows.length) return null;
+  const limit = T.egress_travel_m_sprinklered.value, limit40 = T.egress_travel_m.value;
+  return { rows, limit, limit40, max: Math.max(...rows.map((r) => r.exit!.m)), mean: rows.reduce((s, r) => s + r.exit!.m, 0) / rows.length,
+    over: rows.filter((r) => r.exit!.m > limit), over40: rows.filter((r) => r.exit!.m > limit40), none: m.static.core.rows.length - rows.length };
 }
 
 /** The busiest 1 m encounter cell (planned + chance, then sitting near) outside the WCs, and whether the overall top lies
@@ -295,6 +363,9 @@ export function whyText(f: Finding): string {
   if (has('delay_min_ps')) return `Flagged because people lose at least ${v('delay_min_ps')} person-seconds a day queueing here (for example 10 people waiting 3 s each).`;
   if (has('amenity_other_level')) return `Flagged because more than half of the desks must change floor to reach it, and the average walk is at least ${v('amenity_far_min_s')} s.`;
   if (has('amenity_far_ratio')) return `Flagged because the slowest tenth of desks walk at least ${v('amenity_far_ratio')} times the average to the nearest one, and at least ${v('amenity_far_min_s')} s.`;
+  if (has('egress_travel_m_sprinklered')) return `Flagged because the walk from a desk to the nearest exit-stair door is longer than ${v('egress_travel_m_sprinklered')} m, the building-code limit with sprinklers (sprinklered assumed; ${v('egress_travel_m')} m without).`;
+  if (has('cafe_seats')) return 'Flagged because at its busiest more people are in the café than it has seats.';
+  if (has('delay_min_ps') && f.id.startsWith('held-')) return `Flagged because people are held in a crowd here at least ${v('delay_min_ps')} person-seconds a day (for example 10 people stopped 3 s each).`;
   if (has('capacity')) return 'Flagged because at its busiest more people are in the room than it has seats.';
   if (has('utilisation_max')) return 'Flagged because more than one person was given the same desk (over 100 %): a model flag, not a design result.';
   if (has('copresence')) return 'Flagged because fewer than 30 % of the people present sit near someone they work with; observed offices reach about 30 %.';
@@ -305,11 +376,13 @@ export function whyText(f: Finding): string {
  *  checked. A relative rule reads "1.5 × the floor average". */
 export function caveatOf(f: Pick<Finding, 'thresholds'>): string {
   const has = (k: ThresholdKey) => f.thresholds.includes(k), v = (k: ThresholdKey) => T[k].value;
+  if (has('egress_travel_m_sprinklered')) return `(flagged by the building-code travel distance, NBC / VBBL 3.4.2.5, ${v('egress_travel_m_sprinklered')} m sprinklered — sprinklered assumed)`;
   const rule = has('core_far_ratio') ? `a relative rule, ${v('core_far_ratio')} × the floor average`
     : has('amenity_far_ratio') ? `a relative rule, ${v('amenity_far_ratio')} × the floor average`
     : has('plate_cross_share') ? 'a relative rule, more than half the desks cross half the plate'
     : has('amenity_other_level') ? 'a relative rule, more than half the desks change floor'
     : has('delay_min_ps') ? `a set rule, at least ${v('delay_min_ps')} person-seconds lost a day`
+    : has('cafe_seats') ? 'a set rule, more people than seats'
     : has('capacity') ? 'a set rule, more people than places'
     : has('copresence') ? 'a relative rule, below the 30 % of observed offices'
     : 'a note, not a threshold';
@@ -331,7 +404,9 @@ export interface Answer {
 }
 /** "Found: … → Change: …" (the Answer box, the PNG footer and the 3D line). */
 export const answerText = (a: Answer | null | undefined) => (a ? `Found: ${a.found}. → ${a.change}` : '');
-const changeOf = (f: Finding) => `Change: ${f.lever.replace(/\.$/, '')} ${caveatOf(f)}`;
+/** The Change clause: the lever with its caveat, or — when the card carries no lever (materiality, or no code limit
+ *  exceeded, items 2 and 8) — "No change needed" with the reason; never a verdict word for an immaterial number. */
+const changeOf = (f: Finding) => (f.noLever ? `No change needed — ${f.noLever.replace(/\.$/, '')}` : `Change: ${f.lever.replace(/\.$/, '')} ${caveatOf(f)}`);
 
 /** The Answer of a question tab (R4-FIX2a; R5-FIX2): from the question's first real finding (pin Qn-1), the layer drawn
  *  (Q3 amenity tag, Q4 encounter kinds) and the run-set means; null when the model cannot say. */
@@ -340,6 +415,15 @@ export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], ta
   const arrived = statOf(m.people?.arrived_distinct ?? []).mean, noun = anchorNoun(m), one = noun === 'units' ? 'unit' : 'desk';
   const quote = (f: Finding): Answer => ({ found: f.found ?? f.text.replace(/\.$/, ''), change: changeOf(f), finding: f.id, element: f.element, rooms: f.rooms ?? [] });
   if (q === 1) {
+    // Leads with metres to the nearest exit-stair door against the code limit (owner decision 2026-10-20, item 8).
+    const eg = egressOf(m);
+    if (eg) {
+      const over = real.find((f) => f.id === 'egress-over');
+      if (over) return quote(over);
+      const code = `the farthest ${one} is ${fmtNum(eg.max)} m from an exit-stair door (mean ${fmtNum(eg.mean)} m), within the ${eg.limit} m limit (sprinklered assumed)${eg.over40.length ? `; ${eg.over40.length} ${noun} are over the ${eg.limit40} m unsprinklered limit` : ` and the ${eg.limit40} m unsprinklered limit`}`;
+      const rel = top ? `; ${top.found ?? top.text.replace(/\.$/, '')}` : '';
+      return { found: `${code}${rel}`, change: `No change needed — no ${one} exceeds the building-code travel distance (NBC / VBBL 3.4.2.5)${top ? ', so the relative core rule carries no lever' : ''}`, finding: top?.id, rooms: top?.rooms ?? [] };
+    }
     if (top) return quote(top);
     const rows = m.static.core.rows.filter((r) => r.core), none = m.static.core.rows.length - rows.length;
     if (!rows.length) return null;
@@ -348,7 +432,14 @@ export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], ta
   }
   if (q === 2) {
     const w = worstElement(m), per = perRun(m.config);
-    if (!w) return { found: 'nobody queues at a door, stair, lift or service point', change: 'No change needed', rooms: [] };
+    // The larger of the worst queueing element and the worst held-in-a-crowd zone leads (item 3: ranked by person-seconds).
+    const hz = heldZones(m)?.[0];
+    if (hz && hz.room && (!w || hz.stat.mean > w.delay.mean)) {
+      const f = real.find((x) => x.id === `held-${hz.room}`);
+      if (f) return quote(f);
+      return { found: `people are held in a crowd for ${formatMeanCI(hz.perPerson, 's')} a day each in the ${hz.name}, the most of any zone`, change: `No change needed (under the ${T.delay_min_ps.value} person-seconds a day that flag a zone)`, rooms: [hz.room] };
+    }
+    if (!w) return { found: 'nobody queues at a door, stair, lift or service point, and nobody is held in a crowd', change: 'No change needed', rooms: [] };
     const each = arrived > 0 ? ` (${fmtNum(w.delay.mean / arrived)} s for each person who arrived)` : '';
     const f = real.find((x) => x.element === w.id);
     const room = w.kind === 'door' ? doorRoom(m.plan, w.id) : undefined;
@@ -370,21 +461,22 @@ export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], ta
     const change = forTag ? changeOf(forTag) : `No change needed for the ${name}${top ? ` (finding Q3-${top.qn ?? 1} is about the ${amenityLabel(top.tag ?? '')})` : ''}`;
     return { found, change, finding: forTag?.id, rooms: uniq([crowd?.room, ...(forTag?.rooms ?? [])]) };
   }
-  // Q4: the layer drawn (planned + chance encounters, or sitting near each other); the headline metric stays with the
-  // owner (R4-DS2/DS3).
-  const cs = m.metrics.copresence_share, circ = m.metrics.encounters_circulation_share;
-  const match = real.find((f) => f.id === (encKinds === 'co' ? 'copresence-low' : 'encounters-where'));
-  const flagged = match && match.severity >= 1 ? match : undefined;
-  const change = flagged ? changeOf(flagged) : top && top.severity >= 1 ? changeOf(top) : 'No change needed';
-  if (match?.found && match.severity >= 1) return { ...quote(match), change };
-  const { top: cell, wcTop, room } = topEncounterCell(m, encKinds);
+  // Q4 (owner decisions 2026-10-20, items 1 and 6): the layer drawn. Planned + chance leads with the headline, planned +
+  // chance encounters outside the WCs per person per hour; there is no set limit, so the move is an A/B comparison.
+  // Sitting near each other carries the desk-pitch chip and no verdict.
+  const cs = m.metrics.copresence_share, nw = m.metrics.encounters_nonwc_per_ph, dn = m.metrics.encounters_nonwc_density;
+  const { top: cell, room } = topEncounterCell(m, encKinds);
   const where = room ? roomName(m.plan, room.id) : cell?.level ?? '';
   if (encKinds === 'co') {
     if (!cs) return null;
-    return { found: `${formatMeanCI(cs, '%', 100)} of the people present sit near someone they work with${cell ? `; the spot where most sit near each other is in ${where}, ${fmt(cell.copresence, 1)} ${aRun(m.config)}` : ''}`, change, finding: flagged?.id, rooms: room ? [room.id] : [] };
+    return { found: `${formatMeanCI(cs, '%', 100)} of the people present sit near someone they work with [${CHIP_PITCH}]${cell ? `; the spot where most sit near each other is in ${where}, ${fmt(cell.copresence, 1)} ${aRun(m.config)}` : ''}`,
+      change: `No verdict — the share ${CHIP_PITCH}, so it is not a design signal until validated`, rooms: room ? [room.id] : [] };
   }
-  if (!cell && !circ) return null;
-  return { found: `${circ ? `${formatMeanCI(circ, '%', 100)} of all encounters start in corridors` : 'planned and chance encounters'}${cell ? `; the busiest 1 m spot${wcTop ? ' outside the WCs' : ''} is in ${where}, ${fmt(cell.planned + cell.chance, 1)} encounters ${aRun(m.config)}` : ''}`, change, finding: match?.id, rooms: room ? [room.id] : [] };
+  const match = real.find((f) => f.id === 'encounters-where');
+  const change = `No set limit — compare plan options in A/B: higher is better on the ${Q4_VERDICT_BASIS === 'density' ? `density-adjusted rate${dn ? ` (here ${formatMeanCI(dn, '')})` : ''}` : 'per-person-hour rate'} (${Q4_INTERIM})`;
+  if (match?.found) return { found: match.found, change, finding: match.id, rooms: match.rooms ?? [] };
+  if (!nw && !cell) return null;
+  return { found: `${nw ? `${formatMeanCI(nw, PER_PH)} planned + chance encounters outside the WCs` : 'planned and chance encounters'}${cell ? `; the busiest 1 m spot outside the WCs is in ${where}, ${fmt(cell.planned + cell.chance, 1)} encounters ${aRun(m.config)}` : ''}`, change, rooms: room ? [room.id] : [] };
 }
 
 /** Room display name for a room id (re-export for callers that format Answer rooms). */

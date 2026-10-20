@@ -1,6 +1,6 @@
 // Worker adapter (spec §3, §6): owns the wall clock, speed, batching and transfer. Transport is injected, so the same
 // code runs under the browser Worker (simWorker.entry.ts) and under Node worker_threads (test/simWorkerNode.ts).
-import { createSim, loadPlan, batchFrames, stepsOf, MovementRecorder, TrajectoryRecorder, movementBuffers, trajectoryBuffers, type FromWorker, type RunRecord, type Sim, type ToWorker } from '@behavior-sim/sim-core';
+import { createSim, loadPlan, batchFrames, stepsOf, MovementRecorder, TrajectoryRecorder, HeldRecorder, movementBuffers, trajectoryBuffers, heldBuffers, type FromWorker, type RunRecord, type Sim, type ToWorker } from '@behavior-sim/sim-core';
 
 export interface WorkerIO {
   post(msg: FromWorker, transfer?: ArrayBuffer[]): void;
@@ -21,15 +21,16 @@ export function attachSim(io: WorkerIO) {
 
   // P6 animated flow: read-only observers of the first forward pass (never of a seek's silent re-simulation), at the
   // frame cadence, in headless runs too; their records ride on the first `done` (buffers transferred, so only once).
-  let mvRec: MovementRecorder | null = null, trRec: TrajectoryRecorder | null = null, observedTo = -1, purp = new Uint8Array(0), movementSent = false;
+  // Owner decision 2026-10-20 (item 3): the held-in-a-crowd observer rides the same guard (read-only, not keyframed).
+  let mvRec: MovementRecorder | null = null, trRec: TrajectoryRecorder | null = null, hdRec: HeldRecorder | null = null, observedTo = -1, purp = new Uint8Array(0), movementSent = false;
 
   const fail = (code: string, message: string) => io.post({ type: 'error', runId, code, message });
 
   function postDone(runRecord: RunRecord) {
-    if (movementSent || (!mvRec && !trRec)) { io.post({ type: 'done', runId, runRecord }); return; }
+    if (movementSent || (!mvRec && !trRec && !hdRec)) { io.post({ type: 'done', runId, runRecord }); return; }
     movementSent = true;
-    const movement = mvRec?.result(), trajectories = trRec?.result();
-    io.post({ type: 'done', runId, runRecord, movement, trajectories }, [...(movement ? movementBuffers(movement) : []), ...(trajectories ? trajectoryBuffers(trajectories) : [])]);
+    const movement = mvRec?.result(), trajectories = trRec?.result(), held = hdRec?.result();
+    io.post({ type: 'done', runId, runRecord, movement, trajectories, held }, [...(movement ? movementBuffers(movement) : []), ...(trajectories ? trajectoryBuffers(trajectories) : []), ...(held ? heldBuffers(held) : [])]);
   }
 
   function flush(force = false) {
@@ -60,10 +61,10 @@ export function attachSim(io: WorkerIO) {
   function stepOnce() {
     const s = sim!, n = s.steps;
     s.step();
-    if ((mvRec || trRec) && n > observedTo && n % s.config.run.record_every_steps === 0) {
+    if ((mvRec || trRec || hdRec) && n > observedTo && n % s.config.run.record_every_steps === 0) {
       observedTo = n;
-      const p = s.purposes(purp);
-      mvRec?.observe(s.t, s.actors, p); trRec?.observe(s.t, s.actors, p);
+      hdRec?.observe(s.t, s.actors);
+      if (mvRec || trRec) { const p = s.purposes(purp); mvRec?.observe(s.t, s.actors, p); trRec?.observe(s.t, s.actors, p); }
     }
     if (!headless) {
       if (n % s.config.run.record_every_steps === 0) { if (!frames.length) frameT0 = s.t; frames.push(s.frame()); framesSinceBatch++; }
@@ -110,6 +111,7 @@ export function attachSim(io: WorkerIO) {
           const mo = msg.movement ?? {};
           mvRec = mo.flow === false ? null : new MovementRecorder(sim.levels, sim.max_actors, sim.config.run.duration_s!);
           trRec = mo.trajectories ? new TrajectoryRecorder(sim.max_actors) : null;
+          hdRec = mo.held === false ? null : new HeldRecorder(sim.levels, sim.max_actors, sim.config.run.duration_s!, sim.config.run.record_every_steps * sim.config.run.dt_s);
           observedTo = -1; purp = new Uint8Array(sim.max_actors); movementSent = false;
           io.post({ type: 'ready', runId, levels: sim.levels, max_actors: sim.max_actors, frame_stride: sim.frame_stride, dt_s: sim.dt, duration_s: sim.config.run.duration_s! });
           return;

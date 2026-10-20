@@ -96,7 +96,8 @@
       "East wing: 6 benches × 8 rows × 2 sides north and south (192 desks), each bench one obstacle including its end cap.",
       "Reception: counter target on the lobby side of the curved desk (receptionist between desk and the chevron screen); stools at the desk not counted; 4 lounge chairs as reception seats. Reception is open to the coffee bar (full-width door at x 780 px).",
       "Small rooms in the west-wing interior block: two focus rooms with round tables (3 chairs each, wall bench not counted) and two lounge rooms (soft seats counted as 4 and 2) — tagged meeting.",
-      "Room south-west of reception (sofa chair, side tables, bookshelf; door from reception) read as a wellness / lounge room, tag other; the narrow closet west of it is included in it."
+      "Room south-west of reception (sofa chair, side tables, bookshelf; door from reception) read as a wellness / lounge room, tag other; the narrow closet west of it is included in it.",
+      "Arrivals by lift only (owner decision 2026-10-20, item 7): explicit entrances[] of kind elevator, one per passenger car (el-a1..a3, el-b1..b3), arrival_share 1/6 each, replacing the typical-floor promotion (spec §1.3 rule 4) that also made the four exit stairs entrances (12.5 % each) and lost the visitors who came up a stair (W_NO_ROUTE). The service car el-service carries no arrivals (assumption). The stairs keep exit: true and stay egress / vertical links."
     ],
     "validation": {
       "date": "2026-10-18",
@@ -7624,7 +7625,50 @@
       "swing": "into-a"
     }
   ],
-  "entrances": [],
+  "entrances": [
+    {
+      "id": "arr-el-a1",
+      "level": "L02",
+      "vertical_link": "el-a1",
+      "kind": "elevator",
+      "arrival_share": 0.16666666666666666
+    },
+    {
+      "id": "arr-el-a2",
+      "level": "L02",
+      "vertical_link": "el-a2",
+      "kind": "elevator",
+      "arrival_share": 0.16666666666666666
+    },
+    {
+      "id": "arr-el-a3",
+      "level": "L02",
+      "vertical_link": "el-a3",
+      "kind": "elevator",
+      "arrival_share": 0.16666666666666666
+    },
+    {
+      "id": "arr-el-b1",
+      "level": "L02",
+      "vertical_link": "el-b1",
+      "kind": "elevator",
+      "arrival_share": 0.16666666666666666
+    },
+    {
+      "id": "arr-el-b2",
+      "level": "L02",
+      "vertical_link": "el-b2",
+      "kind": "elevator",
+      "arrival_share": 0.16666666666666666
+    },
+    {
+      "id": "arr-el-b3",
+      "level": "L02",
+      "vertical_link": "el-b3",
+      "kind": "elevator",
+      "arrival_share": 0.16666666666666666
+    }
+  ],
   "service_points": [
     {
       "id": "L02-sp-reception",

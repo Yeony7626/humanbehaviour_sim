@@ -78,7 +78,7 @@ export class SeedSet {
         return r;
       }), seedLanes());
       this.set({ phase: 'analysing', message: 'design metrics (routes, delays, encounters)…' });
-      const d = await designInWorker(this.rawPlan, { ...this.config, run: { ...this.config.run!, seed: this.seeds[0] } }, this.runs.map((r) => ({ record: r.record, events: r.events })));
+      const d = await designInWorker(this.rawPlan, { ...this.config, run: { ...this.config.run!, seed: this.seeds[0] } }, this.runs.map((r) => ({ record: r.record, events: r.events, held: r.held })));
       if (this.cancelled) return this;
       const records = this.runs.map((r) => r.record);
       this.summary = aggregate(records);

@@ -4,6 +4,7 @@ import type { EventRecord } from './record/events';
 import type { RunRecord } from './record/runRecord';
 import type { MovementRecord } from './metrics/flow';
 import type { TrajectoryStore } from './record/trajectory';
+import type { HeldRecord } from './metrics/held';
 
 export type AccumulatorName = 'dwell' | 'flow' | 'density' | 'occupancy';
 
@@ -11,7 +12,7 @@ export interface SimEnv { run_id?: string; build_hash?: string; engine?: string 
 
 export type ToWorker =
   /** `movement` (optional, P6 animated flow): record the directional flow grid and trips (default on) and the 1 s trajectory store (default off); returned on `done`. Read-only observers: the run and its log are unchanged. */
-  | { type: 'init'; runId: string; plan: unknown; config: PartialRunConfig; env?: SimEnv; movement?: { flow?: boolean; trajectories?: boolean } }
+  | { type: 'init'; runId: string; plan: unknown; config: PartialRunConfig; env?: SimEnv; movement?: { flow?: boolean; trajectories?: boolean; /** Held-in-a-crowd observer (owner decision 2026-10-20, item 3), on unless false. */ held?: boolean } }
   | { type: 'start'; runId: string; headless?: boolean }
   | { type: 'pause'; runId: string }
   | { type: 'step'; runId: string; n: number }
@@ -32,7 +33,7 @@ export type FromWorker =
   | { type: 'accumulators'; runId: string; which: AccumulatorName[]; t_s: number; buffers: Record<string, Float32Array> }
   | { type: 'progress'; runId: string; t_s: number; steps_per_wall_s: number }
   | { type: 'seeked'; runId: string; t_s: number }
-  | { type: 'done'; runId: string; runRecord: RunRecord; movement?: MovementRecord; trajectories?: TrajectoryStore }
+  | { type: 'done'; runId: string; runRecord: RunRecord; movement?: MovementRecord; trajectories?: TrajectoryStore; held?: HeldRecord }
   | { type: 'error'; runId: string; code: string; message: string };
 
 /** §3.1: frame = [t_s, active_count, actor_0 … actor_{M−1}], actor = [x, y, level_index, speed, heading, state]. */

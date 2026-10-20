@@ -15,6 +15,7 @@ import { Router, accessRank, type Route } from '../actor/route';
 import type { WalkGrid } from '../spatial/grid';
 import type { RoomGraph } from '../spatial/graph';
 import { buildSpatial } from '../spatial/spatial';
+import { heldByRoom, type HeldRecord, type HeldRun } from './held';
 
 type QueueRec = Extract<EventRecord, { kind: 'queue' }>;
 
@@ -119,8 +120,11 @@ export interface CoreRow {
   core: (Trip & { ref: string; type: 'stair' | 'elevator' }) | null;
   /** Nearest-core route longer than half the plate's longest bounding-box side (A). */
   crosses_plate: boolean;
+  /** Egress (owner decision 2026-10-20, item 8): walk-grid route to the nearest door of an EXIT stair on the anchor's
+   *  level (`ref` = stair link, `door` = the stair room's door); null when the level has no exit stair or no route. */
+  exit?: (Trip & { ref: string; door: string }) | null;
 }
-export interface CoreLevel { level: string; anchors: number; plate_len_m: number; core_s: Dist; core_m: Dist; stair_s: Dist; lift_s: Dist; crosses_plate_share: number }
+export interface CoreLevel { level: string; anchors: number; plate_len_m: number; core_s: Dist; core_m: Dist; stair_s: Dist; lift_s: Dist; crosses_plate_share: number; /** Route length to the nearest exit-stair door (egress). */ exit_m?: Dist }
 export interface CoreAccess { rows: CoreRow[]; levels: CoreLevel[] }
 
 export function plateLength(plan: Plan, level: string): number {
@@ -134,11 +138,15 @@ export function plateLength(plan: Plan, level: string): number {
 export function coreAccess(plan: Plan, config: RunConfig, sp: DesignSpatial = designSpatial(plan, config)): CoreAccess {
   const stops = (level: string, type: 'stair' | 'elevator') => plan.vertical_links.filter((v) => v.type === type)
     .flatMap((v) => v.stops.filter((s) => s.level === level).map((s) => ({ level, point: s.point, ref: v.id })));
+  const exits = new Map(plan.levels.map((l) => [l.id, exitDoors(plan, sp, l.id)]));
   const rows: CoreRow[] = anchorsOf(plan).map((a) => {
     const stair = nearestTrip(plan, config, sp, a, stops(a.level, 'stair'));
     const lift = nearestTrip(plan, config, sp, a, stops(a.level, 'elevator'));
     const core = !stair && !lift ? null : !lift || (stair && stair.s <= lift.s) ? { ...stair!, type: 'stair' as const } : { ...lift, type: 'elevator' as const };
-    return { anchor: a.id, level: a.level, point: a.point, room: a.room, stair, lift, core, crosses_plate: !!core && core.m > plateLength(plan, a.level) / 2 };
+    const ex = exits.get(a.level) ?? [];
+    const e = ex.length ? nearestTrip(plan, config, sp, a, ex.map((x) => ({ level: a.level, point: x.point, ref: `${x.link}|${x.door}` }))) : null;
+    const exit = e ? { ...e, ref: e.ref.slice(0, e.ref.indexOf('|')), door: e.ref.slice(e.ref.indexOf('|') + 1) } : null;
+    return { anchor: a.id, level: a.level, point: a.point, room: a.room, stair, lift, core, crosses_plate: !!core && core.m > plateLength(plan, a.level) / 2, exit };
   });
   const levels = plan.levels.map((l): CoreLevel => {
     const rs = rows.filter((r) => r.level === l.id);
@@ -148,9 +156,46 @@ export function coreAccess(plan: Plan, config: RunConfig, sp: DesignSpatial = de
       core_s: distOf(withCore.map((r) => r.core!.s)), core_m: distOf(withCore.map((r) => r.core!.m)),
       stair_s: distOf(rs.filter((r) => r.stair).map((r) => r.stair!.s)), lift_s: distOf(rs.filter((r) => r.lift).map((r) => r.lift!.s)),
       crosses_plate_share: withCore.length ? withCore.filter((r) => r.crosses_plate).length / withCore.length : NaN,
+      exit_m: distOf(rs.filter((r) => r.exit).map((r) => r.exit!.m)),
     };
   }).filter((l) => l.anchors > 0);
   return { rows, levels };
+}
+
+/**
+ * Exit-stair doors of a level (egress, item 8): every door of the room that holds an exit stair's stop on this level
+ * (`vertical_links[].exit`), as a route target. The target is the door's midpoint, or (A) a point 0.3 m off it on either
+ * side when the midpoint's walk cell has no route (a door on a wall line can fall in a blocked cell). The route length to
+ * it is the travel distance to the exit door the building code measures (NBC / VBBL 3.4.2.5), from the anchor point.
+ */
+export function exitDoors(plan: Plan, sp: DesignSpatial, level: string): { link: string; door: string; point: Pt }[] {
+  const out: { link: string; door: string; point: Pt }[] = [];
+  const li = levelIdx(plan, level), g = sp.grids[li];
+  for (const v of plan.vertical_links) {
+    if (v.type !== 'stair' || !v.exit) continue;
+    const stop = v.stops.find((s) => s.level === level);
+    if (!stop) continue;
+    for (const d of plan.doors.filter((x) => x.level === level && x.rooms.includes(stop.room))) {
+      const m = mid(d.segment[0], d.segment[1]), dx = d.segment[1][0] - d.segment[0][0], dy = d.segment[1][1] - d.segment[0][1], len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      // Prefer the midpoint; else the side outside the stair room (the approach), else the stair side.
+      const cands: Pt[] = [m, [m[0] + 0.3 * nx, m[1] + 0.3 * ny], [m[0] - 0.3 * nx, m[1] - 0.3 * ny]];
+      const ok = (p: Pt) => { const c = g ? cellOfPt(g, p) : -1; return c >= 0 && g.walkable[c] === 1; };
+      const outside = cands.slice(1).sort((p, q) => Number(roomAtCell(plan, g, p) === stop.room) - Number(roomAtCell(plan, g, q) === stop.room));
+      const p = ok(m) ? m : outside.find(ok);
+      if (p) out.push({ link: v.id, door: d.id, point: p });
+    }
+  }
+  return out;
+}
+
+function cellOfPt(g: WalkGrid, p: Pt): number {
+  const i = Math.floor((p[0] - g.x0) / g.cell), j = Math.floor((p[1] - g.y0) / g.cell);
+  return i < 0 || j < 0 || i >= g.nx || j >= g.ny ? -1 : j * g.nx + i;
+}
+function roomAtCell(plan: Plan, g: WalkGrid | undefined, p: Pt): string | undefined {
+  const c = g ? cellOfPt(g, p) : -1;
+  return c >= 0 && g!.room[c] >= 0 ? plan.rooms[g!.room[c]].id : undefined;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -371,12 +416,14 @@ export function arrivedDistinct(events: readonly EventRecord[]): number {
 }
 
 /** Per-seed part: from one run's event log and run record. */
-export interface DesignRun { seed: number; delays: ElementDelay[]; vertical: VerticalUse; encounters: LocatedEncounters; crowding: ReturnType<typeof crowding>; metrics: Record<string, number>; /** Distinct people who arrived this seed (`arrivedDistinct`). */ arrived_distinct: number }
-export function designRun(plan: Plan, grids: readonly WalkGrid[], record: RunRecord, events: readonly EventRecord[]): DesignRun {
+export interface DesignRun { seed: number; delays: ElementDelay[]; vertical: VerticalUse; encounters: LocatedEncounters; crowding: ReturnType<typeof crowding>; metrics: Record<string, number>; /** Distinct people who arrived this seed (`arrivedDistinct`). */ arrived_distinct: number;
+  /** Time held by full density cells, by room (owner decision 2026-10-20, item 3); absent when the run had no held recorder. */ held?: HeldRun }
+export function designRun(plan: Plan, grids: readonly WalkGrid[], record: RunRecord, events: readonly EventRecord[], held?: HeldRecord | null): DesignRun {
   return {
     seed: record.seed, delays: elementDelays(plan, events), vertical: verticalUse(plan, events),
     encounters: locatedEncounters(plan, grids, events, record), crowding: crowding(plan, record), metrics: { ...record.summary.metrics },
     arrived_distinct: arrivedDistinct(events),
+    ...(held ? { held: heldByRoom(plan, grids, held) } : {}),
   };
 }
 
