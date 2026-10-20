@@ -75,7 +75,7 @@ function tint(ctx: CanvasRenderingContext2D, v: View, p: Pt, colour: string) {
 const stopPoint = (plan: Plan, link: string, level: string): Pt | undefined => plan.vertical_links.find((v) => v.id === link)?.stops.find((s) => s.level === level)?.point;
 
 /** Catchment colours (categorical; violet stays the walk-time ramp, red the selected pin). */
-const CATCH = [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[4], SERIES[5], '#52514e'];
+export const CATCH = [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[4], SERIES[5], '#52514e'];
 
 /** One core group on a level: a lift bank (cars within GROUP_M) or one stair. */
 export interface CoreGroup { key: string; name: string; links: string[]; kind: 'lift' | 'stair'; point: Pt; colour: string }

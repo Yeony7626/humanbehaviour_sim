@@ -2,8 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { fmt } from '../charts/core';
 import { OVER_NOTE, overUtilised } from '../charts/MetricTiles';
-import { coreGroups, walkScale, walkValues } from '../layers/design';
-import { SERIES } from '../view/theme';
+import { CATCH, coreGroups, walkScale, walkValues } from '../layers/design';
 import { RAMP } from '../view/theme';
 import { clockOf, perRun, type Finding } from './design/findings';
 import { amenityLabel, QUESTIONS, seatedTag, type DesignModel, type MetricDef, type Question } from './design/model';
@@ -123,7 +122,7 @@ export function DesignLegend({ model, q, amenityTag, setAmenityTag, encKinds, se
       {q === 3 && <>
         <span className="seg small">{model.static.amenity.map((a) => <button key={a.tag} className={amenityTag === a.tag ? 'on' : ''} onClick={() => setAmenityTag(a.tag)}>{amenityLabel(a.tag)}</button>)}</span>
         {walk(`walk to nearest ${amenityLabel(amenityTag)}`)}
-        <span className="lg">tint = nearest room (catchment){rooms.map((r, i) => <span key={r.id}><i className="sw" style={{ background: SERIES[i % 6], opacity: 0.55 }} />{r.label ?? r.id}</span>)}</span><span className="lg muted">↕ = changes level (stair at its climb speed, lift incl. the expected wait 0.55 × interval) · outline = rooms of that tag, callout = peak people over N seeds vs capacity (spec §1.4)</span>
+        <span className="lg">tint = nearest room (catchment){rooms.map((r, i) => <span key={r.id}><i className="sw" style={{ background: CATCH[i % CATCH.length], opacity: 0.55 }} />{r.label ?? r.id}</span>)}</span><span className="lg muted">↕ = changes level (stair at its climb speed, lift incl. the expected wait 0.55 × interval) · outline = rooms of that tag, callout = peak people over N seeds vs capacity (spec §1.4)</span>
       </>}
       {q === 4 && <>
         <span className="seg small"><button className={encKinds === 'pc' ? 'on' : ''} onClick={() => setEncKinds('pc')}>planned + chance</button><button className={encKinds === 'co' ? 'on' : ''} onClick={() => setEncKinds('co')}>co-presence</button></span>
