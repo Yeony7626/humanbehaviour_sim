@@ -68,7 +68,7 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
     const setOf = (s: SeedSet): FlowSet | null => (s.plan && pk ? buildFlowSet(s.plan, mvs(s), mvs(s).map((r) => r.seed), pk) : s.flow);
     const mk = (s: SeedSet) => { const c = new FlowController(clock); c.update({ set: setOf(s), clockFlow: s.clockFlow, store: s.store, plan: s.plan }); return c; };
     const A = mk(a), B = mk(b);
-    clock.set({ duration: Math.max(a.duration, b.duration), t: (a.flow?.peak.t0 ?? 0) + 1800 });
+    clock.set({ duration: Math.max(a.duration, b.duration), t: ((a.flow ?? a.quick?.flow)?.peak.t0 ?? 0) + 1800 }); // the quick look's 1-day flows before the full set (owner 2026-10-20)
     return { A, B };
   }, [a, b]);
   // Scale switch (R3-FIX10): per 100 people who arrived by default, so a plan with three times the people does not

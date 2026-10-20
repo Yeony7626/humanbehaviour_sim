@@ -22,12 +22,18 @@ export interface HeadlessRun {
   held: HeldRecord | null;
 }
 
-export async function runHeadless(plan: unknown, config: PartialRunConfig, runId: string, onProgress?: (t_s: number) => void, env?: { build_hash?: string; engine?: string }, opts: { trajectories?: boolean } = {}): Promise<HeadlessRun> {
+export async function runHeadless(plan: unknown, config: PartialRunConfig, runId: string, onProgress?: (t_s: number) => void, env?: { build_hash?: string; engine?: string }, opts: { trajectories?: boolean; signal?: AbortSignal } = {}): Promise<HeadlessRun> {
+  if (opts.signal?.aborted) throw new Error('cancelled');
   const w = new Worker(new URL('../worker/simWorker.entry.ts', import.meta.url), { type: 'module' });
   const client = createClient({ post: (m) => w.postMessage(m), onMessage: (cb) => w.addEventListener('message', (e) => cb(e.data)) }, runId);
+  // A cancelled run set (new scene, Re-run) stops its workers at once instead of simulating on in the background.
+  let onAbort = () => {};
+  const aborted = new Promise<never>((_, reject) => { onAbort = () => { w.terminate(); reject(new Error('cancelled')); }; opts.signal?.addEventListener('abort', onAbort, { once: true }); });
+  aborted.catch(() => { /* raced below */ });
+  const race = <T,>(p: Promise<T>) => Promise.race([p, aborted]);
   try {
     const cfg: PartialRunConfig = { ...config, run: { ...config.run!, headless: true } };
-    const ready = await client.init(plan, cfg, env, { trajectories: !!opts.trajectories });
+    const ready = await race(client.init(plan, cfg, env, { trajectories: !!opts.trajectories }));
     const events: EventRecord[] = [], snapshots: HeadlessRun['snapshots'] = [];
     let record: RunRecord | null = null, movement: MovementRecord | null = null, trajectories: TrajectoryStore | null = null, held: HeldRecord | null = null;
     const off = client.on((m) => {
@@ -40,15 +46,16 @@ export async function runHeadless(plan: unknown, config: PartialRunConfig, runId
       const ack = client.waitFor('accumulators');
       client.step(CHUNK);
       client.send({ type: 'snapshot', which: [] });
-      const m = await ack;
+      const m = await race(ack);
       onProgress?.(m.t_s);
     }
     const accMsg = client.waitFor('accumulators');
     client.send({ type: 'snapshot', which: [...HEADLESS_ACC] });
-    const acc = (await accMsg).buffers;
+    const acc = (await race(accMsg)).buffers;
     off();
     return { record: { ...(record as RunRecord), started_at: started, finished_at: new Date().toISOString() }, events, snapshots, levels: ready.levels, acc, movement, trajectories, held };
   } finally {
+    opts.signal?.removeEventListener('abort', onAbort);
     w.terminate();
   }
 }

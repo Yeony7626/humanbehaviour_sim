@@ -15,9 +15,13 @@ import { Glossed } from './Glossary';
 import { amenityLabel, designElements, PER_PERSON_HOUR_HOW, PER_PH, QUESTIONS, seatedTag, worstElement, type DesignModel, type MetricDef, type Question } from './design/model';
 import { type Stat } from './design/stats';
 import { plainSource, Q4_INTERIM, THRESHOLDS } from './design/thresholds';
+import { GEOMETRY_LABEL, PROVISIONAL, QUICK_LABEL, WAITING, type Tier } from './design/stage';
 
 export const windowOf = (m: DesignModel) => `${clockOf(m.config, 0)}–${clockOf(m.config, m.config.run.duration_s ?? 0)}`;
-const seedsNote = (m: DesignModel) => (m.n > 1 ? `mean ± 95 % CI over ${m.n} seeds [${m.seeds.join(', ')}]` : `single seed ${m.seeds[0]} (no CI)`);
+const seedsNote = (m: DesignModel) => (m.n > 1 ? `mean ± 95 % CI over ${m.n} seeds [${m.seeds.join(', ')}]` : m.n === 1 ? `single seed ${m.seeds[0]} (no CI)` : GEOMETRY_LABEL);
+/** The tier line of the findings rail and the question panels (owner decision 2026-10-20). */
+const tierNoteOf = (m: DesignModel, tier: Tier | undefined, waiting: string) => (tier === 'geometry' ? `${GEOMETRY_LABEL} · queues, crowding, encounters, café occupancy and utilisation: ${waiting}`
+  : tier === 'quick' ? `${QUICK_LABEL} (seed ${m.seeds[0]}) · verdicts that need the ± are provisional` : seedsNote(m));
 
 export function metricText(d: MetricDef, s: Stat | undefined) {
   if (!s) return '—';
@@ -33,7 +37,9 @@ export const FINDING_HINT = 'Click a finding to zoom the plan to it';
 /** A finding card. On a question tab (`byQuestion`) it reads "Q1-2" with the overall rank small and grey ("overall #9 of
  *  10"); with every question listed by rank it reads "#9" (R4-FIX2b). "Why flagged?" is a sentence with the threshold in
  *  words; sources sit under "how computed" in plain words (R4-FIX2c/d, R5-FIX9). A model note hides its lever (R5-FIX1c). */
-export function FindingCard({ f, selected, onSelect, byQuestion = false, total }: { f: Finding; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number }) {
+export function FindingCard({ f, selected, onSelect, byQuestion = false, total, provisional = false }: { f: Finding; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number;
+  /** Quick look (owner decision 2026-10-20): a one-seed certainty or materiality call is provisional until the N-day set. */ provisional?: boolean }) {
+  const prov = provisional && f.certainty === 'single seed';
   const src = f.thresholds.map((k) => `${THRESHOLDS[k].meaning} — source: ${plainSource(THRESHOLDS[k].source)}`).join('\n');
   return (
     <li className={`${f.id === selected ? 'on' : ''}${f.artefact ? ' note' : ''}`}>
@@ -42,8 +48,8 @@ export function FindingCard({ f, selected, onSelect, byQuestion = false, total }
         <span className="body">
           <span className="qtag">Q{f.q} · {QUESTIONS[f.q].title}{byQuestion && f.rank ? <span className="overall"> overall #{f.rank}{total ? ` of ${total}` : ''}</span> : null}{f.artefact ? <span className="artefact" title="a model artefact or assumption, not a result of the plan"> · {f.artefact}</span> : null}</span>
           <span className="text"><Glossed text={f.text} /></span>
-          <span className="meta"><b><Glossed text={f.number} /></b> <i className={`cert c-${f.certainty.replace(/\s/g, '-')}`}>{CERT[f.certainty]}</i>{f.pin ? <span className="onplan" aria-hidden> → on plan</span> : null}</span>
-          {!f.artefact && (f.noLever ? <span className="lever none">{f.noLever}</span> : <span className="lever">Lever: {f.lever}</span>)}
+          <span className="meta"><b><Glossed text={f.number} /></b> <i className={`cert c-${prov ? 'provisional' : f.certainty.replace(/\s/g, '-')}`}>{prov ? PROVISIONAL : CERT[f.certainty]}</i>{f.pin ? <span className="onplan" aria-hidden> → on plan</span> : null}</span>
+          {!f.artefact && (f.noLever ? <span className="lever none">{prov && f.immaterial ? 'Provisional: ' : ''}{f.noLever}</span> : <span className="lever">Lever{prov ? ' (provisional)' : ''}: {f.lever}</span>)}
         </span>
       </button>
       <details className="why">
@@ -65,16 +71,16 @@ export function FindingCard({ f, selected, onSelect, byQuestion = false, total }
 
 /** Real findings, then the model notes (artefact chips) under a collapsed "Model notes (not design findings)" fold
  *  (R5-FIX1c). */
-function CardList({ fs, selected, onSelect, byQuestion, total }: { fs: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number }) {
+function CardList({ fs, selected, onSelect, byQuestion, total, provisional }: { fs: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number; provisional?: boolean }) {
   const real = fs.filter((f) => !f.artefact), notes = fs.filter((f) => f.artefact);
   const open = notes.some((f) => f.id === selected);
   return (
     <>
-      <ol>{real.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} />)}</ol>
+      <ol>{real.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} provisional={provisional} />)}</ol>
       {notes.length > 0 && (
         <details className="modelnotes" open={open || undefined}>
           <summary>Model notes (not design findings) ({notes.length})</summary>
-          <ol>{notes.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} />)}</ol>
+          <ol>{notes.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} provisional={provisional} />)}</ol>
         </details>
       )}
     </>
@@ -84,7 +90,9 @@ function CardList({ fs, selected, onSelect, byQuestion, total }: { fs: readonly 
 /** Findings rail (P6 review round 1, A4 / V3): the active question's findings first, the rest folded under "Other
  *  questions"; each card keeps its rank over all questions. `q` null (Flow, Replay) lists every finding by rank, folded
  *  under a collapsed "Design findings (n)" (R2F6b). The App keeps the selected card at the top of the rail (R2F7c). */
-export function FindingsPanel({ model, findings, selected, onSelect, q, collapsed }: { model: DesignModel; findings: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; q: Question | null; collapsed?: boolean }) {
+export function FindingsPanel({ model, findings, selected, onSelect, q, collapsed, tier, waiting = WAITING }: { model: DesignModel; findings: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; q: Question | null; collapsed?: boolean;
+  /** Result tier (owner decision 2026-10-20); undefined = the full set (A/B, tests). */ tier?: Tier; waiting?: string }) {
+  const prov = tier === 'quick';
   const [all, setAll] = useState(false);
   const flat = q === null || all;
   const mine = flat ? findings : findings.filter((f) => f.q === q), rest = flat ? [] : findings.filter((f) => f.q !== q);
@@ -92,7 +100,8 @@ export function FindingsPanel({ model, findings, selected, onSelect, q, collapse
     <details className="panel findings folded">
       <summary>Design findings ({findings.filter((f) => !f.artefact).length}{findings.some((f) => f.artefact) ? ` + ${findings.filter((f) => f.artefact).length} model notes` : ''})</summary>
       <p className="hint">{FINDING_HINT}</p>
-      <CardList fs={findings} selected={selected} onSelect={onSelect} />
+      <p className="sub">{tierNoteOf(model, tier, waiting)}</p>
+      <CardList fs={findings} selected={selected} onSelect={onSelect} provisional={prov} />
     </details>
   );
   const byQ = !flat;
@@ -100,17 +109,18 @@ export function FindingsPanel({ model, findings, selected, onSelect, q, collapse
     <section className="panel findings">
       <header>
         <h3>{q === null ? 'Findings, ranked' : <>Findings · Q{q} {QUESTIONS[q].title}</>}</h3>
-        <p className="sub">{findings.length} finding{findings.length === 1 ? '' : 's'} over all questions · whole run {windowOf(model)} · {seedsNote(model)} · walk times at the mean free speed {model.config.parameters.speed.free_mean_mps} m/s</p>
+        <p className="sub">{findings.length} finding{findings.length === 1 ? '' : 's'} over all questions{tier === 'geometry' ? '' : ` · whole run ${windowOf(model)}`} · walk times at the mean free speed {model.config.parameters.speed.free_mean_mps} m/s</p>
+        <p className={`tierline t-${tier ?? 'full'}`} data-tier={tier ?? 'full'}>{tierNoteOf(model, tier, waiting)}</p>
         {q !== null && <label className="checks"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />show all, by rank</label>}
       </header>
       {findings.length > 0 && <p className="hint">{FINDING_HINT}</p>}
-      {!findings.length && <p className="muted">No metric crossed a finding threshold. The question panels below still show every number.</p>}
-      {findings.length > 0 && !mine.length && <p className="muted">No Q{q} metric crossed a finding threshold; the Q{q} panel below shows every number.</p>}
-      <CardList fs={mine} selected={selected} onSelect={onSelect} byQuestion={byQ} total={findings.length} />
+      {!findings.length && <p className="muted">{tier === 'geometry' ? `No plan-geometry rule flagged anything; behaviour findings: ${waiting}.` : 'No metric crossed a finding threshold. The question panels below still show every number.'}</p>}
+      {findings.length > 0 && !mine.length && <p className="muted">{tier === 'geometry' && (q === 2 || q === 4) ? `Q${q} findings need the simulated day: ${waiting}.` : `No Q${q} metric crossed a finding threshold; the Q${q} panel below shows every number.`}</p>}
+      <CardList fs={mine} selected={selected} onSelect={onSelect} byQuestion={byQ} total={findings.length} provisional={prov} />
       {rest.length > 0 && (
         <details className="others">
           <summary>Other questions ({rest.length})</summary>
-          <CardList fs={rest} selected={selected} onSelect={onSelect} byQuestion total={findings.length} />
+          <CardList fs={rest} selected={selected} onSelect={onSelect} byQuestion total={findings.length} provisional={prov} />
         </details>
       )}
     </section>
@@ -126,16 +136,20 @@ function Table({ head, rows, id }: { head: string[]; rows: ReactNode[][]; id?: s
   );
 }
 
-export function QuestionPanel({ model, q }: { model: DesignModel; q: Question }) {
+export function QuestionPanel({ model, q, tier, waiting = WAITING }: { model: DesignModel; q: Question;
+  /** Result tier (owner decision 2026-10-20): on the geometry tier the behaviour rows read "waiting for simulation". */ tier?: Tier; waiting?: string }) {
   const Q = QUESTIONS[q], defs = model.defs.filter((d) => d.q === q), per = perRun(model.config);
+  const geo = tier === 'geometry', wait = <span className="muted waitingsim">{waiting}</span>;
   const worst = q === 2 ? worstElement(model) : null;
   const hours = fmt((model.config.run.duration_s ?? 0) / 3600, 0);
   return (
     <section className="panel question">
-      <header><h3>Q{q} · {Q.title}</h3><p className="sub">{Q.ask} Levers: {Q.lever}.</p></header>
-      <Table head={['metric', 'value', 'window']} rows={defs.filter((d) => model.metrics[d.key]).map((d) => {
-        const s = model.metrics[d.key], flag = overUtilised(d.key, s.mean);
+      <header><h3>Q{q} · {Q.title}</h3><p className="sub">{Q.ask} Levers: {Q.lever}.</p>{tier && tier !== 'full' && <p className={`tierline t-${tier}`} data-tier={tier}>{tierNoteOf(model, tier, waiting)}</p>}</header>
+      <Table head={['metric', 'value', 'window']} rows={defs.filter((d) => model.metrics[d.key] || (geo && d.kind === 'run')).map((d) => {
+        const s = model.metrics[d.key];
         if (d.multiLevel && model.people.levels === 1) return [d.label, <span className="muted">n/a: single level modelled</span>, d.window];
+        if (!s) return [d.label, wait, d.window];
+        const flag = overUtilised(d.key, s.mean);
         // The worst element is named (R5-FIX1a): the same element and number as the Q2 Answer and pin Q2-1.
         const lab = d.key === 'queue_delay_worst_ps' && worst ? `${d.label} (${worst.name})` : d.label;
         return [<>{lab}{d.chip ? <i className="chip-desc"> {d.chip}</i> : null}</>, <span className={flag ? 'flag' : d.info ? 'muted' : ''} title={flag ? OVER_NOTE : d.info ? 'informational: not a finding, no ranking' : undefined}>{metricText(d, s)}{flag ? ' ⚠' : ''}</span>, d.kind === 'geometry' ? d.window : `${d.window} ${windowOf(model)}`];
@@ -146,22 +160,24 @@ export function QuestionPanel({ model, q }: { model: DesignModel; q: Question })
         rows={model.static.core.levels.filter((l) => l.exit_m?.n).map((l) => { const rs = model.static.core.rows.filter((r) => r.level === l.level && r.exit); const over = (lim: number) => rs.filter((r) => r.exit!.m > lim).length; const o45 = over(THRESHOLDS.egress_travel_m_sprinklered.value);
           return [l.level, `${fmt(l.exit_m!.mean, 1)} m`, `${fmt(l.exit_m!.p90, 1)} m`, `${fmt(l.exit_m!.max, 1)} m`, <span className={o45 ? 'flag' : ''}>{o45}{o45 ? ' ⚠' : ' ✓'}</span>, over(THRESHOLDS.egress_travel_m.value)]; })} />}
       {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <p className="sub">Travel distance = walk-grid route from each desk to the nearest door of an exit stair, compared with NBC / VBBL 3.4.2.5: {THRESHOLDS.egress_travel_m_sprinklered.value} m in a sprinklered building (the verdict; sprinklered assumed) and {THRESHOLDS.egress_travel_m.value} m without. Desks over the limit are ringed on the plan.</p>}
-      {q === 2 && (model.elements.length
+      {q === 2 && geo && <p className="muted waitingsim">Queues and time held in a crowd: {waiting}.</p>}
+      {q === 2 && !geo && (model.elements.length
         ? <Table head={['element (a lift bank counts as one)', `${PS} lost ${per}`, 'waits', 'longest queue', 'when']} rows={designElements(model).filter((e) => e.delay.mean > 0).map((e) => [`${e.name}${e.members.length > 1 ? ` (${e.members.length} cars)` : ''}`, formatMeanCI(e.delay, ''), fmt(e.members.reduce((s, x) => s + x.waits.mean, 0), 1), e.worst_queue, Number.isFinite(e.worst_queue_t) ? clockOf(model.config, e.worst_queue_t) : '—'])} />
         : <p className="muted">Nobody queued at a door, stair, lift or service point in any seed.</p>)}
       {/* Held in a crowd (owner decision 2026-10-20, item 3): stopped by a full spot, by zone, per person who arrived. */}
-      {q === 2 && (model.held?.length
+      {q === 2 && !geo && (model.held?.length
         ? <Table head={['zone (room)', 'held per person who arrived', `${PS} held ${per}`]} rows={model.held.filter((z) => z.stat.mean > 0).slice(0, 8).map((z) => [z.name, formatMeanCI(z.perPerson, 's'), formatMeanCI(z.stat, '')])} />
         : model.held ? <p className="muted">Nobody was held in a crowd (stopped by a full spot) in any seed.</p> : <p className="muted">Held-in-a-crowd time is not in this run set (restored from an older cache): re-run to see it.</p>)}
       {q === 3 && <>
         <Table head={['amenity', 'rooms', 'walk: mean', 'slowest tenth (p90)', 'change level']} rows={model.static.amenity.map((a) => [amenityLabel(a.tag), a.rooms.length, `${fmt(a.s.mean, 1)} s · ${fmt(a.m.mean, 1)} m`, `${fmt(a.s.p90, 1)} s`, `${fmt(100 * a.other_level_share, 0)} %`])} />
-        <Table head={['room', 'kind', 'peak people', 'capacity', 'peak ÷ capacity']} rows={model.crowd.filter((c) => !c.circulation && c.peak.mean > 0).sort((a, b) => b.peak.mean / (b.capacity || 1) - a.peak.mean / (a.capacity || 1)).map((c) => [displayName(model.plan.rooms.find((r) => r.id === c.room), c.room), amenityLabel(c.tag), formatMeanCI(c.peak, '', 1, 'people'), c.capacity, c.capacity > 0 ? (seatedTag(c.tag) ? <span className={c.peak.mean > c.capacity ? 'flag' : ''}>{fmt((100 * c.peak.mean) / c.capacity, 0)} %{c.peak.mean > c.capacity ? ' ⚠' : ''}</span> : <span className="muted" title="building-code occupant load, not a use capacity (assumption)">{fmt((100 * c.peak.mean) / c.capacity, 0)} % (load, not seats)</span>) : '—'])} />
+        {geo ? <p className="muted waitingsim">How full each room gets (peak people vs places): {waiting}.</p> : <Table head={['room', 'kind', 'peak people', 'capacity', 'peak ÷ capacity']} rows={model.crowd.filter((c) => !c.circulation && c.peak.mean > 0).sort((a, b) => b.peak.mean / (b.capacity || 1) - a.peak.mean / (a.capacity || 1)).map((c) => [displayName(model.plan.rooms.find((r) => r.id === c.room), c.room), amenityLabel(c.tag), formatMeanCI(c.peak, '', 1, 'people'), c.capacity, c.capacity > 0 ? (seatedTag(c.tag) ? <span className={c.peak.mean > c.capacity ? 'flag' : ''}>{fmt((100 * c.peak.mean) / c.capacity, 0)} %{c.peak.mean > c.capacity ? ' ⚠' : ''}</span> : <span className="muted" title="building-code occupant load, not a use capacity (assumption)">{fmt((100 * c.peak.mean) / c.capacity, 0)} % (load, not seats)</span>) : '—'])} />}
       </>}
-      {q === 4 && <Table head={['where', 'planned', 'chance', 'sitting near each other']} rows={(['circulation', 'workspace', 'amenity', 'meeting', 'other'] as const).map((k) => {
+      {q === 4 && geo && <p className="muted waitingsim">Where encounters start: {waiting}.</p>}
+      {q === 4 && !geo && <Table head={['where', 'planned', 'chance', 'sitting near each other']} rows={(['circulation', 'workspace', 'amenity', 'meeting', 'other'] as const).map((k) => {
         const v = (kind: 'planned' | 'chance' | 'copresence') => fmt(model.runs.reduce((s, r) => s + r.encounters.by_category[k][kind], 0) / model.n, 1);
         return [k === 'circulation' ? 'corridors' : k, v('planned'), v('chance'), v('copresence')];
       })} />}
-      {q === 4 && <p className="sub">Encounters {per}, mean over {model.n} seed{model.n > 1 ? 's' : ''}, counted where they started.</p>}
+      {q === 4 && !geo && <p className="sub">Encounters {per}, mean over {model.n} seed{model.n > 1 ? 's' : ''}, counted where they started.</p>}
       {(q === 4 || q === 2) && <details className="how"><summary>how computed</summary>
         {q === 4 && <p>An encounter is two people within 1.5 m, facing each other, for at least 20 s, counted where it started. A candidate (someone walking past) is not an encounter. "Sitting near each other" is the co-presence kind; its share depends on desk pitch vs the 1.5 m radius, so it carries no verdict. The headline is planned + chance encounters outside the WCs per person per hour (owner 2026-10-20); the A/B verdict sits on its density-adjusted form (÷ people per 100 m², {Q4_INTERIM}). {PER_PERSON_HOUR_HOW(Number(hours))} Rows in {PER_PH}.</p>}
         {q === 2 && <p>Held in a crowd = time a person stands still because the next 1 m density cell is full (not a formal queue), sampled at every recorded frame ({model.config.run.record_every_steps * model.config.run.dt_s} s), by the room of the spot; per person = ÷ people who arrived. It is ranked with the queueing elements by person-seconds.</p>}
@@ -193,12 +209,13 @@ export function QControls({ model, q, amenityTag, setAmenityTag, encKinds, setEn
  *  catchment and open its row (R3-FIX1e); WCs masked on Q4 with a toggle and a p98 scale top (R3-FIX7); the "+N" line
  *  generated from a cluster actually drawn (R3-FIX1c). Round 5: the "+N" line is a button that fans the chip out
  *  (R5-FIX3); a Q2 size key (R5-FIX1b); the 3D hint is said once, under the plan (R5-FIX4c). */
-export function DesignLegend({ model, q, amenityTag, encKinds, encMax, clusterHint, onFanOut, relBins, setRelBins, hiCore, setHiCore, showWc, setShowWc, dim3d, people }: {
+export function DesignLegend({ model, q, amenityTag, encKinds, encMax, clusterHint, onFanOut, relBins, setRelBins, hiCore, setHiCore, showWc, setShowWc, dim3d, people, waiting }: {
   model: DesignModel; q: Question; amenityTag: string; encKinds: 'pc' | 'co'; encMax?: number; clusterHint?: string;
   /** Fan out the "+N" chip the legend line names (R5-FIX3). */ onFanOut?: () => void;
   relBins?: boolean; setRelBins?: (on: boolean) => void; hiCore?: string | null; setHiCore?: (k: string | null) => void;
   showWc?: boolean; setShowWc?: (on: boolean) => void; dim3d?: boolean;
   /** "people at 09:40 (seed 1)" while the people are shown on the question tab (R4-FIX1d). */ people?: string;
+  /** Geometry tier (owner decision 2026-10-20): what the simulated parts of the legend wait for. */ waiting?: string;
 }) {
   const sc = q === 1 || q === 3 ? walkScaleFor(walkValues(model, q, amenityTag), q, relBins) : null;
   const hasWalk = q === 3 ? model.static.amenity.some((a) => a.tag === amenityTag) : true;
@@ -211,9 +228,9 @@ export function DesignLegend({ model, q, amenityTag, encKinds, encMax, clusterHi
   const rooms = q === 3 ? model.plan.rooms.filter((r) => r.tag === amenityTag) : [];
   const v = model.config.parameters.speed.free_mean_mps;
   const bins = relBins ? "bins = quintiles of this plan's desks" : `bins = fixed absolute breaks (${q === 1 ? WALK_BINS_S.core.join(' / ') : WALK_BINS_S.amenity.join(' / ')} s), the same in every plan`;
-  const how = q === 1 ? `route length ÷ ${v} m/s on the walk grid (A* + string pulling) · plan geometry, no seed variance · margin boxes: per core group (grey tint + letter), lift wait from the lift model (0.55 × the assumed dispatch interval + car capacity) over ${model.n} seed${model.n > 1 ? 's' : ''}, not a plan result · ${bins} · isochrones not drawn (no walk-time field per cell in the UI model)`
+  const how = q === 1 ? `route length ÷ ${v} m/s on the walk grid (A* + string pulling) · plan geometry, no seed variance · margin boxes: per core group (grey tint + letter), lift wait from the lift model (0.55 × the assumed dispatch interval + car capacity) ${waiting ? `— ${waiting}` : `over ${model.n} seed${model.n > 1 ? 's' : ''}`}, not a plan result · ${bins} · isochrones not drawn (no walk-time field per cell in the UI model)`
     : q === 2 ? `one circle per element, a lift bank counted as one (its cars summed; a bar per car inside it when zoomed in) · circle size ∝ ${PS} lost queueing ${perRun(model.config)}, one scale for every element (in free flow nobody waits) · colour = mean longest queue (light 0 → dark ≥ 5) · callouts: the top 5 by time lost, in the right-hand gutter · ${seedsNote(model)} · ${windowOf(model)}`
-    : q === 3 ? `walk = route length ÷ ${v} m/s; ↕ = changes level (stair at its climb speed, lift incl. the expected wait 0.55 × interval) · outline = rooms of that kind${rooms.length > MAX_TINTED ? ` (more than ${MAX_TINTED}: named, not tinted)` : ', grey tint + letter = nearest room'}, callout = peak people over ${model.n} seeds vs places · ${bins}`
+    : q === 3 ? `walk = route length ÷ ${v} m/s; ↕ = changes level (stair at its climb speed, lift incl. the expected wait 0.55 × interval) · outline = rooms of that kind${rooms.length > MAX_TINTED ? ` (more than ${MAX_TINTED}: named, not tinted)` : ', grey tint + letter = nearest room'}, callout = ${waiting ? `peak people vs places — ${waiting}` : `peak people over ${model.n} seed${model.n > 1 ? 's' : ''} vs places`} · ${bins}`
     : `squares = 1 m × 1 m cells at true scale, mean count over ${model.n} seed${model.n > 1 ? 's' : ''} ${perRun(model.config)}, square-root colour scale, top = 98th percentile of the cells outside WCs (cells above it in the end colour) · ${showWc ? 'WCs shown: ' : 'WC rooms hatched and left out: '}the WC fallback point (no stall targets) gathers people, so WCs are not modelled reliably · ${windowOf(model)}`;
   // Q2 size key (R5-FIX1b): the circle the plan draws for these person-seconds, on the plan's own scale.
   const worst = q === 2 ? worstElement(model) : null;

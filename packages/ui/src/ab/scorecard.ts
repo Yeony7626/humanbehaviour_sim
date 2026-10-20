@@ -36,15 +36,32 @@ export function rowVerdict(x: Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 
   if (x.d.material === false) return 'same';
   return x.better === true ? 'better' : x.better === false ? 'worse' : 'same';
 }
+/**
+ * Quick look (owner decision 2026-10-20): one paired day per plan has no CI, so `rowVerdict` gives 'none'. The quick
+ * look still shows the direction that day suggests — the materiality band applied, the better direction of the row — as
+ * a PROVISIONAL verdict, replaced when the N paired seeds arrive. Null when the row has a real verdict or no direction.
+ */
+export function provisionalVerdict(x: Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>): 'better' | 'worse' | 'same' | null {
+  if (x.d.verdict !== 'single seed' || rowVerdict(x) !== 'none' || !Number.isFinite(x.d.mean)) return null;
+  if (x.d.material === false || x.d.mean === 0) return 'same';
+  if (!x.def.better) return null;
+  return (x.def.better === 'lower') === (x.d.mean < 0) ? 'better' : 'worse';
+}
+/** The verdict a view shows: `rowVerdict`, or in a quick look the provisional one where the row has no CI. */
+export function shownVerdict(x: Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>, provisional = false): RowVerdict {
+  const v = rowVerdict(x);
+  return provisional && v === 'none' ? provisionalVerdict(x) ?? v : v;
+}
+
 /** "≈ same" (inside the materiality band) vs "= same" (the runs do not show a difference). */
 export const sameMark = (x: Pick<Row, 'd'>) => (x.d.material === false ? '≈ same' : '= same');
 
 /** The per-question summary (R4-FIX6e; R5-FIX8 from `rowVerdict`, the same predicate as the cells). */
-export function questionTally(rows: readonly Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>[], q: Question): { better: number; worse: number; same: number } {
+export function questionTally(rows: readonly Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>[], q: Question, provisional = false): { better: number; worse: number; same: number } {
   const t = { better: 0, worse: 0, same: 0 };
   for (const x of rows) {
     if (x.def.q !== q) continue;
-    const v = rowVerdict(x);
+    const v = shownVerdict(x, provisional);
     if (v === 'better') t.better++; else if (v === 'worse') t.worse++; else if (v === 'same') t.same++;
   }
   return t;
@@ -67,11 +84,12 @@ const uniqWords = (xs: string[]) => [...new Set(xs)];
 const listWords = (xs: readonly string[]) => (xs.length <= 1 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 /** One sentence per question from its rows (R5-FIX8): "Q1: B is better on walks to cores; worse on lift waits; the
  *  rest is the same". */
-export function questionSentence(rows: readonly Row[], q: Question): string {
-  const mine = rows.filter((x) => x.def.q === q), v = (k: RowVerdict) => uniqWords(mine.filter((x) => rowVerdict(x) === k).map((x) => rowPhrase(x.def)));
-  const b = v('better'), w = v('worse'), same = mine.filter((x) => rowVerdict(x) === 'same').length;
-  if (!b.length && !w.length) return `Q${q}: ${same ? 'no difference worth acting on between A and B' : 'descriptive rows only, no verdict'}.`;
-  return `Q${q}: ${[b.length ? `B is better on ${listWords(b)}` : '', w.length ? `${b.length ? 'worse' : 'B is worse'} on ${listWords(w)}` : '', same ? 'the rest is the same' : ''].filter(Boolean).join('; ')}.`;
+export function questionSentence(rows: readonly Row[], q: Question, provisional = false): string {
+  const mine = rows.filter((x) => x.def.q === q), v = (k: RowVerdict) => uniqWords(mine.filter((x) => shownVerdict(x, provisional) === k).map((x) => rowPhrase(x.def)));
+  const b = v('better'), w = v('worse'), same = mine.filter((x) => shownVerdict(x, provisional) === 'same').length;
+  const pre = provisional ? 'provisional, 1 day: ' : '';
+  if (!b.length && !w.length) return `Q${q}: ${pre}${same ? 'no difference worth acting on between A and B' : 'descriptive rows only, no verdict'}.`;
+  return `Q${q}: ${pre}${[b.length ? `B is better on ${listWords(b)}` : '', w.length ? `${b.length ? 'worse' : 'B is worse'} on ${listWords(w)}` : '', same ? 'the rest is the same' : ''].filter(Boolean).join('; ')}.`;
 }
 
 /** Materiality of a delta (item 2) against A's mean, in the row's unit. */
@@ -138,8 +156,8 @@ const sizeOf = (x: Row) => {
 const familyOf = (key: string) => key.replace(/_(mean|p90|p95)(_s|_m)?$/, '').replace(/_(max|mean)_m$/, '');
 /** The rows behind the plain summary (item 4): rows with a verdict (material), largest difference first, one per metric
  *  family, up to `n`. */
-export function summaryPicks(rows: readonly Row[], n = 3): Row[] {
-  const cand = rows.filter((x) => { const v = rowVerdict(x); return v === 'better' || v === 'worse'; }).sort((p, q) => sizeOf(q) - sizeOf(p));
+export function summaryPicks(rows: readonly Row[], n = 3, provisional = false): Row[] {
+  const cand = rows.filter((x) => { const v = shownVerdict(x, provisional); return v === 'better' || v === 'worse'; }).sort((p, q) => sizeOf(q) - sizeOf(p));
   const out: Row[] = [], fam = new Set<string>();
   for (const x of cand) {
     if (out.length >= n || fam.has(familyOf(x.def.key))) continue;
@@ -152,12 +170,12 @@ export function summaryPicks(rows: readonly Row[], n = 3): Row[] {
  * differences that carry a verdict (summaryPicks), one plain line each: "Café crowding (peak ÷ seats): B better — B 60 %
  * vs A 142 %, about 42 % of A".
  */
-export function summaryLines(rows: readonly Row[], n = 3): string[] {
+export function summaryLines(rows: readonly Row[], n = 3, provisional = false): string[] {
   const out: string[] = [];
-  for (const x of summaryPicks(rows, n)) {
+  for (const x of summaryPicks(rows, n, provisional)) {
     const A = x.sa?.mean ?? NaN, B = x.sb?.mean ?? NaN, r = A ? B / A : NaN;
     const size = !Number.isFinite(r) ? '' : r >= 1.8 ? `, about ${fmt(r, 1)}× A` : r > 0 && r <= 0.6 ? `, about ${fmt(100 * r, 0)} % of A` : `, ${r > 1 ? '+' : '−'}${fmt(Math.abs(100 * (r - 1)), 0)} %`;
-    const who = rowVerdict(x) === 'better' ? 'B better' : 'B worse';
+    const who = `${shownVerdict(x, provisional) === 'better' ? 'B better' : 'B worse'}${provisional && rowVerdict(x) === 'none' ? ' (provisional, 1 day)' : ''}`;
     const phrase = rowPhrase(x.def), Phrase = phrase[0].toUpperCase() + phrase.slice(1);
     out.push(`${Phrase}${x.perPerson === 'arrived' ? ' per person' : ''}: ${who} — B ${plainValue(x, x.sb)} vs A ${plainValue(x, x.sa)}${size}${x.chip ? ` (${x.chip})` : ''}.`);
   }

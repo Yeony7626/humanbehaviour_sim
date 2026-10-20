@@ -26,7 +26,9 @@ export function RunProgress({ title, sets, labels, extra }: { title: string; set
         {sets.map((s, k) => (
           <li key={k} className="grp">
             {labels && <span className="muted">{labels[k]} · </span>}
-            {s.seeds.map((seed) => { const p = s.seedProgress.get(seed) ?? 0; return <span key={seed} className={`step ${p >= 1 ? 'done' : p > 0 ? 'on' : ''}`}>seed {seed} {p >= 1 ? '✓' : p > 0 ? `${Math.round(100 * p)} %` : '…'}</span>; })}
+            {/* Owner decision 2026-10-20: plan geometry first, then the 1-day quick look (seed 1), then the other seeds. */}
+            <span className={`step ${s.geo || s.state.phase === 'done' ? 'done' : 'on'}`}>plan geometry {s.geo || s.state.phase === 'done' ? '✓' : '…'}</span>
+            {s.seeds.map((seed, i) => { const p = s.seedProgress.get(seed) ?? 0; return <span key={seed} className={`step ${p >= 1 ? 'done' : p > 0 ? 'on' : ''}`}>seed {seed}{i === 0 && s.quickLook ? ' (quick look)' : ''} {p >= 1 ? '✓' : p > 0 ? `${Math.round(100 * p)} %` : '…'}</span>; })}
             <span className={`step ${s.state.phase === 'done' ? 'done' : s.state.phase === 'analysing' ? 'on' : ''}`}>design analysis {s.state.phase === 'done' ? '✓' : s.state.phase === 'analysing' ? '…' : ''}</span>
           </li>
         ))}

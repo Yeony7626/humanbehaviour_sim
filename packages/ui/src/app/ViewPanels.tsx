@@ -219,14 +219,18 @@ export function ReplayShows({ session, start_s }: { session: RunSession; start_s
 
 /** The Answer of a question tab (R4-FIX2a; R5-FIX2): "Found: <one fact> → Change: <one move>", bold, in the "What this
  *  view shows" box; in 3D one line, "Same findings as the 2D plan: …"; a grey click hint; the encoding caption under it. */
-export function AnswerShows({ answer, caption, dim3d }: { answer: Answer | null; caption: string; dim3d?: boolean }) {
+export function AnswerShows({ answer, caption, dim3d, tierNote, pending }: { answer: Answer | null; caption: string; dim3d?: boolean;
+  /** Where the numbers come from (owner decision 2026-10-20): plan geometry, quick look or — empty — the full set. */ tierNote?: string;
+  /** A behaviour question on the geometry tier: what it waits for, instead of an Answer. */ pending?: string }) {
   const change = answer?.change ?? '';
   return (
     <section className="panel shows answer" aria-label="answer">
       <h3>What this view shows</h3>
+      {pending && <p className="answerline waitingsim"><b>Waiting for simulation:</b> {pending}</p>}
       {answer && (dim3d
         ? <p className="answerline">Same findings as the 2D plan: <b>Found:</b> {answer.found}. → {change}.</p>
         : <p className="answerline"><b>Found:</b> {cap(answer.found)}. <span className="arrow">→</span> {change.startsWith('Change:') ? <><b>Change:</b>{change.slice(7)}</> : <b>{change}</b>}.</p>)}
+      {tierNote && <p className="tiernote">{tierNote}</p>}
       <p className="muted hintline">{dim3d ? 'Click any finding for its numbers.' : 'Click any finding, pin, dot, square or line for its numbers.'}</p>
       <p className="muted">{caption}</p>
     </section>

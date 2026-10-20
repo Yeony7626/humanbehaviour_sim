@@ -37,7 +37,7 @@ import { PURPOSE_KEYS } from '../layers/movement';
 import { walkBinsText, walkScaleFor, walkValues } from '../layers/design';
 import { ClockFlow } from './flow/model';
 import { durText, FlowBar, FlowClock, FlowLegend, FlowStrip, flowStripText, useFlowState } from './flow/FlowControls';
-import { RunProgress } from './RunProgress';
+import { etaMin, RunProgress } from './RunProgress';
 import { AnswerShows, captionOf, FlowShows, ReplayShows, type Spot } from './ViewPanels';
 import { WakeLabel } from './WakeLabel';
 import { answerOf, answerText, perRun, pinLabel } from './design/findings';
@@ -50,7 +50,11 @@ import { standardScale } from '../layers/design';
 import { Toasts, toast } from './toast';
 import { cacheKey, loadCached, saveCached } from '../runset/cache';
 import { DeskPolicySelect, withDeskPolicy, type DeskPolicy } from '../runset/deskPolicy';
+import { GEOMETRY_LABEL, QUICK_LABEL, fullLabel, updatedToast, waitingText, type Tier } from './design/stage';
 import './app.css';
+
+// Quick-look schedule (owner decision 2026-10-20; default 'parallel', see seedSet.ts): `?quick=alone` runs seed 1 alone first.
+{ const qs = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('quick') : null; if (qs === 'alone' || qs === 'parallel') SeedSet.schedule = qs; }
 
 // 3D view (P6 scope addition): loaded on first use, so three.js stays out of the 2D app and the render-gate page.
 const View3D = lazy(() => import('../view3d/View3D'));
@@ -129,7 +133,8 @@ export function App() {
     setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setExtraTag(null); setHiCore(null); setFocusOn(null); setShowPeople(false); setSpotLabel(null);
     setRan({ sceneId: id, nSeeds, deskPolicy });
     (window as unknown as { __session?: RunSession; __set?: SeedSet }).__session = s; // console inspection
-    (window as unknown as { __set?: SeedSet }).__set = ss;
+    (window as unknown as { __set?: SeedSet; __SeedSet?: typeof SeedSet }).__set = ss;
+    (window as unknown as { __SeedSet?: typeof SeedSet }).__SeedSet = SeedSet; // schedule switch for measuring
     s.run(scene.plan, scene.config).catch(() => { /* shown via session state */ });
     // A finished run set of this plan, config, seeds and build is restored from the cache (R2F8e); else simulated.
     const key = cacheKey(scene.plan, scene.config, ss.seeds, ENV.build_hash);
@@ -151,11 +156,24 @@ export function App() {
   useFlowState(flowCtl);
   useEffect(() => { (window as unknown as { __flow?: FlowController | null }).__flow = flowCtl; if (flowCtl) flowCtl.stampScale = true; }, [flowCtl]);
   const setDone = set?.state.phase === 'done';
+  // Result tiers (owner decision 2026-10-20): the plan geometry within seconds, then the 1-day quick look, then the
+  // N-day set, each replacing the last in place (the plan, tab, zoom and selection stay).
+  const shown = set?.shown() ?? null, tier: Tier = shown?.tier ?? 'none';
+  const shownFlow = shown?.flow ?? null;
+  const flowParked = useRef(false);
   useEffect(() => {
-    if (!flowCtl || !set || !setDone) return;
-    flowCtl.update({ set: set.flow, plan: set.plan });
-    if (set.flow && !flowCtl.clock.playing) flowCtl.clock.set({ t: set.flow.peak.t0 + 1800 });
-  }, [flowCtl, set, setDone]);
+    if (!flowCtl || !set || (tier !== 'quick' && tier !== 'full')) return;
+    flowCtl.update({ set: shownFlow, plan: set.plan });
+    // Park the clock at the peak once; the quick look → full swap keeps where the user left it (no jump).
+    if (shownFlow && !flowCtl.clock.playing && !flowParked.current) { flowCtl.clock.set({ t: shownFlow.peak.t0 + 1800 }); flowParked.current = true; }
+  }, [flowCtl, set, tier, shownFlow]);
+  useEffect(() => { flowParked.current = false; }, [set]);
+  // The quick look → N-day swap says so in a small toast; nothing else moves (owner decision 2026-10-20).
+  const prevTier = useRef<Tier>('none');
+  useEffect(() => {
+    if (prevTier.current === 'quick' && tier === 'full' && set) toast(updatedToast(set.seeds.length), 5000);
+    prevTier.current = tier;
+  }, [tier, set]);
   // Save a freshly simulated run set (never a restored one) for the next visit (R2F8e).
   useEffect(() => {
     if (!set || !setDone || set.restored || !set.model || !set.summary) return;
@@ -175,7 +193,13 @@ export function App() {
   }, [layers.field, view, session, vga]);
 
   const st = session?.state, rec = session?.record ?? null, plan = session?.plan, cfg = session?.resolved;
-  const model = set?.state.phase === 'done' ? set.model : null, findings = set?.state.phase === 'done' ? set.findings : [];
+  const model = shown?.model ?? null, findings = shown?.findings ?? NO_FINDINGS;
+  /** Simulated (behaviour) numbers are in: the quick look or the full set. The geometry tier has only the plan routes. */
+  const simulated = tier === 'quick' || tier === 'full', geoOnly = tier === 'geometry';
+  /** Seeds behind the numbers shown: 0 = geometry only, 1 = the quick look, N = the full set. */
+  const shownN = tier === 'full' ? (set?.seeds.length ?? 0) : tier === 'quick' ? 1 : 0;
+  const waiting = waitingText(set?.quickLook && !set.quick ? set.quickProgress() : set?.state.progress ?? null, !!set?.quickLook && !set.quick);
+  const tierText = tier === 'geometry' ? `Plan geometry · ${GEOMETRY_LABEL}` : tier === 'quick' ? QUICK_LABEL : tier === 'full' ? fullLabel(shownN) : '';
   const q3Top = findings.find((f) => f.q === 3 && !f.artefact && f.tag && model?.static.amenity.some((a) => a.tag === f.tag));
   const tag = amenityTag || q3Top?.tag || model?.static.amenity[0]?.tag || '';
   const start_s = cfg?.scenario.window.start_s ?? 0, duration = cfg?.run.duration_s ?? 0;
@@ -232,7 +256,16 @@ export function App() {
   // Finding pins stay off the Flow tab (they would cover door numbers and ribbons) and are opt-in on Replay (R2F6c).
   const pinsShown = view === 'flow' || (view === 'replay' && (!showPins || dim === '3d')) ? NO_FINDINGS : findings;
   // The Answer of a question tab (R5-FIX2): "Found … → Change …", following the layer drawn (Q3 tag, Q4 kinds).
-  const answer = useMemo(() => (q !== null && model ? answerOf(model, q, findings, tag, encKinds) : null), [q, model, findings, tag, encKinds]);
+  // Q2 and Q4 are behaviour (queues, crowds, encounters): no Answer from the geometry alone, they wait for the simulation.
+  const behaviourQ = q === 2 || q === 4;
+  const answer = useMemo(() => (q !== null && model && !(geoOnly && behaviourQ) ? answerOf(model, q, findings, tag, encKinds) : null), [q, model, findings, tag, encKinds, geoOnly, behaviourQ]);
+  // A selected card that the next tier no longer has is let go (the plan stays where it is).
+  useEffect(() => { if (selected && !findings.some((f) => f.id === selected)) { setSelected(null); setFocusOn(null); } }, [findings, selected]);
+  /** The tier line of the Answer box: where the numbers come from, and what still waits for the simulation. */
+  const tierNote = !model ? '' : geoOnly
+    ? (behaviourQ ? `Needs the simulated day: ${waiting}.` : `${q === 1 ? 'Walk to core and egress' : q === 3 ? 'Walk times' : 'These numbers'} ${GEOMETRY_LABEL}; ${q === 1 ? 'lift waits' : q === 3 ? 'crowding, café occupancy and utilisation' : 'the rest'}: ${waiting}.`)
+    : tier === 'quick' ? `${QUICK_LABEL}; the ${set?.seeds.length ?? ''}-day run set is still running and replaces these numbers (${Math.round(100 * (set?.state.progress ?? 0))} %).`
+    : '';
   const labelRooms = useMemo(() => answer?.rooms ?? [], [answer]);
   const overlay: DesignOverlay = useMemo(() => ({ q, model, findings: pinsShown, selected, amenityTag: tag, encKinds, hiCore, showWc, relBins, labelRooms }), [q, model, pinsShown, selected, tag, encKinds, hiCore, showWc, relBins, labelRooms]);
   useEffect(() => { if (flowCtl) flowCtl.update({ dim3d: dim === '3d' }); }, [flowCtl, dim]);
@@ -321,9 +354,11 @@ export function App() {
   const busy = st?.phase === 'running' || set?.state.phase === 'running' || set?.state.phase === 'analysing';
   const failed = st?.phase === 'error' || set?.state.phase === 'error';
   const estMin = lastRunMin && ran ? lastRunMin * (nSeeds / ran.nSeeds) : nSeeds * 1.3;
-  const needCard = (q !== null || view === 'flow') ? !model && set?.state.phase !== 'error' : view === 'replay' && !done && st?.phase !== 'error';
-  const pngReady = q !== null || view === 'flow' ? !!model : done;
-  const caption = captionOf(view, flowCtl, t, start_s, cfg?.run.seed, set?.seeds.length ?? nSeeds, layers, { dim3d: dim === '3d', encKinds, showWc });
+  // The full progress card covers the plan only until there is something to show: the geometry for a question tab, the
+  // first simulated day for Flow; after that progress sits in the tier strip above the plan.
+  const needCard = q !== null ? !model && set?.state.phase !== 'error' : view === 'flow' ? !simulated && set?.state.phase !== 'error' : view === 'replay' && !done && st?.phase !== 'error';
+  const pngReady = q !== null ? !!model : view === 'flow' ? simulated : done;
+  const caption = captionOf(view, flowCtl, t, start_s, cfg?.run.seed, shownN || (set?.seeds.length ?? nSeeds), layers, { dim3d: dim === '3d', encKinds, showWc });
   const est = Math.max(1, Math.round(estMin));
   const runLabel = `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} seeds` : ''} (≈ ${est} min)`;
   const go = () => { if (busy && !window.confirm('Discard the run in progress and start this one?')) return; start(sceneId); };
@@ -344,7 +379,9 @@ export function App() {
     : view === 'replay' ? `${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (seed ${cfg?.run.seed ?? 1})` : cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : '';
   const nS = set?.seeds.length ?? nSeeds;
   const soFar = view === 'flow' && flowCtl?.mode === 'clock';
-  const seedsText = soFar ? `seed ${flowCtl?.clockFlow?.seed ?? 1} of ${nS}, cumulative ${hhmm(start_s)}–${hhmm(start_s + (flowCtl?.clock.t ?? 0))}` : `${nS} seed${nS > 1 ? 's' : ''}`;
+  // The title strip (canvas, PNG, video) says which tier the numbers are: geometry, quick look (1 day) or N seeds.
+  const seedsText = soFar ? `seed ${flowCtl?.clockFlow?.seed ?? 1} of ${nS}, cumulative ${hhmm(start_s)}–${hhmm(start_s + (flowCtl?.clock.t ?? 0))}`
+    : tier === 'geometry' ? 'plan geometry (no simulation)' : tier === 'quick' ? `quick look · 1 day (seed ${set?.seeds[0] ?? 1}) · no ± yet` : `${nS} seed${nS > 1 ? 's' : ''}`;
   const titleFor = (li: number) => [sceneParts.project, sceneParts.option, plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
   const chipText = spotLabel && view === 'flow' ? spotLabel : focusOn !== null && sel ? `zoomed to finding ${pinLabel(sel, true)}` : 'not at whole-plan view';
   return (
@@ -368,7 +405,7 @@ export function App() {
                 <button onClick={go} title={`simulate ${sceneShort(sceneId)} again (≈ ${est} min); results of the same plan, config, seeds and build come back from the cache`}>Re-run</button></>}
             {changed && ran && <span className="banner">Showing {sceneShort(ran.sceneId)} · {ran.nSeeds} seed{ran.nSeeds > 1 ? 's' : ''}. Press Run to simulate {sceneShort(sceneId)}{nSeeds !== ran.nSeeds ? ` with ${nSeeds} seeds` : ''} (≈ {Math.max(1, Math.round(estMin))} min).</span>}
             {!changed && <span className={`status ${set?.state.phase ?? ''}`}>
-              {set && (set.state.phase === 'running' || set.state.phase === 'analysing') && <>run set {Math.round(100 * set.state.progress)} % · {set.state.message}</>}
+              {set && (set.state.phase === 'running' || set.state.phase === 'analysing') && <>{tier === 'quick' ? 'quick look shown · ' : tier === 'geometry' ? 'plan geometry shown · ' : ''}run set {Math.round(100 * set.state.progress)} % · {set.state.message}</>}
               {set?.state.phase === 'done' && <>run set: {set.state.message}</>}
               {set?.state.phase === 'error' && <>run set error: {set.state.message}</>}
               {st?.phase === 'done' && cfg && <> · replay seed {cfg.run.seed} · {clock(cfg, 0)}–{clock(cfg, duration)}</>}
@@ -433,9 +470,12 @@ export function App() {
                 </div>
               </div>
             )}
-            {q !== null ? <AnswerShows answer={answer} dim3d={dim === '3d'} caption={`${caption}${seeking ? ' · seeking…' : ''}`} />
+            {/* Tier strip (owner decision 2026-10-20): where the numbers come from and how far the simulation is. */}
+            {model && set && view !== 'replay' && <TierStrip set={set} tier={tier} text={tierText} />}
+            {q !== null ? <AnswerShows answer={answer} dim3d={dim === '3d'} caption={`${caption}${seeking ? ' · seeking…' : ''}`} tierNote={tierNote} pending={geoOnly && behaviourQ ? `Q${q} ${QUESTIONS[q].title.toLowerCase()} needs the simulated day — ${waiting}.` : undefined} />
               : <p className="caption">{caption}{seeking && <span className="muted"> · seeking…</span>}</p>}
             <div className="planwrap">
+            {geoOnly && behaviourQ && <div className="planhint static waitingsim" role="status">{q === 2 ? 'Queues and crowds' : 'Encounters'}: {waiting}. Walk to core, egress and amenity walks are on tabs 1 and 3 already.</div>}
             {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
             {/* The focus chip on every tab whenever the 2D view is not at fit (R4-FIX1b). */}
             {dim === '2d' && (!atFit || (spotLabel && view === 'flow')) && <div className="focuschip" role="status">{chipText} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
@@ -463,7 +503,7 @@ export function App() {
             {view === 'replay' && layers.field === 'dwell' && legend.scale?.faint && <div className="planhint static">values too small to see at this scale: try density</div>}
             </div>
             {/* The purpose key and the heat ramp live in the legend strip under the plan, not on the canvas (R3-FIX4c). */}
-            {q !== null && model && <DesignLegend model={model} q={q} amenityTag={tag} encKinds={encKinds} encMax={legend.encMax} clusterHint={legend.clusterHint} onFanOut={legend.clusterKey ? fanOut : undefined}
+            {q !== null && model && !(geoOnly && behaviourQ) && <DesignLegend model={model} q={q} amenityTag={tag} encKinds={encKinds} encMax={legend.encMax} clusterHint={legend.clusterHint} onFanOut={legend.clusterKey ? fanOut : undefined} waiting={geoOnly ? waiting : undefined}
               relBins={relBins} setRelBins={setRelBins} hiCore={hiCore} setHiCore={setHiCore} showWc={showWc} setShowWc={setShowWc} dim3d={dim === '3d'}
               people={showPeople ? `people at ${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (seed ${cfg?.run.seed ?? 1}), drawn as small dark ticks` : undefined} />}
             {view === 'flow' && flowCtl && <FlowLegend c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
@@ -486,9 +526,9 @@ export function App() {
             {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} byQuestion total={findings.length} /></ol></div>}
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} start_s={start_s} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
-            {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} />}
-            {model && q !== null && <QuestionPanel model={model} q={q} />}
-            {!model && <p className="muted pad">Findings appear when the {set?.seeds.length ?? nSeeds}-seed run set is done.</p>}
+            {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
+            {model && q !== null && <QuestionPanel model={model} q={q} tier={tier} waiting={waiting} />}
+            {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds}-seed run set follow.`}</p>}
             <details className="drawer" ref={drawer} onToggle={(e) => {
               const open = (e.target as HTMLDetailsElement).open;
               // A user toggle remembers its tab (R3-FIX2d); a programmatic open (finding pick) does not scroll to the top.
@@ -562,6 +602,39 @@ function LegendBar({ legend, layers, vgaBusy, start_s, seed, pins, trailSpan }: 
   );
 }
 
+
+/**
+ * Tier strip above the plan (owner decision 2026-10-20): which tier the numbers on screen are — plan geometry, quick look
+ * (1 simulated day, no ± yet) or the N-day set (mean ± 95 % CI) — and, while the simulation runs, how far the next tier
+ * is. Time left: the quick-look seed from its own progress; the rest of the set from the remaining seeds' progress since
+ * they started (with the 'alone' schedule they start when the quick-look seed is done).
+ */
+function TierStrip({ set, tier, text }: { set: SeedSet; tier: Tier; text: string }) {
+  const [, tick] = useState(0);
+  const running = set.state.phase === 'running' || set.state.phase === 'analysing';
+  useEffect(() => { if (!running) return; const id = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(id); }, [running]);
+  const n = set.seeds.length, now = Date.now();
+  const left = (eta: number) => (Number.isFinite(eta) ? ` · about ${eta < 1 ? '< 1' : Math.round(eta)} min left` : ' · estimating time left…');
+  let next = '', prog = 0;
+  if (running && set.quickLook && !set.quick) {
+    prog = set.quickProgress();
+    next = `simulating the quick look (1 day): ${Math.round(100 * prog)} %${left(etaMin(now - set.startedAt, prog))} · then ${n - 1} more days`;
+  } else if (running) {
+    const rest = set.quickLook ? set.seeds.slice(1) : set.seeds;
+    prog = rest.reduce((s, x) => s + (set.seedProgress.get(x) ?? 0), 0) / Math.max(1, rest.length);
+    const from = set.quickLook && SeedSet.schedule === 'alone' && set.timings.quick_seed_s !== undefined ? set.startedAt + 1000 * set.timings.quick_seed_s : set.startedAt;
+    next = set.state.phase === 'analysing' ? `${n}-day run set: design analysis…` : `${n}-day run set running in the background: ${Math.round(100 * prog)} %${left(etaMin(now - from, 0.97 * prog))}`;
+  }
+  return (
+    <div className={`tierstrip t-${tier}`} role="status" aria-live="polite" data-tier={tier}>
+      <b>{text}</b>
+      {next && <span className="muted">{next}</span>}
+      {running && <progress max={100} value={Math.round(100 * (set.state.phase === 'analysing' ? 1 : prog))} aria-label="progress of the next tier" />}
+      {tier === 'full' && set.restored && <span className="muted">restored from cache</span>}
+      {set.state.phase === 'error' && <span className="flag">run set error: {set.state.message}</span>}
+    </div>
+  );
+}
 
 /** "lift bank", "Coffee Bar": a short name of a finding for the toast (R3-FIX2a). */
 function shortOf(f: Finding): string {

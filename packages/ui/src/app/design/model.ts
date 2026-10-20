@@ -325,7 +325,8 @@ export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs
       worst_queue: worst, worst_queue_t: worstT, seeds_with_delay: ofSeed.filter((x) => x && x.delay_ps > 0).length };
   }).sort((a, b) => b.delay.mean - a.delay.mean || (a.id < b.id ? -1 : 1));
   const circ = new Map(plan.rooms.map((x) => [x.id, x.is_circulation]));
-  const crowd: AggCrowd[] = plan.rooms.map((room) => {
+  // A geometry-tier model (no runs yet, owner decision 2026-10-20) has no room peaks: none listed, so nothing prints NaN.
+  const crowd: AggCrowd[] = !runs.length ? [] : plan.rooms.map((room) => {
     const peaks = runs.map((r) => r.crowding.find((c) => c.room === room.id)?.peak ?? 0);
     return { room: room.id, tag: room.tag, level: room.level, capacity: room.capacity, peak: statOf(peaks), peak_max: Math.max(0, ...peaks), circulation: !!circ.get(room.id) };
   });

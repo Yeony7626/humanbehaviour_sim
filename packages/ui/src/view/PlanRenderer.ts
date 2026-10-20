@@ -155,7 +155,7 @@ export class PlanRenderer {
     const c = this.design.model?.crowd.find((k) => k.room === room.id);
     const lines = [`${room.tag}${room.is_circulation ? ' (circulation)' : ''} · ${fmt(room.area_m2, 0)} m²`];
     if (c) lines.push(`peak occupancy ${fmtStat(c.peak, 'people', 1)}${c.capacity > 0 ? ` · capacity ${c.capacity}` : ''}`);
-    else lines.push(`${room.capacity > 0 ? `capacity ${room.capacity} · ` : ''}peak occupancy when the run set finishes`);
+    else lines.push(`${room.capacity > 0 ? `capacity ${room.capacity} · ` : ''}peak occupancy: waiting for simulation`);
     return { title: displayName(room), lines };
   }
 

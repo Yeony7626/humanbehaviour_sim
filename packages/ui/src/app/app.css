@@ -326,3 +326,21 @@ abbr.gloss { text-decoration: underline dotted; text-underline-offset: 2px; curs
 .absummary { margin: 6px 0 4px; padding: 6px 10px; border-left: 3px solid var(--ink, #0b0b0b); background: rgba(252, 252, 251, 0.8); font-size: 14px; }
 .absummary p { margin: 3px 0; }
 .question .chip-desc { font-style: normal; font-size: 10px; margin-left: 6px; padding: 0 5px; border-radius: 4px; color: #6f6e69; border: 1px solid #c3c2b7; }
+
+/* Result tiers (owner decision 2026-10-20): plan geometry → quick look (1 day) → N-day set. One strip above the plan, one
+   line in the findings rail and the question panels, the "waiting for simulation" rows; the plan never moves. */
+.tierstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0 6px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); font-size: 13px; }
+.tierstrip.t-geometry { border-style: dashed; }
+.tierstrip.t-quick { border-color: #b98a1d; background: #fbf6e8; }
+.tierstrip.t-full { border-color: var(--grid); }
+.tierstrip progress { width: 140px; height: 8px; }
+.tierline { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+.tierline.t-quick { color: #7a5a10; font-weight: 600; }
+.tierline.t-geometry { font-style: italic; }
+.tiernote { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+.waitingsim { font-style: italic; color: var(--muted); }
+.answerline.waitingsim { font-style: normal; color: var(--ink-2); }
+.planhint.waitingsim { bottom: auto; top: 12px; max-width: 80%; text-align: center; }
+.cert.c-provisional { border-color: #b98a1d; color: #7a5a10; border-style: dashed; }
+.ab .provisional, .score .provisional { color: #7a5a10; font-style: italic; }
+.ab .quickbanner { margin: 6px 0; padding: 6px 10px; border: 1px solid #b98a1d; background: #fbf6e8; border-radius: 6px; font-size: 13px; }

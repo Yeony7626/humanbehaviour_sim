@@ -1,13 +1,21 @@
 // N-seed run set of one plan option (owner 2026-10-18: multi-seed by default, N = 5 as spec §13 P5): N headless runs in
 // parallel worker lanes, then the design worker (geometry + per-seed located metrics), then the model, the findings and
 // the summary.metrics run-set aggregate (spec §4: records differ only in seed, config.hash leaves it out, §2.6).
-import { loadPlan, resolveConfig, type PartialRunConfig, type Plan } from '@behavior-sim/sim-core';
+// Owner decision 2026-10-20 ("show geometry answers instantly on plan load, and add a 1-seed quick-look mode with the
+// 5-seed run continuing in the background"): a set fills three tiers in order —
+//   geometry: the design worker with no runs (walk to core, egress, amenity walks) as soon as the run starts;
+//   quick:    the first seed alone, analysed on its own (every panel, no ± yet); it IS seed 1 of the set, never re-run;
+//   full:     the remaining seeds, then the N-seed model, which replaces the quick look.
+// `model` / `findings` / `summary` / `flow` stay the FULL set's (the cache, the A/B compare and the exports read them);
+// `shown()` gives the best tier in hand. A 1-seed set has no quick look (its one seed is the final set).
+import { loadPlan, resolveConfig, type DesignRun, type DesignStatic, type PartialRunConfig, type Plan, type RunConfig } from '@behavior-sim/sim-core';
 import { pool, runHeadless, seedLanes, type HeadlessRun } from '../../ab/runHeadless';
 import { aggregate, type RunSetSummary } from '../../runset/aggregate';
 import { designInWorker } from './designWorker';
 import { findings, type Finding } from './findings';
 import { buildModel, presentPeak, refreshModel, type DesignModel } from './model';
 import { buildFlowSet, ClockFlow, type FlowSet } from '../flow/model';
+import type { Tier } from './stage';
 import type { TrajectoryStore } from '@behavior-sim/sim-core';
 
 export const DEFAULT_SEEDS = 5;
@@ -17,7 +25,21 @@ export interface SeedSetState { phase: 'idle' | 'running' | 'analysing' | 'done'
 /** Seeds of a set: the scene seed and the next N − 1 integers. */
 export const seedsFrom = (first: number, n: number) => Array.from({ length: Math.max(1, n) }, (_, i) => first + i);
 
+/** A tier's results: the model and its findings; the quick tier also its 1-seed aggregate and flows. */
+export interface TierResult { model: DesignModel; findings: Finding[]; summary?: RunSetSummary | null; flow?: FlowSet | null }
+
+/**
+ * How the quick-look seed is scheduled (A, measured 2026-10-20 in Chrome on ARCH540 A, see quicklook-handover.md):
+ * 'parallel' (default) starts every seed at once, the quick-look seed in its own lane: the full set as early as before
+ * (≈ 207 s), the quick look when seed 1 is in (≈ 201 s) — earlier only on a machine with fewer lanes than seeds;
+ * 'alone' runs the first seed with the machine to itself, then the rest: quick look ≈ 181 s, full set ≈ 357 s. Seeds
+ * already run in parallel, so a 1-seed run cannot take ~1/5 of the 5-seed time; one simulated day is the floor.
+ */
+export type QuickSchedule = 'alone' | 'parallel';
+
 export class SeedSet {
+  /** Schedule of the quick-look seed (`?quick=alone` in the app URL, or `__SeedSet.schedule` in the console before a run). */
+  static schedule: QuickSchedule = 'parallel';
   readonly seeds: number[];
   runs: HeadlessRun[] = [];
   model: DesignModel | null = null;
@@ -37,16 +59,40 @@ export class SeedSet {
   seedProgress = new Map<number, number>();
   /** Restored from the run-set cache (R2F8e). */
   restored = false;
+  /** Geometry tier (plan routes, no simulation) and quick-look tier (the first seed alone). */
+  geo: TierResult | null = null;
+  quick: TierResult | null = null;
+  /** The quick look is on for a set of two or more seeds. */
+  readonly quickLook: boolean;
+  /** Seconds from the start to each tier (measurements; console `__set.timings`). */
+  timings: { geometry_s?: number; quick_s?: number; full_s?: number; quick_seed_s?: number } = {};
+  /** Why the geometry tier failed (the later tiers compute the plan routes themselves then). */
+  geoError: string | null = null;
   private listeners = new Set<() => void>();
   private cancelled = false;
+  private abort = new AbortController();
 
   constructor(readonly rawPlan: unknown, readonly config: PartialRunConfig, seeds: number[], private env?: { build_hash?: string; engine?: string }, readonly tag = 'set') {
     this.seeds = seeds;
+    this.quickLook = seeds.length > 1;
   }
 
   onChange(cb: () => void) { this.listeners.add(cb); return () => { this.listeners.delete(cb); }; }
   private set(s: Partial<SeedSetState>) { if (this.cancelled) return; this.state = { ...this.state, ...s }; for (const l of this.listeners) l(); }
-  cancel() { this.cancelled = true; this.listeners.clear(); }
+  cancel() { this.cancelled = true; this.listeners.clear(); this.abort.abort(); }
+
+  /** The best tier in hand: full, else the quick look, else the geometry. */
+  get tier(): Tier { return this.state.phase === 'done' && this.model ? 'full' : this.quick ? 'quick' : this.geo ? 'geometry' : 'none'; }
+  /** Results of the best tier in hand (null before the geometry arrives). */
+  shown(): (TierResult & { tier: Tier }) | null {
+    const t = this.tier;
+    if (t === 'full') return { tier: t, model: this.model!, findings: this.findings, summary: this.summary, flow: this.flow };
+    if (t === 'quick') return { tier: t, ...this.quick! };
+    if (t === 'geometry') return { tier: t, ...this.geo! };
+    return null;
+  }
+  /** Progress 0 … 1 of the quick-look seed (the first seed). */
+  quickProgress(): number { return this.seedProgress.get(this.seeds[0]) ?? 0; }
 
   /** Fill the set from a cached result (R2F8e): model, findings, summary and flow set; no per-seed runs. */
   restore(c: { model: DesignModel; findings: Finding[]; summary: RunSetSummary; flow: FlowSet | null; duration: number }) {
@@ -59,6 +105,21 @@ export class SeedSet {
     this.set({ phase: 'done', message: `${this.seeds.length} seed${this.seeds.length > 1 ? 's' : ''} [${this.seeds.join(', ')}] · restored from cache`, progress: 1, finished: this.seeds.length });
   }
 
+  /** Geometry tier only (no simulation): the plan routes in the design worker. Resolves with the static metrics. */
+  private geometry(p: Plan, resolved: RunConfig): Promise<DesignStatic | null> {
+    return designInWorker(this.rawPlan, this.seedConfig(this.seeds[0]), [], { signal: this.abort.signal }).then((d) => {
+      if (this.cancelled || !d.static) return d.static;
+      // A run set restored from the cache meanwhile keeps its full tier; the geometry is still kept for the record.
+      const model = buildModel(p, resolved, d.static, [], []);
+      this.geo = { model, findings: findings(model) };
+      this.timings.geometry_s = (Date.now() - this.startedAt) / 1000;
+      this.set({});
+      return d.static;
+    }, (e) => { if (!this.cancelled) this.geoError = e instanceof Error ? e.message : String(e); return null; });
+  }
+
+  private seedConfig(seed: number): PartialRunConfig { return { ...this.config, run: { ...this.config.run!, seed } }; }
+
   async run(): Promise<this> {
     const p = loadPlan(this.rawPlan);
     if (Array.isArray(p)) { this.set({ phase: 'error', message: p.map((e) => `${e.code} ${e.message}`).join('; ') }); return this; }
@@ -68,29 +129,70 @@ export class SeedSet {
     const t = new Map<number, number>();
     this.startedAt = Date.now(); this.seedProgress = new Map(this.seeds.map((x) => [x, 0]));
     const tick = () => { for (const [k, v] of t) this.seedProgress.set(k, Math.min(1, v / duration)); this.set({ progress: [...t.values()].reduce((s, x) => s + x, 0) / (duration * this.seeds.length) }); };
-    this.set({ phase: 'running', message: `${this.seeds.length} seed${this.seeds.length > 1 ? 's' : ''}, headless`, progress: 0, finished: 0 });
+    const n = this.seeds.length, plural = n > 1 ? 's' : '';
+    this.set({ phase: 'running', message: this.quickLook ? `quick look: seed ${this.seeds[0]} (1 day), then ${n - 1} more` : `${n} seed${plural}, headless`, progress: 0, finished: 0 });
+    // Geometry first (instant answers), in its own worker beside the simulations.
+    const geoP = this.geometry(p, resolved);
+    let finished = 0;
+    const runOne = async (seed: number) => {
+      const r = await runHeadless(this.rawPlan, this.seedConfig(seed), `${this.tag}-${seed}-${Date.now()}`, (ts) => { t.set(seed, ts); tick(); }, this.env, { trajectories: this.trajectoriesFirst && seed === this.seeds[0], signal: this.abort.signal });
+      if (this.cancelled) throw new Error('cancelled');
+      t.set(seed, duration); finished++; this.set({ finished }); tick();
+      return r;
+    };
+    const pack = (r: HeadlessRun) => ({ record: r.record, events: r.events, held: r.held });
+    const flowOf = (runs: HeadlessRun[], seeds: number[]) => {
+      const withMv = runs.flatMap((r, i) => (r.movement ? [{ movement: r.movement, events: r.events, seed: seeds[i] }] : []));
+      return withMv.length ? buildFlowSet(p, withMv, withMv.map((r) => r.seed)) : null;
+    };
+    const firstFlow = (r0: HeadlessRun | undefined) => {
+      if (r0?.movement && r0.trajectories) { this.store = r0.trajectories; this.clockFlow = new ClockFlow(p, { movement: r0.movement, events: r0.events }, this.seeds[0], r0.trajectories, r0.levels); }
+    };
     try {
-      let finished = 0;
-      this.runs = await pool(this.seeds.map((seed) => async () => {
-        const r = await runHeadless(this.rawPlan, { ...this.config, run: { ...this.config.run!, seed } }, `${this.tag}-${seed}-${Date.now()}`, (ts) => { t.set(seed, ts); tick(); }, this.env, { trajectories: this.trajectoriesFirst && seed === this.seeds[0] });
-        if (this.cancelled) throw new Error('cancelled');
-        t.set(seed, duration); finished++; this.set({ finished, message: `seed ${finished}/${this.seeds.length} done` }); tick();
-        return r;
-      }), seedLanes());
+      let quickRun: DesignRun | null = null;
+      let rest: Promise<HeadlessRun[]>;
+      if (this.quickLook) {
+        const parallel = SeedSet.schedule === 'parallel';
+        const first = runOne(this.seeds[0]);
+        const others = () => pool(this.seeds.slice(1).map((seed) => () => runOne(seed)), Math.max(1, seedLanes() - (parallel ? 1 : 0)));
+        // 'parallel': every seed starts now; 'alone': the others start when the quick-look seed is done.
+        rest = parallel ? others() : first.then(others);
+        rest.catch(() => { /* awaited below */ });
+        const r0 = await first;
+        this.timings.quick_seed_s = (Date.now() - this.startedAt) / 1000;
+        this.runs = [r0];
+        this.set({ message: `quick look: analysing seed ${this.seeds[0]} · ${n - 1} more seed${n > 2 ? 's' : ''} running` });
+        const st = await geoP;
+        const d = await designInWorker(this.rawPlan, this.seedConfig(this.seeds[0]), [pack(r0)], { withStatic: !st, signal: this.abort.signal });
+        if (this.cancelled) return this;
+        const stat = st ?? d.static!;
+        quickRun = d.runs[0];
+        const model = buildModel(p, resolved, stat, d.runs, [r0.record], [presentPeak(r0.snapshots)]);
+        firstFlow(r0);
+        this.quick = { model, findings: findings(model), summary: aggregate([r0.record]), flow: flowOf([r0], [this.seeds[0]]) };
+        this.timings.quick_s = (Date.now() - this.startedAt) / 1000;
+        this.set({ message: `quick look ready · ${n - 1} more seed${n > 2 ? 's' : ''} running` });
+      } else {
+        rest = pool(this.seeds.map((seed) => () => runOne(seed)), seedLanes());
+      }
+      const more = await rest;
+      if (this.cancelled) return this;
+      this.runs = quickRun ? [this.runs[0], ...more] : more;
       this.set({ phase: 'analysing', message: 'design metrics (routes, delays, encounters)…' });
-      const d = await designInWorker(this.rawPlan, { ...this.config, run: { ...this.config.run!, seed: this.seeds[0] } }, this.runs.map((r) => ({ record: r.record, events: r.events, held: r.held })));
+      const st = await geoP;
+      const todo = quickRun ? more : this.runs;
+      const d = await designInWorker(this.rawPlan, this.seedConfig(this.seeds[0]), todo.map(pack), { withStatic: !st, signal: this.abort.signal });
       if (this.cancelled) return this;
       const records = this.runs.map((r) => r.record);
       this.summary = aggregate(records);
-      this.model = buildModel(p, resolved, d.static, d.runs, records, this.runs.map((r) => presentPeak(r.snapshots)));
+      this.model = buildModel(p, resolved, st ?? d.static!, quickRun ? [quickRun, ...d.runs] : d.runs, records, this.runs.map((r) => presentPeak(r.snapshots)));
       this.findings = findings(this.model);
-      const withMv = this.runs.flatMap((r, i) => (r.movement ? [{ movement: r.movement, events: r.events, seed: this.seeds[i] }] : []));
-      this.flow = withMv.length ? buildFlowSet(p, withMv, withMv.map((r) => r.seed)) : null;
-      const r0 = this.runs[0];
-      if (r0?.movement && r0.trajectories) { this.store = r0.trajectories; this.clockFlow = new ClockFlow(p, { movement: r0.movement, events: r0.events }, this.seeds[0], r0.trajectories, r0.levels); }
-      this.set({ phase: 'done', message: `${this.seeds.length} seed${this.seeds.length > 1 ? 's' : ''} [${this.seeds.join(', ')}]`, progress: 1 });
+      this.flow = flowOf(this.runs, this.seeds);
+      if (!quickRun) firstFlow(this.runs[0]);
+      this.timings.full_s = (Date.now() - this.startedAt) / 1000;
+      this.set({ phase: 'done', message: `${n} seed${plural} [${this.seeds.join(', ')}]`, progress: 1 });
     } catch (e) {
-      if (!this.cancelled) this.set({ phase: 'error', message: e instanceof Error ? e.message : String(e) });
+      if (!this.cancelled) { this.set({ phase: 'error', message: e instanceof Error ? e.message : String(e) }); this.abort.abort(); }
     }
     return this;
   }

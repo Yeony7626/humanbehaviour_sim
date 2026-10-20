@@ -19,7 +19,7 @@ import { downloadText } from '../export/download';
 import { toCsv } from '../export/csv';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from '../app/design/seedSet';
 import { PER_PERSON_HOUR_HOW, PER_PH, QUESTIONS, type DesignModel, type Question } from '../app/design/model';
-import { deltaUnit, questionSentence, questionTally, rowVerdict, sameMark, scorecardRows, showRel, summaryLines, type Row } from './scorecard';
+import { deltaUnit, questionSentence, questionTally, rowVerdict, sameMark, scorecardRows, showRel, shownVerdict, summaryLines, type Row } from './scorecard';
 // Re-exported for callers and tests that import them from the view (moved to scorecard.ts, owner decisions 2026-10-20).
 export { deltaUnit, hasPerPerson, perPersonUnit, perSeed, questionSentence, questionTally, rowPhrase, rowVerdict, scorecardRows, showRel, summaryLines, type Row, type RowVerdict } from './scorecard';
 import { fmtStat, statOf, type Stat } from '../app/design/stats';
@@ -40,6 +40,8 @@ import { DELTA_BETTER, DELTA_WORSE, INK, luminance, PLAN as PLAN_INK, SELECTION,
 import type { CellGrid } from '../layers/grid';
 import { AbFlow, planShort } from './AbFlow';
 import { RunProgress } from '../app/RunProgress';
+import { toast } from '../app/toast';
+import { fullLabel, PROVISIONAL, QUICK_LABEL, updatedToast } from '../app/design/stage';
 import { deskName, roomName, verticalName } from '../app/names';
 import { perRun } from '../app/design/findings';
 
@@ -106,6 +108,23 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
   const running = !!sets && sets.some((s) => s.state.phase === 'running' || s.state.phase === 'analysing');
   useEffect(() => { onRunning?.(running); }, [running, onRunning]);
   const ma = sets?.[0].model, mb = sets?.[1].model;
+  // Quick look (owner decision 2026-10-20): the first paired day of A and B is compared as soon as both are in; the N
+  // paired seeds replace it in place when they finish (a small toast says so).
+  const [quickRes, setQuickRes] = useState<{ sets: [SeedSet, SeedSet]; r: AbResult } | null>(null);
+  useEffect(() => {
+    if (!sets || result || (quickRes && quickRes.sets === sets)) return;
+    const [a, b] = sets;
+    if (!a.quick || !b.quick) return;
+    try { setQuickRes({ sets, r: abCompare({ config: a.config, records: a.quick.model.records }, { config: b.config, records: b.quick.model.records }) }); }
+    catch { /* the full compare reports a refusal */ }
+  });
+  const tierAB: 'quick' | 'full' | null = result && ma && mb ? 'full' : quickRes && sets && quickRes.sets === sets && sets[0].quick && sets[1].quick ? 'quick' : null;
+  const prevAB = useRef(tierAB);
+  useEffect(() => { if (prevAB.current === 'quick' && tierAB === 'full' && sets) toast(`A/B ${updatedToast(sets[0].seeds.length).replace('days', 'paired days')}`, 5000); prevAB.current = tierAB; }, [tierAB, sets]);
+  const qa = tierAB === 'full' ? ma : sets?.[0].quick?.model, qb = tierAB === 'full' ? mb : sets?.[1].quick?.model;
+  const res = tierAB === 'full' ? result : quickRes?.r ?? null;
+  const flowsIn = !!sets && (tierAB === 'full' ? !!(sets[0].flow && sets[1].flow) : tierAB === 'quick' ? !!(sets[0].quick?.flow && sets[1].quick?.flow) : false);
+  const restPct = sets ? Math.round(100 * (sets[0].state.progress + sets[1].state.progress) / 2) : 0;
   useEffect(() => {
     if (!result || !sets) return;
     const t: Record<string, number> = {};
@@ -122,21 +141,26 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
         <span className="muted" title="Set beside the Design review's Run">desks: {deskPolicy}</span>
         <button className="primary" disabled={running} onClick={run}>{running ? 'running…' : 'Run A/B'}</button>
       </div>
-      {running && sets && <RunProgress title={`Simulating plan A and plan B, ${sets[0].seeds.length} seeds each × ${fmt(sets[0].duration / 3600 || 12, 0)} h`} sets={sets} labels={['A', 'B']} />}
+      {running && sets && !tierAB && <RunProgress title={`Simulating plan A and plan B, ${sets[0].seeds.length} seeds each × ${fmt(sets[0].duration / 3600 || 12, 0)} h${sets[0].quickLook ? ' (quick look: seed 1 of each first)' : ''}`} sets={sets} labels={['A', 'B']} />}
       {error && <div className="error"><b>Refused:</b> {error}</div>}
-      {result && ma && mb && <Scorecard r={result} a={ma} b={mb} />}
-      {result && sets && sets[0].flow && sets[1].flow && <AbFlow a={sets[0]} b={sets[1]} start_s={result.scenario.window.start_s} arrived={[ma?.people.arrived_distinct ?? [], mb?.people.arrived_distinct ?? []]} />}
-      {result && ma && mb && sets && <DeltaMaps a={ma} b={mb} runsA={sets[0].runs} runsB={sets[1].runs} />}
+      {tierAB === 'quick' && sets && <div className="quickbanner" data-tier="quick" role="status"><b>{QUICK_LABEL}</b> per plan (seed {sets[0].seeds[0]}, paired) — verdicts that need the ± are marked provisional. The {sets[0].seeds.length} paired seeds replace these numbers when they finish: {restPct} %{running ? '' : ' · analysing'}.</div>}
+      {tierAB === 'full' && sets && <p className="sub tierline t-full" data-tier="full">{fullLabel(sets[0].seeds.length)} (paired)</p>}
+      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={tierAB === 'quick'} />}
+      {res && sets && flowsIn && <AbFlow key={tierAB ?? ''} a={sets[0]} b={sets[1]} start_s={res.scenario.window.start_s} arrived={[qa?.people.arrived_distinct ?? [], qb?.people.arrived_distinct ?? []]} />}
+      {res && qa && qb && sets && <DeltaMaps key={tierAB ?? ''} a={qa} b={qb} runsA={sets[0].runs} runsB={sets[1].runs} />}
     </div>
   );
 }
 
 const BETTER_GLYPH = { lower: ['↓', 'lower is better'], higher: ['↑', 'higher is better'] } as const;
 
-export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignModel }) {
+export function Scorecard({ r, a, b, provisional = false }: { r: AbResult; a: DesignModel; b: DesignModel;
+  /** Quick look (owner decision 2026-10-20): one paired day; a row without a CI shows its direction as provisional. */ provisional?: boolean }) {
   const hours = (a.config.run.duration_s ?? 0) / 3600;
-  const rows = scorecardRows(a, b), summary = summaryLines(rows);
-  const verdictText = (x: Row) => { const v = rowVerdict(x); return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? (x.d.material === false ? 'same (within the materiality band)' : 'same') : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
+  const rows = scorecardRows(a, b), summary = summaryLines(rows, 3, provisional);
+  /** A verdict that only the quick look's one paired day gives (no CI yet). */
+  const prov = (x: Row) => provisional && rowVerdict(x) === 'none' && shownVerdict(x, true) !== 'none';
+  const verdictText = (x: Row) => { const v = shownVerdict(x, provisional), pv = prov(x) ? ' (provisional, 1 day)' : ''; if (pv) return `${v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : 'same'}${pv}`; return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? (x.d.material === false ? 'same (within the materiality band)' : 'same') : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
   const csv = () => downloadText('ab-scorecard.csv', toCsv(['question', 'metric', 'kind', 'a_mean', 'a_ci', 'b_mean', 'b_ci', 'delta', 'delta_ci', 'delta_rel', 'verdict', 'seeds', 'a_display', 'b_display', 'delta_display'],
     rows.map((x) => [x.def.q, x.key, x.def.kind, x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.d.rel, x.na ?? verdictText(x), r.seeds.join(' '), x.na ? '' : String(cell(x, x.sa)), x.na ? '' : String(cell(x, x.sb)), x.na ? '' : delta(x)])));
   const kindOf = (x: Row): NumKind => (x.def.unit === '%' ? 'pct' : x.perPerson ? 'sig' : kindOfUnit(x.def.unit));
@@ -153,20 +177,20 @@ export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignM
     const sign = m.startsWith('-') ? `−${m.slice(1)}` : `+${m}`;
     return `${sign}${hasCi ? ` ± ${c}` : ''}${deltaUnit(x.def)}`;
   };
-  const verdictTitle = (x: Row) => { const v = rowVerdict(x); return v === 'secondary' ? 'secondary row: per mean person present (concurrent), no verdict'
+  const verdictTitle = (x: Row) => { const v = rowVerdict(x); if (prov(x)) return `one paired day only (quick look): the direction is provisional until the ${a.seeds.length > 1 ? a.seeds.length : 'N'} paired seeds give the 95 % CI; materiality band applied`; return v === 'secondary' ? 'secondary row: per mean person present (concurrent), no verdict'
     : v === 'descriptive' ? (x.descriptive ? 'a total that scales with headcount: descriptive, no better / worse; read the per-person row below' : x.def.key.startsWith('utilisation') ? 'desk utilisation follows the scenario (people per desk), not the plan: descriptive' : 'no better direction: descriptive')
     : v === 'better' || v === 'worse' ? (x.d.verdict === 'geometry: exact' ? 'plan geometry: no seed variance, the difference is exact' : `the ${r.seeds.length} paired runs agree: the 95 % CI of B − A excludes 0`)
     : v === 'same' ? (x.d.material === false ? 'the difference is under 1 s or 5 % (shares: 2 percentage points): ≈ same in practice (materiality band, owner 2026-10-20)' : 'the paired runs do not show a difference: the 95 % CI of B − A includes 0, or the geometry is equal')
     : v === 'none' ? 'one seed or no data: no CI, no verdict' : 'n/a'; };
   const nameA = planShort(a.plan.id), nameB = planShort(b.plan.id);
-  const totals = ([1, 2, 3, 4] as Question[]).reduce((t, q) => { const x = questionTally(rows, q); return { better: t.better + x.better, worse: t.worse + x.worse, same: t.same + x.same }; }, { better: 0, worse: 0, same: 0 });
+  const totals = ([1, 2, 3, 4] as Question[]).reduce((t, q) => { const x = questionTally(rows, q, provisional); return { better: t.better + x.better, worse: t.worse + x.worse, same: t.same + x.same }; }, { better: 0, worse: 0, same: 0 });
   return (
     <section className="panel">
       <header className="row">
         <div>
           <h3>Scorecard · A: {nameA} vs B: {nameB}</h3>
           {/* A plain intro (R4-FIX6d); the statistics in "how computed". */}
-          <p className="sub">Same people, same day, only the plan differs; better / worse only where the {r.seeds.length} paired runs agree; A seats {a.people.desks}, B {b.people.desks}, so compare the per-person rows. ↓ lower is better, ↑ higher is better (no arrow: descriptive).</p>
+          <p className="sub">Same people, same day, only the plan differs; {provisional ? <b className="provisional">quick look: one paired day, so better / worse is provisional until the paired seeds give the ±;</b> : <>better / worse only where the {r.seeds.length} paired runs agree;</>} A seats {a.people.desks}, B {b.people.desks}, so compare the per-person rows. ↓ lower is better, ↑ higher is better (no arrow: descriptive).</p>
         </div>
         <button className="ghost" onClick={csv}>CSV</button>
       </header>
@@ -176,23 +200,23 @@ export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignM
       </div>
       {/* The bottom line (R5-FIX8): two lines built from the question sentences, on the per-person basis. */}
       <div className="bottomline">
-        <p><b>Bottom line (per person who arrived):</b> B is better on {totals.better} of {totals.better + totals.worse + totals.same} rows with a verdict, worse on {totals.worse}, the same on {totals.same}.</p>
-        <p>{([1, 2, 3, 4] as Question[]).map((q) => questionSentence(rows, q)).filter((x) => /better|worse/.test(x)).join(' ') || 'No question shows a clear difference between A and B.'}</p>
+        <p><b>Bottom line (per person who arrived{provisional ? ', provisional — 1 day' : ''}):</b> B is better on {totals.better} of {totals.better + totals.worse + totals.same} rows with a verdict, worse on {totals.worse}, the same on {totals.same}.</p>
+        <p>{([1, 2, 3, 4] as Question[]).map((q) => questionSentence(rows, q, provisional)).filter((x) => /better|worse/.test(x)).join(' ') || 'No question shows a clear difference between A and B.'}</p>
       </div>
       <PeopleHeader a={a} b={b} r={r} />
       {([1, 2, 3, 4] as Question[]).map((q) => {
-        const t = questionTally(rows, q);
+        const t = questionTally(rows, q, provisional);
         return (
           <div key={q} className="table-wrap score">
             {/* Per-question sentence and strip (R4-FIX6e, R5-FIX8): the same predicate as the cells. */}
-            <p className="qsentence">{questionSentence(rows, q)}</p>
+            <p className="qsentence">{questionSentence(rows, q, provisional)}</p>
             <p className="tally"><b>Q{q}:</b> <span style={{ color: DELTA_BETTER }}>▲ B better on {t.better}</span>, <span style={{ color: DELTA_WORSE }}>▼ worse on {t.worse}</span>, = same on {t.same} <span className="muted">(per-person rows; grey rows are descriptive)</span></p>
             <table>
               <thead><tr><th>Q{q} · {QUESTIONS[q].title}</th><th>A</th><th>B</th><th>Δ (B − A)</th><th>verdict</th><th>Δ %</th></tr></thead>
               <tbody>{rows.filter((x) => x.def.q === q).map((x) => {
                 const { def, d, better } = x;
                 const flag = !x.perPerson && (overUtilised(def.key, a.metrics[def.key]?.mean ?? 0) || overUtilised(def.key, b.metrics[def.key]?.mean ?? 0));
-                const verdict = rowVerdict(x);
+                const verdict = shownVerdict(x, provisional), pv = prov(x);
                 const g = def.better && verdict !== 'descriptive' ? BETTER_GLYPH[def.better] : null;
                 if (x.na) return (
                   <tr key={x.key} className="na"><td>{x.label} <span className="muted">[{x.unit}]</span></td><td colSpan={5} className="muted">{x.na} (plans A and B have one level each; the stair-share row below still applies to any level change)</td></tr>
@@ -203,7 +227,7 @@ export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignM
                     <td>{cell(x, x.sa)}</td>
                     <td>{cell(x, x.sb)}</td>
                     <td>{delta(x)}</td>
-                    <td title={verdictTitle(x)} data-verdict={verdict}>{verdict === 'secondary' ? <span className="muted">— (secondary)</span> : verdict === 'descriptive' ? <i className="chip-desc">descriptive</i>
+                    <td title={verdictTitle(x)} data-verdict={verdict} data-provisional={pv ? 'true' : undefined}>{pv ? <span className="provisional">{verdict === 'better' ? '▲ B better' : verdict === 'worse' ? '▼ B worse' : sameMark(x)} <i className="cert c-provisional">{PROVISIONAL}</i></span> : verdict === 'secondary' ? <span className="muted">— (secondary)</span> : verdict === 'descriptive' ? <i className="chip-desc">descriptive</i>
                       : verdict === 'better' ? <b className="good" style={{ color: DELTA_BETTER }}>▲ B better</b> : verdict === 'worse' ? <b className="bad" style={{ color: DELTA_WORSE }}>▼ B worse</b>
                       : verdict === 'same' ? <span className="same">{sameMark(x)}</span> : <span className="muted">no verdict ({d.verdict})</span>}</td>
                     <td>{showRel(def) && Number.isFinite(d.rel) ? `${d.rel >= 0 ? '+' : ''}${fmt(100 * d.rel, 0)} %` : ''}</td>
