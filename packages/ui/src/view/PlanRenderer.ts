@@ -232,7 +232,7 @@ export class PlanRenderer {
         for (const r of rows) if (r.level === lvl.id) pts.push(toScreen(v, r.point[0], r.point[1]));
       }
       for (const f of D.findings) if (f.pin?.level === lvl.id) { const p = toScreen(v, f.pin.point[0], f.pin.point[1]); pts.push(p, [p[0], p[1] - 16]); }
-      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: true });
+      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: this.scaleBar }); // no halo on the render-gate page (scaleBar off there): its pixels stay as before
     }
     if (s && L.queues) drawQueues(ctx, v, plan, lvl.id, queuesAt(s.events, t));
     if (s && frame.length && L.livePairs) {

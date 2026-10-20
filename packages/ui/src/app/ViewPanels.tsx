@@ -93,7 +93,7 @@ export function FlowShows({ c, plan, cfg, onShow }: { c: FlowController; plan: P
       {spots.length > 0 && <>
         <p className="verdict"><b>{worst === 'A' ? `All ${doorsOnly.length ? 'busiest doors and corridors' : 'busiest corridors'} at LOS A` : `Busiest spot at LOS ${worst}`}</b> <span className="muted">(walkway bands, spec §2.1, at the free walking speed)</span></p>
         <table className="shows-t"><thead><tr><th>busiest by people/min per m of width</th><th>p/min/m</th><th>LOS</th><th /></tr></thead>
-          <tbody>{spots.map((s) => <tr key={s.label}><td>{s.label}</td><td>{fmt(s.value, 2)}</td><td>{s.los}</td><td><button className="ghost" onClick={() => onShow(s.spot)}>show on plan</button></td></tr>)}</tbody></table>
+          <tbody>{spots.map((s, i) => <tr key={i}><td>{s.label}</td><td>{fmt(s.value, 2)}</td><td>{s.los}</td><td><button className="ghost" onClick={() => onShow(s.spot)}>show on plan</button></td></tr>)}</tbody></table>
       </>}
       {v.per !== 'hour' && <p className="muted">People per minute per metre are given in the per-hour windows (peak hour, whole day).</p>}
       <ul className="shows-l">
