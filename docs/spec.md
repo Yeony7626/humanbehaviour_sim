@@ -297,13 +297,13 @@ C = calibrated against tier 2 (compare pair exists) · B = literature benchmark 
 | Utilisation | (occupied desk-minutes / desk-minutes) for average and peak-hour | % | B vs 41 / 68 (S15) |
 | LOS class per cell | Fruin band of 1/ρ. v1: **live** LOS per cell from the frame on screen (ρ by the §7 3 × 3 rule; lift riders and stair users excluded). The time-weighted mode over the window needs a time-resolved LOS accumulator in sim-core, later (owner 2026-10-18, question (q)) | A–F | B (S6) |
 | 5-min peak lobby / lift demand | max over 5-min windows of arrivals at lift stops ÷ P | % | B (S10 S12) |
-| **Co-presence per space per snapshot** (headline) | at each snapshot: people interacting ÷ people present; interacting per 100 m² | %, p/100 m² | C vs rounds; B vs 30 %, 5.06 / 2.43 / 1.13 (S37) |
+| **Co-presence per space per snapshot** (headline) | at each snapshot: people interacting ÷ people present; interacting per 100 m². In the P6 Q4 design view (collaboration) the co-presence share is not the headline: it carries a "depends on desk pitch vs the 1.5 m radius" chip and no verdict (owner 2026-10-20, decisions.md row "Owner decisions after the P6 visual review loop" (1)) | %, p/100 m² | C vs rounds; B vs 30 %, 5.06 / 2.43 / 1.13 (S37) |
 | Posture-code shares | sitting / standing / walking / interacting ÷ present, per space per snapshot | pp | C |
 | Occupancy per space per round | n present at snapshot | p | C |
 | Time-of-use per space | Σ t with n ≥ 1 ÷ window | % | B ([CF] Table 5) |
 | Dwell distribution per programme | histogram of `dwell` durations per tag | s | B / F |
 | Route share | crossings per corridor segment / vertical link ÷ total trips | % | F (sensitivity gate P4) |
-| Chance encounters | count per person-hour; secondary | /p·h | F |
+| Chance encounters | count per person-hour; secondary. The P6 Q4 design headline is planned + chance encounters outside WC rooms per person-hour (owner 2026-10-20, decisions.md row "Owner decisions after the P6 visual review loop" (1)) | /p·h | F |
 | Interruptions (v2) | count, location, delay caused | —, cell, s | F (S31) |
 | Lift AWT | mean elevator wait (`t_served − t_join` of elevator `queue` records), `summary.metrics.lift_awt_s`; reported for any preset with elevator waits (owner 2026-10-18, question (g)) | s | B vs 25–42, residential (S12) |
 
