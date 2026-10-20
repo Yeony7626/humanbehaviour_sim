@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { hhmm } from '../charts/core';
 
 const hhmmss = (s: number) => `${hhmm(s)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-import { INK, SERIES } from '../view/theme';
+import { INK } from '../view/theme';
 import type { Replay } from './Replay';
 
 const SPEEDS = [1, 10, 60, 300, 1200];
@@ -75,13 +75,13 @@ export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: {
         onPointerMove={(e) => { if (drag !== null) setDrag(timeAt(e.clientX)); }}
         onPointerUp={(e) => { if (drag === null) return; const ts = timeAt(e.clientX); setDrag(null); void seekTo(ts); }}>
         <div className="tl-rail" />
-        {Number.isFinite(ring.t0_s) && <div className="tl-ring" style={{ left: pct(ring.t0_s), width: `calc(${pct(ring.t1_s)} - ${pct(ring.t0_s)})` }} title="frames held in the replay ring (instant scrub)" />}
+        {Number.isFinite(ring.t0_s) && <div className="tl-ring" style={{ left: pct(ring.t0_s), width: `calc(${pct(ring.t1_s)} - ${pct(ring.t0_s)})` }} title="this stretch scrubs instantly" />}
         {kfs.length <= 180 && kfs.map((k) => <div key={k.index} className="tl-kf" style={{ left: pct(k.t_s) }} />)}
-        {snapshots.map((s) => <div key={s} className="tl-snap" style={{ left: pct(s), background: SERIES[1] }} title={`snapshot ${hhmm(start_s + s)}`} />)}
+        {snapshots.map((s) => <div key={s} className="tl-snap" style={{ left: pct(s), background: INK.secondary }} title={`observer snapshot ${hhmm(start_s + s)}`} />)}
         <div className="tl-head" style={{ left: pct(drag ?? (Number.isFinite(t) ? t : 0)), background: INK.primary }} />
         <div className="tl-ticks">{Array.from({ length: Math.floor(duration_s / 3600) + 1 }, (_, h) => h * 3600).map((s) => <span key={s} style={{ left: pct(s) }}>{hhmm(start_s + s)}</span>)}</div>
       </div>
-      <div className="tl-key"><span><i className="k-ring" />in-memory ring (600 s)</span>{kfs.length <= 180 && <span><i className="k-kf" />keyframes (60 s)</span>}<span><i className="k-snap" style={{ background: SERIES[1] }} />observer snapshots</span></div>
+      {/* The developer key (in-memory ring, keyframes) is gone (R4-FIX2d); snapshot ticks explain themselves on hover. */}
     </div>
   );
 }

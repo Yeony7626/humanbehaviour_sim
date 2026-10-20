@@ -11,11 +11,15 @@ import type { FlowLevelView, FlowView, RibbonView } from '../app/flow/model';
 import type { PresenceGrid } from '@behavior-sim/sim-core';
 import { statOf, type Stat } from '../app/design/stats';
 import { fmt } from '../charts/format';
-import { displayName } from '../app/names';
-import { FLOW_INK, FLOW_LINE, INK, PURPOSE_COLOUR, RAMP, rampAt } from '../view/theme';
+import { displayName, roomName } from '../app/names';
+import { DOOR_ARROW, FLOW_LINE, HALO, INK, PURPOSE_COLOUR, RAMPS, rampAt, SELECTION, STAYING, WHITE } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 import { paintCells } from './grid';
 import type { Hit } from './design';
+// Round 4 (R4-FIX4 / R4-FIX5 / R4-FIX10): line widths scale on lines only and door arrows on their own grey ramp, drawn
+// as small dark triangles outside the wall line; p/min/m always from the unscaled counts; every scaled string carries its
+// norm label; routes smoothed (Douglas-Peucker + Chaikin, never through a wall) with the two directions 2 px apart; alpha
+// capped at 0.75; chevrons only when zoomed in; dashes at ≥ 30 px/s; a pulsing spotlight on a named link or zone.
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 /** Hover / click hits of the last drawMovement call (door callouts shown or hidden); read by the plan renderer. */
@@ -34,6 +38,34 @@ export const LINE_MAX_PX = 10;
 export const lineWidthPx = (u: number) => LINE_MIN_PX + (LINE_MAX_PX - LINE_MIN_PX) * Math.sqrt(Math.max(0, Math.min(1, u)));
 /** Line opacity (R2F4: ≥ 0.6, darker = more). */
 export const lineAlpha = (u: number) => Math.round((0.6 + 0.4 * Math.sqrt(Math.max(0, Math.min(1, u)))) * 10) / 10;
+/** Drawn line opacity (R4-FIX10a): lineAlpha capped at LINE_ALPHA_MAX so walls and labels read through the lines. The
+ *  legend samples use the same function. */
+export const LINE_ALPHA_MAX = 0.75;
+export const drawnAlpha = (u: number) => Math.min(LINE_ALPHA_MAX, lineAlpha(u));
+/** Moving dashes travel at least this fast on screen [px/s] at any zoom (R4-FIX10c). */
+export const DASH_MIN_PX_S = 30;
+/** Dash speed on screen [px/s] at a view scale [px/m]: the walking speed, never slower than DASH_MIN_PX_S. */
+export const dashPxPerS = (scale: number) => Math.max(DASH_MIN_PX_S, DASH_MPS * scale);
+/** Chevrons only from this zoom (× the fit scale) up (R4-FIX10a). */
+export const CHEVRON_ZOOM = 1.5;
+/** Door-arrow triangle size [px] at the share u of the door scale top (R4-FIX10a). */
+export const doorArrowPx = (u: number) => 4 + 8 * Math.sqrt(Math.max(0, Math.min(1, u)));
+/** Door-arrow ink at the share u of the door scale top: the door grey ramp (R4-FIX4b). */
+export const doorArrowInk = (u: number) => DOOR_ARROW[Math.min(DOOR_ARROW.length - 1, 1 + Math.floor(Math.sqrt(Math.max(0, Math.min(1, u))) * (DOOR_ARROW.length - 1)))];
+/** Largest line (cell × heading) of a view: the line-width scale top comes from lines only (R4-FIX4b). */
+export function lineTop(v: FlowView | null | undefined): number {
+  if (!v) return 0;
+  if (!v.levels?.length) return v.flowMax ?? 0;
+  let m = 0;
+  for (const L of v.levels) for (let i = 0; i < L.counts.length; i++) if (L.counts[i] > m) m = L.counts[i];
+  return m;
+}
+/** Largest door arrow (one direction) of a view: the door-arrow scale top (R4-FIX4b). */
+export function doorTop(v: FlowView | null | undefined): number {
+  let m = 0;
+  for (const d of v?.doors?.values() ?? []) m = Math.max(m, d.ab.mean, d.ba.mean);
+  return m;
+}
 /** Widest ribbon at the scale top (m). */
 export const RIBBON_MAX_M = 1.2;
 /** Lines, arrows and ribbons under this share of the scale top are not drawn in the peak-hour and whole-day views
@@ -60,8 +92,33 @@ export interface MovementOverlay {
   view: FlowView | null;
   /** Ribbons come from this view (the whole day: trips/day; "so far" in the time-lapse); default `view`. */
   ribbonView?: FlowView | null;
-  /** Scale tops (a comparison passes the max of both options). */
-  scale: { flowMax: number; ribbonMax: number };
+  /** Scale tops (a comparison passes the max of both options): lines (`flowMax`, lines only since R4-FIX4b), door arrows
+   *  (`doorMax`, their own scale; default flowMax) and ribbons. */
+  scale: { flowMax: number; ribbonMax: number; doorMax?: number };
+  /** Count multiplier of a normalised view (A|B "per 100 arrived": 100 ÷ arrived; 1 = totals) and its unit suffix
+   *  (" per 100 arrived"): p/min/m is computed from the unscaled counts (R4-FIX5a); every scaled string carries the
+   *  suffix (R4-FIX5b). */
+  norm?: { k: number; label: string };
+  /** Spotlight (R4-FIX1c): a 2 s pulsing halo along a named link polyline, or an outline of a desk zone; `t0` = start
+   *  (performance.now ms). */
+  spot?: { level: string; pts?: Pt[]; box?: [number, number, number, number]; t0: number; door?: string };
+  /** Ribbons limited to one desk zone (and one destination) (R4-FIX1c, a "show on plan" of a zone row). */
+  ribbonFilter?: { zone: string; dest?: string };
+  /** The top desk zone the readout names (R4-FIX4e): pinned on the plan while the ribbons are on. */
+  zoneMark?: { zone: string; label: string };
+  /** The door the readout names (R4-FIX4a): always a callout, pinned first, with a halo on the plan. */
+  namedDoor?: string;
+  /** Draw the chevrons (zoomed in past CHEVRON_ZOOM × fit, R4-FIX10a). Default true. */
+  chevrons?: boolean;
+  /** "So far" (R4-FIX10c): the last 30 sim-min of lines, drawn at full strength over the cumulative lines at 30 %. */
+  recent?: FlowView | null;
+  /** 3D floor ribbons (R4-FIX10b): a fixed line alpha and a share of the scale top under which lines are not drawn. */
+  fixedAlpha?: number;
+  minLineShare?: number;
+  /** Door arrows only, as raised chevrons (3D plane at 1.2 m, R4-FIX10b). */
+  doorsOnly?: boolean;
+  /** Height kept free at the canvas bottom (the title strip, R4-FIX8c): stamps and callouts stay above it. */
+  bottomInset?: number;
   /** Clock time (sim s) for trails and people; NaN = none. */
   t: number;
   /** Wall seconds since the animation started (dash phase); 0 = still. */
@@ -100,6 +157,9 @@ export const EMPTY_MOVEMENT: MovementOverlay = { on: false, show: DEFAULT_SHOW, 
 export const minShareOf = (view: FlowView | null, show: MovementShow) => (show.all || view?.window === 'clock' ? MIN_SHARE_ALL : MIN_SHARE);
 /** Clip threshold of lines and door arrows: the absolute floor when one is set (A|B, R3-FIX10), else the share rule. */
 export const clipOf = (ov: Pick<MovementOverlay, 'floor' | 'show' | 'scale'>, view: FlowView | null) => ov.floor ?? minShareOf(view, ov.show) * ov.scale.flowMax;
+/** Clip of the door arrows on their own scale (R4-FIX4b): the same share of the door-arrow top (the A|B floor scaled by
+ *  the ratio of the tops). */
+export const doorClipOf = (ov: Pick<MovementOverlay, 'floor' | 'show' | 'scale'>, view: FlowView | null) => { const d = ov.scale.doorMax ?? ov.scale.flowMax; return ov.floor !== undefined && ov.scale.flowMax > 0 ? (ov.floor * d) / ov.scale.flowMax : minShareOf(view, ov.show) * d; };
 /** Links (cell × heading) of a view with people but under the clip, and their share of all link entries (A|B footer,
  *  R3-FIX10: "n links hidden (x % of crossings)"). */
 export function hiddenLinks(view: FlowView | null, thr: number): { n: number; share: number } {
@@ -183,7 +243,7 @@ export function drawPresence(ctx: CanvasRenderingContext2D, v: View, levelId: st
   const g = ov.presence?.find((p) => p.grid.level === levelId), max = ov.presenceMax ?? 0;
   if (!g || !(max > 0)) return;
   const G = g.grid;
-  paintCells(ctx, v, { x0: G.x0, y0: G.y0, cell: G.cell_m, cols: G.cols, rows: G.rows }, (i) => (g.ps[i] > 0 ? rampAt(RAMP.blue, Math.sqrt(Math.min(1, g.ps[i] / max))) : null), ov.show.lines ? 0.35 : 0.7, false);
+  paintCells(ctx, v, { x0: G.x0, y0: G.y0, cell: G.cell_m, cols: G.cols, rows: G.rows }, (i) => (g.ps[i] > 0 ? rampAt(RAMPS.presence, Math.sqrt(Math.min(1, g.ps[i] / max))) : null), ov.show.lines ? 0.35 : 0.7, false);
 }
 
 // --- Walls (R3-FIX9): room edges minus door openings, bucketed in 2 m cells, for chord tests of lines and trails ---
@@ -352,33 +412,85 @@ export function flowRoutes(plan: Plan, L: FlowLevelView, max: number, thr: numbe
   return routes;
 }
 
+/** Douglas-Peucker tolerance of the smoothed routes [m] (R4-FIX10a). */
+export const SMOOTH_DP_M = 0.75;
+/**
+ * A route smoothed for drawing (R4-FIX10a; the rule that routes never cross walls is kept): Douglas-Peucker at
+ * SMOOTH_DP_M that also keeps a vertex wherever a simplified chord would cross a wall, then Chaikin corner cutting twice,
+ * a cut that would cross a wall left out. People per vertex are interpolated along the route.
+ */
+export function smoothRoute(r: Route, W: WallIndex, eps = SMOOTH_DP_M): Route {
+  const P = r.pts, m = P.length / 2;
+  if (m < 3) return r;
+  const keep = new Uint8Array(m); keep[0] = keep[m - 1] = 1;
+  const dp = (i: number, j: number) => {
+    if (j <= i + 1) return;
+    const ax = P[i * 2], ay = P[i * 2 + 1], bx = P[j * 2], by = P[j * 2 + 1], L = Math.hypot(bx - ax, by - ay) || 1e-9;
+    let k = -1, d = -1;
+    for (let q = i + 1; q < j; q++) { const e = Math.abs((bx - ax) * (ay - P[q * 2 + 1]) - (ax - P[q * 2]) * (by - ay)) / L; if (e > d) { d = e; k = q; } }
+    if (d > eps || crossesWall(W, ax, ay, bx, by)) { keep[k] = 1; dp(i, k); dp(k, j); }
+  };
+  dp(0, m - 1);
+  let pts: number[] = [], n: number[] = [];
+  for (let i = 0; i < m; i++) if (keep[i]) { pts.push(P[i * 2], P[i * 2 + 1]); n.push(r.n[i]); }
+  for (let pass = 0; pass < 2; pass++) {
+    const q = pts.length / 2;
+    if (q < 3) break;
+    const np: number[] = [pts[0], pts[1]], nn: number[] = [n[0]];
+    let ok = true;
+    for (let i = 0; i + 1 < q; i++) {
+      const ax = pts[i * 2], ay = pts[i * 2 + 1], bx = pts[i * 2 + 2], by = pts[i * 2 + 3];
+      const first = i === 0, last = i + 2 === q;
+      if (!first) { np.push(0.75 * ax + 0.25 * bx, 0.75 * ay + 0.25 * by); nn.push(0.75 * n[i] + 0.25 * n[i + 1]); }
+      if (!last) { np.push(0.25 * ax + 0.75 * bx, 0.25 * ay + 0.75 * by); nn.push(0.25 * n[i] + 0.75 * n[i + 1]); }
+    }
+    np.push(pts[pts.length - 2], pts[pts.length - 1]); nn.push(n[n.length - 1]);
+    for (let i = 0; i + 3 < np.length; i += 2) if (crossesWall(W, np[i], np[i + 1], np[i + 2], np[i + 3])) { ok = false; break; }
+    if (!ok) break;
+    pts = np; n = nn;
+  }
+  return { pts, n };
+}
+
 /** Directional flow routes (R3-FIX9): one continuous stroke per route, round joins and caps, width and alpha by the
  *  people on each leg, kept right of travel; moving dashes phase-locked along the route; a sparse layer of chevrons
  *  (one per ≈ 3 m of route) carries the direction in a still image. */
-function drawLines(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, phase: number, thr: number, faint: boolean, dashes: boolean, fade = 1, wk = 1) {
+const routeCache = new WeakMap<FlowLevelView, Map<string, Route[]>>();
+/** The smoothed routes of a level view at a scale top and clip, memoised (the view objects are stable per window). */
+export function smoothedRoutes(plan: Plan, L: FlowLevelView, max: number, thr: number): Route[] {
+  const m = routeCache.get(L) ?? routeCache.set(L, new Map()).get(L)!, k = `${plan.id}:${max}:${thr}`;
+  let r = m.get(k);
+  if (!r) { const W = wallIndex(plan, L.id); r = flowRoutes(plan, L, max, thr).map((x) => smoothRoute(x, W)); m.set(k, r); }
+  return r;
+}
+interface LineOpts { chevrons?: boolean; fixedAlpha?: number; alphaK?: number }
+function drawLines(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, phase: number, thr: number, faint: boolean, dashes: boolean, fade = 1, wk = 1, o: LineOpts = {}) {
   const L = view.levels.find((l) => l.id === levelId);
   if (!L || !(max > 0) || fade <= 0) return;
-  const routes = flowRoutes(plan, L, max, Math.max(thr, 1e-9));
+  // Smoothed routes (R4-FIX10a): Douglas-Peucker + Chaikin, never through a wall; cached per level view and clip.
+  const routes = smoothedRoutes(plan, L, max, Math.max(thr, 1e-9));
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = FLOW_LINE; ctx.fillStyle = FLOW_LINE;
   const chev: { x: number; y: number; dx: number; dy: number; w: number }[] = [];
   // Thin first so the heavy routes sit on top.
   const legs: { a: [number, number]; b: [number, number]; w: number; alpha: number; s0: number }[] = [];
+  const alphaOf = (u: number) => (o.fixedAlpha ?? (faint ? 0.6 : drawnAlpha(u))) * (o.alphaK ?? 1);
   for (const r of routes) {
     const P = r.pts, m = P.length / 2;
-    // Keep right of travel: offset each vertex by half its width + 4 cm along the normal of its legs.
+    // Keep right of travel: the two directions of one corridor sit a fixed 2 px apart (R4-FIX10a), each offset by half
+    // its own width + 1 px along the normal of its legs.
     const sp: [number, number][] = [];
     for (let i = 0; i < m; i++) {
       const a = Math.max(0, i - 1), b = Math.min(m - 1, i + 1);
       let tx = P[b * 2] - P[a * 2], ty = P[b * 2 + 1] - P[a * 2 + 1];
       const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-      const wPx = lineWidthPx(r.n[i] / max) * wk, off = wPx / 2 / v.scale + 0.04;
+      const wPx = lineWidthPx(r.n[i] / max) * wk, off = (wPx / 2 + 1) / v.scale;
       sp.push(toScreen(v, P[i * 2] + ty * off, P[i * 2 + 1] - tx * off));
     }
     let along = 0, nextChev = 1.5;
     for (let i = 0; i + 1 < m; i++) {
       const u = Math.min(r.n[i], r.n[i + 1]) / max, wPx = lineWidthPx(u) * wk;
       const segM = Math.hypot(P[i * 2 + 2] - P[i * 2], P[i * 2 + 3] - P[i * 2 + 1]);
-      legs.push({ a: sp[i], b: sp[i + 1], w: wPx, alpha: faint ? 0.6 : lineAlpha(u), s0: along * v.scale });
+      legs.push({ a: sp[i], b: sp[i + 1], w: wPx, alpha: alphaOf(u), s0: along * v.scale });
       while (nextChev <= along + segM) {
         const f = segM > 0 ? (nextChev - along) / segM : 0, dx = sp[i + 1][0] - sp[i][0], dy = sp[i + 1][1] - sp[i][1], l = Math.hypot(dx, dy) || 1;
         chev.push({ x: sp[i][0] + dx * f, y: sp[i][1] + dy * f, dx: dx / l, dy: dy / l, w: wPx });
@@ -390,12 +502,13 @@ function drawLines(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: Flo
   }
   legs.sort((a, b) => a.w - b.w);
   if (dashes) {
-    // Dashes run along each route at the walking speed: the offset follows the distance along the route.
+    // Dashes run along each route at the walking speed, never slower than DASH_MIN_PX_S on screen (R4-FIX10c).
+    const pxs = dashPxPerS(v.scale);
     for (const g of legs) {
       ctx.globalAlpha = g.alpha * fade; ctx.lineWidth = g.w;
       const period = Math.max(8, 1.5 * v.scale);
       ctx.setLineDash([period * 0.62, period * 0.38]);
-      ctx.lineDashOffset = ((((-g.s0 + phase * DASH_MPS * v.scale) % period) + period) % period) * -1;
+      ctx.lineDashOffset = ((((-g.s0 + phase * pxs) % period) + period) % period) * -1;
       ctx.beginPath(); ctx.moveTo(g.a[0], g.a[1]); ctx.lineTo(g.b[0], g.b[1]); ctx.stroke();
     }
     ctx.setLineDash([]);
@@ -409,17 +522,19 @@ function drawLines(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: Flo
       ctx.stroke();
     }
   }
-  // Sparse chevrons, a separate layer on a thin white edge.
-  ctx.globalAlpha = fade;
-  for (const c of chev) {
-    const half = Math.max(3, 0.7 * c.w), len = Math.max(6, 1.4 * c.w);
-    ctx.beginPath(); chevron(ctx, c.x + c.dx * len * 0.5, c.y + c.dy * len * 0.5, c.dx, c.dy, len, half);
-    ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.fill();
+  // Sparse chevrons, a separate layer on a thin white edge; only when zoomed in (R4-FIX10a).
+  if (o.chevrons !== false) {
+    ctx.globalAlpha = fade * (o.alphaK ?? 1);
+    for (const c of chev) {
+      const half = Math.max(3, 0.7 * c.w), len = Math.max(6, 1.4 * c.w);
+      ctx.beginPath(); chevron(ctx, c.x + c.dx * len * 0.5, c.y + c.dy * len * 0.5, c.dx, c.dy, len, half);
+      ctx.lineWidth = 1; ctx.strokeStyle = WHITE; ctx.stroke(); ctx.fill();
+    }
   }
   ctx.restore();
 }
 
-interface DoorGeom { id: string; m: Pt; nb: Pt; t: Pt; name: string; namedIsB: boolean; /** "D-07" (order on its level). */ code: string; width: number; /** Side of the named room the door is on (plan frame). */ side: string; /** The named room. */ roomId: string; /** Wider than OPEN_EDGE_M: an open edge, not a door. */ open: boolean }
+export interface DoorGeom { id: string; m: Pt; nb: Pt; t: Pt; name: string; namedIsB: boolean; /** "D-07" (order on its level). */ code: string; width: number; /** Side of the named room the door is on (plan frame). */ side: string; /** The named room. */ roomId: string; /** Wider than OPEN_EDGE_M: an open edge, not a door. */ open: boolean; /** The door by its adjoining spaces (R4-FIX9a): "Reception ↔ Wellness / Lounge Room" when both sides are rooms, else the named room. */ between: string }
 const doorCache = new WeakMap<Plan, Map<string, DoorGeom>>();
 /** Door midpoint, unit normal pointing into room b (rooms[1]), the display name of its non-circulation side, a short
  *  code ("D-07", "E-03" for an open edge wider than 3 m), the clear width and the side of the named room it opens from
@@ -438,7 +553,7 @@ export function doorGeom(plan: Plan): Map<string, DoorGeom> {
     if (rb && !inPoly(rb.polygon, m[0] + nb[0] * 0.3, m[1] + nb[1] * 0.3)) nb = [-nb[0], -nb[1]];
     const ra = rooms.get(d.rooms[0]);
     const pickB = !!rb && (!rb.is_circulation || !!ra?.is_circulation);
-    const named = pickB ? rb : ra;
+    const named = pickB ? rb : ra, other = pickB ? ra : rb;
     let side = '';
     if (named) {
       const xs = named.polygon.map((p) => p[0]), ys = named.polygon.map((p) => p[1]);
@@ -447,80 +562,96 @@ export function doorGeom(plan: Plan): Map<string, DoorGeom> {
     }
     const open = len > OPEN_EDGE_M;
     const k = (perLevel.get(d.level) ?? 0) + 1; perLevel.set(d.level, k);
-    c.set(d.id, { id: d.id, m, nb, t, name: displayName(named, d.id), namedIsB: pickB, code: `${open ? 'E' : 'D'}-${String(k).padStart(2, '0')}`, width: len, side, roomId: named?.id ?? '', open });
+    const name = displayName(named, d.id);
+    // Both sides rooms (not circulation): the door is named by both, never "X by Y" (R4-FIX9a, the D-52 case).
+    const between = named && other && !named.is_circulation && !other.is_circulation ? `${displayName(other)} ↔ ${name}` : name;
+    c.set(d.id, { id: d.id, m, nb, t, name, namedIsB: pickB, code: `${open ? 'E' : 'D'}-${String(k).padStart(2, '0')}`, width: len, side, roomId: named?.id ?? '', open, between });
   }
   doorCache.set(plan, c);
   return c;
 }
 
-/** Popover / callout lines of one door in a view (R2F10d plain words): "D-07 · Women's Room door · 0.84 m",
- *  "into Women's Room 12 ± 2 · out 11 ± 2 crossings/h", "0.4 p/min/m"; an open edge has no p/min/m. */
-export function doorLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat): string[] {
-  const unit = crossingsUnit(view);
-  const head = g.open ? `${g.code} · open edge of ${g.name} · ${fmt(g.width, 1)} m` : `${g.code} · ${g.name} door · ${fmt(g.width, 2)} m clear`;
-  const pm = !g.open && view.per === 'hour' && g.width > 0 ? `${fmt((inn.mean + out.mean) / 60 / g.width, 1)} p/min/m of clear width` : '';
-  return [head, `into ${g.name} ${fmtCount(inn)} · out ${fmtCount(out)} ${unit}`, ...(pm ? [pm] : [])];
+/** p/min/m of clear width from the unscaled counts (R4-FIX5a): a physical door-capacity measure, never per 100. */
+export const doorRate = (g: Pick<DoorGeom, 'width' | 'open'>, view: FlowView, inn: Stat, out: Stat, k = 1) =>
+  !g.open && view.per === 'hour' && g.width > 0 ? (inn.mean + out.mean) / (k || 1) / 60 / g.width : NaN;
+/** Unit suffix of a view's counts with the norm label ("/h per 100 arrived"). */
+export const countUnit = (view: FlowView, norm?: { label: string }) => `${view.per === 'hour' ? (view.window === 'day' ? '/h (day mean)' : '/h') : view.per === 'day' ? '/day' : ' so far'}${norm?.label ?? ''}`;
+
+/** Popover / callout lines of one door in a view (R2F10d plain words): "D-07 · Women's WC door · 0.84 m",
+ *  "into Women's WC 12 ± 2 · out 11 ± 2 crossings/h", "0.4 people per minute per metre of clear width"; an open edge has
+ *  no rate. The rate is computed from the unscaled counts (`norm.k`, R4-FIX5a); scaled counts carry the norm label. */
+export function doorLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, norm?: { k: number; label: string }): string[] {
+  const unit = crossingsUnit(view) + (norm?.label ?? '');
+  const head = g.open ? `${g.code} · open edge of ${g.between} · ${fmt(g.width, 1)} m` : `${g.code} · ${g.between} door · ${fmt(g.width, 2)} m clear`;
+  const r = doorRate(g, view, inn, out, norm?.k);
+  return [head, `into ${g.name} ${fmtCount(inn)} · out ${fmtCount(out)} ${unit}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} p/min/m of clear width (all people, not per 100)`] : [])];
 }
 
-/** Compact callout lines for the gutter (R3-FIX4d, ≤ 250 px): "D-17 · Women's Room · 0.84 m", "in 64 ± 0 · out 64 ± 25 /h",
- *  "2.5 p/min/m"; the popover keeps the full doorLines. */
-export function calloutLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat): string[] {
-  const name = g.name.length > 24 ? `${g.name.slice(0, 23)}…` : g.name;
-  const u = view.per === 'hour' ? (view.window === 'day' ? '/h (day mean)' : '/h') : view.per === 'day' ? '/day' : 'so far';
-  const pm = !g.open && view.per === 'hour' && g.width > 0 ? `${fmt((inn.mean + out.mean) / 60 / g.width, 1)} p/min/m` : '';
-  return [`${g.code} · ${name}${g.open ? ' (open edge)' : ''} · ${fmt(g.width, g.open ? 1 : 2)} m`, `in ${fmtCount(inn)} · out ${fmtCount(out)} ${u}`, ...(pm ? [pm] : [])];
+/** Wrap a name to at most two lines of `max` characters at word breaks (R4-FIX9d: never an ellipsis). */
+export function wrapName(s: string, max = 30): string[] {
+  if (s.length <= max) return [s];
+  const words = s.split(' ');
+  let a = '';
+  while (words.length && (a ? `${a} ${words[0]}` : words[0]).length <= max) a = a ? `${a} ${words.shift()}` : words.shift()!;
+  if (!a) a = words.shift()!;
+  return [a, words.join(' ')].filter(Boolean);
 }
-interface Callout { lines: string[]; x: number; y: number; roomId: string }
 
-/** Door arrows: one in-arrow and one out-arrow per door (into / out of the named room), 0.4 m either side of the door
- *  centre, width by count on the line scale, in flow ink at 60 % (never wall ink, R2F4). Returns the callouts of the
- *  busiest drawn doors (at most `labels`, DOOR_LABELS_PER_REGION per 200 × 200 px); every door with crossings is a hit. */
-function drawDoors(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, phase: number, labels: number, thr: number, faint: boolean, dashes: boolean, fade = 1, hits = true, wk = 1, frozen?: readonly string[]): Callout[] {
+/** Compact callout lines for the gutter (R3-FIX4d): "D-17 · 0.84 m", the name wrapped to two lines (R4-FIX9d), "in 64 ± 0
+ *  · out 64 ± 25 /h per 100 arrived", "2.5 p/min/m" (from the unscaled counts, R4-FIX5a); the popover keeps doorLines. */
+export function calloutLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, norm?: { k: number; label: string }): string[] {
+  const r = doorRate(g, view, inn, out, norm?.k);
+  return [`${g.code} · ${fmt(g.width, g.open ? 1 : 2)} m${g.open ? ' open edge' : ''}`, ...wrapName(g.between), `in ${fmtCount(inn)} · out ${fmtCount(out)} ${countUnit(view, norm).trim()}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} p/min/m`] : [])];
+}
+interface Callout { lines: string[]; x: number; y: number; roomId: string; /** Pinned first, highlighted (the named door, R4-FIX4a). */ named?: boolean; accent?: string }
+
+/** Door arrows (R4-FIX10a, R4-FIX4b): small dark triangles just outside the wall line, one pointing into the named room
+ *  (on the far side) and one pointing out (on the room side), size and ink on the door-arrow grey ramp of their own scale
+ *  top. Returns the callouts of the busiest drawn doors (at most `labels`, the named door always first); every door with
+ *  crossings is a hit. */
+function drawDoors(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, _phase: number, labels: number, thr: number, faint: boolean, _dashes: boolean, fade = 1, hits = true, wk = 1, frozen?: readonly string[], norm?: { k: number; label: string }, named?: string, raised = false): Callout[] {
   if (!(max > 0) || fade <= 0) return [];
   const geo = doorGeom(plan), onLevel = plan.doors.filter((d) => d.level === levelId && view.doors.has(d.id));
-  ctx.save(); ctx.lineCap = 'butt'; ctx.globalAlpha = (faint ? 0.4 : 0.6) * fade;
-  const arrow = (from: Pt, to: Pt, wPx: number, colour: string) => {
-    const [ax, ay] = toScreen(v, from[0], from[1]), [bx, by] = toScreen(v, to[0], to[1]);
-    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, head = Math.max(5, wPx * 1.6);
-    ctx.strokeStyle = colour; ctx.lineWidth = wPx;
-    dashFor(ctx, Math.max(6, l / 2), phase, v.scale, 0, dashes);
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx - ux * head * 0.8, by - uy * head * 0.8); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = colour; ctx.beginPath(); chevron(ctx, bx, by, ux, uy, head, head * 0.6); ctx.fill();
-    const pad = Math.max(wPx, head) / 2 + 1;
-    placed.push([Math.min(ax, bx) - pad, Math.min(ay, by) - pad, Math.max(ax, bx) + pad, Math.max(ay, by) + pad]);
-  };
+  ctx.save(); ctx.globalAlpha = (faint ? 0.6 : 0.95) * fade;
   for (const d of onLevel) {
     const g = geo.get(d.id)!, f = view.doors.get(d.id)!;
-    // in = into the named room, out = out of it; each on its own side of the door centre.
     const inDir = g.namedIsB ? 1 : -1;
     for (const [which, n] of [['in', (g.namedIsB ? f.ab : f.ba).mean], ['out', (g.namedIsB ? f.ba : f.ab).mean]] as const) {
       if (!(n >= thr) || n <= 0) continue;
       const s = which === 'in' ? inDir : -inDir, nx = g.nb[0] * s, ny = g.nb[1] * s; // direction of travel
-      const u = n / max, wPx = lineWidthPx(u) * wk;
-      const o = (which === 'in' ? 1 : -1) * Math.min(0.4, g.width / 2), ox = g.t[0] * o, oy = g.t[1] * o, L = 0.9;
-      const ci = Math.min(3, 1 + Math.floor(Math.sqrt(u) * 3));
-      arrow([g.m[0] - nx * L + ox, g.m[1] - ny * L + oy], [g.m[0] + nx * L + ox, g.m[1] + ny * L + oy], wPx, FLOW_INK[ci]);
+      const u = n / max, size = doorArrowPx(u) * Math.max(1, wk * 0.6) * (raised ? 1.4 : 1);
+      // In: on the far side, pointing into the room; out: on the room side, pointing out — both 0.45 m off the wall line.
+      const o = (which === 'in' ? 1 : -1) * Math.min(0.3, g.width / 4), off = 0.45 + size / v.scale / 2;
+      const [cx, cy] = toScreen(v, g.m[0] + g.t[0] * o + (which === 'in' ? -nx : nx) * off, g.m[1] + g.t[1] * o + (which === 'in' ? -ny : ny) * off);
+      const sx = nx, sy = -ny; // screen direction (y down)
+      ctx.beginPath(); chevron(ctx, cx + sx * size * 0.5, cy + sy * size * 0.5, sx, sy, size, size * (raised ? 0.75 : 0.55));
+      ctx.fillStyle = doorArrowInk(u); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = WHITE; ctx.stroke();
+      placed.push([cx - size, cy - size, cx + size, cy + size]);
     }
   }
   ctx.restore();
   if (!hits) return [];
   const zero = { n: 1, mean: 0, sd: 0, ci: NaN, exact: false };
   const ranked = onLevel.map((d) => ({ d, f: view.doors.get(d.id)! })).filter(({ f }) => f.ab.mean + f.ba.mean > 0).sort((a, b) => (b.f.ab.mean + b.f.ba.mean) - (a.f.ab.mean + a.f.ba.mean));
-  // The callout set: the busiest drawn doors of the window, or the time-lapse's frozen set (R3-FIX4d), in that order.
-  const pick = frozen ? frozen.flatMap((id) => { const d = plan.doors.find((x) => x.id === id && x.level === levelId); return d ? [{ d, f: view.doors.get(id) ?? { ab: zero, ba: zero } }] : []; })
+  // The callout set: the busiest drawn doors of the window, or the time-lapse's frozen set (R3-FIX4d), in that order; the
+  // named door of the readout always first (R4-FIX4a).
+  let pick = frozen ? frozen.flatMap((id) => { const d = plan.doors.find((x) => x.id === id && x.level === levelId); return d ? [{ d, f: view.doors.get(id) ?? { ab: zero, ba: zero } }] : []; })
     : ranked.filter(({ f }) => Math.max(f.ab.mean, f.ba.mean) >= thr);
+  const nd = named ? plan.doors.find((x) => x.id === named && x.level === levelId) : undefined;
+  if (nd) pick = [{ d: nd, f: view.doors.get(nd.id) ?? { ab: zero, ba: zero } }, ...pick.filter((x) => x.d.id !== nd.id)];
   const out: Callout[] = [];
-  for (const { d, f } of pick.slice(0, labels)) {
+  for (const { d, f } of pick.slice(0, Math.max(labels, nd ? 1 : 0))) {
     const g = geo.get(d.id)!, inn = g.namedIsB ? f.ab : f.ba, outS = g.namedIsB ? f.ba : f.ab;
     const [x, y] = toScreen(v, g.m[0], g.m[1]);
-    out.push({ lines: calloutLines(g, view, inn, outS), x, y, roomId: g.roomId });
+    out.push({ lines: calloutLines(g, view, inn, outS, norm), x, y, roomId: g.roomId, named: d.id === named });
   }
   for (const { d, f } of ranked) {
     const g = geo.get(d.id)!, inn = g.namedIsB ? f.ab : f.ba, outS = g.namedIsB ? f.ba : f.ab;
-    const [x, y] = toScreen(v, g.m[0], g.m[1]), lines = doorLines(g, view, inn, outS);
+    const [x, y] = toScreen(v, g.m[0], g.m[1]), lines = doorLines(g, view, inn, outS, norm);
     movementHits.push({ x, y, r: 10, text: lines.join(' · '), kind: 'door', lines });
   }
+  // A halo on the named door (R4-FIX4a).
+  if (nd) { const g = geo.get(nd.id)!, [x, y] = toScreen(v, g.m[0], g.m[1]); ctx.save(); ctx.beginPath(); ctx.arc(x, y, 14, 0, 2 * Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = SELECTION; ctx.globalAlpha = 0.8; ctx.stroke(); ctx.restore(); }
   return out;
 }
 
@@ -532,18 +663,16 @@ export function fixedObstacles(W: number, H: number): Rect[] {
 /**
  * Door callouts in a reserved gutter outside the plate's bounding box (R3-FIX4d): right of the plate when there is room,
  * else left, else along the canvas's right edge; stacked in the order of their doors' screen y; a greedy pass moves each
- * box down past the fixed obstacles, pins and the boxes above it; orthogonal leaders (across, down, across); a box that
- * no longer fits is left to hover and the readout. Returns the boxes drawn.
+ * box down past the fixed obstacles, pins and the boxes above it; a box that no longer fits is left to hover and the
+ * readout. Returns the boxes drawn. Pinned boxes (the named door) are placed first.
  */
-export function gutterCallouts(anchors: readonly { x: number; y: number; w: number; h: number }[], plate: Rect, W: number, H: number, taken: readonly Rect[]): ({ box: Rect; side: 'r' | 'l' } | null)[] {
+export function gutterCallouts(anchors: readonly { x: number; y: number; w: number; h: number; first?: boolean }[], plate: Rect, W: number, H: number, taken: readonly Rect[]): ({ box: Rect; side: 'r' | 'l' } | null)[] {
   const wMax = Math.max(0, ...anchors.map((a) => a.w));
   const side: 'r' | 'l' = W - plate[2] - 16 >= wMax || W - plate[2] >= plate[0] ? 'r' : 'l';
   const x = side === 'r' ? Math.min(W - wMax - 6, plate[2] + 14) : Math.max(6, plate[0] - 14 - wMax);
-  const order = anchors.map((a, i) => i).sort((i, j) => anchors[i].y - anchors[j].y);
   const out: ({ box: Rect; side: 'r' | 'l' } | null)[] = anchors.map(() => null);
   const used: Rect[] = [];
-  let floorY = 4;
-  for (const i of order) {
+  const place = (i: number, floorY: number): number => {
     const a = anchors[i], bx = side === 'r' ? x : x + wMax - a.w;
     let y = Math.max(floorY, a.y - a.h / 2);
     for (let k = 0; k < 60; k++) {
@@ -552,39 +681,46 @@ export function gutterCallouts(anchors: readonly { x: number; y: number; w: numb
       if (!hit) break;
       y = hit[3] + 4;
     }
-    if (y + a.h > H - 4) continue;
+    if (y + a.h > H - 4) return floorY;
     const box: Rect = [bx, y, bx + a.w, y + a.h];
     used.push(box); out[i] = { box, side };
-    floorY = y + a.h + 4;
-  }
+    return y + a.h + 4;
+  };
+  // Pinned first, at their own height; then the rest in screen-y order.
+  for (let i = 0; i < anchors.length; i++) if (anchors[i].first) place(i, 4);
+  const order = anchors.map((_, i) => i).filter((i) => !anchors[i].first).sort((i, j) => anchors[i].y - anchors[j].y);
+  let floorY = 4;
+  for (const i of order) floorY = place(i, floorY);
   return out;
 }
-/** Callouts on a 92 % white plate in the gutter (R3-FIX4d), above the trails. */
-function drawCallouts(ctx: CanvasRenderingContext2D, cs: Callout[], plate: Rect) {
-  const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1);
+/** Callouts on a 92 % white plate in the gutter (R3-FIX4d), above the trails; leaders as coloured dashed elbows that
+ *  never read as walls (R4-FIX8d). */
+function drawCallouts(ctx: CanvasRenderingContext2D, cs: Callout[], plate: Rect, inset = 0) {
+  const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1) - inset;
   const sizes = cs.map((c) => boxSize(ctx, c.lines));
-  const placedBoxes = gutterCallouts(cs.map((c, i) => ({ x: c.x, y: c.y, ...sizes[i] })), plate, W, H, [...fixedObstacles(W, H), ...extraObstacles]);
+  const placedBoxes = gutterCallouts(cs.map((c, i) => ({ x: c.x, y: c.y, ...sizes[i], first: c.named })), plate, W, H, [...fixedObstacles(W, H), ...extraObstacles]);
   cs.forEach((c, i) => {
     const pb = placedBoxes[i];
     if (!pb) return;
     const { box, side } = pb, my = (box[1] + box[3]) / 2, ex = side === 'r' ? box[0] : box[2], gx = side === 'r' ? box[0] - 8 : box[2] + 8;
-    // Orthogonal leader: across from the door to the gutter, down / up to the box, across into it.
-    ctx.save(); ctx.strokeStyle = INK.secondary; ctx.lineWidth = 1; ctx.globalAlpha = 0.8;
-    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(gx, c.y); ctx.lineTo(gx, my); ctx.lineTo(ex, my); ctx.stroke();
-    ctx.beginPath(); ctx.arc(c.x, c.y, 2.5, 0, 2 * Math.PI); ctx.fillStyle = INK.secondary; ctx.fill(); ctx.restore();
+    const col = c.named ? SELECTION : c.accent ?? DOOR_ARROW[3];
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.globalAlpha = 0.85; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(gx, c.y); ctx.lineTo(gx, my); ctx.lineTo(ex, my); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(c.x, c.y, 2.5, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); ctx.restore();
     placed.push(box); calloutRects.push(box); calloutRooms.add(c.roomId);
-    drawBox(ctx, box, c.lines, INK.secondary, undefined, 0.92);
+    drawBox(ctx, box, c.lines, c.named ? SELECTION : INK.secondary, undefined, 0.92);
     movementHits.push({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, r: Math.max(10, (box[3] - box[1]) / 2), box, text: c.lines.join(' · '), kind: 'door', lines: c.lines });
   });
 }
 /** Extra obstacles for the next drawMovement call (pins, in screen px); set by the caller. */
 export const extraObstacles: Rect[] = [];
 
-/** Destination ribbons: zone → destination, width = trips, bundled towards each destination, dashes run to it. */
-function drawRibbons(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, phase: number, minShare: number, dashes: boolean) {
-  const rs = view.ribbons.filter((r) => r.level === levelId && r.trips >= minShare * max && r.trips > 0);
-  void phase; void dashes;
-  if (!rs.length || !(max > 0)) return;
+/** Destination ribbons: zone → destination, width = trips, bundled towards each destination. Returns the destination
+ *  callouts (the top 6), routed to the right gutter with the door callouts (R4-FIX5c); counts carry the norm label
+ *  (R4-FIX5b). `filter` keeps one desk zone (and destination) only (R4-FIX1c). */
+function drawRibbons(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, minShare: number, norm?: { label: string }, filter?: { zone: string; dest?: string }, mark?: { zone: string; label: string }): Callout[] {
+  const rs = view.ribbons.filter((r) => r.level === levelId && r.trips > 0 && (filter ? r.zone === filter.zone && (!filter.dest || r.dest === filter.dest) : r.trips >= minShare * max));
+  if (!rs.length || !(max > 0)) return [];
   const byDest = new Map<string, RibbonView[]>();
   for (const r of rs) { const k = `${r.dest}@${r.via}`; (byDest.get(k) ?? byDest.set(k, []).get(k)!).push(r); }
   const curves: { r: RibbonView; p: number[]; w: number }[] = [];
@@ -610,30 +746,38 @@ function drawRibbons(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: F
   const zones = new Map<string, Pt>();
   for (const r of rs) zones.set(r.zone, r.from);
   ctx.save();
-  for (const p of zones.values()) { const [x, y] = toScreen(v, p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, Math.max(3, 0.35 * v.scale), 0, 2 * Math.PI); ctx.fillStyle = '#fcfcfb'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK.secondary; ctx.stroke(); }
+  for (const p of zones.values()) { const [x, y] = toScreen(v, p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, Math.max(3, 0.35 * v.scale), 0, 2 * Math.PI); ctx.fillStyle = HALO; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK.secondary; ctx.stroke(); }
   ctx.restore();
-  const unit = view.per === 'hour' ? 'trips/h' : view.per === 'day' ? 'trips/day' : 'trips so far';
-  const names = new Map(plan.rooms.map((r) => [r.id, displayName(r)]));
+  // The top desk zone the readout names, pinned (R4-FIX4e).
+  const mz = mark ? view.ribbons.find((r) => r.zone === mark.zone && r.level === levelId) : undefined;
+  if (mz && mark) {
+    const [x, y] = toScreen(v, mz.from[0], mz.from[1]), rr = Math.max(7, 0.6 * v.scale);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, rr, 0, 2 * Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = SELECTION; ctx.stroke();
+    ctx.font = `600 11px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = HALO; ctx.lineJoin = 'round'; ctx.strokeText(mark.label, x + rr + 4, y - rr); ctx.fillStyle = SELECTION; ctx.fillText(mark.label, x + rr + 4, y - rr); ctx.restore();
+  }
+  const unit = `${view.per === 'hour' ? 'trips/h' : view.per === 'day' ? 'trips/day' : 'trips so far'}${norm?.label ?? ''}`;
   const dests = [...byDest.entries()].map(([k, g]) => {
     const n = g[0].v.length, per = Array.from({ length: n }, (_, i) => g.reduce((s, r) => s + (r.v[i] ?? 0), 0));
     return { k, g, s: n > 1 ? statOf(per) : { n: 1, mean: per[0] ?? 0, sd: 0, ci: NaN, exact: false } };
   }).sort((a, b) => b.s.mean - a.s.mean);
+  const out: Callout[] = [];
   for (const { g, s } of dests.slice(0, 6)) {
     const r = g[0], [x, y] = toScreen(v, r.to[0], r.to[1]);
     ctx.beginPath(); ctx.arc(x, y, Math.max(3, 0.3 * v.scale), 0, 2 * Math.PI); ctx.fillStyle = PURPOSE_COLOUR[r.purpose]; ctx.fill();
-    const where = r.dest === 'leave' ? `leave via ${names.get(r.via) ?? r.via}` : `${names.get(r.dest) ?? r.dest}${r.crossLevel ? ` (${r.destLevel}, via ${names.get(r.via) ?? r.via})` : ''}`;
-    label(ctx, x + 8, y + 6, [where, `${fmtCount(s)} ${unit} from desks`], PURPOSE_COLOUR[r.purpose], [x, y]);
+    const where = r.dest === 'leave' ? `leave via ${roomName(plan, r.via)}` : `${roomName(plan, r.dest)}${r.crossLevel ? ` (${r.destLevel}, via ${roomName(plan, r.via)})` : ''}`;
+    out.push({ lines: [...wrapName(where), `${fmtCount(s)} ${unit} from desks`], x, y, roomId: r.dest, accent: PURPOSE_COLOUR[r.purpose] });
   }
+  return out;
 }
 
-/** Walker trails (fading, ease-out) and heads coloured by purpose, each on a 1.5 px white halo; people staying shown as
- *  small grey dots. Trail width max(2.5 px, 0.22 m), head radius max(4 px, 0.3 m) (P6 review round 1, V8). */
+/** Walker trails (fading by age, ease-out) and heads coloured by purpose, each on a 1.5 px white halo; people staying
+ *  shown as small grey dots. Trail width max(2.5 px, 0.22 m), head radius max(4 px, 0.3 m) (P6 review round 1, V8). */
 function drawTrails(ctx: CanvasRenderingContext2D, v: View, store: TrajectoryStore, levelIndex: number, t: number, marks: boolean, span = TRAIL_S, walls?: WallIndex) {
   const f = frameAt(store, t), M = store.max_actors;
   ctx.save();
   if (marks) {
     const rd = Math.max(1.6, 0.18 * v.scale);
-    ctx.fillStyle = '#a8a69f';
+    ctx.fillStyle = STAYING;
     ctx.beginPath();
     for (let i = 0; i < M; i++) {
       const o = 2 + 6 * i, st = f[o + 5];
@@ -647,7 +791,7 @@ function drawTrails(ctx: CanvasRenderingContext2D, v: View, store: TrajectorySto
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const w = Math.max(2.5, 0.22 * v.scale);
   for (const pass of ['halo', 'ink'] as const) for (const tr of trails) {
-    ctx.strokeStyle = pass === 'halo' ? '#ffffff' : PURPOSE_COLOUR[tr.purpose] ?? INK.muted; ctx.lineWidth = pass === 'halo' ? w + 3 : w;
+    ctx.strokeStyle = pass === 'halo' ? WHITE : PURPOSE_COLOUR[tr.purpose] ?? INK.muted; ctx.lineWidth = pass === 'halo' ? w + 3 : w;
     for (let i = 3; i < tr.pts.length; i += 3) {
       // The store samples every 1 s of sim time; a chord through a wall is a gap, not a line (R3-FIX9).
       if (walls && crossesWall(walls, tr.pts[i - 3], tr.pts[i - 2], tr.pts[i], tr.pts[i + 1])) continue;
@@ -664,11 +808,18 @@ function drawTrails(ctx: CanvasRenderingContext2D, v: View, store: TrajectorySto
     if (Number.isNaN(f[o]) || f[o + 2] !== levelIndex || !(st >= 1 && st <= 5)) continue;
     const tr = trails.find((x) => x.id === i);
     const [x, y] = toScreen(v, f[o], f[o + 1]);
-    ctx.beginPath(); ctx.arc(x, y, rh + 1.5, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, rh + 1.5, 0, 2 * Math.PI); ctx.fillStyle = WHITE; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, rh, 0, 2 * Math.PI);
     ctx.fillStyle = PURPOSE_COLOUR[tr?.purpose ?? 0]; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = INK.primary; ctx.stroke();
   }
   ctx.restore();
+}
+/** People walking now on a level (trail count, R4-FIX4d "showing the N people walking at hh:mm"). */
+export function walkingAt(store: TrajectoryStore, t: number, levelIndex?: number): number {
+  const f = frameAt(store, t);
+  let n = 0;
+  for (let i = 0; i < store.max_actors; i++) { const o = 2 + 6 * i, st = f[o + 5]; if (!Number.isNaN(f[o]) && st >= 1 && st <= 5 && (levelIndex === undefined || f[o + 2] === levelIndex)) n++; }
+  return n;
 }
 
 /** Trails only (no heads / staying dots): the Replay tab, where the actor layer draws the people; `span` = the Flow
@@ -677,30 +828,63 @@ export function drawTrailsLayer(ctx: CanvasRenderingContext2D, v: View, store: T
   drawTrails(ctx, v, store, levelIndex, t, false, span, plan ? wallIndex(plan, plan.levels[levelIndex]?.id ?? '') : undefined);
 }
 
+/** Spotlight (R4-FIX1c): a pulsing halo along a link polyline or around a desk zone for SPOT_MS after it was set. */
+export const SPOT_MS = 2000;
+function drawSpot(ctx: CanvasRenderingContext2D, v: View, spot: NonNullable<MovementOverlay['spot']>, level: string) {
+  if (spot.level !== level) return;
+  const age = (typeof performance !== 'undefined' ? performance.now() : 0) - spot.t0;
+  // Pulses for SPOT_MS, then stays as a thin ring until the view changes.
+  const pulse = age < SPOT_MS ? 0.5 + 0.5 * Math.sin((age / 1000) * 2 * Math.PI * 1.5) : 0.35;
+  ctx.save(); ctx.strokeStyle = SELECTION; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.25 + 0.5 * pulse; ctx.lineWidth = 8 + 10 * pulse;
+  if (spot.pts && spot.pts.length > 1) {
+    ctx.beginPath();
+    spot.pts.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    ctx.stroke();
+  } else if (spot.pts?.length === 1) {
+    const [x, y] = toScreen(v, spot.pts[0][0], spot.pts[0][1]);
+    ctx.beginPath(); ctx.arc(x, y, 12 + 8 * pulse, 0, 2 * Math.PI); ctx.lineWidth = 3; ctx.stroke();
+  }
+  if (spot.box) {
+    const [x0, y0] = toScreen(v, spot.box[0], spot.box[3]), [x1, y1] = toScreen(v, spot.box[2], spot.box[1]);
+    ctx.lineWidth = 2 + 2 * pulse; ctx.setLineDash([6, 4]); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
 /** Everything above the walls (presence heat is drawn under them by the renderer). */
 export function drawMovement(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelIndex: number, ov: MovementOverlay) {
   placed = []; movementHits.length = 0; calloutRects.length = 0; calloutRooms.clear();
   const lvl = plan.levels[levelIndex];
   if (!ov.on || !lvl) return;
-  const S = ov.show, view = ov.view, ms = minShareOf(view, S), dashes = ov.dashes !== false, thr = clipOf(ov, view);
+  const S = ov.show, view = ov.view, ms = minShareOf(view, S), dashes = ov.dashes !== false;
+  const thr = Math.max(clipOf(ov, view), (ov.minLineShare ?? 0) * ov.scale.flowMax);
+  const doorMax = ov.scale.doorMax ?? ov.scale.flowMax, dthr = doorClipOf(ov, view);
+  const lo = { chevrons: ov.chevrons, fixedAlpha: ov.fixedAlpha };
   // Trails lead when on: lines and door arrows step back.
   const trailsOn = !!ov.store && S.trails && Number.isFinite(ov.t);
   const rv = ov.ribbonView ?? view;
-  if (rv && S.ribbons) drawRibbons(ctx, v, plan, rv, lvl.id, ov.scale.ribbonMax, ov.phase, ms, dashes);
+  const ribbonCallouts = rv && S.ribbons && !ov.doorsOnly ? drawRibbons(ctx, v, plan, rv, lvl.id, ov.scale.ribbonMax, ms, ov.norm, ov.ribbonFilter, ov.zoneMark) : [];
   const fade = ov.prev ? Math.max(0, Math.min(1, ov.fade ?? 1)) : 1;
   if (ov.prev && fade < 1) {
     const pthr = clipOf(ov, ov.prev);
-    if (S.lines) drawLines(ctx, v, plan, ov.prev, lvl.id, ov.scale.flowMax, ov.phase, pthr, trailsOn, dashes, 1 - fade);
-    if (S.doors) drawDoors(ctx, v, plan, ov.prev, lvl.id, ov.scale.flowMax, ov.phase, 0, pthr, trailsOn, dashes, 1 - fade, false);
+    if (S.lines && !ov.doorsOnly) drawLines(ctx, v, plan, ov.prev, lvl.id, ov.scale.flowMax, ov.phase, pthr, trailsOn, dashes, 1 - fade, 1, lo);
+    if (S.doors) drawDoors(ctx, v, plan, ov.prev, lvl.id, doorMax, ov.phase, 0, doorClipOf(ov, ov.prev), trailsOn, dashes, 1 - fade, false);
   }
   const wk = ov.widthK ?? 1;
-  if (view && S.lines) drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk);
-  const callouts = view && S.doors ? drawDoors(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, ov.doorLabels, thr, trailsOn, dashes, fade, true, wk, ov.calloutDoors) : [];
-  if (trailsOn) drawTrails(ctx, v, ov.store!, levelIndex, ov.t, ov.peopleMarks !== false, ov.trailS ?? TRAIL_S, wallIndex(plan, lvl.id));
+  if (view && S.lines && !ov.doorsOnly) {
+    // "So far" (R4-FIX10c): the cumulative lines at 30 %, the last 30 sim-min on top at full strength (same scale).
+    if (ov.recent) { drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, false, fade, wk, { ...lo, alphaK: 0.3 }); drawLines(ctx, v, plan, ov.recent, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk, lo); }
+    else drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk, lo);
+  }
+  const callouts = view && S.doors ? drawDoors(ctx, v, plan, view, lvl.id, doorMax, ov.phase, ov.doorLabels, dthr, trailsOn, dashes, fade, ov.doorLabels > 0, wk, ov.calloutDoors, ov.norm, ov.namedDoor, !!ov.doorsOnly) : [];
+  if (trailsOn && !ov.doorsOnly) drawTrails(ctx, v, ov.store!, levelIndex, ov.t, ov.peopleMarks !== false, ov.trailS ?? TRAIL_S, wallIndex(plan, lvl.id));
+  if (ov.spot) drawSpot(ctx, v, ov.spot, lvl.id);
   const pts = plan.rooms.filter((r) => r.level === lvl.id).flatMap((r) => r.polygon.map((q) => toScreen(v, q[0], q[1])));
   const plate: Rect = pts.length ? [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))] : [0, 0, 0, 0];
-  drawCallouts(ctx, callouts, plate);
-  const w = ctx.canvas.width / (ctx.getTransform().a || 1), h = ctx.canvas.height / (ctx.getTransform().d || 1);
+  // Door and ribbon callouts share the right-hand gutter (R4-FIX5c); none in 3D (doorLabels 0).
+  if (ov.doorLabels > 0) drawCallouts(ctx, [...callouts, ...ribbonCallouts], plate, ov.bottomInset ?? 0);
+  const w = ctx.canvas.width / (ctx.getTransform().a || 1), h = ctx.canvas.height / (ctx.getTransform().d || 1) - (ov.bottomInset ?? 0);
   if (ov.scaleStamp?.length && ov.peopleMarks !== false) {
     ctx.save(); ctx.textAlign = 'right';
     const lines = ov.scaleStamp;

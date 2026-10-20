@@ -3,7 +3,7 @@
 // where anyone stands; plus the queue lengths at the snapshot at or before the playhead (spec §10). §11 asks for the
 // time-weighted mode over a window, which needs time-resolved density the accumulators do not keep (A: shown live).
 import { losClass, type Plan, type RunConfig } from '@behavior-sim/sim-core';
-import { hexToRgb, INK, LOS_COLOUR, SERIES } from '../view/theme';
+import { hexToRgb, HALO, INK, LOS_COLOUR, RAMPS, WHITE } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 import { paintCells, type CellGrid } from './grid';
 
@@ -30,7 +30,7 @@ export function drawLos(ctx: CanvasRenderingContext2D, v: View, walk: CellGrid, 
     if (!(a > 0)) return null;
     const cls = losClass(a / p, cfg.parameters.los.walkway);
     counts[cls] = (counts[cls] ?? 0) + 1;
-    return hexToRgb(LOS_COLOUR[cls] ?? '#cccccc');
+    return hexToRgb(LOS_COLOUR[cls] ?? LOS_COLOUR.A);
   }, 0.85);
   return counts;
 }
@@ -59,8 +59,8 @@ export function drawQueues(ctx: CanvasRenderingContext2D, v: View, plan: Plan, l
     if (!p) continue;
     const [x, y] = toScreen(v, p[0], p[1]), r = 9 + 3 * Math.sqrt(n);
     ctx.beginPath(); ctx.arc(x, y - 18, r, 0, 2 * Math.PI);
-    ctx.fillStyle = SERIES[1]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fcfcfb'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.fillText(String(n), x, y - 14);
+    ctx.fillStyle = RAMPS.queueLoss[3]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = HALO; ctx.stroke();
+    ctx.fillStyle = WHITE; ctx.fillText(String(n), x, y - 14);
     ctx.fillStyle = INK.secondary; ctx.fillText('queue', x, y - 18 - r - 3);
   }
   ctx.textAlign = 'left';

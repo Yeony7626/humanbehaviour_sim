@@ -3,7 +3,7 @@
 // for B − A centred on 0 with a symmetric extent (±max |Δ|).
 import type { LevelMeta, Plan } from '@behavior-sim/sim-core';
 import type { DesignModel } from '../app/design/model';
-import { RAMP, rampAt } from '../view/theme';
+import { DELTA, DESCRIPTIVE_DELTA, RAMPS, rampAt } from '../view/theme';
 import { positiveQuantile } from './grid';
 import type { View } from '../view/transform';
 import { paintCells, type CellGrid } from './grid';
@@ -54,27 +54,30 @@ export function encounterField(m: DesignModel, level: string, g: CellGrid, kinds
 
 export const fieldMax = (...fs: ArrayLike<number>[]) => Math.max(0, ...fs.flatMap((f) => Array.from(f)));
 
-export function drawField(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, f: ArrayLike<number>, max: number, ramp: string[]) {
+export function drawField(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, f: ArrayLike<number>, max: number, ramp: readonly string[]) {
   if (!(max > 0)) return;
   paintCells(ctx, v, g, (i) => (f[i] > 0 ? rampAt(ramp, 0.1 + 0.9 * Math.sqrt(f[i] / max)) : null), 0.9, false);
 }
 
-/** Sequential ramp of the A and B panes: violet, which the diverging scale never uses (one meaning per hue). */
-export const SEQUENTIAL = RAMP.violet;
+/** Sequential ramp of the A and B panes (R4-FIX3): the meaning's own ramp — presence heat for presence, the encounter
+ *  ramp for encounters; never a hue of the B − A pairs. */
+export const seqRamp = (field: 'presence' | 'encounters'): readonly string[] => (field === 'presence' ? RAMPS.presence : RAMPS.encounters);
 /** Diverging extent: the 98th percentile of |Δ| over non-zero values (beyond it the end colour, '≥ max'). */
 export const deltaExtent = (d: ArrayLike<number>) => positiveQuantile(Array.from(d, Math.abs), 0.98);
-/** Diverging: B − A, negative = less in B (blue), positive = more in B (orange), symmetric extent `ext`; linear. */
-export const DIVERGING = [...RAMP.blue].reverse().slice(0, 6).concat(['#f4f3ef']).concat(RAMP.orange.slice(1));
+/** Descriptive B − A cells (grey = less in B, ink = more in B), symmetric extent `ext`; linear. */
 export function drawDelta(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, d: ArrayLike<number>, ext: number) {
   if (!(ext > 0)) return;
-  paintCells(ctx, v, g, (i) => (d[i] !== 0 ? rampAt(DIVERGING, 0.5 + 0.5 * Math.max(-1, Math.min(1, d[i] / ext))) : null), 0.95, false);
+  paintCells(ctx, v, g, (i) => (d[i] !== 0 ? rampAt(DESCRIPTIVE_DELTA, 0.5 + 0.5 * Math.max(-1, Math.min(1, d[i] / ext))) : null), 0.95, false);
 }
 
-// --- P6 visual review round 3 (R3-FIX8, R3-FIX7, R3-FIX3 i) ------------------------------------------------------------
-/** Scored B − A fields: the hue means better or worse for B whatever the sign — blue = better for B, orange = worse. */
-export const BETTER_WORSE = DIVERGING;
-/** Descriptive B − A fields (presence): a neutral pair, magenta = less in B, green = more in B (neither is better). */
-export const MORE_LESS = ['#8e0152', '#c51b7d', '#de77ae', '#f1b6da', '#fde0ef', '#f4f3ef', '#e6f5d0', '#b8e186', '#7fbc41', '#4d9221', '#276419'];
+// --- P6 visual review round 3 (R3-FIX8, R3-FIX7, R3-FIX3 i); round 4 palettes (R4-FIX3) --------------------------------
+/** Scored B − A fields (the delta role): the hue means better or worse for B whatever the sign — blue = better for B,
+ *  brown = worse. Used only on B − A maps and the scorecard glyphs. */
+export const BETTER_WORSE = DELTA;
+/** Descriptive B − A fields (presence, totals): the neutral grey ↔ ink pair, grey = less in B, ink = more in B. */
+export const MORE_LESS = DESCRIPTIVE_DELTA;
+/** Walk-to-core B − A (R4-FIX7c): a fixed domain of ±10 s at 60 % maximum opacity, so walls and labels stay readable. */
+export const CORE_DELTA_S = 10, CORE_DELTA_ALPHA = 0.6;
 /** Colour of a B − A value: `better` = the direction the scorecard favours ('lower' / 'higher'), null = descriptive. */
 export function deltaFill(d: number, ext: number, better: 'lower' | 'higher' | null): string {
   if (!(ext > 0) || !d) return MORE_LESS[5];

@@ -24,7 +24,7 @@ import { computeVga, type VgaResult } from '../layers/syntaxOverlay';
 import { Timeline } from '../replay/Timeline';
 import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, type Legend, type PlanRenderer } from '../view/PlanRenderer';
 import { PlanView, type Focus } from '../view/PlanView';
-import { ENCOUNTER_STYLE, LOS_COLOUR, RAMP, STATE_GROUPS } from '../view/theme';
+import { ENCOUNTER_STYLE, LOS_COLOUR, RAMPS, STATE_GROUPS } from '../view/theme';
 import { fmt, hhmm } from '../charts/core';
 import { SCENES } from './scenes';
 import { browserSession, clock, type RunSession } from './session';
@@ -36,9 +36,12 @@ import { FlowController } from './flow/controller';
 import { PURPOSE_KEYS } from '../layers/movement';
 import { walkBinsText, walkScaleFor, walkValues } from '../layers/design';
 import { ClockFlow } from './flow/model';
-import { durText, FlowBar, FlowClock, FlowLegend, useFlowState } from './flow/FlowControls';
+import { durText, FlowBar, FlowClock, FlowLegend, FlowStrip, flowStripText, useFlowState } from './flow/FlowControls';
 import { RunProgress } from './RunProgress';
-import { captionOf, FlowShows, ReplayShows, type Spot } from './ViewPanels';
+import { AnswerShows, captionOf, FlowShows, ReplayShows, type Spot } from './ViewPanels';
+import { WakeLabel } from './WakeLabel';
+import { answerOf, pinLabel } from './design/findings';
+import { standardScale } from '../layers/design';
 import { Toasts, toast } from './toast';
 import { cacheKey, loadCached, saveCached } from '../runset/cache';
 import './app.css';
@@ -54,8 +57,8 @@ const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
   { id: 'dwell', label: 'dwell', hint: 'where people stay: hours occupied per m², own-desk sitting left out by default' },
   { id: 'density', label: 'density', hint: 'how crowded each spot is on average: people per m² over the window' },
   { id: 'flow', label: 'flow', hint: 'where people walk: passes through each cell' },
-  { id: 'los', label: 'crowding level now (A-F)', hint: 'how crowded each spot is at the playhead, A (free) to F (jammed)' },
-  { id: 'vga', label: 'how visible each spot is', hint: 'how much of the floor can be seen from each spot (visual integration)' },
+  { id: 'los', label: 'how crowded (A = free … F = jammed)', hint: 'how crowded each spot is at the playhead: crowding grade A (free) to F (jammed)' },
+  { id: 'vga', label: 'how visible each spot is (sightlines)', hint: 'how much of the floor can be seen from each spot (sightlines)' },
 ];
 /** Width kept free right of the plate for the door callouts on the Flow tab (R3-FIX4d). */
 const CALLOUT_GUTTER_PX = 270;
@@ -99,6 +102,9 @@ export function App() {
   const [pulseTab, setPulseTab] = useState<{ q: Question; key: number } | null>(null);
   const [abTops, setAbTops] = useState<Record<string, number>>({});
   const [pickKey, setPickKey] = useState(0);
+  // Round 4: the 2D view is at fit or not (focus chip on every tab, R4-FIX1b); what a Flow "show on plan" lit (R4-FIX1c).
+  const [atFit, setAtFit] = useState(true);
+  const [spotLabel, setSpotLabel] = useState<string | null>(null);
   const drawerUserTab = useRef<Tab | null>(null), drawerProgrammatic = useRef(false);
   const [seeking, setSeeking] = useState(false);
   const drawer = useRef<HTMLDetailsElement>(null), rail = useRef<HTMLDivElement>(null), sticky = useRef<HTMLDivElement>(null);
@@ -110,7 +116,8 @@ export function App() {
     const scene = SCENES.find((s) => s.id === id)!;
     const s = browserSession(`app-${id}-${Date.now()}`, ENV);
     const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
-    setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setHiCore(null); setFocusOn(null);
+    // A new run starts with the people off (R4-FIX1d): only the "show people" box turns them on.
+    setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setHiCore(null); setFocusOn(null); setShowPeople(false); setSpotLabel(null);
     setRan({ sceneId: id, nSeeds });
     (window as unknown as { __session?: RunSession; __set?: SeedSet }).__session = s; // console inspection
     (window as unknown as { __set?: SeedSet }).__set = ss;
@@ -170,12 +177,20 @@ export function App() {
     return { queues: queueSeries(ev, duration, 300), doors: doorSeries(ev, duration, 1800), enc: encountersPerHour(ev, duration, ['planned', 'chance', 'copresence']), dwell: dwellByTag(ev, plan) };
   }, [session, done, plan, duration]);
   const q = view === 'replay' || view === 'flow' ? null : view;
-  // Chart click (R2F7e): seek the replay; on a question tab turn the people on and say where the replay went.
+  // Chart click (R2F7e; R4-FIX1d): seek the Replay clock only and say where it went; the people stay as the box says.
   const seek = (ts: number) => {
     if (!session) return;
     setSeeking(true);
     void session.replay.seek(ts).finally(() => setSeeking(false));
-    if (q !== null && !showPeople) { setShowPeople(true); toast(`Replay moved to ${hhmm(start_s + ts)} (seed ${cfg?.run.seed ?? 1})`); }
+    if (q !== null) toast(`Replay clock moved to ${hhmm(start_s + ts)} (seed ${cfg?.run.seed ?? 1})${showPeople ? '' : ': tick "show people" to see them on the plan'}`);
+  };
+  // A scene change resets the people box (R4-FIX1d).
+  useEffect(() => { setShowPeople(false); }, [sceneId]);
+  /** 2D / 3D switch (R4-FIX1b): back in 2D the plan is fitted fresh (never derived from the 3D camera). */
+  const switchDim = (d: '2d' | '3d') => {
+    if (d === dim) return;
+    if (d === '2d') { setFocus(null); setFocusOn(null); setSpotLabel(null); flowCtl?.spotlight(null); setFitKey((k) => k + 1); setAtFit(true); }
+    setDim(d);
   };
   useEffect(() => {
     if (!flowCtl || !session || !done || !session.movement) return;
@@ -226,7 +241,7 @@ export function App() {
   };
   const pick = (f: Finding) => {
     // A pick that changes the question says so and pulses the tab (R3-FIX2a).
-    if (f.q !== view) { toast(`Opened Q${f.q} finding #${f.rank ?? '–'} (${shortOf(f)})`); setPulseTab({ q: f.q, key: Date.now() }); rail.current?.scrollTo({ top: 0 }); }
+    if (f.q !== view) { toast(`Opened finding ${pinLabel(f, true)} (${shortOf(f)})`); setPulseTab({ q: f.q, key: Date.now() }); rail.current?.scrollTo({ top: 0 }); }
     setView(f.q); setSelected(f.id); setPickKey((k) => k + 1);
     if (f.tag && f.q === 3) setAmenityTag(f.tag);
     if (f.pin && plan) {
@@ -253,13 +268,22 @@ export function App() {
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickKey]);
-  const wholePlan = () => { setFitKey((k) => k + 1); setFocusOn(null); };
+  const wholePlan = () => { setFitKey((k) => k + 1); setFocusOn(null); setSpotLabel(null); if (flowCtl) { flowCtl.spotlight(null); if (flowCtl.ribbonFilter) flowCtl.update({ ribbonFilter: null }); } };
   const pickId = useCallback((id: string) => { const f = findings.find((x) => x.id === id); if (f) pick(f); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [findings, plan, levelSel]);
+  /** Flow "show on plan" (R4-FIX1c): frame the spot, light it for 2 s (a halo along the link route, the door, or the desk
+   *  zone outline), turn the ribbons on filtered to a zone row's zone → destination, and say so in the focus chip. */
   const showSpot = (s: Spot) => {
     if (!plan) return;
     const li = plan.levels.findIndex((l) => l.id === s.level);
     if (levelSel !== 'all' && li >= 0) setLevelSel(li);
-    setFocus({ level: s.level, point: s.point, key: Date.now() });
+    const extent = [...(s.pts ?? []), ...(s.box ? [[s.box[0], s.box[1]], [s.box[2], s.box[3]]] as [number, number][] : [])];
+    setFocus({ level: s.level, point: s.point, key: Date.now(), extent });
+    if (flowCtl && view === 'flow') {
+      flowCtl.spotlight({ level: s.level, pts: s.pts, box: s.box, door: s.door, label: s.label });
+      if (s.zone) { flowCtl.setShow({ ribbons: true }); flowCtl.update({ ribbonFilter: { zone: s.zone, dest: s.dest } }); }
+      else if (flowCtl.ribbonFilter) flowCtl.update({ ribbonFilter: null });
+    }
+    setSpotLabel(`showing ${s.label}`);
   };
 
   const sel = findings.find((f) => f.id === selected);
@@ -269,15 +293,25 @@ export function App() {
   const estMin = lastRunMin && ran ? lastRunMin * (nSeeds / ran.nSeeds) : nSeeds * 1.3;
   const needCard = (q !== null || view === 'flow') ? !model && set?.state.phase !== 'error' : view === 'replay' && !done && st?.phase !== 'error';
   const pngReady = q !== null || view === 'flow' ? !!model : done;
-  const caption = captionOf(view, flowCtl, t, start_s, cfg?.run.seed, set?.seeds.length ?? nSeeds, layers);
+  const caption = captionOf(view, flowCtl, t, start_s, cfg?.run.seed, set?.seeds.length ?? nSeeds, layers, { dim3d: dim === '3d', encKinds, showWc });
+  // The Answer of a question tab (R4-FIX2a): from its top finding that is not an artefact, over the run-set means.
+  const answer = q !== null && model ? answerOf(model, q, findings, tag) : '';
   const est = Math.max(1, Math.round(estMin));
   const runLabel = `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} seeds` : ''} (≈ ${est} min)`;
   const go = () => { if (busy && !window.confirm('Discard the run in progress and start this one?')) return; start(sceneId); };
   const pngFooter = (): string[] => {
+    if (view === 'flow' && flowCtl) return flowStripText(flowCtl, start_s);
     if (!model || (q !== 1 && q !== 3)) return [];
     const sc = walkScaleFor(walkValues(model, q, tag), q, relBins);
     return [walkBinsText(sc, q === 1 ? 'dot = walk to nearest core' : `dot = walk to nearest ${tag}`) + (relBins ? ' (quantiles of this plan)' : ' (fixed bins)')];
   };
+  // Title strip (R4-FIX8c): project · option · level · scenario · window · seeds · build · date, on the canvas, every
+  // PNG and the video.
+  const sceneParts = (SCENES.find((s) => s.id === (ran?.sceneId ?? sceneId))?.name ?? '').split(' · ');
+  const winText = view === 'flow' && flowCtl ? (flowCtl.mode === 'clock' ? `so far to ${hhmm(start_s + flowCtl.clock.t)}` : flowCtl.mode === 'peak' && set?.flow ? `peak ${hhmm(start_s + set.flow.peak.t0)}–${hhmm(start_s + set.flow.peak.t1)}` : 'whole day per hour')
+    : view === 'replay' ? `${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (seed ${cfg?.run.seed ?? 1})` : cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : '';
+  const titleFor = (li: number) => [sceneParts[0] ?? '', sceneParts[1] ?? '', plan?.levels[li]?.id ?? '', sceneParts.slice(2).join(' · ') || 'scenario', winText, `${set?.seeds.length ?? nSeeds} seed${(set?.seeds.length ?? nSeeds) > 1 ? 's' : ''}`, `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
+  const chipText = spotLabel && view === 'flow' ? spotLabel : focusOn !== null && sel ? `zoomed to finding ${pinLabel(sel, true)}` : 'zoomed in';
   return (
     <div className="app">
       <header className="top">
@@ -323,8 +357,8 @@ export function App() {
                 <button className={view === 'replay' ? 'on' : ''} onClick={() => goTab('replay')}>Replay</button>
               </div>
               <div className="seg small" aria-label="2D or 3D">
-                <button className={dim === '2d' ? 'on' : ''} onClick={() => setDim('2d')}>2D plan</button>
-                <button className={dim === '3d' ? 'on' : ''} onClick={() => setDim('3d')} title="Levels stacked at true scale; the same evidence draped on the floor">3D</button>
+                <button className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')}>2D plan</button>
+                <button className={dim === '3d' ? 'on' : ''} onClick={() => switchDim('3d')} title="Levels stacked at true scale; the same evidence draped on the floor">3D</button>
               </div>
               {q !== null && model && <QControls model={model} q={q} amenityTag={tag} setAmenityTag={setAmenityTag} encKinds={encKinds} setEncKinds={setEncKinds} />}
               {plan.levels.length > 1 && (
@@ -335,7 +369,8 @@ export function App() {
               )}
               {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />show people at {Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (Replay clock, seed {cfg?.run.seed ?? 1})</label>}
             </div>
-            {view === 'flow' && flowCtl && <FlowBar c={flowCtl} start_s={start_s} dim3d={dim === '3d'} onNeed2d={() => setDim('2d')} />}
+            {view === 'flow' && flowCtl && <FlowBar c={flowCtl} start_s={start_s} dim3d={dim === '3d'} onNeed2d={() => switchDim('2d')} title={titleFor(levels[0] ?? 0).slice(0, 4).join(' · ')} />}
+            {view === 'flow' && flowCtl && <FlowStrip c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
             {view === 'replay' && (
               <div className="layerbar">
                 <div className="seg small" role="radiogroup" aria-label="field layer">
@@ -352,17 +387,22 @@ export function App() {
                   {(layers.field === 'density' || layers.field === 'flow') && <label title="Gaussian smoothing, 0.75 m (flow 0.4 m); off = true-scale cells"><input type="checkbox" checked={layers.smooth} onChange={(e) => setL({ smooth: e.target.checked })} />smoothed (display only)</label>}
                   {([['queues', 'queues'], ['doorCounts', 'door counts'], ['encounters', 'encounter spots'], ['livePairs', 'live encounters'], ['headings', 'heading (walking people)'], ['actors', 'people'], ['trails', `walker trails (last ${durText(trailSpan)}, by purpose)`], ['labels', 'labels']] as const).map(([k, label]) => {
                     const only2d = dim === '3d' && (k === 'doorCounts' || k === 'labels' || k === 'trails' || k === 'headings');
-                    // Inactive in 3D: the reason on screen; a click switches to 2D and turns the layer on (R3-FIX1b).
-                    return <label key={k} className={only2d ? 'off' : ''} title={only2d ? 'shown in 2D only: click to switch to 2D' : undefined} onClick={only2d ? () => { setDim('2d'); setL({ [k]: true } as Partial<LayerState>); toast(`Switched to the 2D plan: ${label} are drawn in 2D only`); } : undefined}><input type="checkbox" disabled={only2d} checked={!!layers[k]} onChange={(e) => setL({ [k]: e.target.checked } as Partial<LayerState>)} />{label}{only2d && <span className="why"> (2D only)</span>}</label>;
+                    // Inactive in 3D: the reason on screen; a click switches to 2D and turns the layer on (R3-FIX1b), the
+                    // label's own default click no longer unticking it (R4-FIX1a).
+                    return <WakeLabel key={k} off={only2d} why=" (2D only)" title={only2d ? 'shown in 2D only: click to switch to 2D' : undefined} checked={!!layers[k]} onChange={(on) => setL({ [k]: on } as Partial<LayerState>)}
+                      onWake={() => { switchDim('2d'); setL({ [k]: true } as Partial<LayerState>); toast(`Switched to the 2D plan: ${label} are drawn in 2D only`); }}>{label}</WakeLabel>;
                   })}
-                  <label className={dim === '3d' || !model ? 'off' : ''} title={dim === '3d' ? 'shown in 2D only: click to switch to 2D' : !model ? READY_RUNSET : 'ranked design findings as pins on the plan'} onClick={dim === '3d' && model ? () => { setDim('2d'); setShowPins(true); toast('Switched to the 2D plan: finding pins are drawn in 2D only'); } : undefined}><input type="checkbox" checked={showPins} disabled={!model || dim === '3d'} onChange={(e) => setShowPins(e.target.checked)} />finding pins{dim === '3d' ? <span className="why"> (2D only)</span> : !model ? <span className="why"> (after the run set)</span> : null}</label>
+                  <WakeLabel off={dim === '3d' || !model} why={dim === '3d' ? ' (2D only)' : ' (after the run set)'} title={dim === '3d' ? 'shown in 2D only: click to switch to 2D' : !model ? READY_RUNSET : 'ranked design findings as pins on the plan'} checked={showPins} onChange={setShowPins}
+                    onWake={dim === '3d' && model ? () => { switchDim('2d'); setShowPins(true); toast('Switched to the 2D plan: finding pins are drawn in 2D only'); } : undefined}>finding pins</WakeLabel>
                 </div>
               </div>
             )}
-            <p className="caption">{caption}{seeking && <span className="muted"> · seeking…</span>}</p>
+            {q !== null ? <AnswerShows answer={answer} caption={`${caption}${seeking ? ' · seeking…' : ''}`} />
+              : <p className="caption">{caption}{seeking && <span className="muted"> · seeking…</span>}</p>}
             <div className="planwrap">
             {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
-            {focusOn !== null && dim === '2d' && q !== null && <div className="focuschip" role="status">zoomed to finding #{focusOn} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
+            {/* The focus chip on every tab whenever the 2D view is not at fit (R4-FIX1b). */}
+            {dim === '2d' && (!atFit || (spotLabel && view === 'flow')) && <div className="focuschip" role="status">{chipText} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
             {dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
                 <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'}
@@ -373,7 +413,8 @@ export function App() {
               {levels.map((i) => (
                 <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
                   height={levels.length > 1 ? 380 : 620} onLegend={i === levels[0] ? setLegend : undefined} design={overlay} focus={focus} fitKey={fitKey} onPick={pickId}
-                  onCore={(k) => setHiCore((h) => (h === k ? null : k))} onFit={() => setFocusOn(null)} gutter={view === 'flow' && flowCtl?.show.doors && levels.length === 1 ? CALLOUT_GUTTER_PX : 0}
+                  onCore={(k) => setHiCore((h) => (h === k ? null : k))} onFit={() => { setFocusOn(null); setSpotLabel(null); }} onViewChange={setAtFit} title={titleFor(i)} peopleTicks={q !== null}
+                  gutter={levels.length === 1 && ((view === 'flow' && (flowCtl?.show.doors || flowCtl?.show.ribbons)) || q === 2) ? CALLOUT_GUTTER_PX : 0}
                   register={(lv, r) => { if (r) renderers.current.set(lv, r); else renderers.current.delete(lv); }} flow={flowCtl ?? undefined} flowOn={view === 'flow'} />
               ))}
             </div>}
@@ -387,8 +428,9 @@ export function App() {
             </div>
             {/* The purpose key and the heat ramp live in the legend strip under the plan, not on the canvas (R3-FIX4c). */}
             {q !== null && model && <DesignLegend model={model} q={q} amenityTag={tag} encKinds={encKinds} encMax={legend.encMax} clusterHint={legend.clusterHint}
-              relBins={relBins} setRelBins={setRelBins} hiCore={hiCore} setHiCore={setHiCore} showWc={showWc} setShowWc={setShowWc} dim3d={dim === '3d'} />}
-            {view === 'flow' && flowCtl && <FlowLegend c={flowCtl} start_s={start_s} />}
+              relBins={relBins} setRelBins={setRelBins} hiCore={hiCore} setHiCore={setHiCore} showWc={showWc} setShowWc={setShowWc} dim3d={dim === '3d'}
+              people={showPeople ? `people at ${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (seed ${cfg?.run.seed ?? 1}), drawn as small dark ticks` : undefined} />}
+            {view === 'flow' && flowCtl && <FlowLegend c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
             {view === 'replay' && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} pins={showPins && dim === '2d'} trailSpan={trailSpan} />}
             {dim === '3d' ? <p className="sub navhint">3D: orbit / pan / zoom; click in 2D for numbers</p>
               : <p className="sub navhint">plan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or <button className="ghost inline" onClick={wholePlan}>Fit plan</button> = fit · click a pin, door, circle or room for details</p>}
@@ -401,11 +443,11 @@ export function App() {
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-space.csv`, perSpaceCsv(rec))}>per-space CSV</button>
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-role.csv`, perRoleCsv(rec))}>per-role CSV</button>
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-run-record.json`, JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
-              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : 'available when the replay seed finishes') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, pngFooter()); }}>plan {plan.levels[i].id} PNG</button>)}
+              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : 'available when the replay seed finishes') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
             </div>
           </div>
           <div className="right" ref={rail}>
-            {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} /></ol></div>}
+            {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} byQuestion total={findings.length} /></ol></div>}
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
             {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} />}
@@ -467,13 +509,14 @@ function LegendBar({ legend, layers, vgaBusy, start_s, seed, pins, trailSpan }: 
           <span className="muted">{layers.field === 'dwell' ? 'read: darker = people spend more time there' : layers.field === 'density' ? 'read: darker = more crowded on average' : 'read: darker = more people walk through'}</span></span>
       )}
       {layers.field === 'flow' && !sc && <span className="lg muted">no flow data yet</span>}
-      {layers.field === 'los' && <span className="lg">crowding now (A = free, F = jammed){Object.keys(LOS_COLOUR).map((k) => <span key={k}><i className="sw" style={{ background: LOS_COLOUR[k] }} />{k}{legend.los?.[k] ? ` (${legend.los[k]})` : ''}</span>)}<span className="muted">read: A = free walking … F = jammed; only where someone stands</span></span>}
+      {layers.field === 'los' && <span className="lg">how crowded now (A = free … F = jammed){Object.keys(LOS_COLOUR).map((k) => <span key={k}><i className="sw" style={{ background: LOS_COLOUR[k] }} />{k}{legend.los?.[k] ? ` (${legend.los[k]})` : ''}</span>)}<span className="muted">read: A = free walking … F = jammed; only where someone stands</span></span>}
       {layers.field === 'vga' && (vgaBusy ? <span className="lg muted">computing how visible each spot is…</span> : legend.vga && Number.isFinite(legend.vga.min) && (
-        <span className="lg"><span>less visible</span><i className="ramp" style={{ background: ramp(RAMP.violet) }} /><span>more of the floor visible from here</span></span>
+        <span className="lg"><span>less visible</span><i className="ramp" style={{ background: ramp(RAMPS.visibility) }} /><span>more of the floor visible from here</span></span>
       ))}
       {layers.trails && <span className="lg">trails (last {durText(trailSpan)}){PURPOSE_KEYS.map((p) => <span key={p.p}><i className="dot" style={{ background: p.colour }} />{p.label}</span>)}<span className="muted">each coloured line is one person's last {durText(trailSpan)} of walking, coloured by where they are going</span></span>}
-      {(layers.encounters || layers.livePairs) && <span className="lg">encounters{['planned', 'chance', 'copresence'].map((k) => <span key={k}><i className="encl" style={{ borderTopStyle: ENCOUNTER_STYLE[k].dash.length ? (k === 'copresence' ? 'dotted' : 'dashed') : 'solid', borderTopColor: ENCOUNTER_STYLE[k].ink, borderTopWidth: Math.max(1, Math.round(ENCOUNTER_STYLE[k].width)) }} />{k}</span>)}<span className="muted">rings = where they started, lines = pairs now</span></span>}
+      {(layers.encounters || layers.livePairs) && <span className="lg">encounters{['planned', 'chance', 'copresence'].map((k) => <span key={k}><i className="encl" style={{ borderTopStyle: ENCOUNTER_STYLE[k].dash.length ? (k === 'copresence' ? 'dotted' : 'dashed') : 'solid', borderTopColor: ENCOUNTER_STYLE[k].ink, borderTopWidth: Math.max(1, Math.round(ENCOUNTER_STYLE[k].width)) }} />{k === 'copresence' ? 'sitting near each other' : k}</span>)}<span className="muted">rings = where they started, lines = pairs now</span></span>}
       {pins && legend.clusterHint && <span className="lg muted">{legend.clusterHint}</span>}
+      {layers.doorCounts && <span className="lg muted">numbers on doors: door totals, {layers.window === 'hour' ? 'the hour at the playhead' : 'whole run'} (both directions)</span>}
       {layers.field !== 'none' && (
         <details className="how"><summary>how computed</summary>
           <p>{sc?.note ?? ''}{layers.field === 'los' ? 'Fruin walkway bands (spec §2.1 los.walkway) of the space per person in the 3 × 3 m block around each standing person, live at the playhead.' : ''}{layers.field === 'vga' && legend.vga ? `VGA integration [HH] ${fmt(legend.vga.min)}–${fmt(legend.vga.max)} on a 1 m grid (plausibility only).` : ''}</p>

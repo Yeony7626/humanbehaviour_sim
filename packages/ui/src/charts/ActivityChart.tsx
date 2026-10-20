@@ -2,7 +2,7 @@
 // codes grouped). Stacked area, crosshair + tooltip; click seeks the replay.
 import { useState } from 'react';
 import type { StatePoint } from '../app/session';
-import { INK, STATE_GROUPS } from '../view/theme';
+import { HALO, INK, STATE_GROUPS } from '../view/theme';
 import { ChartFrame, hhmm, linear, M, niceTicks, Tip, TimeAxis, useWidth, YAxis } from './core';
 
 export function ActivityChart({ series, start_s, playhead, onSeek }: { series: StatePoint[]; start_s: number; playhead: number; onSeek: (t: number) => void }) {
@@ -36,7 +36,7 @@ export function ActivityChart({ series, start_s, playhead, onSeek }: { series: S
           <svg ref={svgRef} width={w} height={h} onMouseMove={(e) => series.length && setHover(idxAt(e.nativeEvent.offsetX))} onMouseLeave={() => setHover(null)}
             onClick={(e) => series.length && onSeek(series[idxAt(e.nativeEvent.offsetX)].t_s)} style={{ cursor: 'pointer' }}>
             <YAxis ticks={ticks} y={y} x0={M.l} x1={w - M.r} />
-            {paths.map((d, i) => <path key={i} d={d} fill={STATE_GROUPS[i].colour} stroke="#fcfcfb" strokeWidth={0.75} />)}
+            {paths.map((d, i) => <path key={i} d={d} fill={STATE_GROUPS[i].colour} stroke={HALO} strokeWidth={0.75} />)}
             <TimeAxis t0={t0} t1={t1} x={x} y={h - M.b} start={start_s} />
             {Number.isFinite(playhead) && playhead >= t0 && playhead <= t1 && <line x1={x(playhead)} x2={x(playhead)} y1={M.t} y2={h - M.b} stroke={INK.primary} strokeWidth={1.5} />}
             {hi !== null && <line x1={x(series[hi].t_s)} x2={x(series[hi].t_s)} y1={M.t} y2={h - M.b} stroke={INK.secondary} strokeDasharray="3 3" />}

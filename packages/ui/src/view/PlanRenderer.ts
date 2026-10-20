@@ -15,14 +15,14 @@ import { accWindow, drawDwell, drawHeatmap, dwellField, type AccWindow, type Dwe
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
-import { clusterHint, drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawnClusters, drawPins, drawScaleBar, designRects, pinHead, resetLabels, walkScaleFor, walkValues, type Hit } from '../layers/design';
+import { clusterHint, drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawnClusters, drawPins, drawScaleBar, designRects, pinHead, pinRects, resetLabels, walkScaleFor, walkValues, type Hit } from '../layers/design';
 import type { DesignModel, Question } from '../app/design/model';
 import { clockOf, perRun, type Finding } from '../app/design/findings';
 import { displayName } from '../app/names';
 import { fmtStat } from '../app/design/stats';
 import { fmt } from '../charts/format';
-import { PLAN } from './theme';
-import { calloutRects, calloutRooms, drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, movementHits, type MovementOverlay } from '../layers/movement';
+import { INK, PLAN, SELECTION } from './theme';
+import { calloutRects, calloutRooms, CHEVRON_ZOOM, drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, movementHits, type MovementOverlay } from '../layers/movement';
 import { toScreen, toWorld, type View } from './transform';
 import type { RoomInfo } from './interact';
 
@@ -101,6 +101,16 @@ export class PlanRenderer {
   design: DesignOverlay = { q: null, model: null, findings: [], selected: null, amenityTag: '', encKinds: 'pc' };
   /** Scale bar and plan-frame axis (off on the render-gate page). */
   scaleBar = true;
+  /** Architectural drawing conventions (R4-FIX8a): wall weights, poché, door swings. Off by default (render-gate page and
+   *  3D drape keep their pixels); the 2D plan views set it. */
+  conventions = false;
+  /** Title strip along the canvas bottom (R4-FIX8c): project · option · level · scenario · window · seeds · build · date;
+   *  empty = none. Drawn into the canvas, so every PNG export carries it. */
+  title: string[] = [];
+  /** Fit scale of this level [px/m] (the plan view sets it): chevrons only past CHEVRON_ZOOM × fit (R4-FIX10a). */
+  fitScale = 0;
+  /** Q tab people as small dark ticks offset from the desk dots (R4-FIX1d). */
+  peopleTicks = false;
   /** Room labels after the people and overlays (R3-FIX6c). Off on the render-gate page and the 3D drape (their pixels
    *  stay as before); the plan views set it. */
   labelsLast = false;
@@ -177,7 +187,7 @@ export class PlanRenderer {
     const v = this.view, L = this.layers, s = this.session;
     const frame = s ? s.replay.frame() : new Float32Array(0);
     const t = frame.length ? frame[0] : 0;
-    drawPlan(ctx, v, plan, lvl.id, L);
+    drawPlan(ctx, v, plan, lvl.id, { ...L, conventions: this.conventions });
 
     // Field layer (one at a time, they would hide each other).
     this.legend = { field: L.field };
@@ -209,12 +219,12 @@ export class PlanRenderer {
     if (L.field === 'vga') { const r = this.vga.get(lvl.id); if (r) this.legend.vga = drawVga(ctx, v, r); }
 
     if (this.movement.on && this.movement.show.heat) drawPresence(ctx, v, lvl.id, this.movement);
-    drawWalls(ctx, v, plan, lvl.id, { ...L, labels: false });
+    drawWalls(ctx, v, plan, lvl.id, { ...L, labels: false, conventions: this.conventions });
     const hr = this.highlightRoom ? plan.rooms.find((r) => r.id === this.highlightRoom && r.level === lvl.id) : undefined;
     if (hr) {
       ctx.beginPath();
       hr.polygon.forEach((p, i) => { const [x, y] = [(p[0] - v.ox) * v.scale, (v.oy - p[1]) * v.scale]; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-      ctx.closePath(); ctx.lineWidth = 4; ctx.strokeStyle = '#2a78d6'; ctx.stroke();
+      ctx.closePath(); ctx.lineWidth = 4; ctx.strokeStyle = SELECTION; ctx.stroke();
     }
     if (s && g && L.encounters) {
       const w = this.legend.window ?? [0, Infinity];
@@ -228,10 +238,13 @@ export class PlanRenderer {
     resetLabels();
     const designHits: Hit[] = [];
     if (dm && D.q === 1) designHits.push(...drawCore(ctx, v, dm, lvl.id, walkScaleFor(walkValues(dm, 1), 1, D.relBins), D.hiCore ?? null));
-    if (dm && D.q === 2) designHits.push(...drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts)));
+    // Pin heads are obstacles of the Q2 gutter callouts (R4-FIX9c): no callout covers a pin.
+    const pinBoxes = (): [number, number, number, number][] => D.findings.filter((f) => f.pin?.level === lvl.id).map((f) => { const p = toScreen(v, f.pin!.point[0], f.pin!.point[1]), [hx, hy] = pinHead(p[0], p[1]); return [hx - 24, hy - 12, hx + 24, hy + 12]; });
+    if (dm && D.q === 2) designHits.push(...drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts), [...pinBoxes(), ...(this.title.length ? [[0, this.height - TITLE_H - 4, this.width, this.height] as [number, number, number, number]] : [])]));
     if (dm && D.q === 3) drawAmenity(ctx, v, dm, lvl.id, D.amenityTag, walkScaleFor(walkValues(dm, 3, D.amenityTag), 3, D.relBins));
     if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax, !!D.showWc);
-    if (this.movement.on) drawMovement(ctx, v, plan, this.level, this.movement);
+    // Chevrons only when zoomed in past CHEVRON_ZOOM × the fit scale (R4-FIX10a).
+    if (this.movement.on) drawMovement(ctx, v, plan, this.level, { ...this.movement, chevrons: this.movement.chevrons !== false && (!this.fitScale || v.scale >= CHEVRON_ZOOM * this.fitScale), bottomInset: this.title.length ? TITLE_H : 0 });
     else { calloutRects.length = 0; calloutRooms.clear(); }
     // Room labels after the overlays (R2F10a): rooms carrying a pin or a door callout first; clear of callouts, desk
     // dots and pins. On the render-gate page nothing is drawn between the walls and here, so its pixels do not move.
@@ -254,7 +267,7 @@ export class PlanRenderer {
     if (s?.trajectories && frame.length && L.trails && !this.movement.on) drawTrailsLayer(ctx, v, s.trajectories, this.level, t, L.trailsS, plan);
     // Heading ticks only with the people they belong to (R2F5).
     if (frame.length && L.headings && L.actors && !L.plainPeople) drawHeadings(ctx, v, frame, this.level);
-    if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight, L.plainPeople ? { plain: true } : L.field !== 'none' ? { alpha: 0.4 } : {});
+    if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight, L.plainPeople ? (this.peopleTicks ? { ticks: true } : { plain: true }) : L.field !== 'none' ? { alpha: 0.4 } : {});
     // Labels last (R3-FIX6c): over people, trails and overlays, on a plate-colour halo; pins and callouts stay on top.
     if (L.labels && this.labelsLast) labels();
     this.hits = this.movement.on ? [...movementHits] : [];
@@ -262,11 +275,30 @@ export class PlanRenderer {
     drawnClusters.length = 0;
     if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover, this.expanded));
     this.legend.clusterHint = clusterHint(drawnClusters);
-    // Q3 capacity callouts last, so no pin covers them (P6 review round 1, A6).
-    if (dm && D.q === 3) drawAmenityCallouts(ctx, v, dm, lvl.id, D.amenityTag);
-    if (this.scaleBar) drawScaleBar(ctx, v, this.width, this.height);
+    // Q3 capacity callouts last, clear of the pin heads (R4-FIX9c: no callout covers a pin).
+    if (dm && D.q === 3) drawAmenityCallouts(ctx, v, dm, lvl.id, D.amenityTag, [...pinRects]);
+    const titleH = this.title.length ? TITLE_H : 0;
+    if (this.scaleBar) drawScaleBar(ctx, v, this.width, this.height, titleH);
+    if (titleH) drawTitleStrip(ctx, this.width, this.height, this.title);
     this.drawn = frame;
   }
+}
+
+/** Height of the title strip [px] (R4-FIX8c). */
+export const TITLE_H = 18;
+/** Title strip (R4-FIX8c): a paper band along the canvas bottom with the drawing's title block in one line — project ·
+ *  option · level · scenario · window · seeds · build · date — so the canvas, every PNG and the video say what they are. */
+export function drawTitleStrip(ctx: CanvasRenderingContext2D, w: number, h: number, parts: readonly string[]) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(252,252,251,0.96)'; ctx.fillRect(0, h - TITLE_H, w, TITLE_H);
+  ctx.strokeStyle = INK.axis; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h - TITLE_H + 0.5); ctx.lineTo(w, h - TITLE_H + 0.5); ctx.stroke();
+  ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.fillStyle = INK.primary;
+  const [head, ...rest] = parts;
+  ctx.fillText(head ?? '', 8, h - 5, w * 0.4);
+  const hw = Math.min(ctx.measureText(head ?? '').width, w * 0.4);
+  ctx.font = '11px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.fillStyle = INK.secondary;
+  ctx.fillText(rest.length ? ` · ${rest.join(' · ')}` : '', 8 + hw, h - 5, w - hw - 16);
+  ctx.restore();
 }
 
 /** Queue length per queue at t from the `queue` records (t_join ≤ t < t_served); waits still open at the run end are not in the log. */

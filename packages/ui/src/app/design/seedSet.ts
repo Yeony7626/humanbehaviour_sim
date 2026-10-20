@@ -52,7 +52,8 @@ export class SeedSet {
   restore(c: { model: DesignModel; findings: Finding[]; summary: RunSetSummary; flow: FlowSet | null; duration: number }) {
     const p = loadPlan(this.rawPlan);
     if (Array.isArray(p)) return;
-    this.plan = p; this.model = { ...c.model, plan: p }; this.findings = c.findings; this.summary = c.summary; this.flow = c.flow; this.duration = c.duration;
+    // Findings are re-derived from the restored model, so their wording follows this build (R4-FIX2).
+    this.plan = p; this.model = { ...c.model, plan: p }; this.findings = findings(this.model); this.summary = c.summary; this.flow = c.flow; this.duration = c.duration;
     this.restored = true;
     this.set({ phase: 'done', message: `${this.seeds.length} seed${this.seeds.length > 1 ? 's' : ''} [${this.seeds.join(', ')}] · restored from cache`, progress: 1, finished: this.seeds.length });
   }

@@ -2,23 +2,91 @@
 import type { Plan } from '@behavior-sim/sim-core';
 import { PLAN } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
-import { displayName } from '../app/names';
+import { roomLabel } from '../app/names';
 
-export interface PlanLayerOpts { labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number }
+export interface PlanLayerOpts {
+  labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number;
+  /** Architectural drawing conventions (R4-FIX8a): wall-weight hierarchy, core poché, stair treads, door swings, lighter
+   *  corridors, furniture as light outlines. Off on the render-gate page (its pixels stay as before). */
+  conventions?: boolean;
+}
 /** Room labels drawn after the overlays (P6 visual review round 2, R2F10a): screen boxes and points to keep clear of
- *  (door callouts, desk dots, pins) and a 3 px paper halo. */
+ *  (door callouts, desk dots, pins) and a 3 px paper halo. Round 4 (R4-FIX9b): boxes that lost the placement are
+ *  returned so the caller can show them on hover. */
 export interface LabelOpts { priority?: (roomId: string) => number; avoid?: readonly Rect[]; avoidPts?: readonly (readonly [number, number])[]; halo?: boolean }
 
+/** Wall weights of the drawing conventions [px] (R4-FIX8a). */
+export const WALL_PX = { exterior: 2.0, core: 2.0, demising: 1.2, partition: 0.8, open: 0.5, furniture: 0.5 } as const;
+/** Rooms drawn as core poché (stairs, shafts, lift cars). */
+export const CORE_TAGS = new Set(['stair', 'elevator', 'shaft', 'riser']);
+const OPEN_EDGE = 3;
+
+const polyPath = (ctx: CanvasRenderingContext2D, v: View, poly: readonly (readonly [number, number])[]) => {
+  ctx.beginPath();
+  poly.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+  ctx.closePath();
+};
+
+/** 45° hatch inside the current clip, over a screen box. */
+function hatch(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, step = 6) {
+  ctx.beginPath();
+  for (let k = x0 - (y1 - y0); k < x1; k += step) { ctx.moveTo(k, y1); ctx.lineTo(k + (y1 - y0), y0); }
+  ctx.stroke();
+}
+
 export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: PlanLayerOpts) {
-  const S = (x: number, y: number) => toScreen(v, x, y);
   const rooms = plan.rooms.filter((r) => r.level === levelId);
   for (const r of rooms) {
-    ctx.beginPath();
-    r.polygon.forEach((p, i) => { const [x, y] = S(p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-    ctx.closePath();
-    ctx.fillStyle = r.is_circulation ? PLAN.circulation : PLAN.room;
+    polyPath(ctx, v, r.polygon);
+    ctx.fillStyle = r.is_circulation ? (o.conventions ? PLAN.corridorLight : PLAN.circulation) : PLAN.room;
     ctx.fill();
   }
+  if (!o.conventions) return;
+  // Core poché (R4-FIX8a): stair rooms at ≈ 35 % of the wall ink, with treads every 0.28 m across the shorter side.
+  for (const r of rooms.filter((x) => CORE_TAGS.has(x.tag))) {
+    ctx.save(); polyPath(ctx, v, r.polygon); ctx.clip();
+    ctx.globalAlpha = 0.35; ctx.fillStyle = PLAN.poche; ctx.fill(); ctx.globalAlpha = 1;
+    const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    ctx.strokeStyle = PLAN.poche; ctx.lineWidth = 0.6; ctx.beginPath();
+    if (r.tag === 'stair') {
+      const alongX = x1 - x0 >= y1 - y0;
+      for (let t = (alongX ? x0 : y0) + 0.28; t < (alongX ? x1 : y1); t += 0.28) {
+        const [a, b] = alongX ? [toScreen(v, t, y0), toScreen(v, t, y1)] : [toScreen(v, x0, t), toScreen(v, x1, t)];
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      }
+      ctx.stroke();
+    } else { const [a, b] = [toScreen(v, x0, y1), toScreen(v, x1, y0)]; hatch(ctx, a[0], a[1], b[0], b[1]); }
+    ctx.restore();
+  }
+}
+
+/** Wall class of every room edge of a level (R4-FIX8a): exterior (no room on the other side), core (a stair or shaft),
+ *  demising (circulation on one side), partition (rooms on both sides). Cached per plan and level. */
+type EdgeClass = 'exterior' | 'core' | 'demising' | 'partition';
+const edgeCache = new WeakMap<Plan, Map<string, { a: [number, number]; b: [number, number]; k: EdgeClass }[]>>();
+export function wallEdges(plan: Plan, levelId: string) {
+  const m = edgeCache.get(plan) ?? edgeCache.set(plan, new Map()).get(plan)!;
+  const hit = m.get(levelId);
+  if (hit) return hit;
+  const rooms = plan.rooms.filter((r) => r.level === levelId);
+  const edges = rooms.flatMap((r, ri) => r.polygon.map((p, i) => ({ ri, a: [p[0], p[1]] as [number, number], b: [r.polygon[(i + 1) % r.polygon.length][0], r.polygon[(i + 1) % r.polygon.length][1]] as [number, number] })));
+  const out = edges.map((e) => {
+    const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    // The room on the other side: an edge of another room on the same line overlapping this one by ≥ 0.1 m.
+    const other = edges.find((f) => {
+      if (f.ri === e.ri) return false;
+      const off = (q: readonly number[]) => Math.abs((q[0] - e.a[0]) * uy - (q[1] - e.a[1]) * ux);
+      if (off(f.a) > 0.12 || off(f.b) > 0.12) return false;
+      const t0 = (f.a[0] - e.a[0]) * ux + (f.a[1] - e.a[1]) * uy, t1 = (f.b[0] - e.a[0]) * ux + (f.b[1] - e.a[1]) * uy;
+      return Math.min(L, Math.max(t0, t1)) - Math.max(0, Math.min(t0, t1)) > 0.1;
+    });
+    const me = rooms[e.ri], them = other ? rooms[other.ri] : undefined;
+    const k: EdgeClass = CORE_TAGS.has(me.tag) || (them && CORE_TAGS.has(them.tag)) ? 'core' : !them ? 'exterior' : me.is_circulation || them.is_circulation ? 'demising' : 'partition';
+    return { a: e.a, b: e.b, k };
+  });
+  m.set(levelId, out);
+  return out;
 }
 
 /** Walls and doors go over the data layers so the plan stays readable under a heatmap. */
@@ -27,19 +95,34 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
   const lw = Math.max(1.5, Math.min(4, v.scale * 0.12));
   ctx.lineJoin = 'round';
   ctx.strokeStyle = PLAN.wall; ctx.lineWidth = lw;
-  for (const r of plan.rooms.filter((x) => x.level === levelId)) {
-    ctx.beginPath();
-    r.polygon.forEach((p, i) => { const [x, y] = S(p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-    ctx.closePath(); ctx.stroke();
+  if (o.conventions) {
+    // Line-weight hierarchy (R4-FIX8a), heaviest last so it reads on top.
+    const es = wallEdges(plan, levelId);
+    for (const k of ['partition', 'demising', 'exterior', 'core'] as const) {
+      ctx.lineWidth = WALL_PX[k]; ctx.lineCap = 'square'; ctx.beginPath();
+      for (const e of es) if (e.k === k) { const [a, b] = [S(e.a[0], e.a[1]), S(e.b[0], e.b[1])]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  } else {
+    for (const r of plan.rooms.filter((x) => x.level === levelId)) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
   }
-  // Door openings: cut the wall line, then a thin mark across the opening.
+  // Door openings: cut the wall line, then a thin mark across the opening (conventions: a door swing, R4-FIX8a).
+  const rooms = new Map(plan.rooms.map((r) => [r.id, r]));
   for (const d of plan.doors.filter((x) => x.level === levelId)) {
     const [a, b] = [S(d.segment[0][0], d.segment[0][1]), S(d.segment[1][0], d.segment[1][1])];
-    ctx.strokeStyle = PLAN.door; ctx.lineWidth = lw + 2;
+    ctx.strokeStyle = PLAN.door; ctx.lineWidth = (o.conventions ? 2.4 : lw) + 2;
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    const wm = Math.hypot(d.segment[1][0] - d.segment[0][0], d.segment[1][1] - d.segment[0][1]);
+    if (o.conventions) { drawSwing(ctx, v, d, wm, rooms); continue; }
     ctx.strokeStyle = PLAN.doorMark; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     ctx.setLineDash([]);
+  }
+  if (o.conventions && o.targets) {
+    // Furniture (desks) as 0.5 px light outlines, 1.2 × 0.7 m (A: no desk orientation in contract 1, drawn along x).
+    ctx.strokeStyle = PLAN.furniture; ctx.lineWidth = WALL_PX.furniture;
+    for (const t of plan.targets.filter((x) => x.level === levelId && x.type === 'desk')) { const [x, y] = S(t.point[0] - 0.6, t.point[1] + 0.35); ctx.strokeRect(x, y, 1.2 * v.scale, 0.7 * v.scale); }
   }
   ctx.font = `11px ${FONT}`;
   const placed: Rect[] = [];
@@ -47,16 +130,61 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
   for (const l of plan.vertical_links) for (const s of l.stops.filter((x) => x.level === levelId)) {
     const [x, y] = S(s.point[0], s.point[1]);
     ctx.strokeStyle = PLAN.stop; ctx.lineWidth = 1.5;
-    if (l.type === 'elevator') { ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke(); }
+    if (l.type === 'elevator') {
+      if (o.conventions) {
+        // Lift car as core poché (A: a 1.8 m car centred on the stop; contract 1 has no shaft polygon).
+        const h = Math.max(5, 0.9 * v.scale);
+        ctx.save(); ctx.beginPath(); ctx.rect(x - h, y - h, 2 * h, 2 * h); ctx.clip();
+        ctx.globalAlpha = 0.35; ctx.fillStyle = PLAN.poche; ctx.fillRect(x - h, y - h, 2 * h, 2 * h); ctx.globalAlpha = 1;
+        ctx.strokeStyle = PLAN.poche; ctx.lineWidth = 0.6; hatch(ctx, x - h, y - h, x + h, y + h); ctx.restore();
+        ctx.strokeStyle = PLAN.wall; ctx.lineWidth = WALL_PX.core; ctx.strokeRect(x - h, y - h, 2 * h, 2 * h);
+        ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(x - h, y - h); ctx.lineTo(x + h, y + h); ctx.moveTo(x + h, y - h); ctx.lineTo(x - h, y + h); ctx.stroke();
+        placed.push([x - h, y - h, x + h, y + h]);
+      } else { ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke(); }
+    }
     else { ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(x - 6, y + k * 3.5); ctx.lineTo(x + 6, y + k * 3.5); } ctx.stroke(); }
     placed.push([x - 6, y - 6, x + 6, y + 6]);
     if (o.labels) stopLabels.push([l.id, x, y]);
   }
-  if (o.targets) {
+  if (o.targets && !o.conventions) {
     ctx.fillStyle = PLAN.target;
     for (const t of plan.targets.filter((x) => x.level === levelId)) { const [x, y] = S(t.point[0], t.point[1]); ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
   }
   if (o.labels) drawRoomLabels(ctx, v, plan, levelId, placed, stopLabels, { priority: o.labelPriority });
+}
+
+/** Door swing (R4-FIX8a): a quarter arc whose leaf is the door width, opening into the room the plan's `swing` names
+ *  (into-a / into-b; "both" and a missing swing open into the non-circulation room). The hinge jamb is not in contract
+ *  1: A, the segment's first end. With no swing data (`none`) the leaf is drawn straight, without an arc. An opening over
+ *  3 m is an open edge (dashed 0.5 px). */
+function drawSwing(ctx: CanvasRenderingContext2D, v: View, d: Plan['doors'][number], wm: number, rooms: Map<string, Plan['rooms'][number]>) {
+  const [p, q] = d.segment, S = (x: number, y: number) => toScreen(v, x, y);
+  ctx.save(); ctx.strokeStyle = PLAN.stop; ctx.lineWidth = WALL_PX.open;
+  if (wm > OPEN_EDGE) {
+    const [a, b] = [S(p[0], p[1]), S(q[0], q[1])];
+    ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
+    return;
+  }
+  const tx = (q[0] - p[0]) / (wm || 1), ty = (q[1] - p[1]) / (wm || 1);
+  const ra = rooms.get(d.rooms[0]), rb = rooms.get(d.rooms[1]);
+  const swing = (d as { swing?: string }).swing ?? 'none';
+  const into = swing === 'into-a' ? ra : swing === 'into-b' ? rb : rb && !rb.is_circulation ? rb : ra && !ra.is_circulation ? ra : rb ?? ra;
+  const named = swing === 'none' ? undefined : into;
+  const m: [number, number] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  let nx = -ty, ny = tx;
+  if (into && !inPoly(into.polygon, m[0] + nx * 0.3, m[1] + ny * 0.3)) { nx = -nx; ny = -ny; }
+  const leaves: [readonly number[], number, number, number][] = wm > 1.6 ? [[p, tx, ty, wm / 2], [q, -tx, -ty, wm / 2]] : [[p, tx, ty, wm]];
+  ctx.lineWidth = 0.8;
+  for (const [h, ux, uy, w] of leaves) {
+    const [hx, hy] = S(h[0], h[1]), [lx, ly] = S(h[0] + nx * w, h[1] + ny * w);
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(lx, ly); ctx.stroke();
+    if (!named) continue;
+    const [cx, cy] = S(h[0] + ux * w, h[1] + uy * w);
+    const a0 = Math.atan2(ly - hy, lx - hx), a1 = Math.atan2(cy - hy, cx - hx);
+    let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    ctx.setLineDash([2, 2]); ctx.lineWidth = 0.5; ctx.beginPath(); ctx.arc(hx, hy, w * v.scale, a0, a0 + da, da < 0); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 0.8;
+  }
+  ctx.restore();
 }
 
 /** Room and stop labels alone, over everything drawn so far (R2F10a): call drawWalls with labels off first. */
@@ -89,14 +217,14 @@ export function roomCode(label: string | undefined, id: string): string {
   return m ? m[1].toUpperCase() : '';
 }
 
-/** Label candidates, longest first: full name, short name ("PO-W1", "MTG", "WC-W"), room code. */
+/** Label candidates, longest first (R4-FIX9a): code + name, else the code alone ("PO-EN-N4 · Private office",
+ *  "PO-EN-N4"); a room without a number code has its name only ("Women's WC", "Coffee Bar"). Never another word. */
 export function labelCandidates(r: { id: string; label?: string; tag: string }): string[] {
-  const full = displayName(r); // the single display-name source (R3-FIX6c)
-  const code = roomCode(r.label, r.id), base = TAG_SHORT[r.tag] ?? r.tag.slice(0, 4).toUpperCase();
-  const sex = r.tag === 'wc' ? (/women/i.test(full) ? 'W' : /\bmen/i.test(full) ? 'M' : '') : '';
-  const short = base ? [base, sex || code].filter(Boolean).join('-') : code;
-  return [...new Set([full, short, code].filter(Boolean))];
+  const l = roomLabel(r);
+  return l.code ? [l.full, l.code] : [l.name];
 }
+/** @deprecated round-1 short tags; kept for the export of `roomCode` callers only. */
+export const TAG_SHORT_NAMES = TAG_SHORT;
 
 function polyArea(p: readonly (readonly [number, number])[]) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; }
 function inPoly(p: readonly (readonly [number, number])[], x: number, y: number) {
@@ -185,7 +313,7 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
     const clear = pts.length && bw * bh > 120 * 80 ? clearAnchor(r.polygon, v, pts, 12) : null;
     const [ax, ay] = clear ?? labelAnchor(r.polygon), [x, y] = toScreen(v, ax, ay);
     for (const cand of labelCandidates(r)) {
-      const text = big ? cand.toUpperCase() : cand, w = ctx.measureText(text).width + 8;
+      const text = cand, w = ctx.measureText(text).width + 8; // one name, never re-cased (R4-FIX9a)
       if (w > bw || lh > bh) continue;
       const rect: Rect = [x - w / 2, y - lh / 2, x + w / 2, y + lh / 2];
       // The whole label box inside the room (an L-shaped room's bbox is not enough).

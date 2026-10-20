@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer, type Sprite } from 'three';
 import { frameAt, purposeAt } from '@behavior-sim/sim-core';
 import type { FlowController } from '../app/flow/controller';
-import { PURPOSE_COLOUR } from '../view/theme';
+import { PURPOSE_COLOUR, STAYING } from '../view/theme';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RunSession } from '../app/session';
 import type { DesignOverlay, LayerState, Legend } from '../view/PlanRenderer';
@@ -214,7 +214,7 @@ export default function View3D(props: View3DProps) {
       return;
     }
     flowActive.current = true;
-    const grey = new Color('#a8a69f'), pc = PURPOSE_COLOUR.map((x) => new Color(x));
+    const grey = new Color(STAYING), pc = PURPOSE_COLOUR.map((x) => new Color(x));
     let last = 0;
     const sync = (force = false) => {
       const now = performance.now();

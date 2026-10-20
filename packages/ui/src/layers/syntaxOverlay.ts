@@ -1,6 +1,6 @@
 // Space-syntax overlay (spec §7, §11 "VGA integration", plausibility only): depthmapX-style Visual Integration [HH] on
 // the 1 m VGA grid, computed by the analysis worker (analysis/vgaWorker.ts), violet ramp, non-walkable / undefined = clear.
-import { RAMP, rampAt } from '../view/theme';
+import { RAMPS, rampAt } from '../view/theme';
 import type { View } from '../view/transform';
 import { paintCells, type CellGrid } from './grid';
 
@@ -10,7 +10,7 @@ export function drawVga(ctx: CanvasRenderingContext2D, v: View, r: VgaResult): {
   let min = Infinity, max = -Infinity;
   for (const x of r.hh) if (Number.isFinite(x)) { if (x < min) min = x; if (x > max) max = x; }
   if (!(max > min)) return { min, max };
-  paintCells(ctx, v, r.grid, (i) => (Number.isFinite(r.hh[i]) ? rampAt(RAMP.violet, (r.hh[i] - min) / (max - min)) : null), 0.8);
+  paintCells(ctx, v, r.grid, (i) => (Number.isFinite(r.hh[i]) ? rampAt(RAMPS.visibility, (r.hh[i] - min) / (max - min)) : null), 0.8);
   return { min, max };
 }
 

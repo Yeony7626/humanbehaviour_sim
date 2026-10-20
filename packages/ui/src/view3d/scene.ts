@@ -4,7 +4,7 @@
 import {
   AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, EdgesGeometry, Group,
   HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, Material, Matrix4, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, Object3D, Scene, Shape, ShapeGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Box3, Vector3,
+  MeshLambertMaterial, Object3D, Scene, SRGBColorSpace, Sprite, SpriteMaterial, Box3, Vector3,
 } from 'three';
 import type { RunSession } from '../app/session';
 import { CEILING_M, CHAIR_M, buildLevelModel, type LevelModel } from './model';
@@ -28,7 +28,7 @@ function materials(): Record<MeshKey, Material> {
 }
 
 /** Text sprite `h` metres tall (world units, so it scales with the plan in either projection). */
-export function textSprite(lines: string[], h: number, colour = INK.primary, depthTest = false): Sprite {
+export function textSprite(lines: string[], h: number, colour: string = INK.primary, depthTest = false): Sprite {
   const px = 48, pad = 12, c = document.createElement('canvas'), ctx = c.getContext('2d')!;
   ctx.font = `600 ${px}px ${FONT}`;
   const w = Math.ceil(Math.max(...lines.map((l) => ctx.measureText(l).width))) + 2 * pad;
@@ -102,7 +102,8 @@ export class Plan3D {
         group.add(chairs); this.disposables.push(chairs);
       }
       const label = textSprite([`${model.id}${model.name !== model.id ? ` · ${model.name}` : ''}`, `floor +${model.z.toFixed(2)} m · ${model.ftf.toFixed(2)} m floor to floor`], Math.min(1.5, Math.max(0.5, Math.max(model.bbox.x1 - model.bbox.x0, model.bbox.y1 - model.bbox.y0) / 45)), INK.primary, true); // hidden behind upper floors like the plan it names
-      label.center.set(0, 0); label.position.set(model.bbox.x0, model.bbox.y1 + 0.8, CEILING_M + 0.3); // above this level's walls, under the next slab
+      // Anchored outside the plate's bounding box (R4-FIX9e): right-aligned left of the plate, at its north edge.
+      label.center.set(1, 1); label.position.set(model.bbox.x0 - 1, model.bbox.y1, CEILING_M + 0.3); // above this level's walls, under the next slab
       group.add(label); this.disposables.push(label.material.map!, label.material);
       const flow = new FlowPlane(drape.box); group.add(flow.mesh);
       this.scene.add(group);
@@ -169,12 +170,8 @@ export class Plan3D {
     const frame = new LineSegments(new EdgesGeometry(new BoxGeometry(L, w, 0.04)), new LineBasicMaterial({ color: INK.primary }));
     frame.position.set(x0 + L / 2, y, z); this.markers.add(frame);
     const lab = textSprite([`${L} m (true scale)`], Math.max(0.6, L / 8)); lab.center.set(0, 0.5); lab.position.set(x0 + L + 0.6, y, z + 0.05); this.markers.add(lab);
-    // +y arrow (plan frame, spec §1.1; north is not part of contract 1).
-    const al = Math.max(2, L / 3), ax = x0 + L + Math.max(6, L * 0.9), sh = new Shape();
-    sh.moveTo(-al * 0.06, -al / 2); sh.lineTo(al * 0.06, -al / 2); sh.lineTo(al * 0.06, al * 0.2); sh.lineTo(al * 0.2, al * 0.2);
-    sh.lineTo(0, al / 2); sh.lineTo(-al * 0.2, al * 0.2); sh.lineTo(-al * 0.06, al * 0.2); sh.closePath();
-    const arrow = new Mesh(new ShapeGeometry(sh), black); arrow.position.set(ax, y, z); this.markers.add(arrow);
-    const yl = textSprite(['plan +y (true north not set)'], Math.max(0.6, L / 8)); yl.center.set(0, 0.5); yl.position.set(ax + al * 0.3, y + al * 0.3, z + 0.05); this.markers.add(yl);
+    // True north is not set (R4-FIX8b): no arrow, an "N not set" note offset below the scale bar by its height (R4-FIX9e).
+    const yl = textSprite(['N not set'], Math.max(0.5, L / 10), INK.muted); yl.center.set(0, 1); yl.position.set(x0, y - w / 2 - Math.max(0.6, L / 8) * 1.2, z + 0.05); this.markers.add(yl);
   }
 
   dispose() {

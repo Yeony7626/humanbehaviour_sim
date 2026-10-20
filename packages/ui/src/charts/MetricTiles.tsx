@@ -4,15 +4,15 @@ import type { RunRecord } from '@behavior-sim/sim-core';
 import type { RunSetSummary } from '../runset/aggregate';
 import { fmt } from './core';
 
-export const METRIC_INFO: Record<string, { label: string; unit: string; scale?: number; note?: string }> = {
+export const METRIC_INFO: Record<string, { label: string; unit: string; scale?: number; note?: string; /** Source of a benchmark (S-code), shown on hover only (R4-FIX2d). */ src?: string }> = {
   copresence_share: { label: 'Co-presence share', unit: '%', scale: 100, note: 'interacting ÷ present, over snapshots (headline)' },
   copresence_per_100m2: { label: 'Interacting per 100 m²', unit: 'p/100 m²', note: 'mean over occupied rooms at snapshots' },
   chance_encounters_per_person_hour: { label: 'Chance encounters', unit: '/person·h', note: 'secondary' },
-  utilisation_average: { label: 'Desk utilisation (avg)', unit: '%', scale: 100, note: 'benchmark 41 % (S15)' },
-  utilisation_peak_hour: { label: 'Desk utilisation (peak h)', unit: '%', scale: 100, note: 'benchmark 68 % (S15)' },
+  utilisation_average: { label: 'Desk utilisation (avg)', unit: '%', scale: 100, note: 'benchmark 41 %', src: 'S15' },
+  utilisation_peak_hour: { label: 'Desk utilisation (peak h)', unit: '%', scale: 100, note: 'benchmark 68 %', src: 'S15' },
   queue_wait_mean_s: { label: 'Queue wait (mean)', unit: 's' },
   queue_wait_p95_s: { label: 'Queue wait (p95)', unit: 's' },
-  lift_awt_s: { label: 'Lift average wait', unit: 's', note: 'benchmark 25–42 s (S12)' },
+  lift_awt_s: { label: 'Lift average wait', unit: 's', note: 'benchmark 25–42 s', src: 'S12' },
 };
 
 export const metricLabel = (k: string) => METRIC_INFO[k]?.label ?? k;
@@ -33,7 +33,7 @@ export function MetricTiles({ record, summary, end }: { record: RunRecord; summa
         <span className="tn">{p.arrived} entered incl. visitors and returns · {p.generated} people in the population (occupants + visitors) · {p.departed} left{end ? ` by ${end}` : ''}</span>
       </div>
       {keys.map((k) => (
-        <div className={`tile${overUtilised(k, record.summary.metrics[k]) ? ' over' : ''}`} key={k} title={k}>
+        <div className={`tile${overUtilised(k, record.summary.metrics[k]) ? ' over' : ''}`} key={k} title={METRIC_INFO[k]?.src ? `${k} · benchmark source ${METRIC_INFO[k].src}` : k}>
           <span className="tl">{metricLabel(k)}</span>
           {summary?.metrics[k] && summary.n > 1
             ? <span className="tv">{metricValue(k, summary.metrics[k].mean)}<small> ± {metricValue(k, summary.metrics[k].ci)} {metricUnit(k)}</small></span>

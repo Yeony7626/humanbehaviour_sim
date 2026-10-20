@@ -2,7 +2,7 @@
 // sitting or standing), or person-seconds on the floor (all counted actors), from the worker accumulators (spec §3
 // `accumulators`). Window: the whole run, or the hour of the playhead (difference of two hourly copies).
 import type { AccSample } from '../app/session';
-import { RAMP, rampAt } from '../view/theme';
+import { RAMPS, rampAt } from '../view/theme';
 import type { View } from '../view/transform';
 import { cellMask, paintCells, positiveQuantile, smooth, type CellGrid } from './grid';
 
@@ -93,17 +93,17 @@ export const radiusCells = (g: CellGrid, m: number) => Math.max(0, Math.round(m 
 export function drawHeatmap(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, w: WindowValues, kind: 'dwell' | 'density', mask?: Uint8Array, key?: string, smoothOn = false): ScaleInfo {
   const sm = smoothOn ? smooth(g, w.values, radiusCells(g, 0.75), mask, key && `${key}:${kind}:${w.t0_s}:${w.t1_s}`) : w.values;
   const area = g.cell * g.cell;
-  if (kind === 'dwell') return drawSequential(ctx, v, g, Array.from(sm, (s) => s / area / 3600), RAMP.blue, 'person-hours dwelt per m²', 0.85, smoothOn);
+  if (kind === 'dwell') return drawSequential(ctx, v, g, Array.from(sm, (s) => s / area / 3600), RAMPS.presence, 'person-hours dwelt per m²', 0.85, smoothOn);
   // person-seconds → mean people per m² over the window
   const span = Math.max(1e-9, w.t1_s - w.t0_s);
-  return drawSequential(ctx, v, g, Array.from(sm, (s) => s / (area * span)), RAMP.blue, 'mean P/m²', 0.85, smoothOn);
+  return drawSequential(ctx, v, g, Array.from(sm, (s) => s / (area * span)), RAMPS.presence, 'mean P/m²', 0.85, smoothOn);
 }
 
 /** Paint a dwell field (true 1 m cells, sqrt scale capped at its top) and return its legend scale. */
 export function drawDwell(ctx: CanvasRenderingContext2D, v: View, f: DwellField, where: (i: number) => string, excludeDesks: boolean): ScaleInfo {
-  if (f.max > 0) paintCells(ctx, v, f.g, (i) => (f.values[i] > 0 ? rampAt(RAMP.blue, 0.12 + 0.88 * dwellU(f.values[i], f.max)) : null), 0.85, false);
+  if (f.max > 0) paintCells(ctx, v, f.g, (i) => (f.values[i] > 0 ? rampAt(RAMPS.presence, 0.12 + 0.88 * dwellU(f.values[i], f.max)) : null), 0.85, false);
   return {
-    max: f.max, unit: 'hours occupied per m²', ramp: RAMP.blue, faint: f.faint,
+    max: f.max, unit: 'hours occupied per m²', ramp: RAMPS.presence, faint: f.faint,
     hot: f.hot ? { value: f.hot.value, where: where(f.hot.i) } : undefined,
     note: `1 m cells; top = 98th percentile of ${excludeDesks ? 'the non-desk cells (own-desk sitting left out)' : 'all cells'}; square-root scale, cells above it show as ≥ max`,
   };

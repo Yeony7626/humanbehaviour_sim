@@ -2,7 +2,7 @@
 // sorted; hovering a bar names the room on the plan (onHover → room id).
 import { useState } from 'react';
 import type { Plan, RunRecord } from '@behavior-sim/sim-core';
-import { INK, SERIES } from '../view/theme';
+import { INK, RAMPS } from '../view/theme';
 import { ChartFrame, FONT, fmt, linear, niceTicks, useWidth } from './core';
 
 const MEASURES = {
@@ -36,7 +36,7 @@ export function SpaceChart({ record, plan, onHover }: { record: RunRecord; plan:
               <g key={r.room} onMouseEnter={() => onHover?.(r.room)} onMouseLeave={() => onHover?.(null)}>
                 <rect x={0} y={i * rowH} width={w} height={rowH} fill="transparent" />
                 <text x={labelW - 6} y={i * rowH + 14} textAnchor="end" fill={INK.secondary}>{r.label}</text>
-                <rect x={labelW} y={i * rowH + 4} width={Math.max(0, x(r.v) - labelW)} height={rowH - 8} rx={3} fill={SERIES[0]}><title>{`${r.label}: ${fmt(r.v)} ${m.unit}`}</title></rect>
+                <rect x={labelW} y={i * rowH + 4} width={Math.max(0, x(r.v) - labelW)} height={rowH - 8} rx={3} fill={RAMPS.presence[4]}><title>{`${r.label}: ${fmt(r.v)} ${m.unit}`}</title></rect>
                 <text x={x(r.v) + 4} y={i * rowH + 14} fill={INK.primary} fontSize={10}>{fmt(r.v, 1)}</text>
               </g>
             ))}

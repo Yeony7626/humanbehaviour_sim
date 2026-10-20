@@ -38,9 +38,10 @@ describe('review round 1', () => {
 
   it('labels.fallbacks_and_anchor', () => {
     expect(roomCode('Private Office W1 (west wing)', 'L02-office-w-w1')).toBe('W1');
-    expect(labelCandidates({ id: 'L02-office-w-w1', label: 'Private Office W1 (west wing)', tag: 'cellular' })).toEqual(['Private Office W1 (west wing)', 'PO-W1', 'W1']);
-    expect(labelCandidates({ id: 'L02-wc-women', label: "Proposed Women's Room", tag: 'wc' })).toEqual(["Women's Room", 'WC-W']);
-    expect(labelCandidates({ id: 'L02-conf-n', label: 'Conference (north)', tag: 'meeting' })[1]).toBe('MTG');
+    // Round 4 (R4-FIX9a): one name per room — the code alone or code + name, never another word; codes by wing.
+    expect(labelCandidates({ id: 'L02-office-w-w1', label: 'Private Office W1 (west wing)', tag: 'cellular' })).toEqual(['PO-W-W1 · Private office', 'PO-W-W1']);
+    expect(labelCandidates({ id: 'L02-wc-women', label: "Proposed Women's Room", tag: 'wc' })).toEqual(["Women's WC"]);
+    expect(labelCandidates({ id: 'L02-conf-n', label: 'Conference (north)', tag: 'meeting' })).toEqual(['Conference (north)']);
     // L-shape: the area centroid (1.8, 1.8) is close to the inner corner; the anchor moves into a leg, inside the room.
     const L: [number, number][] = [[0, 0], [6, 0], [6, 2], [2, 2], [2, 6], [0, 6]];
     const [x, y] = labelAnchor(L);

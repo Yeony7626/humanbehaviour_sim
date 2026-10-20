@@ -34,7 +34,7 @@ export interface MetricDef {
   multiLevel?: boolean;
 }
 
-const AMENITY_LABEL: Record<string, string> = { 'cafe-kitchen': 'café / kitchen', wc: 'WC', meeting: 'meeting room', 'print-aux': 'print / copy', amenity: 'amenity room', 'parcel-room': 'parcel room' };
+const AMENITY_LABEL: Record<string, string> = { 'cafe-kitchen': 'café / kitchen', wc: 'WC', meeting: 'meeting room', 'print-aux': 'print / copy', amenity: 'amenity room', 'parcel-room': 'parcel room', cellular: 'private office', 'open-plan': 'open plan', reception: 'reception' };
 export const amenityLabel = (tag: string) => AMENITY_LABEL[tag] ?? tag;
 
 /** The metric registry for a plan option (amenity rows depend on which amenity tags the plan has). */

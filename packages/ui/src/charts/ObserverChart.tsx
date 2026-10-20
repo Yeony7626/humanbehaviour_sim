@@ -16,7 +16,7 @@ export function ObserverChart({ snapshots, start_s, t1_s, onSeek }: { snapshots:
   const step = snapshots.length > 1 ? x(snapshots[1].t_s) - x(snapshots[0].t_s) : 40;
   const bw = Math.max(3, Math.min(28, step - 2)); // 2 px surface gap between bars
   return (
-    <ChartFrame title="Observer codes at each snapshot" subtitle="people per code (S37) · visiting / chatting groups in the tooltip · click a bar to jump there"
+    <ChartFrame title="Observer codes at each snapshot" subtitle="people per code · visiting / chatting groups in the tooltip · click a bar to jump there"
       legend={codes.map((c) => ({ name: CODE_NAME[c], colour: CODE_COLOUR[c] }))} fileName="observer-codes"
       table={{ head: ['time', ...codes.map((c) => CODE_NAME[c]), 'visiting groups', 'chatting groups'], rows: snapshots.map((s, i) => [hhmm(start_s + s.t_s), ...counts[i], s.visiting?.length ?? 0, s.chatting?.length ?? 0]) }}>
       {(svgRef) => (

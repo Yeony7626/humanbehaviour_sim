@@ -119,8 +119,9 @@ describe('R2F3 flow controller', () => {
     expect(c.clock.playing).toBe(false);
     // Trail length label from the speed actually in use.
     c.clock.set({ speed: 300 });
-    expect(c.trailS()).toBe(450);
-    expect(durText(c.trailS())).toBe('7.5 min');
+    // Round 4 (R4-FIX10c) replaces 1.5 s: at 300× the trails cover at least 4 s of wall time.
+    expect(c.trailS()).toBe(1200);
+    expect(durText(c.trailS())).toBe('20 min');
     c.clock.set({ speed: 10 });
     expect(durText(c.trailS())).toBe('20 s');
   });
@@ -209,9 +210,9 @@ describe('R2F10 labels and names', () => {
     const ids = b.rooms.filter((r) => /east wing north/.test(r.label ?? '') && /Office (N4|N5|E1|E2|E3)\b/.test(r.label ?? '')).map((r) => r.id);
     expect(roomList(b, ids)).toBe('5 private offices in the east wing north: N4–N5, E1–E3');
     const a = plan('arch540-fit-a-open');
-    expect(elementName(a, { id: 'L02-d-wc-women-n', kind: 'door', label: 'door L02-d-wc-women-n' })).toBe("Women's Room door");
+    expect(elementName(a, { id: 'L02-d-wc-women-n', kind: 'door', label: 'door L02-d-wc-women-n' })).toBe("Women's WC door"); // one room name everywhere (R4-FIX9a)
     const g = doorGeom(a).get('L02-d-wc-women-n')!;
-    expect(g.name).toBe("Women's Room");
+    expect(g.name).toBe("Women's WC");
     expect(g.code).toMatch(/^D-\d\d$/);
     // Plain sides: no "+x" or "plan frame" in the lever text.
     const lv = a.levels[0].id, pts = a.rooms.filter((r) => r.level === lv).flatMap((r) => r.polygon);

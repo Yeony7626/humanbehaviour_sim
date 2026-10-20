@@ -40,11 +40,13 @@ describe('R3-FIX3 per person who arrived', () => {
   });
 
   it('format.one_mean_ci_formatter', () => {
-    // CI to 2 significant figures, mean to the same decimal place, one formatter for the Denominators and the scorecard.
+    // Round 4 (R4-FIX6c) replaces the round-3 rule: the mean to 3 significant figures, the CI at the mean's decimal place;
+    // people to 1 decimal. One formatter for the Denominators and the scorecard.
     const s = { n: 5, mean: 69.9161, sd: 0.06, ci: 0.0803, exact: false };
-    expect(fmtStat(s, '', 1)).toBe('69.916 ± 0.080');
-    expect(fmtStat({ ...s, mean: 263.2, ci: 3.14 }, '', 1)).toBe('263.2 ± 3.1');
-    expect(fmtStat(statOf([263, 261, 266, 262, 264]), '', 1)).toMatch(/^263\.2 ± \d\.\d$/);
+    expect(fmtStat(s, '', 1)).toBe('69.9 ± 0.1');
+    expect(fmtStat({ ...s, mean: 263.2, ci: 3.14 }, '', 1)).toBe('263 ± 3');
+    expect(fmtStat({ ...s, mean: 263.2, ci: 3.14 }, 'people', 1)).toBe('263.2 ± 3.1 people');
+    expect(fmtStat(statOf([263, 261, 266, 262, 264]), '', 1)).toMatch(/^263 ± \d$/);
   });
 
   it('presence.two_seeds_stationary_agent_mean_per_day', () => {
@@ -103,11 +105,12 @@ describe('R3-FIX4 / R3-FIX5 flow stamp, busiest link, captions', () => {
     const [a, b] = c.stampLines();
     expect(a).toBe('thickest line here = 30 people/h'); // the busiest link, one definition with the readout
     expect(a).not.toContain('day mean');
-    expect(b).toBe('scale top = 40 (door d1 in, peak hour)');
+    // Round 4 (R4-FIX4b): the line scale top comes from the lines only (the door arrow of 40 has its own scale).
+    expect(b).toBe('line scale top = 30 (line: L00, peak hour)');
     c.update({ mode: 'day' });
     const [x, y] = c.stampLines();
     expect(x).toBe('thickest line here = 20 people/h (day mean)');
-    expect(y).toBe('scale fixed to the peak-hour top 40');
+    expect(y).toBe('line scale fixed to the peak-hour top 30');
   });
 
   it('flow.one_busiest_link_definition', () => {
@@ -129,13 +132,14 @@ describe('R3-FIX4 / R3-FIX5 flow stamp, busiest link, captions', () => {
 
   it('caption.describes_what_is_drawn', () => {
     expect(captionOf('replay', null, 9900, 25200, 1, 5, { field: 'dwell', window: 'run', excludeDesks: true })).toBe('Dwell: hours spent per m² over the whole run (seed 1), own desks left out; darker = people linger.');
-    expect(captionOf('replay', null, 10080, 25200, 1, 5, { field: 'los', window: 'run' })).toBe('Crowding A–F around each standing person at 09:48 (seed 1); A = free, F = jammed.');
+    expect(captionOf('replay', null, 10080, 25200, 1, 5, { field: 'los', window: 'run' })).toBe('How crowded it is around each standing person at 09:48 (seed 1): A = free … F = jammed.'); // plain wording (R4-FIX2d)
     expect(captionOf('flow', null, 0, 25200, 1, 5)).toBe('Flow appears when the run set finishes.');
     const c = new FlowController();
     c.update({ set });
     c.setShow({ lines: false, doors: false, ribbons: true });
-    expect(captionOf('flow', c, 0, 25200, 1, 5)).toBe('Ribbons: trips per day from desk zones to each destination, whole day, 5-seed mean (ribbons: whole day).');
-    expect(c.windowBadge()).toContain('ribbons: whole day');
+    // Round 4 (R4-FIX4c): with ribbons only, caption and badge read "trips/day from desk zones · 5-seed mean".
+    expect(captionOf('flow', c, 0, 25200, 1, 5)).toBe('Ribbons: trips/day from desk zones · 5-seed mean.');
+    expect(c.windowBadge()).toBe('trips/day from desk zones · 5-seed mean');
   });
 
   it('flow.per_100_arrived_scale', () => {
@@ -145,7 +149,8 @@ describe('R3-FIX4 / R3-FIX5 flow stamp, busiest link, captions', () => {
     expect(scaleView(peak, 1)).toBe(peak);
     const c = new FlowController();
     c.update({ set, norm: 0.5, normLabel: ' per 100 arrived' });
-    expect(c.baseScale().flowMax).toBe(20);
+    expect(c.baseScale().flowMax).toBe(15); // lines only (R4-FIX4b): 30 × 0.5
+    expect(c.baseScale().doorMax).toBe(20); // the door arrows' own top: 40 × 0.5
     expect(c.unit()).toBe('people/h per 100 arrived');
     // The A|B clip: links under the floor are counted, with their share of all link entries.
     expect(hiddenLinks(peak, 10)).toEqual({ n: 1, share: 6 / 36 });

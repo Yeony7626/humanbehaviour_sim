@@ -1,6 +1,6 @@
 // Multi-seed statistics for every number the design views show (spec §13 P5: N seeds, CI = t₀.₉₇₅ × s / √N).
 import { tQuantile } from '../../runset/aggregate';
-import { fmt } from '../../charts/format';
+import { fmt, fmtStat as fmtStatRule, type NumKind } from '../../charts/format';
 
 /** Mean ± CI over seeds. `exact`: a plan-geometry number with no seed variance (shown without ±). */
 export interface Stat { n: number; mean: number; sd: number; ci: number; exact: boolean }
@@ -51,12 +51,5 @@ export function fmtMeanCi(mean: number, ci: number, digits = 1): [string, string
   return [m === '-0' || /^-0\.0*$/.test(m) ? m.slice(1) : m, r(ci)];
 }
 
-/** "48 ± 3 s" · "48 s (geometry)" · "48 s (1 seed)". `scale` multiplies (e.g. 100 for %). Mean shown at the CI's precision. */
-export function fmtStat(s: Stat, unit: string, digits = 1, scale = 1): string {
-  if (!Number.isFinite(s.mean)) return '—';
-  const v = fmt(s.mean * scale, digits), u = unit ? ` ${unit}` : '';
-  if (s.exact) return `${v}${u}`;
-  if (s.n < 2) return `${v}${u} (1 seed)`;
-  const [m, c] = fmtMeanCi(s.mean * scale, s.ci * scale, digits);
-  return `${m} ± ${c}${u}`;
-}
+/** "48.3 ± 3.1 s" · "16.3 s" (geometry) · "5 s (1 seed)": the one rounding rule of charts/format.ts (R4-FIX6c). */
+export const fmtStat = (s: Stat, unit: string, digits = 1, scale = 1, kind?: NumKind): string => fmtStatRule(s, unit, digits, scale, kind);

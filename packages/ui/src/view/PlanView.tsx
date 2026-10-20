@@ -45,6 +45,12 @@ export function PlanView(props: {
   onFit?: () => void;
   /** Width [px] kept free on the right of the fitted plan for the door callouts (Flow, R3-FIX4d). */
   gutter?: number;
+  /** The view left or came back to the fit (R4-FIX1b): the App shows the focus chip whenever it is not at fit. */
+  onViewChange?: (atFit: boolean) => void;
+  /** Title strip (R4-FIX8c) drawn along the canvas bottom. */
+  title?: string[];
+  /** People on a question tab as small dark ticks (R4-FIX1d). */
+  peopleTicks?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const r = useRef<PlanRenderer | null>(null);
@@ -57,12 +63,24 @@ export function PlanView(props: {
   const coreRef = useRef(props.onCore); coreRef.current = props.onCore;
   const fitRef = useRef(props.onFit); fitRef.current = props.onFit;
   const gutterRef = useRef(props.gutter ?? 0); gutterRef.current = props.gutter ?? 0;
-  const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(session.plan, id), Math.max(200, ren.width - gutterRef.current), ren.height, 1);
+  const viewRef = useRef(props.onViewChange); viewRef.current = props.onViewChange;
+  // The title strip and the scale bar sit under the plan: fit above them (R4-FIX8c).
+  const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(session.plan, id), Math.max(200, ren.width - gutterRef.current), Math.max(120, ren.height - (ren.title.length ? 22 : 0)), 1);
   const [w, setW] = useState(800);
+  const atFit = useRef(true);
+  /** Report whether the view is at fit (R4-FIX1b), only on a change. */
+  const report = () => {
+    const ren = r.current, lv = session.plan?.levels[level];
+    if (!ren || !lv) return;
+    const f = fitBox(ren, lv.id);
+    ren.fitScale = f.scale;
+    const now = Math.abs(ren.view.scale / f.scale - 1) < 0.02 && Math.abs(ren.view.ox - f.ox) * f.scale < 4 && Math.abs(ren.view.oy - f.oy) * f.scale < 4;
+    if (now !== atFit.current) { atFit.current = now; viewRef.current?.(now); }
+  };
 
   const paint = () => {
     cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => { r.current?.render(); if (r.current) props.onLegend?.(r.current.legend); });
+    raf.current = requestAnimationFrame(() => { report(); r.current?.render(); if (r.current) props.onLegend?.(r.current.legend); });
   };
   const fitScale = () => { const ren = r.current, lv = session.plan?.levels[level]; return ren && lv ? fitBox(ren, lv.id) : null; };
   /** Animate the view to `to` over FOCUS_MS (ease-out). */
@@ -79,7 +97,7 @@ export function PlanView(props: {
       const x = cx(from) + (cx(to) - cx(from)) * e, y = cy(from) + (cy(to) - cy(from)) * e;
       r.current.view = { scale, ox: x - ren.width / 2 / scale, oy: y + ren.height / 2 / scale };
       r.current.render(); props.onLegend?.(r.current.legend);
-      if (u < 1) anim.current = requestAnimationFrame(step);
+      if (u < 1) anim.current = requestAnimationFrame(step); else report();
     };
     anim.current = requestAnimationFrame(step);
   };
@@ -88,6 +106,7 @@ export function PlanView(props: {
   useEffect(() => {
     const ren = new PlanRenderer(cv.current!);
     ren.labelsLast = true; // room labels over people and overlays (R3-FIX6c)
+    ren.conventions = true; // wall weights, poché, door swings (R4-FIX8a); never on the render-gate page
     r.current = ren; props.register?.(level, ren);
     let alive = true, fitRaf = 0;
     // Guarded: the ResizeObserver can fire after unmount or while a scene with fewer levels is loading (the old
@@ -112,9 +131,14 @@ export function PlanView(props: {
     if (!ren) return;
     ren.session = session; ren.level = level; ren.layers = props.layers; ren.highlightRoom = props.highlightRoom; ren.vga = props.vga;
     if (props.design) ren.design = props.design;
+    ren.peopleTicks = !!props.peopleTicks;
+    const had = ren.title.length > 0;
+    ren.title = props.title ?? [];
+    // A title strip appearing or going changes the fit area: refit when the view was at fit.
+    if (had !== ren.title.length > 0 && atFit.current && fitted.current) { const lv = session.plan?.levels[level]; if (lv) ren.view = fitBox(ren, lv.id); }
     paint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level]);
+  }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level, props.title?.join('|'), props.peopleTicks]);
 
   // Animated flow: hold the clock and repaint on every tick while on.
   useEffect(() => {

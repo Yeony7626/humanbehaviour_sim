@@ -14,7 +14,8 @@ import { FlowController } from '../app/flow/controller';
 import { AnimClock } from '../app/flow/clock';
 import { buildFlowSet, type FlowSet } from '../app/flow/model';
 import { peakWindow } from '@behavior-sim/sim-core';
-import { FlowBar, FlowClock, FlowLegend, useFlowState } from '../app/flow/FlowControls';
+import { FlowBar, FlowClock, FlowLegend, FlowStrip, useFlowState } from '../app/flow/FlowControls';
+import { PLANS } from '../app/scenes';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { calloutRects, calloutRooms, clipOf, drawMovement, drawPresence, hiddenLinks, minShareOf, movementHits } from '../layers/movement';
 import { drawScaleBar, type Hit } from '../layers/design';
@@ -34,7 +35,7 @@ function link(a: FlowController, b: FlowController) {
     b.show = a.show; b.mode = a.mode; b.recording = false; // one shared stamp: pane A's canvas carries it when recording
     a.scaleOverride = null; b.scaleOverride = null;
     const sa = a.baseScale(), sb = b.baseScale();
-    const ov = { flowMax: Math.max(sa.flowMax, sb.flowMax), ribbonMax: Math.max(sa.ribbonMax, sb.ribbonMax) };
+    const ov = { flowMax: Math.max(sa.flowMax, sb.flowMax), ribbonMax: Math.max(sa.ribbonMax, sb.ribbonMax), doorMax: Math.max(sa.doorMax ?? 0, sb.doorMax ?? 0) };
     a.scaleOverride = ov; b.scaleOverride = ov;
     a.floor = b.floor = AB_FLOOR_SHARE * ov.flowMax;
     b.emit();
@@ -91,24 +92,39 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
     return bs.reduce((u, x) => ({ x0: Math.min(u.x0, x.x0), y0: Math.min(u.y0, x.y0), x1: Math.max(u.x1, x.x1), y1: Math.max(u.y1, x.y1) }));
   }, [a, b, level]);
   useEffect(() => shared.set(null), [shared, level]);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const onNote = useMemo(() => (side: string, n: string) => setNotes((x) => (x[side] === n ? x : { ...x, [side]: n })), []);
   if (!a.plan || !b.plan) return null;
+  const short = (p: Plan) => planShort(p.id);
   return (
     <section className="panel">
-      <header className="row"><div><h3>Flow · A | B</h3><p className="sub">Same window (one peak hour for both: the busiest 60 min of walking over all runs of A and B), same width scale (the larger of A and B{perOn ? ', per 100 people who arrived' : ''}), one extent and one clock, so equal widths mean equal numbers of people; run-set windows over the {a.seeds.length} paired seeds.{lapse ? ` The time-lapse and trails shown now come from seed ${a.seeds[0]} of each option.` : ''}</p></div></header>
-      <div className="abflow-bar"><FlowBar c={ctl.A} start_s={start_s} scope=".abflow" /><FlowClock c={ctl.A} start_s={start_s} inline />
+      <header className="row"><div><h3>Flow · A | B</h3><p className="sub">Same window, same width scale{perOn ? ' (per 100 people who arrived)' : ''}, one extent and one clock: equal widths mean equal numbers of people.{lapse ? ` Time-lapse and trails: seed ${a.seeds[0]} of each option.` : ''}</p></div></header>
+      <div className="abflow-bar"><FlowBar c={ctl.A} start_s={start_s} scope=".abflow" title={`A: ${short(a.plan)} | B: ${short(b.plan)}`} /><FlowClock c={ctl.A} start_s={start_s} inline />
         <span className="seg small" aria-label="flow scale" title={canNorm ? 'per 100 people who arrived compares the plans like with like; total shows the raw people' : 'per 100 needs the people-who-arrived count of both run sets'}>
           <button className={!perOn ? 'on' : ''} onClick={() => setPer('total')}>scale: total</button>
           <button className={perOn ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 arrived{!canNorm ? ' (needs both counts)' : ''}</button>
         </span></div>
+      <FlowStrip c={ctl.A} start_s={start_s} />
       {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
       <div className="abflow planwrap">
-        <FlowPane title={`A · ${a.plan.id}${perOn ? ` · ${fmt(arrA, 0)} arrived` : ''}`} side="A" c={ctl.A} plan={a.plan} level={level} box={box} shared={shared} />
-        <FlowPane title={`B · ${b.plan.id}${perOn ? ` · ${fmt(arrB, 0)} arrived` : ''}`} side="B" c={ctl.B} plan={b.plan} level={level} box={box} shared={shared} />
+        {/* Short pane headers (R4-FIX5d): the option and its people; the clip and busiest detail sit in "how computed". */}
+        <FlowPane title={`A: ${short(a.plan)}${Number.isFinite(arrA) ? ` · ${fmt(arrA, 0)} people arrived` : ''}`} side="A" c={ctl.A} plan={a.plan} level={level} box={box} shared={shared} onNote={onNote} />
+        <FlowPane title={`B: ${short(b.plan)}${Number.isFinite(arrB) ? ` · ${fmt(arrB, 0)} people arrived` : ''}`} side="B" c={ctl.B} plan={b.plan} level={level} box={box} shared={shared} onNote={onNote} />
       </div>
       <p className="sub">drag = pan · Ctrl + wheel = zoom · double-click = fit (both panes together) · click a door for its numbers</p>
       <FlowLegend c={ctl.A} start_s={start_s} />
+      <details className="how"><summary>how computed (A | B panes)</summary>
+        <p>One peak hour for both: the busiest 60 min of walking over all runs of A and B; run-set windows over the {a.seeds.length} paired seeds; width scale = the larger of A's and B's own tops. Door rates (p/min/m) always from all people, never per 100.</p>
+        {(['A', 'B'] as const).map((s) => notes[s] && <p key={s}><b>{s}:</b> {notes[s]}</p>)}
+      </details>
     </section>
   );
+}
+
+/** "fit A open plan" from a plan id (the PLANS display name after the project part, R4-FIX6f). */
+export function planShort(id: string): string {
+  const n = PLANS[id]?.name ?? id;
+  return n.includes(' · ') ? n.split(' · ').slice(1).join(' · ') : n;
 }
 
 function levelBoxOf(plan: Plan, level: string): Box {
@@ -116,12 +132,15 @@ function levelBoxOf(plan: Plan, level: string): Box {
   return { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) };
 }
 
-function FlowPane({ title, side, c, plan, level, box, shared }: { title: string; side: string; c: FlowController; plan: Plan; level: string; box: Box; shared: SharedView }) {
+/** Gutter of an A|B pane for its door and ribbon callouts (R4-FIX5c), as on single-plan Flow. */
+export const AB_GUTTER_PX = 200;
+function FlowPane({ title, side, c, plan, level, box, shared, onNote }: { title: string; side: string; c: FlowController; plan: Plan; level: string; box: Box; shared: SharedView; onNote?: (side: string, note: string) => void }) {
   const cv = useRef<HTMLCanvasElement>(null), el = useRef<HTMLDivElement>(null);
   const hits = useRef<Hit[]>([]), view = useRef<View | null>(null);
   const tips = usePlanTips(), tipsRef = useRef(tips); tipsRef.current = tips;
   const [w, setW] = useState(600);
-  const [note, setNote] = useState('');
+  const noteRef = useRef(onNote); noteRef.current = onNote;
+  const setNote = (n: string) => noteRef.current?.(side, n);
   useEffect(() => {
     const canvas = cv.current, wrap = el.current;
     if (!canvas || !wrap) return;
@@ -137,25 +156,26 @@ function FlowPane({ title, side, c, plan, level, box, shared }: { title: string;
         if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = `${w}px`; canvas.style.height = `${h}px`; setW(w); }
         const ctx = canvas.getContext('2d')!;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = PLAN_INK.background; ctx.fillRect(0, 0, w, h);
-        const v = shared.v ?? fitView(box, w, h - 30, 1);
+        // A gutter right of the plate for the door and ribbon callouts (R4-FIX5c): the plan fits left of it.
+        const v = shared.v ?? fitView(box, Math.max(160, w - AB_GUTTER_PX), h - 30, 1);
         view.current = v;
         if (li < 0) return;
         const ov = { ...c.overlay(), doorLabels: AB_DOOR_LABELS };
-        drawPlan(ctx, v, plan, level, { labels: false, targets: false });
+        drawPlan(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
         if (ov.show.heat) drawPresence(ctx, v, level, ov);
-        drawWalls(ctx, v, plan, level, { labels: false, targets: false });
+        drawWalls(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
         drawMovement(ctx, v, plan, li, ov);
         hits.current = [...movementHits];
         drawPlanLabels(ctx, v, plan, level, { priority: (id) => (calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects], halo: true });
         drawScaleBar(ctx, v, w, h);
-        // Per pane (R3-FIX10): the absolute clip, how many links it hides and their share of the crossings; the ribbon
-        // layer's own threshold in trips/day; the peak-vs-day line of this option.
+        // Per pane (R3-FIX10, moved to "how computed" in R4-FIX5d): the absolute clip, how many links it hides and their
+        // share of the crossings; the ribbon layer's own threshold; the peak-vs-day line of this option.
         const thr = clipOf(ov, ov.view), hid = hiddenLinks(ov.view, thr), u = ov.view?.per === 'hour' ? '/h' : ov.view?.per === 'day' ? '/day' : ' so far';
-        const rib = ov.show.ribbons && ov.scale.ribbonMax > 0 ? ` · ribbons drawn ≥ ${fmt(minShareOf(ov.ribbonView ?? null, ov.show) * ov.scale.ribbonMax, 1)} trips/day` : '';
-        const pv = c.mode !== 'clock' ? c.peakVsDay() : null;
-        const pk = pv && pv.peak > 0 ? ` · ${side}: ${pv.name || 'busiest link'} ${fmt(pv.peak, pv.peak < 10 ? 1 : 0)}/h at peak vs ${fmt(pv.dayMean, 1)}/h day mean` : '';
-        const n = ov.view && ov.scale.flowMax > 0 ? `drawn ≥ ${fmt(thr, thr < 10 ? 1 : 0)}${u}${c.normLabel} · ${hid.n} link${hid.n === 1 ? '' : 's'} hidden (${fmt(100 * hid.share, 1)} % of crossings)${rib}${pk}` : '';
-        setNote((x) => (x === n ? x : n));
+        const rib = ov.show.ribbons && ov.scale.ribbonMax > 0 ? ` · ribbons drawn ≥ ${fmt(minShareOf(ov.ribbonView ?? null, ov.show) * ov.scale.ribbonMax, 1)} trips/day${c.normLabel}` : '';
+        const bz = c.busiest();
+        const pk = bz ? ` · busiest: ${fmt(bz.n, bz.n < 10 ? 1 : 0)}${u}${c.normLabel} on the ${bz.name}` : '';
+        const n = ov.view && ov.scale.flowMax > 0 ? `lines drawn ≥ ${fmt(thr, thr < 10 ? 1 : 0)}${u}${c.normLabel} · ${hid.n} link${hid.n === 1 ? '' : 's'} hidden (${fmt(100 * hid.share, 1)} % of crossings)${rib}${pk}` : '';
+        setNote(n);
       });
     };
     paint();
@@ -177,5 +197,5 @@ function FlowPane({ title, side, c, plan, level, box, shared }: { title: string;
     });
     return () => { off(); offV(); offP(); release(); ro.disconnect(); cancelAnimationFrame(raf); };
   }, [c, plan, level, box, shared]);
-  return <div className="pane planpane" ref={el}><div className="pane-title">{title}{note && <span className="muted"> · {note}</span>}</div><div className="pane-canvas"><canvas ref={cv} /><PlanTips t={tips} width={w} /></div></div>;
+  return <div className="pane planpane" ref={el}><div className="pane-title">{title}</div><div className="pane-canvas"><canvas ref={cv} /><PlanTips t={tips} width={w} /></div></div>;
 }

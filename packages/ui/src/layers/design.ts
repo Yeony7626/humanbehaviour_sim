@@ -7,9 +7,9 @@ import type { Plan, Pt } from '@behavior-sim/sim-core';
 import type { DesignModel } from '../app/design/model';
 import { ENC_CELL_M, isWc, seatedTag } from '../app/design/model';
 import { positiveQuantile } from './grid';
-import { bankName, linkGroups, shortId, type Finding } from '../app/design/findings';
+import { bankName, linkGroups, pinLabel, shortId, type Finding } from '../app/design/findings';
 import { fmtStat } from '../app/design/stats';
-import { INK, RAMP, SERIES, rgb, rampAt } from '../view/theme';
+import { CATCH_GREYS, HALO, INK, luminance, OVER, PLAN, RAMPS, rgb, rampAt, SELECTION, WHITE, withAlpha } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 import { fmt } from '../charts/core';
 import { displayName } from '../app/names';
@@ -19,10 +19,10 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 /**
  * Walk-time colour scale for desk dots (P6 review round 1, A6 / V6): bins from the data shown — quintile edges of the
  * walk times, rounded to whole seconds (one scale for A ∪ B in a comparison) — so neighbouring bins split the desks;
- * one violet ramp light → dark (violet is never used by the B − A diverging scale).
+ * one warm walk-time ramp light → dark (R4-FIX3 walkTime role; never violet, never a B − A hue).
  */
 export interface WalkScale { edges: number[]; colours: string[]; labels: string[] }
-const WALK_RAMP = RAMP.violet.slice(1);
+const WALK_RAMP = RAMPS.walkTime;
 export function walkScale(values: readonly number[]): WalkScale {
   const v = values.filter(Number.isFinite).sort((a, b) => a - b);
   let edges: number[] = [];
@@ -84,7 +84,7 @@ function marker(ctx: CanvasRenderingContext2D, v: View, p: Pt, fill: string, tex
   if (text && v.scale >= 30) { ctx.font = `600 10px ${FONT}`; ctx.fillStyle = INK.primary; ctx.fillText(text, x + r + 2, y + 3); }
 }
 
-/** Catchment tint under a desk: a true-scale 1.4 m square in the colour of its nearest core / amenity room. */
+/** Catchment tint under a desk: a true-scale 1.4 m square in the grey of its nearest core / amenity room. */
 function tint(ctx: CanvasRenderingContext2D, v: View, p: Pt, colour: string, alpha = 0.32) {
   const [x, y] = toScreen(v, p[0], p[1]), h = 0.7 * v.scale;
   ctx.globalAlpha = alpha; ctx.fillStyle = colour; ctx.fillRect(x - h, y - h, 2 * h, 2 * h); ctx.globalAlpha = 1;
@@ -92,11 +92,21 @@ function tint(ctx: CanvasRenderingContext2D, v: View, p: Pt, colour: string, alp
 
 const stopPoint = (plan: Plan, link: string, level: string): Pt | undefined => plan.vertical_links.find((v) => v.id === link)?.stops.find((s) => s.level === level)?.point;
 
-/** Catchment colours (categorical; violet stays the walk-time ramp, red the selected pin). */
-export const CATCH = [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[4], SERIES[5], '#52514e'];
+/** Catchment identity (R4-FIX3 coreIdentity role): neutral greys told apart by a letter on the ring and the chip, never a
+ *  categorical hue. Q3 catchments with more than MAX_TINTED rooms are labelled by name and not tinted. */
+export const CATCH = CATCH_GREYS;
+export const MAX_TINTED = 6;
+/** Letter of the i-th catchment ("A", "B", …). */
+export const catchLetter = (i: number) => String.fromCharCode(65 + (i % 26));
+/** A letter in a small ink disc (core ring, Q3 room): the catchment's identity. */
+function letterDisc(ctx: CanvasRenderingContext2D, x: number, y: number, letter: string, r = 7) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fillStyle = INK.primary; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = WHITE; ctx.stroke();
+  ctx.font = `700 ${r + 2}px ${FONT}`; ctx.fillStyle = WHITE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(letter, x, y + 0.5);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
 
 /** One core group on a level: a lift bank (cars within GROUP_M) or one stair. */
-export interface CoreGroup { key: string; name: string; links: string[]; kind: 'lift' | 'stair'; point: Pt; colour: string }
+export interface CoreGroup { key: string; name: string; links: string[]; kind: 'lift' | 'stair'; point: Pt; colour: string; letter: string }
 export function coreGroups(plan: Plan, level: string): CoreGroup[] {
   const stops = plan.vertical_links.flatMap((l) => { const p = stopPoint(plan, l.id, level); return p ? [{ l, p }] : []; });
   const lifts = stops.filter((s) => s.l.type === 'elevator');
@@ -107,7 +117,7 @@ export function coreGroups(plan: Plan, level: string): CoreGroup[] {
   return out.map((g, i) => {
     const ids = g.m.map((s) => s.l.id), n = bankName(ids);
     const name = g.kind === 'lift' ? (g.m.length > 1 ? `Lift bank${n ? ` ${n}` : ''}` : `Lift ${ids[0]}`) : `Stair ${ids[0]}`;
-    return { key: ids.join('+'), name, links: ids, kind: g.kind, point: [g.m.reduce((s, x) => s + x.p[0], 0) / g.m.length, g.m.reduce((s, x) => s + x.p[1], 0) / g.m.length] as Pt, colour: CATCH[i % CATCH.length] };
+    return { key: ids.join('+'), name: `${catchLetter(i)} · ${name}`, links: ids, kind: g.kind, point: [g.m.reduce((s, x) => s + x.p[0], 0) / g.m.length, g.m.reduce((s, x) => s + x.p[1], 0) / g.m.length] as Pt, colour: CATCH[i % CATCH.length], letter: catchLetter(i) };
   });
 }
 
@@ -122,7 +132,7 @@ function plateBox(v: View, plan: Plan, level: string) {
  * stacked in the order of their anchors' screen y, with a thin leader from the box to the anchor. A coloured key square
  * ties a box to its catchment colour.
  */
-function marginCallouts(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, items: { at: Pt; colour: string; lines: string[]; key?: string; dim?: boolean }[]): Hit[] {
+function marginCallouts(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, items: { at: Pt; colour: string; lines: string[]; key?: string; dim?: boolean; letter?: string }[]): Hit[] {
   const hits: Hit[] = [];
   if (!items.length) return hits;
   const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1);
@@ -139,14 +149,13 @@ function marginCallouts(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
   let y = Math.max(6, Math.min(H - total - 50, (box.y0 + box.y1) / 2 - total / 2));
   sorted.forEach((it, k) => {
     const h = hs[k], ex = right || !left ? x : x + w, ey = y + h / 2;
-    ctx.strokeStyle = it.colour; ctx.lineWidth = 1; ctx.globalAlpha = 0.8;
-    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(it.s[0], it.s[1]); ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(it.s[0], it.s[1], 2.5, 0, 2 * Math.PI); ctx.fillStyle = it.colour; ctx.fill();
+    // Leader as a dashed elbow outside the plate (R4-FIX8d): across from the box to the plate's edge, then to the anchor.
+    leaderElbow(ctx, ex, ey, it.s[0], it.s[1], INK.secondary);
     designRects.push([x, y, x + w, y + h]);
     ctx.globalAlpha = it.dim ? 0.45 : 1;
     ctx.fillStyle = 'rgba(252,252,251,0.96)'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = it.dim === false ? it.colour : INK.axis; ctx.lineWidth = it.dim === false ? 2 : 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.lineWidth = 1;
-    ctx.fillStyle = it.colour; ctx.fillRect(x + 5, y + 6, 9, 9);
+    if (it.letter) letterDisc(ctx, x + 10, y + 10, it.letter, 6); else { ctx.fillStyle = it.colour; ctx.fillRect(x + 5, y + 6, 9, 9); }
     it.lines.forEach((l, i) => { ctx.font = `${i ? 400 : 600} 11px ${FONT}`; ctx.fillStyle = i ? INK.secondary : INK.primary; ctx.fillText(l, x + 18, y + 14 + 14 * i, w - 22); });
     ctx.globalAlpha = 1;
     // Click target (R3-FIX1e): the whole box; the App highlights that core's catchment and opens its row.
@@ -154,6 +163,15 @@ function marginCallouts(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
     y += h + 6;
   });
   return hits;
+}
+
+/** A callout leader (R4-FIX8d): a coloured dashed elbow — horizontal from the box, then straight to the anchor — so it
+ *  never reads as a wall; a dot at the anchor. */
+export function leaderElbow(ctx: CanvasRenderingContext2D, bx: number, by: number, ax: number, ay: number, colour: string) {
+  ctx.save(); ctx.strokeStyle = colour; ctx.lineWidth = 1; ctx.globalAlpha = 0.85; ctx.setLineDash([4, 3]);
+  const kx = ax + Math.sign(bx - ax) * Math.min(Math.abs(bx - ax), Math.abs(by - ay));
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, by); ctx.lineTo(ax, ay); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(ax, ay, 2.5, 0, 2 * Math.PI); ctx.fillStyle = colour; ctx.fill(); ctx.restore();
 }
 
 /** Q1 (P6 review round 1, A6 / V6): each desk tinted by the core group nearest to it (catchment) and dotted by its
@@ -165,16 +183,21 @@ export function drawCore(ctx: CanvasRenderingContext2D, v: View, m: DesignModel,
   // Highlighted core (R3-FIX1e): its catchment at full tint, the others dimmed.
   const on = (g: CoreGroup | undefined) => !hi || !groups.some((x) => x.key === hi) || g?.key === hi;
   for (const r of rows) { const g = r.core && groupOf(r.core.ref); if (g) tint(ctx, v, r.point, g.colour, !hi ? 0.32 : on(g) ? 0.5 : 0.07); }
-  for (const g of groups) for (const id of g.links) {
-    const p = stopPoint(m.plan, id, level)!, [x, y] = toScreen(v, p[0], p[1]);
+  for (const g of groups) {
     ctx.globalAlpha = on(g) ? 1 : 0.3;
-    ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.lineWidth = hi && on(g) ? 4 : 2.5; ctx.strokeStyle = g.colour; ctx.stroke();
+    for (const id of g.links) {
+      const p = stopPoint(m.plan, id, level)!, [x, y] = toScreen(v, p[0], p[1]);
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.lineWidth = hi && on(g) ? 4 : 2.5; ctx.strokeStyle = INK.secondary; ctx.stroke();
+    }
+    // The core's letter on its ring (R4-FIX3 coreIdentity): the same letter as its chip and margin box.
+    const [gx, gy] = toScreen(v, g.point[0], g.point[1]);
+    letterDisc(ctx, gx + 11, gy - 11, g.letter);
     ctx.globalAlpha = 1;
   }
   for (const r of rows) {
     const g = r.core ? groupOf(r.core.ref) : undefined;
     if (!on(g)) ctx.globalAlpha = 0.3;
-    marker(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : '#ffffff', r.core ? `${fmt(r.core.s, 0)} s` : 'no core');
+    marker(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : WHITE, r.core ? `${fmt(r.core.s, 0)} s` : 'no core');
     ctx.globalAlpha = 1;
   }
   return marginCallouts(ctx, v, m.plan, level, groups.map((g) => {
@@ -183,11 +206,12 @@ export function drawCore(ctx: CanvasRenderingContext2D, v: View, m: DesignModel,
     if (g.kind === 'lift') {
       const els = m.elements.filter((e) => g.links.some((id) => e.id === `${id}:${level}`));
       const waits = els.reduce((s, e) => s + e.waits.mean, 0), delay = els.reduce((s, e) => s + e.delay.mean, 0);
-      if (waits > 0) lines.push(`mean wait ${fmt(delay / waits, 1)} s`, `${fmt(waits, 0)} boardings/run`);
+      // The wait is the lift model's (assumed interval), not a plan result (R4-FIX2d).
+      if (waits > 0) lines.push(`modelled wait ${fmt(delay / waits, 1)} s (assumed interval)`, `${fmt(waits, 0)} boardings a day`);
     }
     if (mine.length) lines.push(`nearest for ${mine.length} of ${rows.length} desks`, `mean walk ${fmt(mine.reduce((s, r) => s + r.core!.s, 0) / mine.length, 1)} s`);
     else lines.push('nearest for no desk');
-    return { at: g.point, colour: g.colour, lines, key: g.key, dim: hi && groups.some((x) => x.key === hi) ? g.key !== hi : undefined };
+    return { at: g.point, colour: g.colour, lines, key: g.key, letter: g.letter, dim: hi && groups.some((x) => x.key === hi) ? g.key !== hi : undefined };
   }));
 }
 /** Lines of a core group's margin callout (the legend chip opens the same row, R3-FIX1e). */
@@ -201,25 +225,68 @@ export function coreGroupLines(m: DesignModel, key: string): { name: string; lin
     if (g.kind === 'lift') {
       const els = m.elements.filter((e) => g.links.some((id) => e.id === `${id}:${l.id}`));
       const waits = els.reduce((s, e) => s + e.waits.mean, 0), delay = els.reduce((s, e) => s + e.delay.mean, 0);
-      if (waits > 0) lines.push(`mean lift wait ${fmt(delay / waits, 1)} s over ${fmt(waits, 0)} boardings/day`);
+      if (waits > 0) lines.push(`modelled lift wait ${fmt(delay / waits, 1)} s (assumed interval, not a plan result) over ${fmt(waits, 0)} boardings a day`);
     }
     return { name: g.name, lines };
   }
   return null;
 }
-export function drawCirculation(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, per: string, clock: (t: number) => string): Hit[] {
+/** Q2 callout boxes (R4-FIX9c): the top 5 elements by time lost, in the right-hand gutter as on Flow, ordered by their
+ *  anchors' screen y, with dashed elbow leaders; the rest on hover. */
+export const Q2_CALLOUTS = 5;
+function gutterBoxes(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, items: { x: number; y: number; lines: string[] }[], obstacles: readonly [number, number, number, number][]) {
+  const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1);
+  const b = plateBox(v, plan, level);
+  const sizes = items.map((it) => { const w = Math.max(...it.lines.map((l, i) => { ctx.font = `${i ? 400 : 600} 11px ${FONT}`; return ctx.measureText(l).width; })) + 10; return { w: Math.min(w, 250), h: 14 * it.lines.length + 4 }; });
+  const out = gutterLayout(items.map((it, i) => ({ x: it.x, y: it.y, ...sizes[i] })), [b.x0, b.y0, b.x1, b.y1], W, H, obstacles);
+  items.forEach((it, i) => {
+    const pb = out[i];
+    if (!pb) return;
+    const [x0, y0, x1, y1] = pb.box;
+    leaderElbow(ctx, pb.side === 'r' ? x0 : x1, (y0 + y1) / 2, it.x, it.y, RAMPS.queueLoss[4]);
+    ctx.fillStyle = 'rgba(252,252,251,0.95)'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.strokeStyle = INK.axis; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
+    it.lines.forEach((l, k) => { ctx.font = `${k ? 400 : 600} 11px ${FONT}`; ctx.fillStyle = k ? INK.secondary : INK.primary; ctx.fillText(l, x0 + 5, y0 + 13 + 14 * k, x1 - x0 - 10); });
+    designRects.push(pb.box);
+  });
+}
+/** Gutter layout (R3-FIX4d, one algorithm for Flow and Q2): a column right of the plate when there is room, else left;
+ *  boxes in the order of their anchors' screen y, each moved down past the obstacles and the boxes above; a box that no
+ *  longer fits is left to hover. */
+export function gutterLayout(anchors: readonly { x: number; y: number; w: number; h: number }[], plate: readonly [number, number, number, number], W: number, H: number, taken: readonly (readonly [number, number, number, number])[]): ({ box: [number, number, number, number]; side: 'r' | 'l' } | null)[] {
+  const wMax = Math.max(0, ...anchors.map((a) => a.w));
+  const side: 'r' | 'l' = W - plate[2] - 16 >= wMax || W - plate[2] >= plate[0] ? 'r' : 'l';
+  const x = side === 'r' ? Math.min(W - wMax - 6, plate[2] + 14) : Math.max(6, plate[0] - 14 - wMax);
+  const order = anchors.map((_, i) => i).sort((i, j) => anchors[i].y - anchors[j].y);
+  const out: ({ box: [number, number, number, number]; side: 'r' | 'l' } | null)[] = anchors.map(() => null);
+  const used: [number, number, number, number][] = [];
+  let floorY = 4;
+  for (const i of order) {
+    const a = anchors[i], bx = side === 'r' ? x : x + wMax - a.w;
+    let y = Math.max(floorY, a.y - a.h / 2);
+    for (let k = 0; k < 60; k++) {
+      const r: [number, number, number, number] = [bx, y, bx + a.w, y + a.h];
+      const hit = [...taken, ...used].find(([p, q, s2, t]) => r[0] < s2 && r[2] > p && r[1] < t && r[3] > q);
+      if (!hit) break;
+      y = hit[3] + 4;
+    }
+    if (y + a.h > H - 4) continue;
+    const box: [number, number, number, number] = [bx, y, bx + a.w, y + a.h];
+    used.push(box); out[i] = { box, side };
+    floorY = y + a.h + 4;
+  }
+  return out;
+}
+
+export function drawCirculation(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, per: string, clock: (t: number) => string, obstacles: readonly [number, number, number, number][] = []): Hit[] {
   const hits: Hit[] = [];
   const all = m.elements.filter((e) => e.delay.mean > 0 && e.at.some((a) => a.level === level));
   const at = (e: (typeof all)[number]) => e.at.find((a) => a.level === level)!.point;
   // Lift cars of one bank (within GROUP_M of each other): one glyph, a bar per car (P6 review round 1, V3b).
   const banks = linkGroups(all.filter((x) => x.kind === 'lift'), at);
   const top = Math.max(1, ...all.map((e) => e.delay.mean));
-  // Label-vs-marker pass (R3-FIX4d on Q2): every circle and bank glyph is an obstacle before any label is placed.
-  for (const e of all) { const [x, y] = toScreen(v, at(e)[0], at(e)[1]), r = 5 + 2.2 * Math.sqrt(e.delay.mean); placed.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); }
-  for (const g of banks.filter((b) => b.length > 1)) {
-    const c = g.reduce((s, e) => [s[0] + at(e)[0] / g.length, s[1] + at(e)[1] / g.length], [0, 0]), [x, y] = toScreen(v, c[0], c[1]), W = g.length * 10 - 3;
-    placed.push([x - W / 2 - 5, y - 39, x + W / 2 + 5, y + 5]);
-  }
+  const callouts: { x: number; y: number; lines: string[]; delay: number }[] = [];
+  const PS = 'p·s';
   for (const g of banks.filter((b) => b.length > 1)) {
     const c = g.reduce((s, e) => [s[0] + at(e)[0] / g.length, s[1] + at(e)[1] / g.length], [0, 0]);
     const [x, y] = toScreen(v, c[0], c[1]), bw = 7, gap = 3, W = g.length * (bw + gap) - gap, H = 34;
@@ -227,64 +294,74 @@ export function drawCirculation(ctx: CanvasRenderingContext2D, v: View, m: Desig
     ctx.strokeStyle = INK.axis; ctx.lineWidth = 1; ctx.strokeRect(x - W / 2 - 3.5, y - H - 3.5, W + 7, H + 7);
     g.forEach((e, k) => {
       const h = Math.max(2, (H * e.delay.mean) / top), bx = x - W / 2 + k * (bw + gap);
-      ctx.fillStyle = rgb(rampAt(RAMP.orange, 0.35 + 0.65 * Math.min(1, e.max_queue.mean / 5))); ctx.fillRect(bx, y - h, bw, h);
+      ctx.fillStyle = rgb(rampAt(RAMPS.queueLoss, 0.35 + 0.65 * Math.min(1, e.max_queue.mean / 5))); ctx.fillRect(bx, y - h, bw, h);
     });
     ctx.strokeStyle = INK.primary; ctx.beginPath(); ctx.moveTo(x - W / 2 - 1, y + 0.5); ctx.lineTo(x + W / 2 + 1, y + 0.5); ctx.stroke();
     const sum = g.reduce((s, e) => s + e.delay.mean, 0), worst = g.reduce((b, e) => (e.worst_queue > b.worst_queue ? e : b), g[0]);
-    const lines = [`Lift bank${bankName(g.map((e) => e.id)).replace(/^(?=.)/, ' ')} · ${g.length} cars`, `${fmt(sum, 0)} p·s lost ${per} in total (bar per car)`, `longest queue ${worst.worst_queue}${Number.isFinite(worst.worst_queue_t) ? ` at ${clock(worst.worst_queue_t)}` : ''} (${shortId(worst.id)})`];
-    label(ctx, x + W / 2 + 8, y - H, lines, 1);
-    hits.push({ x, y: y - H / 2, r: Math.max(14, W / 2 + 4), text: lines.join(' · '), kind: 'element', lines: [...lines, ...g.map((e) => `${shortId(e.id)}: ${fmt(e.waits.mean, 1)} waits/day · ${fmtStat(e.delay, 'p·s')} ${per}`)] });
+    const lines = [`Lift bank${bankName(g.map((e) => e.id)).replace(/^(?=.)/, ' ')} · ${g.length} cars`, `${fmt(sum, 0)} ${PS} lost ${per} (bar per car)`, `longest queue ${worst.worst_queue}${Number.isFinite(worst.worst_queue_t) ? ` at ${clock(worst.worst_queue_t)}` : ''} (${shortId(worst.id)})`];
+    callouts.push({ x, y: y - H / 2, lines, delay: sum });
+    hits.push({ x, y: y - H / 2, r: Math.max(14, W / 2 + 4), text: lines.join(' · '), kind: 'element', lines: [...lines, ...g.map((e) => `${shortId(e.id)}: ${fmt(e.waits.mean, 1)} waits a day · ${fmtStat(e.delay, PS)} ${per}`)] });
   }
   const grouped = new Set(banks.filter((b) => b.length > 1).flat().map((e) => e.id));
-  const els = all.filter((e) => !grouped.has(e.id));
-  els.forEach((e, k) => {
-    const p = e.at.find((a) => a.level === level)!.point, [x, y] = toScreen(v, p[0], p[1]);
+  for (const e of all.filter((x) => !grouped.has(x.id))) {
+    const p = at(e), [x, y] = toScreen(v, p[0], p[1]);
     const r = 5 + 2.2 * Math.sqrt(e.delay.mean);
     ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
-    ctx.globalAlpha = 0.35; ctx.fillStyle = rgb(rampAt(RAMP.orange, Math.min(1, e.max_queue.mean / 5))); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.lineWidth = 2; ctx.strokeStyle = RAMP.orange[5]; ctx.stroke();
-    const lines = [e.label, `${fmtStat(e.delay, 'p·s')} lost ${per}`, `longest queue ${e.worst_queue}${Number.isFinite(e.worst_queue_t) ? ` at ${clock(e.worst_queue_t)}` : ''}`];
-    if (k < 6) label(ctx, x + r + 4, y - 22, lines, 1);
+    ctx.globalAlpha = 0.45; ctx.fillStyle = rgb(rampAt(RAMPS.queueLoss, Math.min(1, e.max_queue.mean / 5))); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 2; ctx.strokeStyle = RAMPS.queueLoss[4]; ctx.stroke();
+    const lines = [e.label, `${fmtStat(e.delay, PS)} lost ${per}`, `longest queue ${e.worst_queue}${Number.isFinite(e.worst_queue_t) ? ` at ${clock(e.worst_queue_t)}` : ''}`];
+    callouts.push({ x, y, lines, delay: e.delay.mean });
     hits.push({ x, y, r: Math.max(8, r), text: lines.join(' · '), kind: 'element',
-      lines: [e.label, `${fmt(e.waits.mean, 1)} waits/day`, `${fmtStat(e.delay, 'p·s')} lost ${per}`, lines[2], ...(e.width_m ? [`clear width ${fmt(e.width_m, 2)} m`] : [])] });
-  });
+      lines: [e.label, `${fmt(e.waits.mean, 1)} waits a day`, `${fmtStat(e.delay, PS)} lost ${per}`, lines[2], ...(e.width_m ? [`clear width ${fmt(e.width_m, 2)} m`] : [])] });
+  }
+  // Only the top Q2_CALLOUTS by time lost get a box, in the gutter (R4-FIX9c); every glyph keeps its hover / click.
+  const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1);
+  gutterBoxes(ctx, v, m.plan, level, callouts.sort((a, b) => b.delay - a.delay).slice(0, Q2_CALLOUTS), [...obstacles, [0, H - 56, 300, H], [W - 170, 0, W, 40]]);
   return hits;
 }
 
 /** Q3: desks tinted by the room of the tag nearest to them and dotted by walk time (no rays); rooms of the tag outlined.
- *  The capacity callout is drawn separately, last (`drawAmenityCallouts`). */
+ *  Catchments are greys with the room's letter (R4-FIX3); with more than MAX_TINTED rooms (meeting rooms) they are not
+ *  tinted, the rooms are outlined and named instead. The capacity callout is drawn separately, last. */
 export function drawAmenity(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, tag: string, scale?: WalkScale) {
   const a = m.static.amenity.find((x) => x.tag === tag);
   if (!a) return;
   const sc = scale ?? walkScale(walkValues(m, 3, tag));
-  const rooms = m.plan.rooms.filter((r) => r.tag === tag), colour = new Map(rooms.map((r, i) => [r.id, CATCH[i % CATCH.length]]));
-  for (const r of a.rows.filter((x) => x.level === level && x.trip)) tint(ctx, v, r.point, colour.get(r.trip!.ref) ?? INK.muted);
+  const rooms = m.plan.rooms.filter((r) => r.tag === tag), tinted = rooms.length <= MAX_TINTED;
+  const colour = new Map(rooms.map((r, i) => [r.id, CATCH[i % CATCH.length]])), letter = new Map(rooms.map((r, i) => [r.id, catchLetter(i)]));
+  if (tinted) for (const r of a.rows.filter((x) => x.level === level && x.trip)) tint(ctx, v, r.point, colour.get(r.trip!.ref) ?? INK.muted, 0.45);
   for (const room of rooms.filter((r) => r.level === level)) {
     ctx.beginPath();
     room.polygon.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-    ctx.closePath(); ctx.lineWidth = 3; ctx.strokeStyle = colour.get(room.id)!; ctx.stroke();
+    ctx.closePath(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK.secondary; ctx.stroke();
+    if (tinted) { const ps = room.polygon.map((p) => toScreen(v, p[0], p[1])); letterDisc(ctx, Math.min(...ps.map((p) => p[0])) + 9, Math.min(...ps.map((p) => p[1])) + 9, letter.get(room.id)!); }
   }
-  for (const r of a.rows.filter((x) => x.level === level)) marker(ctx, v, r.point, r.trip ? walkColour(sc, r.trip.s) : '#ffffff', r.trip ? `${fmt(r.trip.s, 0)} s${r.trip.levels ? ' ↕' : ''}` : 'none');
+  for (const r of a.rows.filter((x) => x.level === level)) marker(ctx, v, r.point, r.trip ? walkColour(sc, r.trip.s) : WHITE, r.trip ? `${fmt(r.trip.s, 0)} s${r.trip.levels ? ' ↕' : ''}` : 'none');
 }
 
-/** Q3 room-capacity callouts, drawn after the pins: at the room's edge, with a white halo, so nothing covers them. */
-export function drawAmenityCallouts(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, tag: string) {
+/** Q3 room-capacity callouts, drawn after the pins at the room's edge with a white halo. A callout never covers a pin
+ *  (R4-FIX9c): below the room, else above it, else beside it, whichever keeps clear of the pin heads `avoid`. */
+export function drawAmenityCallouts(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, tag: string, avoid: readonly [number, number, number, number][] = []) {
+  const taken: [number, number, number, number][] = [...avoid];
   for (const room of m.plan.rooms.filter((r) => r.tag === tag && r.level === level)) {
     const c = m.crowd.find((x) => x.room === room.id);
     if (!c) continue;
     const pts = room.polygon.map((p) => toScreen(v, p[0], p[1]));
-    const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0])), yb = Math.max(...pts.map((p) => p[1]));
+    const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0])), yt = Math.min(...pts.map((p) => p[1])), yb = Math.max(...pts.map((p) => p[1]));
     const over = seatedTag(c.tag) && c.capacity > 0 && c.peak.mean > c.capacity;
-    const lines = [displayName(room), `peak ${fmtStat(c.peak, '', 1)} / capacity ${c.capacity}${c.capacity > 0 ? ` (${fmt((100 * c.peak.mean) / c.capacity, 0)} %)` : ''}${over ? ' ⚠ over' : ''}`];
-    ctx.font = `600 12px ${FONT}`;
+    const lines = [displayName(room), `peak ${fmtStat(c.peak, 'people', 1)} / capacity ${c.capacity}${c.capacity > 0 ? ` (${fmt((100 * c.peak.mean) / c.capacity, 0)} %)` : ''}${over ? ' ⚠ over' : ''}`];
     const w = Math.max(...lines.map((l, i) => { ctx.font = `${i ? 400 : 600} 12px ${FONT}`; return ctx.measureText(l).width; })) + 12, h = 16 * lines.length + 6;
-    const x = Math.max(4, (x0 + x1) / 2 - w / 2), y = yb + 6;
+    const cx = Math.max(4, (x0 + x1) / 2 - w / 2);
+    const cands: [number, number][] = [[cx, yb + 6], [cx, yt - h - 6], [x1 + 8, (yt + yb) / 2 - h / 2], [x0 - w - 8, (yt + yb) / 2 - h / 2]];
+    const clear = (x: number, y: number) => !taken.some(([a, b, cc, d]) => x < cc && x + w > a && y < d && y + h > b);
+    const [x, y] = cands.find(([px, py]) => clear(px, py)) ?? cands[0];
+    taken.push([x, y, x + w, y + h]); designRects.push([x, y, x + w, y + h]);
     ctx.save();
     ctx.shadowColor = 'rgba(252,252,251,1)'; ctx.shadowBlur = 8;
     ctx.fillStyle = 'rgba(252,252,251,0.98)'; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
     ctx.restore();
-    ctx.strokeStyle = over ? '#b3261e' : INK.secondary; ctx.lineWidth = over ? 2 : 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    lines.forEach((l, i) => { ctx.font = `${i ? 400 : 600} 12px ${FONT}`; ctx.fillStyle = i ? INK.primary : INK.primary; ctx.fillText(l, x + 6, y + 15 + 16 * i); });
+    ctx.strokeStyle = over ? OVER : INK.secondary; ctx.lineWidth = over ? 2 : 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    lines.forEach((l, i) => { ctx.font = `${i ? 400 : 600} 12px ${FONT}`; ctx.fillStyle = INK.primary; ctx.fillText(l, x + 6, y + 15 + 16 * i); });
   }
 }
 
@@ -324,20 +401,20 @@ function hatchWcs(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: str
 }
 
 /** Encounter squares; `max` is the shared colour-scale top (pass the A ∪ B top when comparing), default the p98 of the
- *  non-WC cells. WC rooms are hatched and their cells left out unless `showWc` (R3-FIX7). Returns the top used. */
+ *  non-WC cells. WC rooms are hatched and their cells left out unless `showWc` (R3-FIX7). One encounter ramp for both
+ *  kinds (R4-FIX3); the value prints white on a dark fill. Returns the top used. */
 export function drawEncounters(ctx: CanvasRenderingContext2D, v: View, m: DesignModel, level: string, kinds: 'pc' | 'co', max?: number, showWc = false): number {
   const wc = wcCells(m);
   const cells = m.enc.filter((c) => c.level === level && encVal(c, kinds) > 0 && (showWc || !wc.has(c)));
   const top = max ?? encScaleTop(m, kinds);
   if (!showWc) hatchWcs(ctx, v, m.plan, level);
   if (!(top > 0)) return 0;
-  const ramp = kinds === 'pc' ? RAMP.orange : RAMP.blue;
   for (const c of cells) {
     const val = encVal(c, kinds), u = Math.min(1, val / top);
-    const [x, y] = toScreen(v, c.x0, c.y0 + ENC_CELL_M), s = ENC_CELL_M * v.scale;
-    ctx.fillStyle = rgb(rampAt(ramp, 0.15 + 0.85 * Math.sqrt(u))); ctx.fillRect(x, y, s, s);
+    const [x, y] = toScreen(v, c.x0, c.y0 + ENC_CELL_M), s = ENC_CELL_M * v.scale, fill = rgb(rampAt(RAMPS.encounters, 0.15 + 0.85 * Math.sqrt(u)));
+    ctx.fillStyle = fill; ctx.fillRect(x, y, s, s);
     ctx.strokeStyle = 'rgba(11,11,11,0.25)'; ctx.lineWidth = 0.5; ctx.strokeRect(x, y, s, s);
-    if (v.scale >= 22) { ctx.font = `600 10px ${FONT}`; ctx.fillStyle = u > 0.5 ? '#fff' : INK.primary; ctx.textAlign = 'center'; ctx.fillText(fmt(val, 1), x + s / 2, y + s / 2 + 3); ctx.textAlign = 'left'; }
+    if (v.scale >= 22) { ctx.font = `600 10px ${FONT}`; ctx.fillStyle = luminance(fill) < 0.4 ? WHITE : INK.primary; ctx.textAlign = 'center'; ctx.fillText(fmt(val, 1), x + s / 2, y + s / 2 + 3); ctx.textAlign = 'left'; }
   }
   return top;
 }
@@ -360,20 +437,25 @@ export const PIN_CLUSTER_PX = 14;
 export const PIN_DX = 12, PIN_DY = -22;
 export const pinHead = (x: number, y: number): [number, number] => [x + PIN_DX, y + PIN_DY];
 
-/** A drawn "+N" pin cluster (R3-FIX1c): the legend line is generated from it. */
-export interface DrawnCluster { lead: number | undefined; more: number; ids: string[] }
+/** A drawn "+N" pin cluster (R3-FIX1c): the legend line is generated from it. `label` is the lead pin's label ("Q1-2" on a
+ *  question tab, "#5" by rank); `lead` its overall rank. */
+export interface DrawnCluster { lead: number | undefined; more: number; ids: string[]; label?: string }
 /** Clusters drawn by the last drawPins call. */
 export const drawnClusters: DrawnCluster[] = [];
+/** Screen boxes of the pin heads of the last drawPins call (Q3 callouts keep clear of them, R4-FIX9c). */
+export const pinRects: [number, number, number, number][] = [];
 
 /**
- * Finding pins (P6 review round 1, V3): the active question's pins at full weight with their rank; other questions' pins
- * as grey hollow rings without a number and without a hit area (R3-FIX2a: a click never jumps to another question's
- * finding); the selected one ringed. Pins closer than PIN_CLUSTER_PX share one badge ("#2 +3": best rank and how many
- * more), fanned out while the cursor is over it or after a click: then every member draws at full size with its rank,
- * whatever its question (R3-FIX1c). Heads sit PIN_DX / PIN_DY off the marked point with a leader. Returns the hits.
+ * Finding pins (P6 review round 1, V3): the active question's pins at full weight; other questions' pins as grey hollow
+ * rings without a label and without a hit area (R3-FIX2a); the selected one ringed. On a question tab a pin reads "Q1-2"
+ * (numbered within the question, R4-FIX2b); with every question shown it reads its overall rank "#9". Pins closer than
+ * PIN_CLUSTER_PX share one badge ("Q1-2 +3"), fanned out while hovered or after a click (R3-FIX1c). Heads sit PIN_DX /
+ * PIN_DY off the marked point with a leader. Returns the hits.
  */
 export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Finding[], level: string, selected: string | null, q: number | null = null, hover: readonly [number, number] | null = null, expanded: ReadonlySet<string> = new Set()): Hit[] {
-  drawnClusters.length = 0;
+  drawnClusters.length = 0; pinRects.length = 0;
+  const byQ = q !== null;
+  const lab = (f: Finding) => pinLabel(f, byQ);
   const pins = fs.filter((f) => f.pin && f.pin.level === level).map((f) => ({ f, p: toScreen(v, f.pin!.point[0], f.pin!.point[1]), active: q === null || f.q === q || f.id === selected }));
   // Greedy clusters by rank order (fs is sorted by rank).
   const clusters: { x: number; y: number; m: typeof pins }[] = [];
@@ -382,6 +464,7 @@ export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Fi
     if (c) c.m.push(pn); else clusters.push({ x: pn.p[0], y: pn.p[1], m: [pn] });
   }
   const hits: Hit[] = [];
+  const grey = 'rgba(137,135,129,0.55)';
   /** Leader from the marked point (a 2 px gap left at the point) to the head. */
   const leader = (ax: number, ay: number, x: number, y: number, w: number, col: string) => {
     const dx = x - ax, dy = y - ay, l = Math.hypot(dx, dy) || 1;
@@ -389,42 +472,47 @@ export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Fi
     ctx.beginPath(); ctx.arc(ax, ay, 1.8, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill();
   };
   const one = (x: number, y: number, ax: number, ay: number, pn: (typeof pins)[number], forceActive = false) => {
-    const on = pn.f.id === selected, col = on ? SERIES[7] : INK.primary, active = pn.active || forceActive;
+    const on = pn.f.id === selected, col = on ? SELECTION : INK.primary, active = pn.active || forceActive;
     if (active) {
       leader(ax, ay, x, y, 1.5, col);
-      ctx.beginPath(); ctx.arc(x, y, on ? 11 : 9, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.font = `700 11px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(String(pn.f.rank ?? ''), x, y + 4); ctx.textAlign = 'left';
-      hits.push({ x, y, r: 11, text: `#${pn.f.rank} Q${pn.f.q} · ${pn.f.text}`, kind: 'pin', ids: [pn.f.id] });
+      const t = lab(pn.f);
+      ctx.font = `700 11px ${FONT}`;
+      const w = Math.max(18, ctx.measureText(t).width + 10), h = on ? 20 : 18;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = col; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = WHITE; ctx.stroke();
+      ctx.fillStyle = WHITE; ctx.textAlign = 'center'; ctx.fillText(t, x, y + 4); ctx.textAlign = 'left';
+      pinRects.push([x - w / 2 - 2, y - h / 2 - 2, x + w / 2 + 2, y + h / 2 + 2]);
+      hits.push({ x, y, r: Math.max(11, w / 2), text: `${t}${byQ ? ` (overall #${pn.f.rank})` : ` Q${pn.f.q}`} · ${pn.f.text}`, kind: 'pin', ids: [pn.f.id] });
     } else {
-      leader(ax, ay, x, y, 1, 'rgba(137,135,129,0.55)');
-      ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(137,135,129,0.55)'; ctx.stroke();
+      leader(ax, ay, x, y, 1, grey);
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = grey; ctx.stroke();
     }
-    if (on) { ctx.beginPath(); ctx.arc(ax, ay, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = SERIES[7]; ctx.stroke(); }
+    if (on) { ctx.beginPath(); ctx.arc(ax, ay, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = SELECTION; ctx.stroke(); }
   };
   for (const c of clusters) {
     const [hx, hy] = pinHead(c.x, c.y);
     if (c.m.length === 1) { one(hx, hy, c.x, c.y, c.m[0]); continue; }
     const key = c.m[0].f.id;
     const act = c.m.filter((pn) => pn.active), lead = act[0] ?? c.m[0], more = c.m.length - 1;
-    // Fanned out while hovered, or after a click on its chip until the next click (R2F1): full-size pins with rank.
+    // Fanned out while hovered, or after a click on its chip until the next click (R2F1): full-size pins with labels.
     const hot = expanded.has(key) || (!!hover && Math.hypot(hover[0] - hx, hover[1] - hy) < 16 + (c.m.length - 1) * 12);
     if (hot) {
-      const gap = 24;
+      const gap = 34;
       c.m.forEach((pn, k) => one(hx + k * gap, hy - 6, c.x, c.y, pn, true));
       continue;
     }
-    if (act.length) drawnClusters.push({ lead: lead.f.rank, more, ids: c.m.map((pn) => pn.f.id) });
-    const label = act.length ? `#${lead.f.rank} +${more}` : `+${c.m.length}`;
+    if (act.length) drawnClusters.push({ lead: lead.f.rank, more, ids: c.m.map((pn) => pn.f.id), label: lab(lead.f) });
+    const label = act.length ? `${lab(lead.f)} +${more}` : `+${c.m.length}`;
     ctx.font = `700 11px ${FONT}`;
     const w = ctx.measureText(label).width + 12, x = hx - 8, y = hy - 9;
-    leader(c.x, c.y, x + 8, y + 18, act.length ? 1.5 : 1, act.length ? INK.primary : 'rgba(137,135,129,0.55)');
+    leader(c.x, c.y, x + 8, y + 18, act.length ? 1.5 : 1, act.length ? INK.primary : grey);
     ctx.beginPath(); ctx.roundRect(x, y, w, 18, 9);
-    if (act.length) { ctx.fillStyle = INK.primary; ctx.fill(); ctx.fillStyle = '#fff'; } else { ctx.fillStyle = 'rgba(252,252,251,0.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(137,135,129,0.7)'; ctx.stroke(); ctx.fillStyle = INK.muted; }
+    if (act.length) { ctx.fillStyle = INK.primary; ctx.fill(); ctx.fillStyle = WHITE; } else { ctx.fillStyle = 'rgba(252,252,251,0.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(137,135,129,0.7)'; ctx.stroke(); ctx.fillStyle = INK.muted; }
     ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + 13); ctx.textAlign = 'left';
-    if (c.m.some((pn) => pn.f.id === selected)) { ctx.beginPath(); ctx.arc(c.x, c.y, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = SERIES[7]; ctx.stroke(); }
+    pinRects.push([x - 2, y - 2, x + w + 2, y + 20]);
+    if (c.m.some((pn) => pn.f.id === selected)) { ctx.beginPath(); ctx.arc(c.x, c.y, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = SELECTION; ctx.stroke(); }
     // Only a chip with a pin of this question is clickable (R3-FIX2a).
-    if (act.length) hits.push({ x: x + w / 2, y: y + 9, r: Math.max(12, w / 2), text: `${c.m.map((pn) => `#${pn.f.rank} Q${pn.f.q} · ${pn.f.text}`).join('\n')}\nclick to fan out`, kind: 'cluster', key, ids: c.m.map((pn) => pn.f.id) });
+    if (act.length) hits.push({ x: x + w / 2, y: y + 9, r: Math.max(12, w / 2), text: `${c.m.map((pn) => `${lab(pn.f)} · ${pn.f.text}`).join('\n')}\nclick to fan out`, kind: 'cluster', key, ids: c.m.map((pn) => pn.f.id) });
   }
   return hits;
 }
@@ -433,22 +521,36 @@ export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Fi
 export function clusterHint(cs: readonly DrawnCluster[]): string {
   const c = cs[0];
   if (!c) return '';
-  return `#${c.lead ?? '–'} +${c.more} = pin ${c.lead ?? '–'} and ${c.more} more here (click to fan out)`;
+  const l = c.label ?? `#${c.lead ?? '–'}`, n = c.label ?? `${c.lead ?? '–'}`;
+  return `${l} +${c.more} = pin ${n} and ${c.more} more here (click to fan out)`;
 }
 
-/** Scale bar (a round length of about 1/5 of the canvas width) and the plan-frame +y arrow, bottom-left. */
-export function drawScaleBar(ctx: CanvasRenderingContext2D, v: View, width: number, height: number) {
-  const target = width / 5 / v.scale, steps = [1, 2, 5, 10, 20, 50, 100];
-  const L = steps.reduce((b, s) => (s <= target ? s : b), 1), px = L * v.scale, x = 14, y = height - 14;
-  ctx.fillStyle = 'rgba(252,252,251,0.9)'; ctx.fillRect(x - 6, y - 30, px + 200, 38);
-  ctx.strokeStyle = INK.primary; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x, y); ctx.lineTo(x + px, y); ctx.lineTo(x + px, y - 5); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + px / 2, y); ctx.lineTo(x + px / 2, y - 3); ctx.lineWidth = 1; ctx.stroke();
-  ctx.font = `600 11px ${FONT}`; ctx.fillStyle = INK.primary; ctx.fillText(`${L} m`, x + px + 6, y + 1);
-  // +y arrow (plan frame, spec §1.1; north is not part of contract 1).
-  const ax = x + px + 48;
-  ctx.beginPath(); ctx.moveTo(ax, y); ctx.lineTo(ax, y - 22); ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(ax - 4, y - 16); ctx.lineTo(ax, y - 23); ctx.lineTo(ax + 4, y - 16); ctx.stroke();
-  ctx.font = `10px ${FONT}`; ctx.fillText('plan +y (true north not set)', ax + 5, y - 14);
-  ctx.fillStyle = INK.muted; ctx.fillText(`1 : ${fmt(1 / v.scale * 96 / 0.0254, 0)} at 96 dpi`, x, y - 18);
+/** The nearest standard drawing scale of a view, for the PNG export only (R4-FIX8b): "1:200" or "1:500" at 96 dpi. */
+export function standardScale(pxPerM: number): string {
+  const ratio = 96 / 0.0254 / pxPerM;
+  return `1:${[50, 100, 200, 500, 1000].reduce((b, s) => (Math.abs(Math.log(s / ratio)) < Math.abs(Math.log(b / ratio)) ? s : b), 200)}`;
+}
+
+/** Scale bar (R4-FIX8b): a 0–L/2–L bar in whole metres (0–5–10 m at the usual zoom), alternate black / white segments,
+ *  bottom-left; no "1 : n at 96 dpi" on screen (the PNG gets the nearest standard scale). True north is not set, so no
+ *  arrow: a small grey "N not set" chip beside the bar. `bottom` lifts it over a title strip. */
+export function drawScaleBar(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, bottom = 0) {
+  const target = width / 4.5 / v.scale, steps = [2, 4, 10, 20, 40, 100, 200];
+  const L = steps.reduce((b, s) => (s <= target ? s : b), steps[0]), px = L * v.scale, x = 14, y = height - 14 - bottom;
+  ctx.font = `600 10px ${FONT}`;
+  const tw = ctx.measureText(`${L} m`).width;
+  ctx.fillStyle = 'rgba(252,252,251,0.9)'; ctx.fillRect(x - 6, y - 20, px + tw + 96, 30);
+  // Two halves, each split again: black / white alternating, ink outline.
+  ctx.strokeStyle = INK.primary; ctx.lineWidth = 1;
+  for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? WHITE : INK.primary; ctx.fillRect(x + (k * px) / 4, y - 4, px / 4, 4); }
+  ctx.strokeRect(x + 0.5, y - 4.5, px, 4);
+  ctx.fillStyle = INK.primary; ctx.textAlign = 'center';
+  for (const [t, at] of [['0', 0], [String(L / 2), px / 2], [`${L} m`, px]] as const) ctx.fillText(t, x + at, y - 8);
+  ctx.textAlign = 'left';
+  // "N not set" chip (R4-FIX8b): outside the drawing, grey, until the owner sets true north.
+  const cx = x + px + tw / 2 + 14;
+  ctx.font = `10px ${FONT}`;
+  const cw = ctx.measureText('N not set').width + 10;
+  ctx.beginPath(); ctx.roundRect(cx, y - 13, cw, 14, 7); ctx.fillStyle = PLAN.hatchFill; ctx.fill(); ctx.strokeStyle = INK.axis; ctx.stroke();
+  ctx.fillStyle = INK.muted; ctx.fillText('N not set', cx + 5, y - 3);
 }

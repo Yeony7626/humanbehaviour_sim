@@ -273,3 +273,20 @@
 .ab h3, .ab section, .run .right section, .run .right h4 { scroll-margin-top: 72px; }
 .shows details.los { margin-top: 6px; }
 .shows details.los > summary { cursor: pointer; color: var(--ink-2); }
+/* P6 visual review round 4 */
+.flowstrip { margin: 2px 0 4px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; font-size: 12px; }
+.legendbar i.tri { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 10px solid #57544e; margin-right: 3px; vertical-align: -1px; }
+.legendbar i.letter, .chipbtn i.letter { font-style: normal; font-weight: 700; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); color: #fff; margin-right: 3px; }
+.legendbar i.tick { display: inline-block; width: 8px; height: 2px; background: #1b1b1a; transform: rotate(-45deg); margin-right: 4px; }
+.shows.answer { margin: 0 0 6px; }
+.shows.answer .answerline { margin: 2px 0 2px; font-size: 14px; color: var(--ink); }
+.shows.answer .muted { margin: 0; font-size: 12px; }
+.finding .overall { color: var(--muted); font-weight: 400; font-size: 11px; }
+.finding .artefact { color: var(--muted); font-style: italic; }
+.findings .rank, .sticky-sel .rank { min-width: 28px; width: auto; padding: 0 4px; font-size: 11px; }
+abbr.gloss { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.shows .explainer { display: block; font-size: 11px; }
+.score .tally { margin: 6px 0 2px; font-size: 12px; }
+.score tr.pp.primary td { font-weight: 600; }
+.score tr.descriptive td { color: var(--ink-2); }
+.score .chip-desc { font-style: normal; font-size: 10px; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #efeee9; color: var(--muted); border: 1px solid var(--axis); }

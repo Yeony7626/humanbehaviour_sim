@@ -4,24 +4,41 @@
 // P6 visual review round 2: people at 40 % alpha over a field layer (R2F5); on a design-question tab people are 5 px
 // white discs with a black outline, so they differ from the desk dots (R2F7e). Neither style is reachable from the
 // render-gate page (field none, no question tab).
-import { PLAN, STATE_COLOUR } from '../view/theme';
+import { PLAN, STATE_COLOUR, WHITE } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 
 /** Disc radius in CSS px: ≈ 0.25 m body radius at the view scale, clamped to 3–8 px (< 21 px, the gate's window). */
 export const actorRadius = (v: View) => Math.max(3, Math.min(8, 0.25 * v.scale));
 
-export interface ActorStyle { /** Opacity of the discs (1 = opaque, the gate's style). */ alpha?: number; /** 5 px white discs, black outline. */ plain?: boolean }
+export interface ActorStyle { /** Opacity of the discs (1 = opaque, the gate's style). */ alpha?: number; /** 5 px white discs, black outline. */ plain?: boolean; /** Small dark ticks offset from the desk dots (question tabs, R4-FIX1d). */ ticks?: boolean }
 
 export function drawActors(ctx: CanvasRenderingContext2D, v: View, frame: ArrayLike<number>, levelIndex: number, highlight = -1, style: ActorStyle = {}) {
   const r = style.plain ? 5 : actorRadius(v), n = (frame.length - 2) / 6;
   const alpha = style.alpha ?? 1;
+  if (style.ticks) {
+    // People on a question tab (R4-FIX1d): a 6 px dark tick offset 4 px up-right of the person, on a paper halo, so the
+    // desk dot under a seated person stays readable.
+    ctx.save(); ctx.lineCap = 'round';
+    for (const pass of [0, 1]) {
+      ctx.strokeStyle = pass ? PLAN.outline : WHITE; ctx.lineWidth = pass ? 2 : 4; ctx.beginPath();
+      for (let id = 0; id < n; id++) {
+        const o = 2 + 6 * id;
+        if (!(frame[o + 5] > 0) || frame[o + 2] !== levelIndex) continue;
+        const [x, y] = toScreen(v, frame[o], frame[o + 1]);
+        ctx.moveTo(x + 4, y - 4); ctx.lineTo(x + 8, y - 8);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
   if (alpha !== 1) { ctx.save(); ctx.globalAlpha = alpha; }
   for (let id = 0; id < n; id++) {
     const o = 2 + 6 * id, state = frame[o + 5];
     if (!(state > 0) || frame[o + 2] !== levelIndex) continue;
     const [x, y] = toScreen(v, frame[o], frame[o + 1]);
     ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
-    ctx.fillStyle = style.plain ? '#ffffff' : STATE_COLOUR[state] ?? '#000'; ctx.fill();
+    ctx.fillStyle = style.plain ? WHITE : STATE_COLOUR[state] ?? PLAN.outline; ctx.fill();
     ctx.lineWidth = style.plain ? 1.5 : 1.25; ctx.strokeStyle = PLAN.outline; ctx.stroke();
     if (id === highlight) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.stroke(); }
   }
