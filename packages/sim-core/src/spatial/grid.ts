@@ -37,12 +37,33 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
       if (hit && !obstacles.some((o) => pointInPolygon(c, o.polygon))) { walkable[iy * nx + ix] = 1; room[iy * nx + ix] = hit[1]; }
     }
 
-  // A move may cross a room boundary only within eps + cell/2 of a door segment (rule 2, §7).
+  // Rule 2 (§7; owner decision 2026-10-20): a move from a cell of room R1 to a cell of room R2 ≠ R1 may cross room
+  // boundaries only within eps + cell/2 of a door whose two rooms are {R1, R2} (loader-derived `door.rooms`), so a
+  // doorframe ending near a third room's wall no longer opens that wall. Every boundary hit of the move is checked
+  // against those doors, so a sub-eps gap between R1 and R2 (two hits) passes through their door, while a move through
+  // a third room narrower than a cell (no cell centre in it) is blocked (A). A move inside one room (R1 = R2) has no
+  // joining door, so it may cross no boundary at all (a diagonal clipping another room's corner is dropped). Cells
+  // outside every room are not walkable and have no moves, so `outside` doors never open an interior crossing.
   const tol = eps + cell / 2;
-  const legalCrossing = (s: Seg) => boundary.every((e) => {
-    const p = segIntersect(s, e);
-    return !p || doors.some((d) => distPointSeg(p, d) <= tol);
-  });
+  const levelDoors = plan.doors.filter((d) => d.level === level);
+  const joining = new Map<string, Seg[]>();
+  const doorsJoining = (a: number, b: number) => {
+    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    let v = joining.get(key);
+    if (!v) {
+      const ia = plan.rooms[a].id, ib = plan.rooms[b].id;
+      v = levelDoors.filter((d) => (d.rooms[0] === ia && d.rooms[1] === ib) || (d.rooms[0] === ib && d.rooms[1] === ia)).map((d) => d.segment);
+      joining.set(key, v);
+    }
+    return v;
+  };
+  const legalCrossing = (s: Seg, ra: number, rb: number) => {
+    const via = ra === rb ? [] : doorsJoining(ra, rb);
+    return boundary.every((e) => {
+      const p = segIntersect(s, e);
+      return !p || via.some((d) => distPointSeg(p, d) <= tol);
+    });
+  };
   const ok = (ix: number, iy: number) => ix >= 0 && iy >= 0 && ix < nx && iy < ny && walkable[iy * nx + ix] === 1;
   for (let iy = 0; iy < ny; iy++)
     for (let ix = 0; ix < nx; ix++) {
@@ -52,7 +73,8 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
         const [dx, dy] = DIRS[d];
         if (!ok(ix + dx, iy + dy)) continue;
         if (dx && dy && (!ok(ix + dx, iy) || !ok(ix, iy + dy))) continue;
-        if (legalCrossing([centre(g, i), centre(g, (iy + dy) * nx + ix + dx)])) nbr[i] |= 1 << d;
+        const j = (iy + dy) * nx + ix + dx;
+        if (legalCrossing([centre(g, i), centre(g, j)], room[i], room[j])) nbr[i] |= 1 << d;
       }
     }
   return g;
