@@ -45,7 +45,9 @@ export function walkValues(m: DesignModel, q: 1 | 3, tag = ''): number[] {
 
 /** Label boxes placed so far in this paint (reset by `resetLabels`); a new box moves down until it overlaps none. */
 let placed: [number, number, number, number][] = [];
-export const resetLabels = () => { placed = []; };
+/** Every box this paint drew (callouts and margin column): room labels drawn later keep clear of them (R2F10a). */
+export const designRects: [number, number, number, number][] = [];
+export const resetLabels = () => { placed = []; designRects.length = 0; };
 
 function label(ctx: CanvasRenderingContext2D, x: number, y0: number, lines: string[], bold = 0) {
   ctx.font = `11px ${FONT}`;
@@ -53,7 +55,7 @@ function label(ctx: CanvasRenderingContext2D, x: number, y0: number, lines: stri
   const h = 14 * lines.length + 4;
   let y = y0;
   for (let k = 0; k < 40 && placed.some(([a, b, c, d]) => x < c && x + w > a && y < d && y + h > b); k++) y += 8;
-  placed.push([x, y, x + w, y + h]);
+  placed.push([x, y, x + w, y + h]); designRects.push([x, y, x + w, y + h]);
   ctx.fillStyle = 'rgba(252,252,251,0.93)'; ctx.strokeStyle = INK.axis; ctx.lineWidth = 1;
   ctx.fillRect(x, y, w, 14 * lines.length + 4); ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 14 * lines.length + 3);
   lines.forEach((l, i) => { ctx.font = `${i < bold ? 600 : 400} 11px ${FONT}`; ctx.fillStyle = i < bold ? INK.primary : INK.secondary; ctx.fillText(l, x + 4, y + 13 + 14 * i); });
@@ -124,6 +126,7 @@ function marginCallouts(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
     ctx.strokeStyle = it.colour; ctx.lineWidth = 1; ctx.globalAlpha = 0.8;
     ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(it.s[0], it.s[1]); ctx.stroke(); ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.arc(it.s[0], it.s[1], 2.5, 0, 2 * Math.PI); ctx.fillStyle = it.colour; ctx.fill();
+    designRects.push([x, y, x + w, y + h]);
     ctx.fillStyle = 'rgba(252,252,251,0.96)'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = INK.axis; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     ctx.fillStyle = it.colour; ctx.fillRect(x + 5, y + 6, 9, 9);

@@ -236,10 +236,11 @@ export function App() {
               onClick={() => { if (busy && !window.confirm('Discard the run in progress and start this one?')) return; start(sceneId); }}>{changed ? `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} seeds` : ''}` : 'Run'}</button>
             {changed && ran && <span className="banner">Showing {sceneShort(ran.sceneId)} · {ran.nSeeds} seed{ran.nSeeds > 1 ? 's' : ''}. Press Run to simulate {sceneShort(sceneId)}{nSeeds !== ran.nSeeds ? ` with ${nSeeds} seeds` : ''} (≈ {Math.max(1, Math.round(estMin))} min).</span>}
             {!changed && <span className={`status ${set?.state.phase ?? ''}`}>
-              {set && busy && <>run set {Math.round(100 * set.state.progress)} % · {set.state.message}</>}
+              {set && (set.state.phase === 'running' || set.state.phase === 'analysing') && <>run set {Math.round(100 * set.state.progress)} % · {set.state.message}</>}
               {set?.state.phase === 'done' && <>run set: {set.state.message}</>}
               {set?.state.phase === 'error' && <>run set error: {set.state.message}</>}
               {st?.phase === 'done' && cfg && <> · replay seed {cfg.run.seed} · {clock(cfg, 0)}–{clock(cfg, duration)}</>}
+              {st?.phase === 'running' && <> · replay seed {cfg?.run.seed}: {duration ? Math.round((100 * st.t_s) / duration) : 0} %</>}
               {st?.phase === 'error' && <> · replay error: {st.message}</>}
             </span>}
           </div>

@@ -15,7 +15,7 @@ import { accWindow, drawDwell, drawHeatmap, dwellField, type AccWindow, type Dwe
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
-import { drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawPins, drawScaleBar, resetLabels, type Hit } from '../layers/design';
+import { drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawPins, drawScaleBar, designRects, resetLabels, type Hit } from '../layers/design';
 import type { DesignModel, Question } from '../app/design/model';
 import { clockOf, perRun, type Finding } from '../app/design/findings';
 import { displayName } from '../app/names';
@@ -232,7 +232,7 @@ export class PlanRenderer {
         for (const r of rows) if (r.level === lvl.id) pts.push(toScreen(v, r.point[0], r.point[1]));
       }
       for (const f of D.findings) if (f.pin?.level === lvl.id) { const p = toScreen(v, f.pin.point[0], f.pin.point[1]); pts.push(p, [p[0], p[1] - 16]); }
-      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects], avoidPts: pts, halo: true });
+      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: true });
     }
     if (s && L.queues) drawQueues(ctx, v, plan, lvl.id, queuesAt(s.events, t));
     if (s && frame.length && L.livePairs) {
