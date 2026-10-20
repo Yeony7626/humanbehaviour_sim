@@ -4,7 +4,7 @@
 import { centroid, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
 import { fmt } from '../../charts/format';
 import { amenityLabel, QUESTIONS, seatedTag, type DesignModel, type Question } from './model';
-import { fmtStat, type Stat } from './stats';
+import { fmtStat, statOf, type Stat } from './stats';
 import { liftInterval, THRESHOLDS as T, type ThresholdKey } from './thresholds';
 
 export interface Pin { level: string; point: Pt }
@@ -21,6 +21,10 @@ export interface Finding {
   thresholds: ThresholdKey[];
   /** Evidence section id in the evidence drawer. */
   evidence: string;
+  /** A merged card (one lift bank, …): the member findings, shown under an expand control. */
+  members?: Finding[];
+  /** Rank in the full list over all questions (1 = most severe), assigned after sorting. */
+  rank?: number;
 }
 
 const s1 = (v: number) => fmt(v, 1);
@@ -38,6 +42,26 @@ export function sideOf(plan: Plan, level: string, p: Pt): string {
   return Math.abs(dx) >= Math.abs(dy) ? `${dx > 0 ? '+x' : '−x'} end (plan frame)` : `${dy > 0 ? '+y' : '−y'} side (plan frame)`;
 }
 
+/** Lift cars / elements closer than this to another member belong to one group (single linkage) [m] (A: a lift bank;
+ *  ARCH540: car pitch 2.3–2.8 m, the service car 6.3 m from the bank stays apart). */
+export const GROUP_M = 5;
+/** Single-linkage groups of items whose points lie within `d` of some other member; input order kept within groups. */
+export function linkGroups<T>(items: readonly T[], pt: (x: T) => readonly [number, number], d = GROUP_M): T[][] {
+  const parent = items.map((_, i) => i), find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < items.length; i++) for (let j = 0; j < i; j++) {
+    const a = pt(items[i]), b = pt(items[j]);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= d) parent[find(i)] = find(j);
+  }
+  const out = new Map<number, T[]>();
+  items.forEach((x, i) => { const r = find(i); (out.get(r) ?? out.set(r, []).get(r)!).push(x); });
+  return [...out.values()];
+}
+export const shortId = (id: string) => id.replace(/:[^:]*$/, '');
+/** 'el-a1', 'el-a2', 'el-b3' → 'A–B'; '' when the ids do not follow the letter + number pattern. */
+export function bankName(ids: string[]): string {
+  const ls = [...new Set(ids.map((id) => /^[a-z]+-([a-z]+)\d+$/i.exec(shortId(id))?.[1]?.toUpperCase() ?? ''))].sort();
+  return ls.every(Boolean) ? (ls.length > 1 ? `${ls[0]}–${ls[ls.length - 1]}` : ls[0]) : '';
+}
 const meanPt = (ps: Pt[]): Pt => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length];
 const roomNames = (plan: Plan, ids: string[]) => [...new Set(ids)].map((id) => plan.rooms.find((r) => r.id === id)?.label ?? id).join(', ');
 const worstTenth = <T,>(rows: T[], key: (r: T) => number) => [...rows].sort((a, b) => key(b) - key(a)).slice(0, Math.max(1, Math.ceil(rows.length / 10)));
@@ -65,7 +89,7 @@ export const anchorNoun = (m: DesignModel) => (m.static.anchors.length && m.stat
 export function findings(m: DesignModel): Finding[] {
   const { plan, config } = m, out: Finding[] = [], per = perRun(config), noun = anchorNoun(m), Noun = noun[0].toUpperCase() + noun.slice(1);
 
-  // (1) Core: slowest tenth vs level mean; plate crossing; lift wait.
+  // (1) Core: desks above the level's 90th percentile (p90) vs level mean; plate crossing; lift wait.
   for (const lv of m.static.core.levels) {
     const rows = m.static.core.rows.filter((r) => r.level === lv.level && r.core);
     if (!rows.length) continue;
@@ -100,15 +124,35 @@ export function findings(m: DesignModel): Finding[] {
       thresholds: [res ? 'lift_awt_residential' : 'lift_wait_interval'], evidence: 'ev-core' });
   }
 
-  // (2) Circulation: pinch points by time lost.
-  for (const e of m.elements.filter((x) => x.delay.mean >= T.delay_min_ps.value).slice(0, 6)) {
+  // (2) Circulation: pinch points by time lost. Elements that share kind, level, lever and place (a lift bank: cars
+  // within GROUP_M of each other) are one card with one pin (P6 review round 1, V3b); threshold and severity per element
+  // are unchanged, a card ranks by its worst member. At most 6 cards.
+  const pinch = m.elements.filter((x) => x.delay.mean >= T.delay_min_ps.value).map((e) => {
     const lever = e.kind === 'door'
       ? `Widen it${e.width_m ? ` (a ${s1(e.width_m)} m door passes ${s1(e.width_m * T.door_rate.value)} p/s at 2.25 p/s per m)` : ''}, or add a second opening.`
       : e.kind === 'stair' ? 'Widen the stair or add a second one.' : e.kind === 'lift' ? 'Add a car or shorten the interval.' : 'Add a server or a second service point.';
     const peak = Number.isFinite(e.worst_queue_t) ? `, longest queue ${e.worst_queue} at ${clockOf(config, e.worst_queue_t)}` : '';
-    out.push({ id: `pinch-${e.id}`, q: 2, severity: e.delay.mean / T.delay_min_ps.value, certainty: above(e.delay, T.delay_min_ps.value),
+    const f: Finding = { id: `pinch-${e.id}`, q: 2, severity: e.delay.mean / T.delay_min_ps.value, certainty: above(e.delay, T.delay_min_ps.value),
       text: `${e.label[0].toUpperCase()}${e.label.slice(1)}: ${fmtStat(e.delay, 'p·s')} lost queueing ${per}${peak}.`,
-      number: fmtStat(e.delay, 'p·s'), pin: e.at[0], lever, thresholds: ['delay_min_ps', ...(e.kind === 'door' ? ['door_rate' as const] : [])], evidence: 'ev-circulation' });
+      number: fmtStat(e.delay, 'p·s'), pin: e.at[0], lever, thresholds: ['delay_min_ps', ...(e.kind === 'door' ? ['door_rate' as const] : [])], evidence: 'ev-circulation' };
+    return { e, f };
+  });
+  // Same kind, lever and level, then single linkage in space; groups keep the severity order of their first member.
+  const byKey = new Map<string, typeof pinch>();
+  for (const x of pinch) { const k = `${x.e.kind}|${x.f.lever}|${x.f.pin?.level ?? x.e.id}`; (byKey.get(k) ?? byKey.set(k, []).get(k)!).push(x); }
+  const groups = [...byKey.values()].flatMap((xs) => (xs[0].f.pin ? linkGroups(xs, (x) => x.f.pin!.point) : xs.map((x) => [x])))
+    .sort((a, b) => pinch.indexOf(a[0]) - pinch.indexOf(b[0]));
+  for (const g of groups.slice(0, 6)) {
+    if (g.length === 1) { out.push(g[0].f); continue; }
+    const ids = new Set(g.map((x) => x.e.id)), worst = g[0], lv = g[0].f.pin!.level;
+    // Sum over the members, per seed (so the CI is that of the bank total).
+    const sum = statOf(m.runs.map((r) => r.delays.reduce((s, d) => s + (ids.has(d.id) ? d.delay_ps : 0), 0)));
+    const longest = g.reduce((b, x) => (x.e.worst_queue > b.e.worst_queue ? x : b), g[0]);
+    const what = g[0].e.kind === 'lift' ? `Lift bank${bankName(g.map((x) => x.e.id)).replace(/^(?=.)/, ' ')}, ${g.length} cars` : `${g.length} ${g[0].e.kind === 'service' ? 'service points' : `${g[0].e.kind}s`} together`;
+    out.push({ id: `pinch-group-${g[0].e.id}`, q: 2, severity: Math.max(...g.map((x) => x.f.severity)), certainty: above(sum, T.delay_min_ps.value),
+      text: `${what} on ${lv}: ${fmtStat(sum, 'p·s')} lost queueing ${per} in total; longest queue ${longest.e.worst_queue}${Number.isFinite(longest.e.worst_queue_t) ? ` at ${clockOf(config, longest.e.worst_queue_t)}` : ''} (${shortId(longest.e.id)}); worst ${shortId(worst.e.id)} ${fmtStat(worst.e.delay, 'p·s')}.`,
+      number: fmtStat(sum, 'p·s'), pin: { level: lv, point: meanPt(g.map((x) => x.f.pin!.point)) }, lever: g[0].f.lever, thresholds: g[0].f.thresholds, evidence: 'ev-circulation',
+      members: g.map((x) => x.f) });
   }
 
   // (3) Amenities: far groups, level changes, crowding, utilisation flag.
@@ -121,13 +165,13 @@ export function findings(m: DesignModel): Finding[] {
     if (a.other_level_share > T.amenity_other_level.value && mean >= T.amenity_far_min_s.value) {
       const lvls = [...new Set(rows.map((r) => r.level))].join(', ');
       out.push({ id: `amenity-level-${a.tag}`, q: 3, severity: mean / T.amenity_far_min_s.value, certainty: 'geometry',
-        text: `${pct(a.other_level_share)} of ${noun} (${lvls}) must change level to reach the ${name}: ${s1(mean)} s on average, ${s1(a.s.p90)} s for the slowest tenth.`,
+        text: `${pct(a.other_level_share)} of ${noun} (${lvls}) must change level to reach the ${name}: ${s1(mean)} s on average, ${s1(a.s.p90)} s at the 90th percentile (p90).`,
         number: `${s1(mean)} s (geometry)`, pin: room ? { level: room.level, point: centroid(room.polygon) } : undefined,
         lever: `Bring a ${name} onto the ${noun === 'units' ? 'unit' : 'desk'} floor, or put it next to the core.`, thresholds: ['amenity_other_level', 'amenity_far_min_s'], evidence: 'ev-amenity' });
     } else if (g / mean >= T.amenity_far_ratio.value && g >= T.amenity_far_min_s.value) {
       const pin = meanPt(group.map((r) => r.point));
       out.push({ id: `amenity-far-${a.tag}`, q: 3, severity: g / mean / T.amenity_far_ratio.value, certainty: 'geometry',
-        text: `The slowest tenth of ${noun} walks ${s1(g)} s to the nearest ${name}, ${fmt(g / mean, 1)} × the average of ${s1(mean)} s.`,
+        text: `The ${noun} above the 90th percentile (p90) of walk time walk ${s1(g)} s on average to the nearest ${name}, ${fmt(g / mean, 1)} × the average of ${s1(mean)} s.`,
         number: `${s1(g)} s (geometry)`, pin: { level: group[0].level, point: pin },
         lever: `Consider a second ${name} near the ${sideOf(plan, group[0].level, pin)}.`, thresholds: ['amenity_far_ratio', 'amenity_far_min_s'], evidence: 'ev-amenity' });
     }
@@ -164,7 +208,9 @@ export function findings(m: DesignModel): Finding[] {
       text: `${fmtStat(circ, '%', 0, 100)} of encounters start in circulation; the busiest 1 m spot is in ${room?.label ?? room?.id ?? top.level} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'co-presence'} encounters ${per}.`,
       number: fmtStat(circ, '%', 0, 100), pin: topPin, lever: 'Widen or furnish that spot, or route more trips past amenities, to keep encounters where they happen.', thresholds: [], evidence: 'ev-collab' });
   }
-  return out.sort((a, b) => b.severity - a.severity || a.q - b.q || (a.id < b.id ? -1 : 1));
+  out.sort((a, b) => b.severity - a.severity || a.q - b.q || (a.id < b.id ? -1 : 1));
+  out.forEach((f, i) => { f.rank = i + 1; });
+  return out;
 }
 
 function pointIn(p: Pt[], [x, y]: Pt): boolean {

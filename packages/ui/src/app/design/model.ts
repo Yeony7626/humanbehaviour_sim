@@ -1,6 +1,6 @@
 // Design model of one plan option over N seeds: the seed-independent geometry metrics (exact) plus every per-seed metric
 // reduced to mean ± CI. One registry of metrics serves the question panels, the findings, the A/B scorecard and the CSV.
-import { TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
+import { TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type Pt, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
 import { exactStat, statOf, type Stat } from './stats';
 
 /** Seat or desk rooms: where peak ÷ capacity is a use measure (A, thresholds.ts `capacity`). */
@@ -22,6 +22,10 @@ export interface MetricDef {
   kind: 'geometry' | 'run';
   better?: 'lower' | 'higher';
   window: string;
+  /** A total that scales with headcount: the scorecard adds a per-present-person row next to it (P6 review round 1, DS2). */
+  total?: boolean;
+  /** Only meaningful with more than one level modelled (shown as n/a on a single-level plan). */
+  multiLevel?: boolean;
 }
 
 const AMENITY_LABEL: Record<string, string> = { 'cafe-kitchen': 'café / kitchen', wc: 'WC', meeting: 'meeting room', 'print-aux': 'print / copy', amenity: 'amenity room', 'parcel-room': 'parcel room' };
@@ -32,20 +36,20 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
   const G = 'plan geometry, free walking speed', D = 'whole run';
   return [
     { key: 'core_walk_mean_s', q: 1, label: 'Walk to nearest core (mean)', unit: 's', kind: 'geometry', better: 'lower', window: G },
-    { key: 'core_walk_p90_s', q: 1, label: 'Walk to nearest core (slowest tenth)', unit: 's', kind: 'geometry', better: 'lower', window: G },
+    { key: 'core_walk_p90_s', q: 1, label: 'Walk to nearest core (90th percentile, p90)', unit: 's', kind: 'geometry', better: 'lower', window: G },
     { key: 'core_cross_share', q: 1, label: 'Desks whose core route crosses the plate', unit: '%', scale: 100, digits: 0, kind: 'geometry', better: 'lower', window: G },
     { key: 'lift_wait_mean_s', q: 1, label: 'Lift wait (mean)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'lift_wait_p95_s', q: 1, label: 'Lift wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'stair_share', q: 1, label: 'Vertical trips by stair', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
-    { key: 'vertical_trips', q: 1, label: 'Vertical trips', unit: 'per day', digits: 0, kind: 'run', window: D },
-    { key: 'queue_delay_total_ps', q: 2, label: 'Time lost queueing, all elements', unit: 'p·s/day', kind: 'run', better: 'lower', window: D },
-    { key: 'queue_delay_worst_ps', q: 2, label: 'Time lost at the worst element', unit: 'p·s/day', kind: 'run', better: 'lower', window: D },
+    { key: 'vertical_trips', q: 1, label: 'Vertical trips', unit: 'per day', digits: 0, kind: 'run', window: D, total: true, multiLevel: true },
+    { key: 'queue_delay_total_ps', q: 2, label: 'Time lost queueing, all elements', unit: 'p·s/day', kind: 'run', better: 'lower', window: D, total: true },
+    { key: 'queue_delay_worst_ps', q: 2, label: 'Time lost at the worst element', unit: 'p·s/day', kind: 'run', better: 'lower', window: D, total: true },
     { key: 'queue_max', q: 2, label: 'Longest queue anywhere', unit: 'people', digits: 1, kind: 'run', better: 'lower', window: D },
     { key: 'queue_wait_mean_s', q: 2, label: 'Queue wait (mean of waits)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'queue_wait_p95_s', q: 2, label: 'Queue wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
     ...tags.flatMap((t): MetricDef[] => [
       { key: `amenity_${t}_mean_s`, q: 3, label: `Walk to ${amenityLabel(t)} (mean)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
-      { key: `amenity_${t}_p90_s`, q: 3, label: `Walk to ${amenityLabel(t)} (slowest tenth)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
+      { key: `amenity_${t}_p90_s`, q: 3, label: `Walk to ${amenityLabel(t)} (90th percentile, p90)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
     ]),
     { key: 'utilisation_average', q: 3, label: 'Desk utilisation (average)', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
     { key: 'utilisation_peak_hour', q: 3, label: 'Desk utilisation (peak hour)', unit: '%', scale: 100, digits: 0, kind: 'run', window: 'busiest clock hour' },
@@ -53,7 +57,7 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
     { key: 'encounters_per_ph', q: 4, label: 'Planned + chance encounters', unit: '/person·h', digits: 2, kind: 'run', better: 'higher', window: D },
     { key: 'chance_encounters_per_person_hour', q: 4, label: 'Chance encounters', unit: '/person·h', digits: 3, kind: 'run', better: 'higher', window: D },
     { key: 'copresence_share', q: 4, label: 'Co-presence share (headline)', unit: '%', scale: 100, digits: 1, kind: 'run', better: 'higher', window: 'snapshot rounds' },
-    { key: 'copresence_per_100m2', q: 4, label: 'Interacting per 100 m²', unit: 'p/100 m²', digits: 2, kind: 'run', better: 'higher', window: 'snapshot rounds' },
+    { key: 'copresence_per_100m2', q: 4, label: 'Interacting per 100 m²', unit: 'p/100 m²', digits: 2, kind: 'run', better: 'higher', window: 'snapshot rounds', total: true },
     { key: 'encounters_circulation_share', q: 4, label: 'Encounters in circulation', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
   ];
 }
@@ -96,8 +100,43 @@ export interface AggCrowd { room: string; tag: string; level: string; capacity: 
 export interface EncCell1m { level: string; x0: number; y0: number; planned: number; chance: number; copresence: number }
 export const ENC_CELL_M = 1;
 
+/** Denominators of a plan option (P6 review round 1, DS2): desks, people present, net area. */
+export interface PeopleSummary {
+  /** Anchors (desks, or unit doors on a residential floor). */
+  desks: number;
+  /** Per seed: mean people present in the rooms over the run window (Σ per_space.mean_occupancy, the same sum sim-core
+   *  uses for encounter person-hours). */
+  present_mean: number[];
+  /** Per seed: most people in the rooms at once over the observer snapshots (Σ per-room count; every
+   *  run.snapshot_every_s, 15 min in the scenes); NaN when not supplied. */
+  present_peak: number[];
+  /** Σ room polygon area of the modelled levels, circulation included (A: net internal area of the plate as drawn). */
+  nia_m2: number;
+  levels: number;
+}
+
+/** Most people in the rooms at once over a run: the largest Σ per-room count over its observer snapshots. */
+export function presentPeak(snapshots: readonly { per_space: Record<string, number> }[]): number {
+  let peak = 0;
+  for (const s of snapshots) peak = Math.max(peak, Object.values(s.per_space).reduce((a, b) => a + b, 0));
+  return snapshots.length ? peak : NaN;
+}
+
+const polyArea = (p: readonly Pt[]) => Math.abs(p.reduce((s, q, i) => { const r = p[(i + 1) % p.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
+
+export function peopleSummary(plan: Plan, st: DesignStatic, records: readonly RunRecord[], peaks?: readonly number[]): PeopleSummary {
+  return {
+    desks: st.anchors.length,
+    present_mean: records.map((r) => Object.values(r.summary.per_space).reduce((s, x) => s + x.mean_occupancy, 0)),
+    present_peak: records.map((_, i) => peaks?.[i] ?? NaN),
+    nia_m2: plan.rooms.reduce((s, r) => s + polyArea(r.polygon), 0),
+    levels: plan.levels.length,
+  };
+}
+
 export interface DesignModel {
   plan: Plan; config: RunConfig; seeds: number[]; n: number;
+  people: PeopleSummary;
   static: DesignStatic; runs: DesignRun[]; records: RunRecord[];
   defs: MetricDef[];
   /** Per metric key: values per seed (geometry: one value) and their Stat. */
@@ -109,7 +148,7 @@ export interface DesignModel {
   enc: EncCell1m[];
 }
 
-export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs: DesignRun[], records: RunRecord[]): DesignModel {
+export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs: DesignRun[], records: RunRecord[], peaks?: readonly number[]): DesignModel {
   const defs = metricDefs(st.amenity.map((a) => a.tag));
   const stat = staticScalars(st), per = runs.map((r) => runScalars(r, plan));
   const values: Record<string, number[]> = {}, metrics: Record<string, Stat> = {};
@@ -141,5 +180,5 @@ export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs
     b.planned += c.planned / runs.length; b.chance += c.chance / runs.length; b.copresence += c.copresence / runs.length;
     encMap.set(k, b);
   }
-  return { plan, config, seeds: records.map((r) => r.seed), n: runs.length, static: st, runs, records, defs, values, metrics, elements, crowd, enc: [...encMap.values()] };
+  return { plan, config, seeds: records.map((r) => r.seed), n: runs.length, people: peopleSummary(plan, st, records, peaks), static: st, runs, records, defs, values, metrics, elements, crowd, enc: [...encMap.values()] };
 }

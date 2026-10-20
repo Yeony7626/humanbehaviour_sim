@@ -35,7 +35,7 @@ import './app.css';
 // 3D view (P6 scope addition): loaded on first use, so three.js stays out of the 2D app and the render-gate page.
 const View3D = lazy(() => import('../view3d/View3D'));
 
-const ENV = { build_hash: 'dev', engine: typeof navigator !== 'undefined' ? navigator.userAgent.match(/Chrom(e|ium)\/[\d.]+/)?.[0] ?? 'browser' : 'browser' };
+const ENV = { build_hash: typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev', engine: typeof navigator !== 'undefined' ? navigator.userAgent.match(/Chrom(e|ium)\/[\d.]+/)?.[0] ?? 'browser' : 'browser' };
 
 const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
   { id: 'none', label: 'none', hint: 'plan and people only' },
@@ -237,10 +237,11 @@ export function App() {
             )}
             {q !== null && !model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set failed: ${set.state.message}` : `Design evidence appears when the run set is done (${set?.state.message ?? ''}).`}</p>}
             <div className="planwrap">
-            {view === 'flow' && flowCtl && <FlowClock c={flowCtl} start_s={start_s} />}
+            {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
             {dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
-                <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'} />
+                <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'}
+                  overlay={view === 'flow' && flowCtl ? <FlowClock c={flowCtl} start_s={start_s} /> : undefined} />
               </Suspense>
             ) : <div className={`plans n${levels.length}`}>
               {levels.map((i) => (
@@ -266,14 +267,14 @@ export function App() {
             </div>
           </div>
           <div className="right">
-            {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} />}
+            {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} />}
             {model && q !== null && <QuestionPanel model={model} q={q} />}
             {!model && <p className="muted pad">Findings appear when the {set?.seeds.length ?? nSeeds}-seed run set is done.</p>}
             <details className="drawer" ref={drawer}>
               <summary>Evidence drawer — detailed charts{done ? ` (replay seed ${cfg?.run.seed} unless marked)` : ''}</summary>
               {done && rec && derived ? (
                 <>
-                  <section id="ev-general"><h4>Headline numbers</h4><MetricTiles record={rec} summary={set?.summary} /><ActivityChart series={session.series} start_s={start_s} playhead={t} onSeek={seek} /></section>
+                  <section id="ev-general"><h4>Headline numbers</h4><MetricTiles record={rec} summary={set?.summary} end={cfg ? clock(cfg, duration) : undefined} /><ActivityChart series={session.series} start_s={start_s} playhead={t} onSeek={seek} /></section>
                   <section id="ev-core"><h4>Q1 · core & vertical — walk to the nearest core per desk</h4>
                     {model && <div className="table-wrap"><table><thead><tr><th>desk</th><th>room</th><th>stair</th><th>lift</th><th>nearest core</th></tr></thead><tbody>
                       {[...model.static.core.rows].sort((a, b) => (b.core?.s ?? 0) - (a.core?.s ?? 0)).map((r) => <tr key={r.anchor}><td>{r.anchor}</td><td>{r.room}</td><td>{r.stair ? `${fmt(r.stair.s, 1)} s · ${fmt(r.stair.m, 1)} m` : '—'}</td><td>{r.lift ? `${fmt(r.lift.s, 1)} s · ${fmt(r.lift.m, 1)} m` : '—'}</td><td>{r.core ? `${r.core.ref}${r.crosses_plate ? ' (crosses plate)' : ''}` : '—'}</td></tr>)}

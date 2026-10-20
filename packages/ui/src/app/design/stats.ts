@@ -37,11 +37,26 @@ export function pairedDelta(a: readonly number[], b: readonly number[], exact = 
   return { mean: s.mean, ci: s.ci, rel, clear, verdict: clear ? 'clear difference' : 'within noise' };
 }
 
-/** "48 ± 3 s" · "48 s (geometry)" · "48 s (1 seed)". `scale` multiplies (e.g. 100 for %). */
+/**
+ * Mean and CI at the precision of the CI (P6 review round 1, DS5): the CI to 2 significant figures, the mean rounded to
+ * the same decimal place ("2031 ± 460" → "2030 ± 460", "13.75 ± 0.42" → "13.75 ± 0.42", "0.0312 ± 0.0081"). A CI of 0 /
+ * NaN falls back to `fmt(v, digits)`. Values are already scaled (e.g. × 100 for %).
+ */
+export function fmtMeanCi(mean: number, ci: number, digits = 1): [string, string] {
+  if (!Number.isFinite(mean)) return ['—', ''];
+  if (!(Number.isFinite(ci) && ci > 0)) return [fmt(mean, digits), Number.isFinite(ci) ? fmt(ci, digits) : ''];
+  const mag = Math.floor(Math.log10(ci)), step = 10 ** (mag - 1), dec = Math.max(0, Math.min(6, 1 - mag));
+  const r = (v: number) => { const x = Math.round(v / step) * step; return dec ? x.toFixed(dec) : String(Math.round(x)); };
+  const m = r(mean);
+  return [m === '-0' || /^-0\.0*$/.test(m) ? m.slice(1) : m, r(ci)];
+}
+
+/** "48 ± 3 s" · "48 s (geometry)" · "48 s (1 seed)". `scale` multiplies (e.g. 100 for %). Mean shown at the CI's precision. */
 export function fmtStat(s: Stat, unit: string, digits = 1, scale = 1): string {
   if (!Number.isFinite(s.mean)) return '—';
   const v = fmt(s.mean * scale, digits), u = unit ? ` ${unit}` : '';
   if (s.exact) return `${v}${u}`;
   if (s.n < 2) return `${v}${u} (1 seed)`;
-  return `${v} ± ${fmt(s.ci * scale, digits)}${u}`;
+  const [m, c] = fmtMeanCi(s.mean * scale, s.ci * scale, digits);
+  return `${m} ± ${c}${u}`;
 }

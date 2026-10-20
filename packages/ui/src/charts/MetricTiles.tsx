@@ -23,12 +23,15 @@ export const metricUnit = (k: string) => METRIC_INFO[k]?.unit ?? '';
 export const overUtilised = (k: string, v: number) => k.startsWith('utilisation') && v > 1;
 export const OVER_NOTE = '⚠ over 100 %: two people on one desk (generator, fixed in Phase 7) — not a design result';
 
-export function MetricTiles({ record, summary }: { record: RunRecord; summary?: RunSetSummary | null }) {
+export function MetricTiles({ record, summary, end }: { record: RunRecord; summary?: RunSetSummary | null; /** Clock at the end of the run window ("19:00"). */ end?: string }) {
   const keys = [...Object.keys(METRIC_INFO).filter((k) => k in record.summary.metrics), ...Object.keys(record.summary.metrics).filter((k) => !(k in METRIC_INFO))];
   const p = record.population;
   return (
     <div className="tiles">
-      <div className="tile"><span className="tl">People</span><span className="tv">{p.arrived}</span><span className="tn">{p.generated} in the population · {p.departed} left</span></div>
+      <div className="tile" title="entries = every time someone came in through an entrance (visitors, and people coming back from going out, count again); population = occupants + visitors generated for the day; left = departures through an entrance by the end of the window">
+        <span className="tl">People (replay seed {record.seed})</span><span className="tv">{p.arrived}<small> entries</small></span>
+        <span className="tn">{p.arrived} entered incl. visitors and returns · {p.generated} people in the population (occupants + visitors) · {p.departed} left{end ? ` by ${end}` : ''}</span>
+      </div>
       {keys.map((k) => (
         <div className={`tile${overUtilised(k, record.summary.metrics[k]) ? ' over' : ''}`} key={k} title={k}>
           <span className="tl">{metricLabel(k)}</span>

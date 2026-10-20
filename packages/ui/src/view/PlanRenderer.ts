@@ -14,12 +14,12 @@ import { accWindow, drawHeatmap, type AccWindow, type ScaleInfo } from '../layer
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
 import { drawPlan, drawWalls } from '../layers/plan';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
-import { drawAmenity, drawCirculation, drawCore, drawEncounters, drawPins, drawScaleBar, resetLabels } from '../layers/design';
+import { drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawPins, drawScaleBar, resetLabels, type Hit } from '../layers/design';
 import type { DesignModel, Question } from '../app/design/model';
 import { clockOf, perRun, type Finding } from '../app/design/findings';
 import { PLAN } from './theme';
-import { drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, type MovementOverlay } from '../layers/movement';
-import type { View } from './transform';
+import { drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, movementHits, type MovementOverlay } from '../layers/movement';
+import { toWorld, type View } from './transform';
 
 export type FieldLayer = 'none' | 'dwell' | 'density' | 'flow' | 'los' | 'vga';
 
@@ -85,6 +85,21 @@ export class PlanRenderer {
   scaleBar = true;
   /** Animated flow layers (P6 legibility fix); off by default (render-gate page untouched). */
   movement: MovementOverlay = EMPTY_MOVEMENT;
+  /** Cursor on the canvas (CSS px), for pin clusters that fan out and hover texts; null = not over the canvas. */
+  hover: [number, number] | null = null;
+  /** Hover hits of the last paint (pins, door callouts). */
+  hits: Hit[] = [];
+
+  /** What the cursor is over: a pin (cluster), a door callout, else the room (name, tag, label hidden or not). */
+  hoverText(x: number, y: number): string {
+    const h = this.hits.find((k) => Math.hypot(k.x - x, k.y - y) <= k.r);
+    if (h) return h.text;
+    const plan = this.plan ?? this.session?.plan, lvl = plan?.levels[this.level];
+    if (!plan || !lvl) return '';
+    const [wx, wy] = toWorld(this.view, x, y);
+    const room = plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, wx, wy));
+    return room ? `${room.label ?? room.id} · ${room.tag}${room.is_circulation ? ' (circulation)' : ''} · ${room.id}` : '';
+  }
 
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
 
@@ -140,7 +155,9 @@ export class PlanRenderer {
     if (L.field === 'vga') { const r = this.vga.get(lvl.id); if (r) this.legend.vga = drawVga(ctx, v, r); }
 
     if (this.movement.on && this.movement.show.heat) drawPresence(ctx, v, lvl.id, this.movement);
-    drawWalls(ctx, v, plan, lvl.id, L);
+    // Room labels: rooms that carry a finding pin are placed first (P6 review round 1, V5).
+    const pinned = new Set(this.design.findings.filter((f) => f.pin && f.pin.level === lvl.id).map((f) => plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, f.pin!.point[0], f.pin!.point[1]))?.id));
+    drawWalls(ctx, v, plan, lvl.id, { ...L, labelPriority: (id) => (pinned.has(id) ? 1 : 0) });
     const hr = this.highlightRoom ? plan.rooms.find((r) => r.id === this.highlightRoom && r.level === lvl.id) : undefined;
     if (hr) {
       ctx.beginPath();
@@ -170,7 +187,10 @@ export class PlanRenderer {
     if (s?.trajectories && frame.length && L.trails && !this.movement.on) drawTrailsLayer(ctx, v, s.trajectories, this.level, t);
     if (frame.length && L.headings) drawHeadings(ctx, v, frame, this.level);
     if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight);
-    if (D.findings.length) drawPins(ctx, v, D.findings, lvl.id, D.selected);
+    this.hits = this.movement.on ? [...movementHits] : [];
+    if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover));
+    // Q3 capacity callouts last, so no pin covers them (P6 review round 1, A6).
+    if (dm && D.q === 3) drawAmenityCallouts(ctx, v, dm, lvl.id, D.amenityTag);
     if (this.scaleBar) drawScaleBar(ctx, v, this.width, this.height);
     this.drawn = frame;
   }
@@ -181,4 +201,10 @@ export function queuesAt(events: readonly EventRecord[], t: number): Record<stri
   const out: Record<string, number> = {};
   for (const e of events) if (e.kind === 'queue' && e.t_join <= t && t < e.t_served) out[e.queue] = (out[e.queue] ?? 0) + 1;
   return out;
+}
+
+function inPoly(p: readonly (readonly [number, number])[], x: number, y: number): boolean {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
 }

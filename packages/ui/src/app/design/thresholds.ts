@@ -6,7 +6,7 @@ import type { Plan, RunConfig } from '@behavior-sim/sim-core';
 export interface Threshold { value: number; unit: string; meaning: string; source: string }
 
 export const THRESHOLDS = {
-  core_far_ratio: { value: 1.5, unit: '× level mean', meaning: 'the slowest tenth of anchors on a level walks at least this many times the level mean to the nearest core stop → core-placement finding', source: 'A' },
+  core_far_ratio: { value: 1.5, unit: '× level mean', meaning: 'the anchors above the 90th percentile (p90) of walk time on a level walk, on average, at least this many times the level mean to the nearest core stop → core-placement finding', source: 'A' },
   core_far_min_s: { value: 20, unit: 's', meaning: '…and that group walks at least this long (no finding on a compact plate)', source: 'A' },
   plate_cross: { value: 0.5, unit: '× longest plate side', meaning: 'a nearest-core route longer than this "crosses the plate"', source: 'A' },
   plate_cross_share: { value: 0.5, unit: 'share of anchors', meaning: 'more than this share of a level’s anchors cross the plate → finding', source: 'A' },
@@ -14,7 +14,7 @@ export const THRESHOLDS = {
   lift_awt_residential: { value: 42, unit: 's', meaning: 'residential mean lift wait above this → finding', source: 'spec §11 Lift AWT benchmark 25–42 s (S12)' },
   delay_min_ps: { value: 30, unit: 'p·s per day', meaning: 'an element (door, stair, lift stop, service point) whose queueing delay reaches this is a pinch point', source: 'A' },
   door_rate: { value: 2.25, unit: 'p/s per m', meaning: 'door throughput used to size a door in the lever text', source: 'spec §2.1 door.rate_p_per_m_s (S8)' },
-  amenity_far_ratio: { value: 1.5, unit: '× plate mean', meaning: 'the slowest tenth of anchors walks at least this many times the mean to the nearest room of an amenity tag → placement finding', source: 'A' },
+  amenity_far_ratio: { value: 1.5, unit: '× plate mean', meaning: 'the anchors above the 90th percentile (p90) of walk time walk, on average, at least this many times the mean to the nearest room of an amenity tag → placement finding', source: 'A' },
   amenity_far_min_s: { value: 30, unit: 's', meaning: '…and that group walks at least this long', source: 'A' },
   amenity_other_level: { value: 0.5, unit: 'share of anchors', meaning: 'more than this share of anchors must change level to reach the nearest room of an amenity tag, and their mean walk is at least amenity_far_min_s → placement finding', source: 'A' },
   capacity: { value: 1.0, unit: 'peak ÷ capacity', meaning: 'peak occupancy above the room capacity → crowding finding; only rooms with seat or desk targets (meeting, café, amenity, workspace)', source: 'spec §1.4 room capacity from the NECB density (brief §2b); restriction to seated rooms A (a WC or print room occupant load is not a use capacity)' },
@@ -32,5 +32,3 @@ export function liftInterval(config: RunConfig, plan?: Plan, linkId?: string): n
   return own ?? config.parameters.elevator[config.preset === 'residential' ? 'residential' : 'office'].interval_s;
 }
 
-/** Walk-time colour bins for desk markers, fixed so A and B share one scale [s] (A). */
-export const WALK_BINS_S = [15, 30, 45, 60, 90] as const;

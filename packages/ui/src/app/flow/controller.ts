@@ -3,7 +3,7 @@
 // trajectory store) and the animation clock. Views read `overlay()` on every clock tick; React re-renders only on
 // `onState` (control changes, data arriving), never per animation frame.
 import type { Plan, TrajectoryStore } from '@behavior-sim/sim-core';
-import { DEFAULT_SHOW, EMPTY_MOVEMENT, type MovementOverlay, type MovementShow } from '../../layers/movement';
+import { DEFAULT_SHOW, EMPTY_MOVEMENT, TRAIL_S, crossingsUnit, type MovementOverlay, type MovementShow } from '../../layers/movement';
 import { AnimClock } from './clock';
 import type { ClockFlow, FlowSet, FlowView, FlowWindow } from './model';
 
@@ -64,7 +64,23 @@ export class FlowController {
     if (!on) return EMPTY_MOVEMENT;
     const v = this.view(), t = this.clock.t;
     const heat = this.show.heat && this.clockFlow?.presence ? { presence: this.clockFlow.presenceAt(t), presenceMax: this.clockFlow.presenceMax } : {};
-    return { on: true, show: this.show, view: v, scale: this.scale(v), t: this.store ? t : NaN, phase: this.clock.dashes ? this.clock.phase : 0, store: this.store, doorLabels: 6, ...heat, ...(this.recording ? { stamp: clockText(this.startS + t) } : {}) };
+    const big = this.bigClock();
+    // At ≥ 60× the trail spans ≈ 1.5 s of wall time (P6 review round 1, V8); slower, the fixed TRAIL_S.
+    const trailS = this.clock.speed >= 60 ? 1.5 * this.clock.speed : TRAIL_S;
+    return { on: true, show: this.show, view: v, scale: this.scale(v), t: this.store ? t : NaN, phase: this.clock.dashes ? this.clock.phase : 0, store: this.store, doorLabels: 6, trailS, ...heat,
+      ...(this.recording ? { stamp: big ? clockText(this.startS + t) : this.windowBadge(), stampBig: big } : {}) };
+  }
+
+  /** The big clock is true only while something on the plan is at the clock: the time-lapse ("so far") or trails. */
+  bigClock(): boolean { return this.mode === 'clock' || (this.show.trails && !!this.store); }
+
+  /** Window badge of a time-averaged view: "12:30–13:30 · mean of 5 seeds", "07:00–19:00 · crossings/day". */
+  windowBadge(): string {
+    const v = this.view();
+    if (!v) return '';
+    const w = `${clockText(this.startS + v.t0)}–${clockText(this.startS + v.t1)}`;
+    if (v.window === 'clock') return `${w} · so far, seed ${this.clockFlow?.seed ?? ''}`;
+    return `${w} · ${crossingsUnit(v)} · ${v.n > 1 ? `mean of ${v.n} seeds` : `seed ${v.seeds[0]}`}`;
   }
 }
 

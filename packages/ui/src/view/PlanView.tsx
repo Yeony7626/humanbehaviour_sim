@@ -95,15 +95,24 @@ export function PlanView(props: {
     };
     const down = (e: PointerEvent) => { const ren = r.current; if (!ren) return; drag = { x: e.clientX, y: e.clientY, ox: ren.view.ox, oy: ren.view.oy }; c.setPointerCapture(e.pointerId); };
     const move = (e: PointerEvent) => {
-      const ren = r.current; if (!ren || !drag) return;
+      const ren = r.current; if (!ren) return;
+      if (!drag) {
+        // Hover: pin clusters fan out, the canvas title names what is under the cursor (pins, door callouts, rooms).
+        ren.hover = [e.offsetX, e.offsetY];
+        const t = ren.hoverText(e.offsetX, e.offsetY);
+        if (c.title !== t) c.title = t;
+        if (ren.design.findings.length) paint();
+        return;
+      }
       ren.view = { ...ren.view, ox: drag.ox - (e.clientX - drag.x) / ren.view.scale, oy: drag.oy + (e.clientY - drag.y) / ren.view.scale };
       paint();
     };
     const up = () => { drag = null; };
+    const leave = () => { const ren = r.current; if (ren && ren.hover) { ren.hover = null; paint(); } };
     const dbl = () => { const ren = r.current, lv = session.plan?.levels[level]; if (!ren || !lv) return; ren.view = fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1); paint(); };
     c.addEventListener('wheel', wheel, { passive: false }); c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move);
-    c.addEventListener('pointerup', up); c.addEventListener('dblclick', dbl);
-    return () => { c.removeEventListener('wheel', wheel); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('dblclick', dbl); };
+    c.addEventListener('pointerup', up); c.addEventListener('dblclick', dbl); c.addEventListener('pointerleave', leave);
+    return () => { c.removeEventListener('wheel', wheel); c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('dblclick', dbl); c.removeEventListener('pointerleave', leave); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, level]);
 

@@ -28,7 +28,9 @@ export const ENCOUNTER_COLOUR: Record<string, string> = { planned: SERIES[6], ch
 
 /** Trip purpose (sim-core PURPOSES order: none, desk, cafe, wc, meeting, core, out, visitor, other) → colour. */
 export const PURPOSE_COLOUR = ['#c3c2b7', SERIES[6], SERIES[1], SERIES[0], SERIES[4], SERIES[2], SERIES[3], SERIES[7], '#898781'];
-/** Flow lines: one neutral ink ramp (light → dark with volume), so purpose colours stay distinct. */
+/** Flow lines (P6 review round 1, A10): one saturated hue no wall or room uses, alpha by volume. */
+export const FLOW_LINE = '#3b4cc0';
+/** Door arrows: one neutral ink ramp (light → dark with volume), so purpose colours stay distinct. */
 export const FLOW_INK = ['#b9b7ae', '#8f8d85', '#66645e', '#3d3c39', '#1b1b1a'];
 
 /** Sequential ramps (100 → 700): blue for dwell, orange for flow, violet for VGA integration, red for LOS. */
@@ -54,5 +56,5 @@ export { hex as hexToRgb };
 /** Plan drawing. */
 export const PLAN = {
   background: '#fcfcfb', room: '#f3f2ee', circulation: '#ebeae4', wall: '#3d3c39', door: '#fcfcfb', doorMark: '#898781',
-  label: '#9b9993', target: '#c3c2b7', stop: '#52514e', outline: '#1b1b1a',
+  label: '#6f6d67', target: '#c3c2b7', stop: '#52514e', outline: '#1b1b1a',
 };

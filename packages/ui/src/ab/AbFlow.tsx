@@ -19,7 +19,7 @@ import { PLAN as PLAN_INK } from '../view/theme';
 /** Keep B's window / layers equal to A's and both scales shared. */
 function link(a: FlowController, b: FlowController) {
   const sync = () => {
-    b.show = a.show; b.mode = a.mode;
+    b.show = a.show; b.mode = a.mode; b.recording = false; // one shared stamp: pane A's canvas carries it when recording
     const m = a.mode;
     const ov = m === 'clock' ? { flowMax: Math.max(a.clockFlow?.full.flowMax ?? 0, b.clockFlow?.full.flowMax ?? 0), ribbonMax: Math.max(a.clockFlow?.full.ribbonMax ?? 0, b.clockFlow?.full.ribbonMax ?? 0) }
       : sharedMax(a.set?.views[m], b.set?.views[m]);
@@ -55,10 +55,9 @@ export function AbFlow({ a, b, start_s }: { a: SeedSet; b: SeedSet; start_s: num
   return (
     <section className="panel">
       <header className="row"><div><h3>Flow · A | B</h3><p className="sub">Same window (one peak hour for both: the busiest 60 min of walking over all runs of A and B), same width scales (the larger of A and B), one extent and one clock; run-set windows over the {a.seeds.length} paired seeds, time-lapse and trails from seed {a.seeds[0]} of each option.</p></div></header>
-      <FlowBar c={ctl.A} start_s={start_s} scope=".abflow" />
+      <div className="abflow-bar"><FlowBar c={ctl.A} start_s={start_s} scope=".abflow" /><FlowClock c={ctl.A} start_s={start_s} inline /></div>
       {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
       <div className="abflow planwrap">
-        <FlowClock c={ctl.A} start_s={start_s} />
         <FlowPane title={`A · ${a.plan.id}`} c={ctl.A} plan={a.plan} level={level} box={box} />
         <FlowPane title={`B · ${b.plan.id}`} c={ctl.B} plan={b.plan} level={level} box={box} />
       </div>

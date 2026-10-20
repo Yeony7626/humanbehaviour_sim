@@ -4,6 +4,7 @@
 import type { LevelMeta, Plan } from '@behavior-sim/sim-core';
 import type { DesignModel } from '../app/design/model';
 import { RAMP, rampAt } from '../view/theme';
+import { positiveQuantile } from './grid';
 import type { View } from '../view/transform';
 import { paintCells, type CellGrid } from './grid';
 
@@ -58,6 +59,10 @@ export function drawField(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, f
   paintCells(ctx, v, g, (i) => (f[i] > 0 ? rampAt(ramp, 0.1 + 0.9 * Math.sqrt(f[i] / max)) : null), 0.9, false);
 }
 
+/** Sequential ramp of the A and B panes: violet, which the diverging scale never uses (one meaning per hue). */
+export const SEQUENTIAL = RAMP.violet;
+/** Diverging extent: the 98th percentile of |Δ| over non-zero values (beyond it the end colour, '≥ max'). */
+export const deltaExtent = (d: ArrayLike<number>) => positiveQuantile(Array.from(d, Math.abs), 0.98);
 /** Diverging: B − A, negative = less in B (blue), positive = more in B (orange), symmetric extent `ext`; linear. */
 export const DIVERGING = [...RAMP.blue].reverse().slice(0, 6).concat(['#f4f3ef']).concat(RAMP.orange.slice(1));
 export function drawDelta(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, d: ArrayLike<number>, ext: number) {

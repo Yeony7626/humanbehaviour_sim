@@ -6,7 +6,7 @@ import { pool, runHeadless, seedLanes, type HeadlessRun } from '../../ab/runHead
 import { aggregate, type RunSetSummary } from '../../runset/aggregate';
 import { designInWorker } from './designWorker';
 import { findings, type Finding } from './findings';
-import { buildModel, type DesignModel } from './model';
+import { buildModel, presentPeak, type DesignModel } from './model';
 import { buildFlowSet, ClockFlow, type FlowSet } from '../flow/model';
 import type { TrajectoryStore } from '@behavior-sim/sim-core';
 
@@ -65,7 +65,7 @@ export class SeedSet {
       if (this.cancelled) return this;
       const records = this.runs.map((r) => r.record);
       this.summary = aggregate(records);
-      this.model = buildModel(p, resolved, d.static, d.runs, records);
+      this.model = buildModel(p, resolved, d.static, d.runs, records, this.runs.map((r) => presentPeak(r.snapshots)));
       this.findings = findings(this.model);
       const withMv = this.runs.flatMap((r, i) => (r.movement ? [{ movement: r.movement, events: r.events, seed: this.seeds[i] }] : []));
       this.flow = withMv.length ? buildFlowSet(p, withMv, withMv.map((r) => r.seed)) : null;

@@ -3,7 +3,7 @@
 // furniture blocks, chairs, full-height cores, people at the replay playhead, and the 2D evidence draped on the floor.
 // Orbit / pan / zoom; plan and axon presets; parallel or perspective projection; the App's level selector isolates a
 // level. Renders on demand (camera change, playhead change, layer change), so an idle view costs nothing.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import { frameAt, purposeAt } from '@behavior-sim/sim-core';
 import type { FlowController } from '../app/flow/controller';
@@ -30,6 +30,8 @@ export interface View3DProps {
   version: number; focus?: Focus | null; height: number; onLegend?: (l: Legend) => void;
   /** Animated flow layers on a plane above each floor, people from the trajectory store at the flow clock. */
   flow?: FlowController; flowOn?: boolean;
+  /** Drawn inside the 3D canvas box (top-right, 8 px inset), never over the toolbar: the flow clock / window badge. */
+  overlay?: ReactNode;
 }
 
 interface Ctx {
@@ -253,7 +255,7 @@ export default function View3D(props: View3DProps) {
         <button onClick={png}>3D PNG</button>
         <span className="muted">{info} · drag = orbit · right-drag = pan · wheel = zoom</span>
       </div>
-      <div ref={box} className="view3d-box"><canvas ref={cv} /></div>
+      <div ref={box} className="view3d-box"><canvas ref={cv} />{props.overlay}</div>
     </div>
   );
 }

@@ -128,11 +128,27 @@
 .finding .meta { font-size: 12px; color: var(--ink-2); }
 .finding .lever { font-size: 12px; color: #1a6b4b; }
 .finding .src { font-size: 11px; color: var(--muted); }
-.cert { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #efeee9; color: var(--ink-2); margin-left: 4px; white-space: nowrap; }
-.cert.c-clear, .cert.c-clear-difference { background: #e2f3ea; color: #12664a; }
-.cert.c-within-noise { background: #fdf1d8; color: #7a5300; }
-.cert.c-geometry, .cert.c-geometry-exact { background: #e6effb; color: #184f95; }
-.cert.c-model-flag { background: #fdecec; color: #8f1d1d; }
+/* Confidence pill in neutral ink (P6 review round 1, V3): outlined = clear, filled dot = within noise; no traffic-light hues. */
+.cert { font-style: normal; font-size: 11px; padding: 0 6px; border-radius: 10px; background: transparent; border: 1px solid #c3c2b7; color: var(--ink-2); margin-left: 4px; white-space: nowrap; }
+.cert.c-clear, .cert.c-clear-difference { border-color: #0b0b0b; color: #0b0b0b; font-weight: 600; }
+.cert.c-within-noise { border-color: transparent; background: #efeee9; color: #52514e; }
+.cert.c-within-noise::before { content: '●'; color: #898781; margin-right: 4px; font-size: 9px; vertical-align: 1px; }
+.cert.c-geometry, .cert.c-geometry-exact { border-style: dashed; }
+.cert.c-model-flag { border-color: #b3261e; color: #8f1d1d; }
+.findings .members { margin: 2px 0 0 32px; font-size: 12px; color: var(--ink-2); }
+.findings .members summary { cursor: pointer; }
+.findings .members ul { margin: 4px 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.findings .others { margin-top: 8px; }
+.findings .others > summary { cursor: pointer; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.findings .others .finding { opacity: 0.8; }
+.findings header .checks { font-size: 12px; color: var(--ink-2); }
+.score tr.pp td { color: var(--ink-2); font-size: 11.5px; }
+.score tr.pp td:first-child { padding-left: 18px; }
+.score tr.na td { color: var(--muted); }
+.score .better { color: var(--ink-2); font-weight: 600; cursor: help; }
+.score.people { max-width: 640px; }
+.legendbar .better-end { color: var(--ink); font-size: 11px; }
+.legendbar .xmark { font-style: normal; color: #898781; font-weight: 700; margin-right: 3px; }
 .flag { color: #b3261e; font-weight: 600; }
 .tile.over { border-color: #f1b5b5; background: #fff6f6; }
 .tile .tn.flag { color: #b3261e; }
@@ -162,6 +178,15 @@
 .flowclock { position: absolute; z-index: 3; top: 10px; right: 14px; pointer-events: none; background: rgba(252,252,251,0.86); border: 1px solid #c3c2b7; border-radius: 6px; padding: 2px 12px 4px; text-align: right; }
 .flowclock span { display: block; font: 600 34px/1.15 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; color: #0b0b0b; }
 .flowclock small { display: block; font-size: 11px; color: #52514e; }
+/* P6 review round 1 (V4): a time-averaged map gets a small window badge, not a clock; 3D: inside the canvas box. */
+.flowbadge { position: absolute; z-index: 3; top: 8px; right: 8px; pointer-events: none; background: rgba(252,252,251,0.9); border: 1px solid #c3c2b7; border-radius: 4px; padding: 1px 6px; font: 600 12px/18px system-ui, -apple-system, "Segoe UI", sans-serif; color: #0b0b0b; font-variant-numeric: tabular-nums; }
+.view3d-box .flowclock { top: 8px; right: 8px; }
+.flowclock.inline, .flowbadge.inline { position: static; align-self: center; }
+.flowclock.inline span { font-size: 22px; }
+.abflow-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.flowlegend .dirkey { display: inline-flex; align-items: center; margin-right: 4px; }
+.flowlegend .dirkey .wline { margin-right: 0; }
+.legendbar .chip { border: 1px solid var(--ring); border-radius: 6px; padding: 2px 6px; }
 .flowlegend .wline { display: inline-block; width: 22px; margin: 0 4px 0 8px; vertical-align: middle; }
 .flowlegend .lg { flex-wrap: wrap; }
 .abflow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
