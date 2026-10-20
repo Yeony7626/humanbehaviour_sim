@@ -309,10 +309,12 @@ export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], ta
     const rows = a.rows.filter((r) => r.trip), slow = rows.filter((r) => r.trip!.s >= a.s.p90);
     return `The average ${noun === 'units' ? 'unit' : 'desk'} reaches the nearest ${amenityLabel(a.tag)} in ${fmtNum(a.s.mean)} s; the slowest tenth (${fmtNum(a.s.p90)} s and more) are in ${zonesOf(m.plan, slow.map((r) => roomIdAt(m.plan, r.level, r.point)))}.`;
   }
-  const e = m.metrics.encounters_nonwc_per_ph ?? m.metrics.encounters_per_ph, circ = m.metrics.encounters_circulation_share;
-  if (!e) return '';
-  const where = top?.id === 'encounters-where' ? top.text.split('; ')[1]?.replace(/\.$/, '') : '';
-  return `About ${fmtNum(e.mean)} planned or chance encounters per person-hour outside the WCs${circ ? `, ${fmtNum(100 * circ.mean, 'pct')} % of them in corridors` : ''}${where ? `; ${where}` : ''}.`;
+  // Q4 follows its top finding like the other questions; the headline metric itself waits for the owner (R4-DS2/DS3).
+  const cs = m.metrics.copresence_share, circ = m.metrics.encounters_circulation_share;
+  if (top?.id === 'copresence-low' && cs) return `${fmtNum(100 * cs.mean, 'pct')} % of the people present sit near someone they work with, below the about 30 % seen in observed offices.`;
+  if (top?.id === 'encounters-where' && circ) { const where = top.text.split('; ')[1]?.replace(/\.$/, ''); return `${fmtNum(100 * circ.mean, 'pct')} % of encounters start in corridors${where ? `; ${where}` : ''}.`; }
+  if (cs) return `${fmtNum(100 * cs.mean, 'pct')} % of the people present sit near someone they work with${circ ? `; ${fmtNum(100 * circ.mean, 'pct')} % of encounters start in corridors` : ''}.`;
+  return '';
 }
 
 function pointIn(p: Pt[], [x, y]: Pt): boolean {

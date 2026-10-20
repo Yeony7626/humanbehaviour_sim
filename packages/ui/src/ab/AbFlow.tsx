@@ -160,7 +160,9 @@ function FlowPane({ title, side, c, plan, level, box, shared, onNote }: { title:
         const v = shared.v ?? fitView(box, Math.max(160, w - AB_GUTTER_PX), h - 30, 1);
         view.current = v;
         if (li < 0) return;
-        const ov = { ...c.overlay(), doorLabels: AB_DOOR_LABELS };
+        // Chevrons only when zoomed in past 1.5 × the fit (R4-FIX10a), as on the single-plan Flow.
+        const fitS = fitView(box, Math.max(160, w - AB_GUTTER_PX), h - 30, 1).scale;
+        const ov = { ...c.overlay(), doorLabels: AB_DOOR_LABELS, chevrons: v.scale >= 1.5 * fitS };
         drawPlan(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
         if (ov.show.heat) drawPresence(ctx, v, level, ov);
         drawWalls(ctx, v, plan, level, { labels: false, targets: false, conventions: true });

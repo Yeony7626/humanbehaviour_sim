@@ -368,7 +368,9 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
       const m = src.reduce<(typeof src)[number] | null>((w, x) => (!w || Math.abs(x.d) > Math.abs(w.d) ? x : w), null);
       if (!m) return null;
       const at = (p: [number, number]) => { for (const pl of [b.plan, a.plan]) { const r = pl.rooms.find((x) => x.level === level && inside(x.polygon, p)); if (r) return roomName(pl, r.id); } return level; };
-      return { value: m.d, name: `${zones ? 'the desk zone in ' : 'a desk in '}${at(m.p)}`, p: m.p, box: m.box };
+      // A zone is named by the room most of its B desks sit in (its centre may fall on a wall or corridor).
+      const zoneRoom = (bx: [number, number, number]) => { const cnt = new Map<string, number>(); for (const r of b.static.core.rows) if (r.level === level && r.point[0] >= bx[0] && r.point[0] < bx[0] + bx[2] && r.point[1] >= bx[1] && r.point[1] < bx[1] + bx[2]) { const rm = b.plan.rooms.find((x) => x.level === level && inside(x.polygon, r.point)); if (rm) cnt.set(rm.id, (cnt.get(rm.id) ?? 0) + 1); } const best = [...cnt.entries()].sort((p, q) => q[1] - p[1])[0]; return best ? roomName(b.plan, best[0]) : at([bx[0] + bx[2] / 2, bx[1] + bx[2] / 2]); };
+      return { value: m.d, name: m.box ? `the desk zone in ${zoneRoom(m.box)}` : `a desk in ${at(m.p)}`, p: m.p, box: m.box };
     }
     if (!data) return null;
     const m = data.areas.reduce<AggArea | null>((w, x) => (!w || Math.abs(x.value) > Math.abs(w.value) ? x : w), null);
@@ -405,7 +407,8 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     if (side === 'd') drawGhost(ctx, v, a.plan, level);
     drawWalls(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: false });
     // Room names on a paper halo, readable on dark fills (R4-FIX7d).
-    drawPlanLabels(ctx, v, side === 'd' ? b.plan : m.plan, level, { halo: true });
+    const dotPts = field === 'core' ? (side === 'd' ? b : m).static.core.rows.filter((r) => r.level === level).map((r) => toScreen(v, r.point[0], r.point[1])) : [];
+    drawPlanLabels(ctx, v, side === 'd' ? b.plan : m.plan, level, { halo: true, avoidPts: dotPts });
     if (side === 'd' && data) for (const ar of data.areas) if (ar.poly && shownLabels.has(ar.key)) { const [cx, cy] = labelAnchor(ar.poly), [x, y] = toScreen(v, cx, cy); valueText(ctx, sign(ar.value, dg), x, y + 12, deltaFill(ar.value, data.ext, better)); } // under the room name
     if (field === 'core') {
       if (side === 'd') { if (!zones) for (const x of desks) { if (x.a !== undefined && x.b !== undefined) dot(ctx, v, x.point, deltaFill(x.b - x.a, dExt, 'lower'), Number(Math.abs(x.b - x.a).toFixed(1)) ? `${sign(x.b - x.a, 1)} s` : ''); else cross(ctx, v, x.point); } }
