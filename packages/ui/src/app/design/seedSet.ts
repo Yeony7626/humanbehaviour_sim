@@ -72,10 +72,22 @@ export class SeedSet {
   private cancelled = false;
   private abort = new AbortController();
 
-  constructor(readonly rawPlan: unknown, readonly config: PartialRunConfig, seeds: number[], private env?: { build_hash?: string; engine?: string }, readonly tag = 'set') {
+  /** Lean set (robustness variants, owner decision 2026-10-20): no quick look, no flow recorder or flow set, and the
+   *  per-seed headless runs are dropped once the model is built (the model keeps its DesignRuns). */
+  readonly lean: boolean;
+
+  constructor(readonly rawPlan: unknown, readonly config: PartialRunConfig, seeds: number[], private env?: { build_hash?: string; engine?: string }, readonly tag = 'set', opts: { lean?: boolean; lanes?: number; gate?: <T>(task: () => Promise<T>) => Promise<T> } = {}) {
     this.seeds = seeds;
-    this.quickLook = seeds.length > 1;
+    this.lean = !!opts.lean;
+    this.lanes = opts.lanes;
+    this.gate = opts.gate;
+    this.quickLook = seeds.length > 1 && !this.lean;
   }
+  /** Worker lanes of this set (default seedLanes()). */
+  readonly lanes?: number;
+  /** A limiter shared with other sets (robustness check): every seed run waits for a slot, so the sets of all variants
+   *  together never run more simulations at once than the limiter allows. */
+  readonly gate?: <T>(task: () => Promise<T>) => Promise<T>;
 
   onChange(cb: () => void) { this.listeners.add(cb); return () => { this.listeners.delete(cb); }; }
   private set(s: Partial<SeedSetState>) { if (this.cancelled) return; this.state = { ...this.state, ...s }; for (const l of this.listeners) l(); }
@@ -132,10 +144,12 @@ export class SeedSet {
     const n = this.seeds.length, plural = n > 1 ? 's' : '';
     this.set({ phase: 'running', message: this.quickLook ? `quick look: seed ${this.seeds[0]} (1 day), then ${n - 1} more` : `${n} seed${plural}, headless`, progress: 0, finished: 0 });
     // Geometry first (instant answers), in its own worker beside the simulations.
-    const geoP = this.geometry(p, resolved);
+    // A lean set (robustness variant) has no geometry tier: its final design call computes the plan routes once.
+    const geoP = this.lean ? Promise.resolve(null) : this.geometry(p, resolved);
     let finished = 0;
     const runOne = async (seed: number) => {
-      const r = await runHeadless(this.rawPlan, this.seedConfig(seed), `${this.tag}-${seed}-${Date.now()}`, (ts) => { t.set(seed, ts); tick(); }, this.env, { trajectories: this.trajectoriesFirst && seed === this.seeds[0], signal: this.abort.signal });
+      const go = () => runHeadless(this.rawPlan, this.seedConfig(seed), `${this.tag}-${seed}-${Date.now()}`, (ts) => { t.set(seed, ts); tick(); }, this.env, { trajectories: !this.lean && this.trajectoriesFirst && seed === this.seeds[0], signal: this.abort.signal, ...(this.lean ? { flow: false, acc: false } : {}) });
+      const r = await (this.gate ? this.gate(go) : go());
       if (this.cancelled) throw new Error('cancelled');
       t.set(seed, duration); finished++; this.set({ finished }); tick();
       return r;
@@ -173,7 +187,7 @@ export class SeedSet {
         this.timings.quick_s = (Date.now() - this.startedAt) / 1000;
         this.set({ message: `quick look ready · ${n - 1} more seed${n > 2 ? 's' : ''} running` });
       } else {
-        rest = pool(this.seeds.map((seed) => () => runOne(seed)), seedLanes());
+        rest = pool(this.seeds.map((seed) => () => runOne(seed)), this.lanes ?? seedLanes());
       }
       const more = await rest;
       if (this.cancelled) return this;
@@ -187,8 +201,9 @@ export class SeedSet {
       this.summary = aggregate(records);
       this.model = buildModel(p, resolved, st ?? d.static!, quickRun ? [quickRun, ...d.runs] : d.runs, records, this.runs.map((r) => presentPeak(r.snapshots)));
       this.findings = findings(this.model);
-      this.flow = flowOf(this.runs, this.seeds);
-      if (!quickRun) firstFlow(this.runs[0]);
+      this.flow = this.lean ? null : flowOf(this.runs, this.seeds);
+      if (!quickRun && !this.lean) firstFlow(this.runs[0]);
+      if (this.lean) this.runs = [];
       this.timings.full_s = (Date.now() - this.startedAt) / 1000;
       this.set({ phase: 'done', message: `${n} seed${plural} [${this.seeds.join(', ')}]`, progress: 1 });
     } catch (e) {

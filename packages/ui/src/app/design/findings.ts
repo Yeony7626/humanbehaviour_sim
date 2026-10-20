@@ -221,7 +221,10 @@ export function findings(m: DesignModel): Finding[] {
   // queueing elements by person-seconds (same floor, delay_min_ps); the lever needs ≥ 1 s per person who arrived.
   for (const z of (heldZones(m) ?? []).filter((x) => x.room && x.stat.mean >= T.delay_min_ps.value).slice(0, 4)) {
     const room = plan.rooms.find((r) => r.id === z.room)!, pp = formatMeanCI(z.perPerson, 's');
-    out.push({ id: `held-${z.room}`, q: 2, severity: z.stat.mean / T.delay_min_ps.value, certainty: above(z.stat, T.delay_min_ps.value),
+    // Confidence labels (owner decision 2026-10-20): held time in a WC (the WC fallback point) or at reception (staff
+    // stacked on one counter point, item 1.7) is a known model artefact — a model note, not a design finding.
+    const art = room.tag === 'wc' ? 'artefact: WC fallback point' : room.tag === 'reception' ? 'artefact: reception staff stacking' : undefined;
+    out.push({ id: `held-${z.room}`, q: 2, severity: z.stat.mean / T.delay_min_ps.value, certainty: above(z.stat, T.delay_min_ps.value), ...(art ? { artefact: art } : {}),
       text: `People are held in a crowd (stopped by a full spot, not a queue) for ${pp} a day per person who arrived in the ${z.name}: ${formatMeanCI(z.stat, PS)} ${per}.`,
       found: `people are held in a crowd for ${pp} a day each in the ${z.name} (${formatMeanCI(z.stat, PS)} ${per})`,
       number: `${pp} per person`, pin: { level: room.level, point: centroid(room.polygon) }, rooms: [room.id], element: `held:${room.id}`,
@@ -434,12 +437,14 @@ export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], ta
     const w = worstElement(m), per = perRun(m.config);
     // The larger of the worst queueing element and the worst held-in-a-crowd zone leads (item 3: ranked by person-seconds).
     const hz = heldZones(m)?.[0];
-    if (hz && hz.room && (!w || hz.stat.mean > w.delay.mean)) {
+    // A held zone that is a model artefact (WC point, reception stacking) never leads the Answer.
+    const artefactZone = !!hz && fs.some((x) => x.id === `held-${hz.room}` && x.artefact);
+    if (hz && hz.room && !artefactZone && (!w || hz.stat.mean > w.delay.mean)) {
       const f = real.find((x) => x.id === `held-${hz.room}`);
       if (f) return quote(f);
       return { found: `people are held in a crowd for ${formatMeanCI(hz.perPerson, 's')} a day each in the ${hz.name}, the most of any zone`, change: `No change needed (under the ${T.delay_min_ps.value} person-seconds a day that flag a zone)`, rooms: [hz.room] };
     }
-    if (!w) return { found: 'nobody queues at a door, stair, lift or service point, and nobody is held in a crowd', change: 'No change needed', rooms: [] };
+    if (!w) return { found: `nobody queues at a door, stair, lift or service point, and nobody is held in a crowd${artefactZone ? ` outside the ${hz!.name} (a model artefact, see model notes)` : ''}`, change: 'No change needed', rooms: [] };
     const each = arrived > 0 ? ` (${fmtNum(w.delay.mean / arrived)} s for each person who arrived)` : '';
     const f = real.find((x) => x.element === w.id);
     const room = w.kind === 'door' ? doorRoom(m.plan, w.id) : undefined;

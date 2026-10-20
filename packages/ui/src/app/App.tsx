@@ -41,6 +41,7 @@ import { etaMin, RunProgress } from './RunProgress';
 import { AnswerShows, captionOf, FlowShows, ReplayShows, type Spot } from './ViewPanels';
 import { WakeLabel } from './WakeLabel';
 import { answerOf, answerText, perRun, pinLabel } from './design/findings';
+import { answerConfidence } from './design/confidence';
 import { flowAnswer, replayAnswer } from './ViewPanels';
 import { amenityLabel, elementName } from './design/model';
 import { deskName, roomName, verticalName } from './names';
@@ -259,6 +260,8 @@ export function App() {
   // Q2 and Q4 are behaviour (queues, crowds, encounters): no Answer from the geometry alone, they wait for the simulation.
   const behaviourQ = q === 2 || q === 4;
   const answer = useMemo(() => (q !== null && model && !(geoOnly && behaviourQ) ? answerOf(model, q, findings, tag, encKinds) : null), [q, model, findings, tag, encKinds, geoOnly, behaviourQ]);
+  // Confidence label of the Answer line (owner decision 2026-10-20).
+  const answerConf = useMemo(() => (q !== null && model ? answerConfidence(model, q, answer, findings) : null), [q, model, answer, findings]);
   // A selected card that the next tier no longer has is let go (the plan stays where it is).
   useEffect(() => { if (selected && !findings.some((f) => f.id === selected)) { setSelected(null); setFocusOn(null); } }, [findings, selected]);
   /** The tier line of the Answer box: where the numbers come from, and what still waits for the simulation. */
@@ -472,7 +475,7 @@ export function App() {
             )}
             {/* Tier strip (owner decision 2026-10-20): where the numbers come from and how far the simulation is. */}
             {model && set && view !== 'replay' && <TierStrip set={set} tier={tier} text={tierText} />}
-            {q !== null ? <AnswerShows answer={answer} dim3d={dim === '3d'} caption={`${caption}${seeking ? ' · seeking…' : ''}`} tierNote={tierNote} pending={geoOnly && behaviourQ ? `Q${q} ${QUESTIONS[q].title.toLowerCase()} needs the simulated day — ${waiting}.` : undefined} />
+            {q !== null ? <AnswerShows answer={answer} confidence={answerConf} dim3d={dim === '3d'} caption={`${caption}${seeking ? ' · seeking…' : ''}`} tierNote={tierNote} pending={geoOnly && behaviourQ ? `Q${q} ${QUESTIONS[q].title.toLowerCase()} needs the simulated day — ${waiting}.` : undefined} />
               : <p className="caption">{caption}{seeking && <span className="muted"> · seeking…</span>}</p>}
             <div className="planwrap">
             {geoOnly && behaviourQ && <div className="planhint static waitingsim" role="status">{q === 2 ? 'Queues and crowds' : 'Encounters'}: {waiting}. Walk to core, egress and amenity walks are on tabs 1 and 3 already.</div>}
@@ -523,7 +526,7 @@ export function App() {
             </div>
           </div>
           <div className="right" ref={rail}>
-            {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} byQuestion total={findings.length} /></ol></div>}
+            {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} byQuestion total={findings.length} model={model ?? undefined} /></ol></div>}
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} start_s={start_s} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
             {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}

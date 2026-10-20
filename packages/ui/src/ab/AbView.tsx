@@ -44,6 +44,11 @@ import { toast } from '../app/toast';
 import { fullLabel, PROVISIONAL, QUICK_LABEL, updatedToast } from '../app/design/stage';
 import { deskName, roomName, verticalName } from '../app/names';
 import { perRun } from '../app/design/findings';
+import { ConfidenceChip } from '../app/ConfidenceChip';
+import { rowConfidence } from '../app/design/confidence';
+import { RobustnessPanel, RobustBadge } from './RobustnessPanel';
+import { RobustnessCheck } from './robustnessRun';
+import { robustSentence, type RowRobustness } from './robustness';
 
 /** Plan key (PLANS) of a scene's plan, and its A/B partner (R2F8c). */
 export function planPair(sceneId: string): { a: string; b: string } | null {
@@ -76,6 +81,12 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
   const [error, setError] = useState<string | null>(null);
   const [, setTick] = useState(0);
   const scene = SCENES.find((s) => s.id === sceneId)!;
+  // Robustness check (owner decision 2026-10-20): one per finished A/B; a new A/B run drops it.
+  const [check, setCheck] = useState<RobustnessCheck | null>(null);
+  // Only finished variants re-render the view (the panel follows the progress itself).
+  useEffect(() => (check ? check.onResult(() => setTick((n) => n + 1)) : undefined), [check]);
+  const checkRef = useRef(check); checkRef.current = check;
+  useEffect(() => () => { checkRef.current?.cancel(); }, []);
 
   useEffect(() => { if (!sets) return; const a = sets[0].onChange(() => setTick((n) => n + 1)), b = sets[1].onChange(() => setTick((n) => n + 1)); return () => { a(); b(); }; }, [sets]);
   // Cancel only when the view really goes away (page unload / a new run), never on a tab switch (the view stays mounted).
@@ -92,6 +103,7 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
 
   const run = async () => {
     sets?.[0].cancel(); sets?.[1].cancel();
+    check?.cancel(); setCheck(null);
     setError(null); setResult(null);
     const seeds = seedsFrom(1, nSeeds);
     const config: PartialRunConfig = withDeskPolicy({ ...scene.config, run: { ...scene.config.run!, seed: seeds[0] } }, deskPolicy);
@@ -106,8 +118,19 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
   };
 
   const running = !!sets && sets.some((s) => s.state.phase === 'running' || s.state.phase === 'analysing');
+  const startCheck = () => {
+    if (!sets || !sets[0].model || !sets[1].model) return;
+    check?.cancel();
+    const wall = Math.max(sets[0].timings.full_s ?? 0, sets[1].timings.full_s ?? 0) || undefined;
+    const c = new RobustnessCheck(sets[0].rawPlan, sets[1].rawPlan, sets[0].config, sets[0].model, sets[1].model, env, wall);
+    setCheck(c);
+    (globalThis as { __abRobust?: RobustnessCheck }).__abRobust = c; // console / scripted runs
+    void c.run();
+  };
   useEffect(() => { onRunning?.(running); }, [running, onRunning]);
   const ma = sets?.[0].model, mb = sets?.[1].model;
+  const baseRows = useMemo(() => (ma && mb ? scorecardRows(ma, mb) : null), [ma, mb]);
+  const robust = useMemo(() => (check && baseRows ? check.result(baseRows) : null), [check, baseRows, check?.version]); // eslint-disable-line react-hooks/exhaustive-deps
   // Quick look (owner decision 2026-10-20): the first paired day of A and B is compared as soon as both are in; the N
   // paired seeds replace it in place when they finish (a small toast says so).
   const [quickRes, setQuickRes] = useState<{ sets: [SeedSet, SeedSet]; r: AbResult } | null>(null);
@@ -145,7 +168,8 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
       {error && <div className="error"><b>Refused:</b> {error}</div>}
       {tierAB === 'quick' && sets && <div className="quickbanner" data-tier="quick" role="status"><b>{QUICK_LABEL}</b> per plan (seed {sets[0].seeds[0]}, paired) — verdicts that need the ± are marked provisional. The {sets[0].seeds.length} paired seeds replace these numbers when they finish: {restPct} %{running ? '' : ' · analysing'}.</div>}
       {tierAB === 'full' && sets && <p className="sub tierline t-full" data-tier="full">{fullLabel(sets[0].seeds.length)} (paired)</p>}
-      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={tierAB === 'quick'} />}
+      {tierAB === 'full' && ma && mb && <RobustnessPanel check={check} rows={baseRows ?? []} a={ma} onStart={startCheck} disabled={running} />}
+      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={tierAB === 'quick'} robust={tierAB === 'full' ? robust ?? undefined : undefined} />}
       {res && sets && flowsIn && <AbFlow key={tierAB ?? ''} a={sets[0]} b={sets[1]} start_s={res.scenario.window.start_s} arrived={[qa?.people.arrived_distinct ?? [], qb?.people.arrived_distinct ?? []]} />}
       {res && qa && qb && sets && <DeltaMaps key={tierAB ?? ''} a={qa} b={qb} runsA={sets[0].runs} runsB={sets[1].runs} />}
     </div>
@@ -154,15 +178,16 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
 
 const BETTER_GLYPH = { lower: ['↓', 'lower is better'], higher: ['↑', 'higher is better'] } as const;
 
-export function Scorecard({ r, a, b, provisional = false }: { r: AbResult; a: DesignModel; b: DesignModel;
-  /** Quick look (owner decision 2026-10-20): one paired day; a row without a CI shows its direction as provisional. */ provisional?: boolean }) {
+export function Scorecard({ r, a, b, provisional = false, robust }: { r: AbResult; a: DesignModel; b: DesignModel;
+  /** Quick look (owner decision 2026-10-20): one paired day; a row without a CI shows its direction as provisional. */ provisional?: boolean;
+  /** Robustness check result per row key (owner decision 2026-10-20): a "robust?" badge in the verdict cell. */ robust?: Map<string, RowRobustness> }) {
   const hours = (a.config.run.duration_s ?? 0) / 3600;
   const rows = scorecardRows(a, b), summary = summaryLines(rows, 3, provisional);
   /** A verdict that only the quick look's one paired day gives (no CI yet). */
   const prov = (x: Row) => provisional && rowVerdict(x) === 'none' && shownVerdict(x, true) !== 'none';
   const verdictText = (x: Row) => { const v = shownVerdict(x, provisional), pv = prov(x) ? ' (provisional, 1 day)' : ''; if (pv) return `${v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : 'same'}${pv}`; return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? (x.d.material === false ? 'same (within the materiality band)' : 'same') : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
-  const csv = () => downloadText('ab-scorecard.csv', toCsv(['question', 'metric', 'kind', 'a_mean', 'a_ci', 'b_mean', 'b_ci', 'delta', 'delta_ci', 'delta_rel', 'verdict', 'seeds', 'a_display', 'b_display', 'delta_display'],
-    rows.map((x) => [x.def.q, x.key, x.def.kind, x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.d.rel, x.na ?? verdictText(x), r.seeds.join(' '), x.na ? '' : String(cell(x, x.sa)), x.na ? '' : String(cell(x, x.sb)), x.na ? '' : delta(x)])));
+  const csv = () => downloadText('ab-scorecard.csv', toCsv(['question', 'metric', 'kind', 'a_mean', 'a_ci', 'b_mean', 'b_ci', 'delta', 'delta_ci', 'delta_rel', 'verdict', 'seeds', 'a_display', 'b_display', 'delta_display', 'confidence', 'confidence_assumptions', 'robustness'],
+    rows.map((x) => [x.def.q, x.key, x.def.kind, x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.d.rel, x.na ?? verdictText(x), r.seeds.join(' '), x.na ? '' : String(cell(x, x.sa)), x.na ? '' : String(cell(x, x.sb)), x.na ? '' : delta(x), rowConfidence(x, a, b)?.label ?? '', rowConfidence(x, a, b)?.assumptions.join('; ') ?? '', robust?.get(x.key) ? robustSentence(robust.get(x.key)!) : ''])));
   const kindOf = (x: Row): NumKind => (x.def.unit === '%' ? 'pct' : x.perPerson ? 'sig' : kindOfUnit(x.def.unit));
   const cell = (x: Row, s?: Stat) => (x.perPerson ? (s ? fmtStat(s, '', 2, x.def.scale ?? 1, 'sig') : '—') : metricText(x.def, s));
   /** Decimals of the A and B values as printed (R5-FIX8: the Δ is printed at that place). */
@@ -216,20 +241,20 @@ export function Scorecard({ r, a, b, provisional = false }: { r: AbResult; a: De
               <tbody>{rows.filter((x) => x.def.q === q).map((x) => {
                 const { def, d, better } = x;
                 const flag = !x.perPerson && (overUtilised(def.key, a.metrics[def.key]?.mean ?? 0) || overUtilised(def.key, b.metrics[def.key]?.mean ?? 0));
-                const verdict = shownVerdict(x, provisional), pv = prov(x);
+                const verdict = shownVerdict(x, provisional), pv = prov(x), conf = rowConfidence(x, a, b), rb = robust?.get(x.key);
                 const g = def.better && verdict !== 'descriptive' ? BETTER_GLYPH[def.better] : null;
                 if (x.na) return (
                   <tr key={x.key} className="na"><td>{x.label} <span className="muted">[{x.unit}]</span></td><td colSpan={5} className="muted">{x.na} (plans A and B have one level each; the stair-share row below still applies to any level change)</td></tr>
                 );
                 return (
-                  <tr key={x.key} title={flag ? OVER_NOTE : undefined} className={x.perPerson === 'present' ? 'pp secondary' : x.perPerson === 'arrived' ? 'pp primary' : verdict === 'descriptive' ? 'descriptive' : undefined}>
-                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{x.chip ? <i className="chip-desc" title={x.chip === Q4_INTERIM ? 'the Q4 verdict basis (density-adjusted vs per person-hour) is an open owner question' : undefined}> {x.chip}</i> : null}{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}</td>
+                  <tr key={x.key} title={flag ? OVER_NOTE : undefined} data-key={x.key} data-confidence={conf?.cls} className={[x.perPerson === 'present' ? 'pp secondary' : x.perPerson === 'arrived' ? 'pp primary' : verdict === 'descriptive' ? 'descriptive' : '', conf?.cls === 'artefact' ? 'conf-grey' : ''].filter(Boolean).join(' ') || undefined}>
+                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{x.chip ? <i className="chip-desc" title={x.chip === Q4_INTERIM ? 'the Q4 verdict basis (density-adjusted vs per person-hour) is an open owner question' : undefined}> {x.chip}</i> : null}{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}{x.perPerson !== 'present' && <ConfidenceChip c={conf} />}</td>
                     <td>{cell(x, x.sa)}</td>
                     <td>{cell(x, x.sb)}</td>
                     <td>{delta(x)}</td>
                     <td title={verdictTitle(x)} data-verdict={verdict} data-provisional={pv ? 'true' : undefined}>{pv ? <span className="provisional">{verdict === 'better' ? '▲ B better' : verdict === 'worse' ? '▼ B worse' : sameMark(x)} <i className="cert c-provisional">{PROVISIONAL}</i></span> : verdict === 'secondary' ? <span className="muted">— (secondary)</span> : verdict === 'descriptive' ? <i className="chip-desc">descriptive</i>
                       : verdict === 'better' ? <b className="good" style={{ color: DELTA_BETTER }}>▲ B better</b> : verdict === 'worse' ? <b className="bad" style={{ color: DELTA_WORSE }}>▼ B worse</b>
-                      : verdict === 'same' ? <span className="same">{sameMark(x)}</span> : <span className="muted">no verdict ({d.verdict})</span>}</td>
+                      : verdict === 'same' ? <span className="same">{sameMark(x)}</span> : <span className="muted">no verdict ({d.verdict})</span>}{rb && <RobustBadge r={rb} />}</td>
                     <td>{showRel(def) && Number.isFinite(d.rel) ? `${d.rel >= 0 ? '+' : ''}${fmt(100 * d.rel, 0)} %` : ''}</td>
                   </tr>
                 );

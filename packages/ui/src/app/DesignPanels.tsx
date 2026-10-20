@@ -12,6 +12,8 @@ import { RAMPS } from '../view/theme';
 import { displayName } from './names';
 import { clockOf, perRun, pinLabel, PS, whyText, type Finding } from './design/findings';
 import { Glossed } from './Glossary';
+import { ConfidenceChip } from './ConfidenceChip';
+import { findingConfidence } from './design/confidence';
 import { amenityLabel, designElements, PER_PERSON_HOUR_HOW, PER_PH, QUESTIONS, seatedTag, worstElement, type DesignModel, type MetricDef, type Question } from './design/model';
 import { type Stat } from './design/stats';
 import { plainSource, Q4_INTERIM, THRESHOLDS } from './design/thresholds';
@@ -37,18 +39,20 @@ export const FINDING_HINT = 'Click a finding to zoom the plan to it';
 /** A finding card. On a question tab (`byQuestion`) it reads "Q1-2" with the overall rank small and grey ("overall #9 of
  *  10"); with every question listed by rank it reads "#9" (R4-FIX2b). "Why flagged?" is a sentence with the threshold in
  *  words; sources sit under "how computed" in plain words (R4-FIX2c/d, R5-FIX9). A model note hides its lever (R5-FIX1c). */
-export function FindingCard({ f, selected, onSelect, byQuestion = false, total, provisional = false }: { f: Finding; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number;
-  /** Quick look (owner decision 2026-10-20): a one-seed certainty or materiality call is provisional until the N-day set. */ provisional?: boolean }) {
+export function FindingCard({ f, selected, onSelect, byQuestion = false, total, provisional = false, model }: { f: Finding; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number;
+  /** Quick look (owner decision 2026-10-20): a one-seed certainty or materiality call is provisional until the N-day set. */ provisional?: boolean;
+  /** The card's model (confidence label: room tags, desk policy; owner decision 2026-10-20). */ model?: DesignModel }) {
   const prov = provisional && f.certainty === 'single seed';
+  const conf = findingConfidence(f, model);
   const src = f.thresholds.map((k) => `${THRESHOLDS[k].meaning} — source: ${plainSource(THRESHOLDS[k].source)}`).join('\n');
   return (
-    <li className={`${f.id === selected ? 'on' : ''}${f.artefact ? ' note' : ''}`}>
+    <li className={`${f.id === selected ? 'on' : ''}${f.artefact ? ' note' : ''}${conf.cls === 'artefact' ? ' conf-grey' : ''}`} data-confidence={conf.cls}>
       <button className="finding" onClick={() => onSelect(f)} title={f.pin ? 'zoom the plan to this finding' : 'no single location: opens its evidence'}>
         <span className="rank" title={byQuestion ? `Q${f.q} finding ${f.qn ?? '–'}` : 'rank over all four questions'}>{pinLabel(f, byQuestion)}</span>
         <span className="body">
           <span className="qtag">Q{f.q} · {QUESTIONS[f.q].title}{byQuestion && f.rank ? <span className="overall"> overall #{f.rank}{total ? ` of ${total}` : ''}</span> : null}{f.artefact ? <span className="artefact" title="a model artefact or assumption, not a result of the plan"> · {f.artefact}</span> : null}</span>
           <span className="text"><Glossed text={f.text} /></span>
-          <span className="meta"><b><Glossed text={f.number} /></b> <i className={`cert c-${prov ? 'provisional' : f.certainty.replace(/\s/g, '-')}`}>{prov ? PROVISIONAL : CERT[f.certainty]}</i>{f.pin ? <span className="onplan" aria-hidden> → on plan</span> : null}</span>
+          <span className="meta"><b><Glossed text={f.number} /></b> <i className={`cert c-${prov ? 'provisional' : f.certainty.replace(/\s/g, '-')}`}>{prov ? PROVISIONAL : CERT[f.certainty]}</i> <ConfidenceChip c={conf} />{f.pin ? <span className="onplan" aria-hidden> → on plan</span> : null}</span>
           {!f.artefact && (f.noLever ? <span className="lever none">{prov && f.immaterial ? 'Provisional: ' : ''}{f.noLever}</span> : <span className="lever">Lever{prov ? ' (provisional)' : ''}: {f.lever}</span>)}
         </span>
       </button>
@@ -71,16 +75,16 @@ export function FindingCard({ f, selected, onSelect, byQuestion = false, total, 
 
 /** Real findings, then the model notes (artefact chips) under a collapsed "Model notes (not design findings)" fold
  *  (R5-FIX1c). */
-function CardList({ fs, selected, onSelect, byQuestion, total, provisional }: { fs: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number; provisional?: boolean }) {
+function CardList({ fs, selected, onSelect, byQuestion, total, provisional, model }: { fs: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number; provisional?: boolean; model?: DesignModel }) {
   const real = fs.filter((f) => !f.artefact), notes = fs.filter((f) => f.artefact);
   const open = notes.some((f) => f.id === selected);
   return (
     <>
-      <ol>{real.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} provisional={provisional} />)}</ol>
+      <ol>{real.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} provisional={provisional} model={model} />)}</ol>
       {notes.length > 0 && (
         <details className="modelnotes" open={open || undefined}>
           <summary>Model notes (not design findings) ({notes.length})</summary>
-          <ol>{notes.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} provisional={provisional} />)}</ol>
+          <ol>{notes.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} provisional={provisional} model={model} />)}</ol>
         </details>
       )}
     </>
@@ -101,7 +105,7 @@ export function FindingsPanel({ model, findings, selected, onSelect, q, collapse
       <summary>Design findings ({findings.filter((f) => !f.artefact).length}{findings.some((f) => f.artefact) ? ` + ${findings.filter((f) => f.artefact).length} model notes` : ''})</summary>
       <p className="hint">{FINDING_HINT}</p>
       <p className="sub">{tierNoteOf(model, tier, waiting)}</p>
-      <CardList fs={findings} selected={selected} onSelect={onSelect} provisional={prov} />
+      <CardList fs={findings} selected={selected} onSelect={onSelect} provisional={prov} model={model} />
     </details>
   );
   const byQ = !flat;
@@ -116,11 +120,11 @@ export function FindingsPanel({ model, findings, selected, onSelect, q, collapse
       {findings.length > 0 && <p className="hint">{FINDING_HINT}</p>}
       {!findings.length && <p className="muted">{tier === 'geometry' ? `No plan-geometry rule flagged anything; behaviour findings: ${waiting}.` : 'No metric crossed a finding threshold. The question panels below still show every number.'}</p>}
       {findings.length > 0 && !mine.length && <p className="muted">{tier === 'geometry' && (q === 2 || q === 4) ? `Q${q} findings need the simulated day: ${waiting}.` : `No Q${q} metric crossed a finding threshold; the Q${q} panel below shows every number.`}</p>}
-      <CardList fs={mine} selected={selected} onSelect={onSelect} byQuestion={byQ} total={findings.length} provisional={prov} />
+      <CardList fs={mine} selected={selected} onSelect={onSelect} byQuestion={byQ} total={findings.length} provisional={prov} model={model} />
       {rest.length > 0 && (
         <details className="others">
           <summary>Other questions ({rest.length})</summary>
-          <CardList fs={rest} selected={selected} onSelect={onSelect} byQuestion total={findings.length} provisional={prov} />
+          <CardList fs={rest} selected={selected} onSelect={onSelect} byQuestion total={findings.length} provisional={prov} model={model} />
         </details>
       )}
     </section>

@@ -344,3 +344,22 @@ abbr.gloss { text-decoration: underline dotted; text-underline-offset: 2px; curs
 .cert.c-provisional { border-color: #b98a1d; color: #7a5a10; border-style: dashed; }
 .ab .provisional, .score .provisional { color: #7a5a10; font-style: italic; }
 .ab .quickbanner { margin: 6px 0; padding: 6px 10px; border: 1px solid #b98a1d; background: #fbf6e8; border-radius: 6px; font-size: 13px; }
+
+/* Confidence labels (owner decision 2026-10-20): what a finding, Answer line or scorecard row rests on. Geometry dashed
+   like the "measured from the drawing" pill; sourced solid; assumption amber; artefact grey and the card greyed. */
+.conf { font-style: normal; font-size: 10px; margin-left: 6px; padding: 0 6px; border-radius: 4px; border: 1px solid #c3c2b7; color: #52514e; white-space: nowrap; cursor: help; }
+.conf.conf-geometry { border-style: dashed; color: #2b2b29; }
+.conf.conf-sourced { border-color: #6f8f7a; color: #24543a; }
+.conf.conf-assumption { border-color: #c79a35; color: #7a5a10; background: #fdf7e8; }
+.conf.conf-artefact { border-color: #d0cfc8; color: #8a8984; background: #efeee9; }
+li.conf-grey .finding { opacity: 0.6; }
+tr.conf-grey td { color: #8a8984; }
+.robust { font-style: normal; font-size: 10px; margin-left: 6px; padding: 0 5px; border-radius: 999px; border: 1px solid #c3c2b7; white-space: nowrap; cursor: help; }
+.robust.r-holds { border-color: #24543a; color: #24543a; background: #eef7f1; }
+.robust.r-depends { border-color: #b3261e; color: #8f1d1d; background: #fbeeed; }
+.robust.r-not-tested, .robust.r-pending { color: #8a8984; }
+.robustness { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--ring); border-radius: 6px; }
+.robustness .rbar { height: 6px; background: #efeee9; border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.robustness .rbar > i { display: block; height: 100%; background: #2a78d6; }
+.robustness table { font-size: 12px; }
+.robustness .vlist { font-size: 12px; margin: 4px 0; padding-left: 18px; }
