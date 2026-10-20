@@ -27,7 +27,7 @@ export function accWindow(acc: readonly AccSample[], key: string, mode: AccWindo
   return { values: out, t0_s: lo ? lo.t_s : 0, t1_s: hi.t_s };
 }
 
-export interface ScaleInfo { max: number; unit: string; ramp: string[]; note?: string; /** Hottest cell shown (R2F5): value and where. */ hot?: { value: number; where: string }; /** Fewer than 2 % of the floor cells above 10 % of the top: too faint to read at this scale. */ faint?: boolean }
+export interface ScaleInfo { max: number; unit: string; ramp: string[]; note?: string; /** Hottest cell shown (R2F5): value and where. */ hot?: { value: number; where: string }; /** Fewer than 2 % of the cells with any value above 10 % of the top: too faint to read at this scale. */ faint?: boolean }
 
 /** Desk-seat exclusion radius [m] around each desk target (R2F5): the cells a person sits in at their own desk. */
 export const DESK_SEAT_M = 0.75;
@@ -71,7 +71,8 @@ export function dwellField(meta: CellGrid, seconds: ArrayLike<number>, deskPts: 
   let hot: DwellField['hot'] = null;
   for (let i = 0; i < values.length; i++) if (values[i] > 0 && (!hot || values[i] > hot.value)) hot = { value: values[i], i };
   let nFloor = 0, nVis = 0;
-  for (let i = 0; i < values.length; i++) if (floor[i]) { nFloor++; if (max > 0 && values[i] > 0.1 * max) nVis++; }
+  // Of the cells that carry any dwell (empty floor is not "too faint", it is empty).
+  for (let i = 0; i < values.length; i++) if (floor[i] && values[i] > 0) { nFloor++; if (max > 0 && values[i] > 0.1 * max) nVis++; }
   return { g, values, floor, max, hot, faint: nFloor > 0 && nVis / nFloor < 0.02 };
 }
 
