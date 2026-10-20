@@ -69,3 +69,64 @@ export function drawDelta(ctx: CanvasRenderingContext2D, v: View, g: CellGrid, d
   if (!(ext > 0)) return;
   paintCells(ctx, v, g, (i) => (d[i] !== 0 ? rampAt(DIVERGING, 0.5 + 0.5 * Math.max(-1, Math.min(1, d[i] / ext))) : null), 0.95, false);
 }
+
+// --- P6 visual review round 3 (R3-FIX8, R3-FIX7, R3-FIX3 i) ------------------------------------------------------------
+/** Scored B − A fields: the hue means better or worse for B whatever the sign — blue = better for B, orange = worse. */
+export const BETTER_WORSE = DIVERGING;
+/** Descriptive B − A fields (presence): a neutral pair, magenta = less in B, green = more in B (neither is better). */
+export const MORE_LESS = ['#8e0152', '#c51b7d', '#de77ae', '#f1b6da', '#fde0ef', '#f4f3ef', '#e6f5d0', '#b8e186', '#7fbc41', '#4d9221', '#276419'];
+/** Colour of a B − A value: `better` = the direction the scorecard favours ('lower' / 'higher'), null = descriptive. */
+export function deltaFill(d: number, ext: number, better: 'lower' | 'higher' | null): string {
+  if (!(ext > 0) || !d) return MORE_LESS[5];
+  const u = Math.max(-1, Math.min(1, d / ext));
+  if (better === null) return MORE_LESS[Math.round((0.5 + 0.5 * u) * (MORE_LESS.length - 1))];
+  const worse = better === 'lower' ? u : -u; // + = worse for B
+  return BETTER_WORSE[Math.round((0.5 + 0.5 * worse) * (BETTER_WORSE.length - 1))];
+}
+/** Top of the A / B sequential ramp: the 98th percentile of the non-zero cells of both, outside `mask` (WC cells);
+ *  cells above it draw in the end colour ("≥ top"). */
+export function seqTop(fs: ArrayLike<number>[], mask?: Uint8Array): number {
+  const v: number[] = [];
+  for (const f of fs) for (let i = 0; i < f.length; i++) if (f[i] > 0 && !mask?.[i]) v.push(f[i]);
+  return positiveQuantile(v, 0.98);
+}
+/** The largest cell of a field (outside `mask`): value and index; -1 when empty. */
+export function topCell(f: ArrayLike<number>, mask?: Uint8Array): { i: number; v: number } {
+  let i = -1, v = 0;
+  for (let k = 0; k < f.length; k++) if (!mask?.[k] && f[k] > v) { v = f[k]; i = k; }
+  return { i, v };
+}
+const inPolyD = (p: readonly (readonly [number, number])[], x: number, y: number) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
+};
+/** Room of each 1 m cell (index into `rooms`), −1 = none. */
+export function cellRoomIndex(g: CellGrid, rooms: readonly { polygon: readonly (readonly [number, number])[] }[]): Int32Array {
+  const out = new Int32Array(g.cols * g.rows).fill(-1);
+  for (let i = 0; i < out.length; i++) { const x = g.x0 + ((i % g.cols) + 0.5) * g.cell, y = g.y0 + (Math.floor(i / g.cols) + 0.5) * g.cell; out[i] = rooms.findIndex((r) => inPolyD(r.polygon, x, y)); }
+  return out;
+}
+/** Mask of the cells in WC rooms (R3-FIX7). */
+export const wcMask = (idx: Int32Array, rooms: readonly { tag: string }[]) => Uint8Array.from(idx, (k) => (k >= 0 && rooms[k].tag === 'wc' ? 1 : 0));
+export interface AggArea { key: string; name: string; value: number; cells: number; poly?: readonly (readonly [number, number])[]; box?: [number, number, number] }
+/**
+ * B − A aggregated to named rooms (B's rooms), or to zones of `zone` m where no room applies (R3-FIX8b): 'mean' per
+ * cell (presence, person-h/m²) or 'sum' (encounters per day). Cells in `mask` are left out.
+ */
+export function aggregateDelta(d: ArrayLike<number>, g: CellGrid, rooms: readonly { id: string; label?: string; polygon: readonly (readonly [number, number])[] }[], idx: Int32Array, how: 'mean' | 'sum', zone: number, name: (r: { id: string; label?: string }) => string, mask?: Uint8Array): AggArea[] {
+  const acc = new Map<string, AggArea & { s: number }>();
+  for (let i = 0; i < d.length; i++) {
+    if (mask?.[i]) continue;
+    const k = idx[i];
+    let key: string, a: AggArea & { s: number } | undefined;
+    if (k >= 0) { key = `r:${rooms[k].id}`; a = acc.get(key) ?? { key, name: name(rooms[k]), value: 0, cells: 0, poly: rooms[k].polygon, s: 0 }; }
+    else {
+      const x = g.x0 + ((i % g.cols) + 0.5) * g.cell, y = g.y0 + (Math.floor(i / g.cols) + 0.5) * g.cell, zi = Math.floor((x - g.x0) / zone), zj = Math.floor((y - g.y0) / zone);
+      if (!d[i]) continue;
+      key = `z:${zi}:${zj}`; a = acc.get(key) ?? { key, name: `zone ${zi + 1}-${zj + 1}`, value: 0, cells: 0, box: [g.x0 + zi * zone, g.y0 + zj * zone, zone], s: 0 };
+    }
+    a.s += d[i]; a.cells++; acc.set(key, a);
+  }
+  return [...acc.values()].map((a) => ({ key: a.key, name: a.name, cells: a.cells, poly: a.poly, box: a.box, value: how === 'sum' ? a.s : a.s / Math.max(1, a.cells) }));
+}

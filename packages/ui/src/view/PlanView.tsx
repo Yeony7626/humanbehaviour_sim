@@ -39,6 +39,12 @@ export function PlanView(props: {
   onPick?: (findingId: string) => void;
   /** Fit request (the "Fit plan" button lives here; Esc anywhere): bump to fit. */
   fitKey?: number;
+  /** A Q1 core callout box was clicked (R3-FIX1e): highlight that core group. */
+  onCore?: (key: string) => void;
+  /** The view went back to the whole level (Fit plan, Esc, double-click): the App drops its focus chip (R3-FIX2c). */
+  onFit?: () => void;
+  /** Width [px] kept free on the right of the fitted plan for the door callouts (Flow, R3-FIX4d). */
+  gutter?: number;
 }) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const r = useRef<PlanRenderer | null>(null);
@@ -48,13 +54,17 @@ export function PlanView(props: {
   const tips = usePlanTips();
   const tipsRef = useRef(tips); tipsRef.current = tips;
   const pickRef = useRef(props.onPick); pickRef.current = props.onPick;
+  const coreRef = useRef(props.onCore); coreRef.current = props.onCore;
+  const fitRef = useRef(props.onFit); fitRef.current = props.onFit;
+  const gutterRef = useRef(props.gutter ?? 0); gutterRef.current = props.gutter ?? 0;
+  const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(session.plan, id), Math.max(200, ren.width - gutterRef.current), ren.height, 1);
   const [w, setW] = useState(800);
 
   const paint = () => {
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => { r.current?.render(); if (r.current) props.onLegend?.(r.current.legend); });
   };
-  const fitScale = () => { const ren = r.current, lv = session.plan?.levels[level]; return ren && lv ? fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1) : null; };
+  const fitScale = () => { const ren = r.current, lv = session.plan?.levels[level]; return ren && lv ? fitBox(ren, lv.id) : null; };
   /** Animate the view to `to` over FOCUS_MS (ease-out). */
   const animateTo = (to: View, ms = FOCUS_MS) => {
     const ren = r.current; if (!ren) return;
@@ -73,10 +83,11 @@ export function PlanView(props: {
     };
     anim.current = requestAnimationFrame(step);
   };
-  const fit = (animated = false) => { const v = fitScale(); if (!v || !r.current) return; tipsRef.current.setPop(null); if (animated) animateTo(v); else { r.current.view = v; paint(); } };
+  const fit = (animated = false) => { const v = fitScale(); if (!v || !r.current) return; tipsRef.current.setPop(null); fitRef.current?.(); if (animated) animateTo(v); else { r.current.view = v; paint(); } };
 
   useEffect(() => {
     const ren = new PlanRenderer(cv.current!);
+    ren.labelsLast = true; // room labels over people and overlays (R3-FIX6c)
     r.current = ren; props.register?.(level, ren);
     let alive = true, fitRaf = 0;
     // Guarded: the ResizeObserver can fire after unmount or while a scene with fewer levels is loading (the old
@@ -85,7 +96,7 @@ export function PlanView(props: {
       const el = box.current, lv = session.plan?.levels[level];
       if (!alive || !el || !cv.current) return;
       ren.resize(el.clientWidth, el.clientHeight); setW(el.clientWidth);
-      if (lv) ren.view = fitView(levelBox(session.plan, lv.id), ren.width, ren.height, 1);
+      if (lv) ren.view = fitBox(ren, lv.id);
       fitted.current = !!lv;
       ren.render();
     };
@@ -125,6 +136,9 @@ export function PlanView(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus?.key]);
 
+  // A changed callout gutter refits the plan (R3-FIX4d).
+  useEffect(() => { if (fitted.current) fit(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.gutter]);
+
   // Fit on request ("Fit plan", Esc).
   useEffect(() => { if (props.fitKey) fit(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.fitKey]);
 
@@ -145,6 +159,7 @@ export function PlanView(props: {
         if (a.type === 'pick') { tipsRef.current.setPop(null); pickRef.current?.(a.id); }
         else if (a.type === 'toggleCluster') { if (ren.expanded.has(a.key)) ren.expanded.delete(a.key); else { ren.expanded.clear(); ren.expanded.add(a.key); } tipsRef.current.setPop(null); }
         else if (a.type === 'popover') tipsRef.current.setPop({ title: a.title, lines: a.lines, x: a.x, y: a.y });
+        else if (a.type === 'core') { tipsRef.current.setPop({ title: a.title, lines: a.lines, x: a.x, y: a.y }); coreRef.current?.(a.key); }
         else tipsRef.current.setPop(null);
         if (hadExpanded || a.type === 'toggleCluster') paint();
       },

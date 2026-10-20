@@ -11,17 +11,37 @@ import type { FlowView } from './flow/model';
 import { displayName, roomName } from './names';
 import { QUESTIONS, type Question } from './design/model';
 import { elementName } from './design/model';
+import { busiestLink, linkName } from './flow/links';
+import { durText } from './flow/FlowControls';
+import type { FieldLayer, LayerState } from '../view/PlanRenderer';
 
 export interface Spot { level: string; point: Pt; label: string }
 
-/** One-line caption above the plan, per tab and Flow window (R2F6a). */
-export function captionOf(view: Question | 'flow' | 'replay', c: FlowController | null, t: number, start_s: number, seed: number | undefined, nSeeds: number): string {
-  if (view === 'replay') return `Where everyone is at ${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (one simulated day, seed ${seed ?? 1}); press ▶ play to watch it move.`;
+/** One-line caption above the plan, per tab, field layer and Flow layers (R2F6a; R3-FIX5a: it describes what is drawn). */
+export function captionOf(view: Question | 'flow' | 'replay', c: FlowController | null, t: number, start_s: number, seed: number | undefined, nSeeds: number, layers?: Pick<LayerState, 'field' | 'window' | 'excludeDesks'>): string {
+  const at = Number.isFinite(t) ? hhmm(start_s + t) : '--:--', sd = seed ?? 1;
+  if (view === 'replay') {
+    const f: FieldLayer = layers?.field ?? 'none', win = layers?.window === 'hour' ? `over the hour around ${at}` : 'over the whole run';
+    if (f === 'dwell') return `Dwell: hours spent per m² ${win} (seed ${sd}), own desks ${layers?.excludeDesks === false ? 'included' : 'left out'}; darker = people linger.`;
+    if (f === 'density') return `Density: people per m² on average ${win} (seed ${sd}); darker = more crowded.`;
+    if (f === 'flow') return `Walking: people passing each cell ${win} (seed ${sd}); darker = more people walk through.`;
+    if (f === 'los') return `Crowding A–F around each standing person at ${at} (seed ${sd}); A = free, F = jammed.`;
+    if (f === 'vga') return 'Visibility: how much of the floor can be seen from each spot (plan geometry); darker = more visible.';
+    return `Where everyone is at ${at} (one simulated day, seed ${sd}); press ▶ play to watch it move.`;
+  }
   if (view === 'flow') {
-    const m = c?.mode ?? 'peak';
-    if (m === 'peak') { const pk = c?.set?.peak; return `Busiest hour of walking${pk ? ` (${hhmm(start_s + pk.t0)}–${hhmm(start_s + pk.t1)})` : ''}, mean of ${nSeeds} seeds: the thickest lines are the busiest routes; door numbers are crossings/h.`; }
-    if (m === 'day') return `The whole day as an average hour, mean of ${nSeeds} seeds: compare with the peak hour to see what the rush adds.`;
-    return `The day building up to the clock (seed ${c?.clockFlow?.seed ?? 1}): lines and door counts so far; press ▶ to play the day.`;
+    const v = c?.view();
+    if (!c || !v) return 'Flow appears when the run set finishes.';
+    const m = c.mode, S = c.show, pk = c.set?.peak;
+    const when = m === 'peak' ? `busiest hour ${pk ? `${hhmm(start_s + pk.t0)}–${hhmm(start_s + pk.t1)}` : ''}, ${nSeeds}-seed mean`
+      : m === 'day' ? `whole day as an average hour, ${nSeeds}-seed mean` : `so far up to ${hhmm(start_s + c.clock.t)}, seed ${c.clockFlow?.seed ?? 1}`;
+    const parts: string[] = [];
+    if (S.lines) parts.push(`Lines: people walking each route per ${m === 'clock' ? 'day so far' : 'hour'}, ${when}`);
+    if (S.doors) parts.push(`arrows: crossings into and out of each door${S.lines ? '' : `, ${when}`}`);
+    if (S.ribbons) parts.push(`Ribbons: trips per day from desk zones to each destination, ${m === 'clock' ? `so far, seed ${c.clockFlow?.seed ?? 1}` : `whole day, ${nSeeds}-seed mean`}${m === 'peak' ? ' (ribbons: whole day)' : ''}`);
+    if (c.trailsShown()) parts.push(`trails: each person's last ${durText(c.trailS())} of walking (seed ${c.clockFlow?.seed ?? 1})`);
+    if (S.heat && m === 'clock') parts.push(`heat: time spent per m² so far (seed ${c.clockFlow?.seed ?? 1})`);
+    return parts.length ? `${parts.join('; ')}.` : 'No flow layer is switched on: tick flow lines, doors or ribbons.';
   }
   const Q: Record<Question, string> = {
     1: 'How far each desk walks to a stair or lift: dark dots are the long walks; tints show which core each desk uses.',
@@ -51,7 +71,7 @@ export function busiestSpots(plan: Plan, v: FlowView, cfg: RunConfig, n = 5): Ro
     const g = geo.get(id), door = plan.doors.find((x) => x.id === id);
     if (!g || !door || g.open || !(g.width > 0)) continue;
     const q = (d.ab.mean + d.ba.mean) / 60 / g.width;
-    rows.push({ label: `${g.code}${plan.levels.length > 1 ? ` (${door.level})` : ""} · ${g.name} door`, value: q, los: flowLos(q, cfg), spot: { level: door.level, point: g.m, label: g.name } });
+    rows.push({ label: `${g.code}${plan.levels.length > 1 ? ` (${door.level})` : ""} · ${g.name} door`, value: q, los: flowLos(q, cfg), spot: { level: door.level, point: g.m, label: `${g.name} door` } });
   }
   for (const L of v.levels) {
     const rooms = plan.rooms.filter((r) => r.level === L.id && r.is_circulation);
@@ -63,8 +83,8 @@ export function busiestSpots(plan: Plan, v: FlowView, cfg: RunConfig, n = 5): Ro
       const p: Pt = [L.x0 + ((c % L.cols) + 0.5) * L.cell, L.y0 + (Math.floor(c / L.cols) + 0.5) * L.cell];
       const room = rooms.find((r) => inPoly(r.polygon, p));
       if (!room) continue;
-      const q = s / 60 / L.cell;
-      rows.push({ label: `${displayName(room)} (${L.id}, 2 m cell)`, value: q, los: flowLos(q, cfg), spot: { level: L.id, point: p, label: displayName(room) } });
+      const q = s / 60 / L.cell, name = linkName(plan, L.id, p);
+      rows.push({ label: `${name} (2 m cell)`, value: q, los: flowLos(q, cfg), spot: { level: L.id, point: p, label: name } });
     }
   }
   return rows.sort((a, b) => b.value - a.value).slice(0, n);
@@ -72,35 +92,38 @@ export function busiestSpots(plan: Plan, v: FlowView, cfg: RunConfig, n = 5): Ro
 
 export function FlowShows({ c, plan, cfg, onShow }: { c: FlowController; plan: Plan; cfg: RunConfig; onShow: (s: Spot) => void }) {
   const v = c.view();
-  if (!v) return <section className="panel shows"><h3>What this view shows</h3><p className="muted">Readouts appear when the run set finishes.</p></section>;
+  if (!v) return <section className="panel shows"><h3>What this view shows</h3><p className="muted">Flow appears when the run set finishes.</p></section>;
   const spots = busiestSpots(plan, v, cfg);
-  // Busiest link (cell × heading) and the top desk-zone → destination ribbon.
-  let best = { n: 0, level: '', p: [0, 0] as Pt };
-  for (const L of v.levels) for (let j = 0; j < L.counts.length; j++) if (L.counts[j] > best.n) {
-    const cell = Math.floor(j / (L.counts.length / (L.cols * L.rows)));
-    best = { n: L.counts[j], level: L.id, p: [L.x0 + ((cell % L.cols) + 0.5) * L.cell, L.y0 + (Math.floor(cell / L.cols) + 0.5) * L.cell] };
-  }
-  const bestRoom = plan.rooms.find((r) => r.level === best.level && inPoly(r.polygon, best.p));
+  // One busiest-link definition (R3-FIX4b): the cell × heading with the most people in this window, named by its corridor
+  // or door; in the peak hour the same link's day mean next to it.
+  const bl = busiestLink(v), blName = bl ? linkName(plan, bl.level, bl.p) : '';
   const rv = c.ribbonView(), top = rv ? [...rv.ribbons].sort((a, b) => b.trips - a.trips)[0] : undefined;
   const zone = top ? deskZones(plan).zones.find((z) => z.id === top.zone) : undefined;
   const pv = c.mode !== 'clock' ? c.peakVsDay() : null;
-  const unit = v.per === 'hour' ? (v.window === 'day' ? '/h (day mean)' : '/h') : v.per === 'day' ? '/day' : ' so far';
+  const unit = (v.per === 'hour' ? (v.window === 'day' ? '/h (day mean)' : '/h') : v.per === 'day' ? '/day' : ' so far') + c.normLabel;
   const worst = spots.reduce<string>((w, s) => (s.los > w ? s.los : w), 'A');
-  const doorsOnly = spots.filter((s) => s.label.includes('door'));
+  const doorSpots = spots.filter((s) => s.label.includes(' door'));
+  // Plain sentences from the data first (R3-FIX5d); the LOS table below, collapsed.
+  const levels = 'ABCDEF', lvl = levels.indexOf(worst) + 1;
+  const topNames = [...new Set(spots.slice(0, 3).map((s) => s.spot.label))];
+  const s1 = spots.length ? (worst === 'A' ? `Every ${doorSpots.length ? 'door and corridor' : 'corridor'} in the busiest list is free-flowing (level A of 6).` : `The busiest spot reaches level ${worst} of 6 (${lvl >= 4 ? 'restricted to dense' : 'some interference'}).`) : '';
+  const s2 = topNames.length ? `Traffic concentrates at ${topNames.length > 1 ? `${topNames.slice(0, -1).join(', ')} and ${topNames[topNames.length - 1]}` : topNames[0]}.` : bl ? `The busiest route is the ${blName}.` : '';
   return (
     <section className="panel shows">
       <h3>What this view shows</h3>
-      {spots.length > 0 && <>
-        <p className="verdict"><b>{worst === 'A' ? `All ${doorsOnly.length ? 'busiest doors and corridors' : 'busiest corridors'} at LOS A` : `Busiest spot at LOS ${worst}`}</b> <span className="muted">(walkway bands, spec §2.1, at the free walking speed)</span></p>
-        <table className="shows-t"><thead><tr><th>busiest by people/min per m of width</th><th>p/min/m</th><th>LOS</th><th /></tr></thead>
-          <tbody>{spots.map((s, i) => <tr key={i}><td>{s.label}</td><td>{fmt(s.value, 2)}</td><td>{s.los}</td><td><button className="ghost" onClick={() => onShow(s.spot)}>show on plan</button></td></tr>)}</tbody></table>
-      </>}
+      {(s1 || s2) && <p className="verdict">{s1} {s2}</p>}
       {v.per !== 'hour' && <p className="muted">People per minute per metre are given in the per-hour windows (peak hour, whole day).</p>}
       <ul className="shows-l">
-        {best.n > 0 && <li>Busiest link: <b>{fmt(best.n, 0)} people{unit}</b> in {bestRoom ? displayName(bestRoom) : best.level} <button className="ghost" onClick={() => onShow({ level: best.level, point: best.p, label: 'busiest link' })}>show on plan</button></li>}
+        {bl && <li>Busiest link: <b>{fmt(bl.n, bl.n < 10 ? 1 : 0)} people{unit}</b> on the {blName}{pv && c.mode === 'peak' && Number.isFinite(pv.dayMean) ? <> · same link's day mean {fmt(pv.dayMean, 1)} /h</> : null} <button className="ghost" onClick={() => onShow({ level: bl.level, point: bl.p, label: 'busiest link' })}>show on plan</button></li>}
         {top && <li>Top desk zone → destination: <b>{fmt(top.trips, 0)} trips{rv?.per === 'day' ? '/day' : ' so far'}</b>{zone ? ` (${fmt(top.trips / zone.desks, 1)} per desk, ${zone.desks} desks)` : ''} to {top.dest === 'leave' ? `leave via ${roomName(plan, top.via)}` : roomName(plan, top.dest)} <button className="ghost" onClick={() => onShow({ level: top.level, point: top.from, label: 'desk zone' })}>show on plan</button></li>}
-        {pv && Number.isFinite(pv.share) && <li>Peak hour carries <b>{fmt(100 * pv.share, 0)} %</b> of the day's door crossings.</li>}
+        {pv && Number.isFinite(pv.share) && <li>Peak hour carries <b>{fmt(100 * pv.share, 0)} %</b> of the day's door crossings (an average hour: {fmt(100 * pv.hourShare, 1)} %).</li>}
       </ul>
+      {spots.length > 0 && <details className="los">
+        <summary>Level of service at the busiest spots (LOS {worst === 'A' ? 'A everywhere' : `up to ${worst}`})</summary>
+        <table className="shows-t"><thead><tr><th>busiest by people/min per m of width</th><th>p/min/m</th><th>LOS</th><th /></tr></thead>
+          <tbody>{spots.map((s, i) => <tr key={i}><td>{s.label}</td><td>{fmt(s.value, 2)}</td><td>{s.los}</td><td><button className="ghost" onClick={() => onShow(s.spot)}>show on plan</button></td></tr>)}</tbody></table>
+        <p className="muted">Walkway bands, spec §2.1, at the free walking speed: A = free-flowing … F = jammed.</p>
+      </details>}
     </section>
   );
 }

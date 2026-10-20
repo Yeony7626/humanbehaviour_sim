@@ -14,7 +14,9 @@ export function isClick(down: readonly [number, number], up: readonly [number, n
 export function hitAt(hits: readonly Hit[], x: number, y: number): Hit | null {
   let best: Hit | null = null, bd = Infinity;
   for (const h of hits) {
-    const d = Math.hypot(h.x - x, h.y - y);
+    // A box hit (callout boxes) covers its rectangle; inside it counts as the distance to its centre, capped at its r.
+    const inBox = !!h.box && x >= h.box[0] && x <= h.box[2] && y >= h.box[1] && y <= h.box[3];
+    const d = inBox ? Math.min(h.r, Math.hypot(h.x - x, h.y - y)) : h.box ? Infinity : Math.hypot(h.x - x, h.y - y);
     if (d <= h.r && d <= bd) { best = h; bd = d; }
   }
   return best;
@@ -25,6 +27,7 @@ export type PlanAction =
   | { type: 'pick'; id: string }
   | { type: 'toggleCluster'; key: string }
   | { type: 'popover'; title: string; lines: string[]; x: number; y: number }
+  | { type: 'core'; key: string; title: string; lines: string[]; x: number; y: number }
   | { type: 'none' };
 
 /** Room under the cursor, as the popover shows it. */
@@ -38,6 +41,8 @@ export interface RoomInfo { title: string; lines: string[] }
 export function dispatchClick(hit: Hit | null, room: RoomInfo | null, x: number, y: number): PlanAction {
   if (hit?.kind === 'pin' && hit.ids?.length) return { type: 'pick', id: hit.ids[0] };
   if (hit?.kind === 'cluster' && hit.key) return { type: 'toggleCluster', key: hit.key };
+  // A Q1 core callout box (R3-FIX1e): highlight that core's catchment and open its row.
+  if (hit?.kind === 'core' && hit.key) { const lines = hit.lines ?? [hit.text]; return { type: 'core', key: hit.key, title: lines[0], lines: lines.slice(1), x: hit.x, y: hit.y }; }
   if (hit && (hit.kind === 'door' || hit.kind === 'element')) {
     const lines = hit.lines ?? hit.text.split(' · ');
     return { type: 'popover', title: lines[0], lines: lines.slice(1), x: hit.x, y: hit.y };

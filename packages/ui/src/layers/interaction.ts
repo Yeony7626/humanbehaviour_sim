@@ -4,7 +4,7 @@
 // groups (spec §10) ringed.
 import type { EventRecord } from '@behavior-sim/sim-core';
 import type { SnapshotMsg } from '../app/session';
-import { ENCOUNTER_COLOUR, INK } from '../view/theme';
+import { ENCOUNTER_STYLE, INK } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 import type { CellGrid } from './grid';
 
@@ -28,9 +28,11 @@ export function drawEncounterSpots(ctx: CanvasRenderingContext2D, v: View, g: Ce
   for (const b of [...by.values()].sort((x, y) => order(y.kind) - order(x.kind))) {
     const x = g.x0 + ((b.cell % g.cols) + 0.5) * g.cell, y = g.y0 + (Math.floor(b.cell / g.cols) + 0.5) * g.cell;
     const [px, py] = toScreen(v, x, y), r = 3 + 2.5 * Math.sqrt(b.n);
+    // Ring outlines in the neutral encounter style (R3-FIX6b), never a people-state fill.
+    const st = ENCOUNTER_STYLE[b.kind] ?? ENCOUNTER_STYLE.candidate;
     ctx.beginPath(); ctx.arc(px, py, r, 0, 2 * Math.PI);
-    ctx.globalAlpha = 0.55; ctx.fillStyle = ENCOUNTER_COLOUR[b.kind]; ctx.fill(); ctx.globalAlpha = 1;
-    ctx.lineWidth = 1; ctx.strokeStyle = ENCOUNTER_COLOUR[b.kind]; ctx.stroke();
+    ctx.globalAlpha = st.alpha; ctx.setLineDash(st.dash); ctx.lineWidth = Math.max(1.25, st.width * 0.7); ctx.strokeStyle = st.ink; ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
 }
 
@@ -43,10 +45,10 @@ export function drawLivePairs(ctx: CanvasRenderingContext2D, v: View, frame: Arr
     if (!(frame[oa + 5] > 0 && frame[ob + 5] > 0) || frame[oa + 2] !== levelIndex || frame[ob + 2] !== levelIndex) continue;
     const [ax, ay] = toScreen(v, frame[oa], frame[oa + 1]), [bx, by] = toScreen(v, frame[ob], frame[ob + 1]);
     // co-presence is the most common kind (every pair within 1.5 m): thin, so planned / chance pairs stand out
-    const thin = e.encounter === 'copresence';
-    ctx.globalAlpha = thin ? 0.45 : 1; ctx.lineWidth = thin ? 1 : 3;
-    ctx.strokeStyle = ENCOUNTER_COLOUR[e.encounter]; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-    ctx.globalAlpha = 1;
+    const st = ENCOUNTER_STYLE[e.encounter] ?? ENCOUNTER_STYLE.candidate;
+    ctx.globalAlpha = st.alpha; ctx.lineWidth = st.width; ctx.setLineDash(st.dash);
+    ctx.strokeStyle = st.ink; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
   ctx.lineCap = 'butt';
 }

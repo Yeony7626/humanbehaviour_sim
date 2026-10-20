@@ -66,7 +66,7 @@ export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: {
         <button className="primary" disabled={disabled} onClick={() => setPlaying(!playing)} aria-label={playing ? 'pause' : 'play'}>{playing ? '❚❚ pause' : '▶ play'}</button>
         <button disabled={disabled || playing} onClick={() => replay.advance(1)} title="one frame (0.5 s) forward">+1 frame</button>
         <label>speed <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}</select></label>
-        <span className="clock">{Number.isFinite(t) ? hhmmss(start_s + t) : '--:--'}<small>{Number.isFinite(t) ? ` · t = ${t.toFixed(1)} s` : ''}</small></span>
+        <span className="clock">{Number.isFinite(t) ? hhmmss(start_s + t) : '--:--'}</span>
         {busy && <span className="muted">re-simulating from keyframe…</span>}
         {drag !== null && !busy && <span className="muted">seeking…</span>}
       </div>

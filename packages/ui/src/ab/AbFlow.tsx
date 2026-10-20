@@ -4,6 +4,9 @@
 // time-lapse, trails and "so far" flows are each option's first seed. P6 visual review round 2: both panes pan and zoom
 // together (drag, Ctrl + wheel, double-click = fit), hover any door for its numbers and click it for a popover (R2F1);
 // at most 4 door labels per pane and a "drawn ≥ X/h" note (R2F4, R2F10c); room labels drawn after the flows.
+// Round 3 (R3-FIX10): a "total | per 100 people who arrived" scale switch (per 100 by default), one shared width scale
+// with an absolute clip floor (3 % of the shared top) instead of 10 % of A's top, "n links hidden (x % of crossings)"
+// and the peak-vs-day line per pane.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Plan } from '@behavior-sim/sim-core';
 import type { SeedSet } from '../app/design/seedSet';
@@ -11,9 +14,9 @@ import { FlowController } from '../app/flow/controller';
 import { AnimClock } from '../app/flow/clock';
 import { buildFlowSet, type FlowSet } from '../app/flow/model';
 import { peakWindow } from '@behavior-sim/sim-core';
-import { FlowBar, FlowClock, FlowLegend } from '../app/flow/FlowControls';
+import { FlowBar, FlowClock, FlowLegend, useFlowState } from '../app/flow/FlowControls';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
-import { calloutRects, calloutRooms, drawMovement, drawPresence, minShareOf, movementHits } from '../layers/movement';
+import { calloutRects, calloutRooms, clipOf, drawMovement, drawPresence, hiddenLinks, minShareOf, movementHits } from '../layers/movement';
 import { drawScaleBar, type Hit } from '../layers/design';
 import { fitView, type Box, type View } from '../view/transform';
 import { PLAN as PLAN_INK } from '../view/theme';
@@ -22,7 +25,10 @@ import { dispatchClick, hitAt } from '../view/interact';
 import { attachPlanPointer } from '../view/pointer';
 import { PlanTips, usePlanTips } from '../view/PlanTips';
 
-/** Keep B's window / layers equal to A's and both scales shared (the larger of A's and B's own scale tops). */
+/** Clip floor of the A|B panes (R3-FIX10): 3 % of the shared top, the same absolute value in both panes. */
+export const AB_FLOOR_SHARE = 0.03;
+/** Keep B's window / layers equal to A's and both scales shared (the larger of A's and B's own scale tops); one
+ *  absolute clip floor for both. */
 function link(a: FlowController, b: FlowController) {
   const sync = () => {
     b.show = a.show; b.mode = a.mode; b.recording = false; // one shared stamp: pane A's canvas carries it when recording
@@ -30,6 +36,7 @@ function link(a: FlowController, b: FlowController) {
     const sa = a.baseScale(), sb = b.baseScale();
     const ov = { flowMax: Math.max(sa.flowMax, sb.flowMax), ribbonMax: Math.max(sa.ribbonMax, sb.ribbonMax) };
     a.scaleOverride = ov; b.scaleOverride = ov;
+    a.floor = b.floor = AB_FLOOR_SHARE * ov.flowMax;
     b.emit();
   };
   sync();
@@ -47,7 +54,9 @@ class SharedView {
 /** Door labels per A|B pane (R2F10c). */
 export const AB_DOOR_LABELS = 4;
 
-export function AbFlow({ a, b, start_s }: { a: SeedSet; b: SeedSet; start_s: number }) {
+const meanOf = (v: readonly number[]) => { const f = v.filter(Number.isFinite); return f.length ? f.reduce((x, y) => x + y, 0) / f.length : NaN; };
+
+export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; start_s: number; /** Distinct people who arrived per seed, A and B (R3-FIX3). */ arrived?: [readonly number[], readonly number[]] }) {
   const ctl = useMemo(() => {
     const clock = new AnimClock();
     // One peak hour for both options: the busiest 60 min of walking over all 2 × N runs.
@@ -60,7 +69,19 @@ export function AbFlow({ a, b, start_s }: { a: SeedSet; b: SeedSet; start_s: num
     clock.set({ duration: Math.max(a.duration, b.duration), t: (a.flow?.peak.t0 ?? 0) + 1800 });
     return { A, B };
   }, [a, b]);
+  // Scale switch (R3-FIX10): per 100 people who arrived by default, so a plan with three times the people does not
+  // read three times as busy; totals one click away.
+  const arrA = meanOf(arrived?.[0] ?? []), arrB = meanOf(arrived?.[1] ?? []), canNorm = arrA > 0 && arrB > 0;
+  const [per, setPer] = useState<'total' | 'per100'>('per100');
+  const perOn = per === 'per100' && canNorm;
+  useEffect(() => {
+    ctl.A.norm = perOn ? 100 / arrA : 1; ctl.B.norm = perOn ? 100 / arrB : 1;
+    ctl.A.normLabel = ctl.B.normLabel = perOn ? ' per 100 arrived' : '';
+    ctl.A.emit();
+  }, [ctl, perOn, arrA, arrB]);
   useEffect(() => link(ctl.A, ctl.B), [ctl]);
+  useFlowState(ctl.A);
+  const lapse = ctl.A.mode === 'clock' || ctl.A.trailsShown();
   const shared = useMemo(() => new SharedView(), []);
   const levels = useMemo(() => [...new Set([...(a.plan?.levels ?? []), ...(b.plan?.levels ?? [])].map((l) => l.id))], [a, b]);
   const [level, setLevel] = useState(levels[0]);
@@ -73,12 +94,16 @@ export function AbFlow({ a, b, start_s }: { a: SeedSet; b: SeedSet; start_s: num
   if (!a.plan || !b.plan) return null;
   return (
     <section className="panel">
-      <header className="row"><div><h3>Flow · A | B</h3><p className="sub">Same window (one peak hour for both: the busiest 60 min of walking over all runs of A and B), same width scales (the larger of A and B), one extent and one clock, so equal widths mean equal numbers of people; run-set windows over the {a.seeds.length} paired seeds, time-lapse and trails from seed {a.seeds[0]} of each option.</p></div></header>
-      <div className="abflow-bar"><FlowBar c={ctl.A} start_s={start_s} scope=".abflow" /><FlowClock c={ctl.A} start_s={start_s} inline /></div>
+      <header className="row"><div><h3>Flow · A | B</h3><p className="sub">Same window (one peak hour for both: the busiest 60 min of walking over all runs of A and B), same width scale (the larger of A and B{perOn ? ', per 100 people who arrived' : ''}), one extent and one clock, so equal widths mean equal numbers of people; run-set windows over the {a.seeds.length} paired seeds.{lapse ? ` The time-lapse and trails shown now come from seed ${a.seeds[0]} of each option.` : ''}</p></div></header>
+      <div className="abflow-bar"><FlowBar c={ctl.A} start_s={start_s} scope=".abflow" /><FlowClock c={ctl.A} start_s={start_s} inline />
+        <span className="seg small" aria-label="flow scale" title={canNorm ? 'per 100 people who arrived compares the plans like with like; total shows the raw people' : 'per 100 needs the people-who-arrived count of both run sets'}>
+          <button className={!perOn ? 'on' : ''} onClick={() => setPer('total')}>scale: total</button>
+          <button className={perOn ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 people who arrived{!canNorm ? ' (needs both counts)' : ''}</button>
+        </span></div>
       {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
       <div className="abflow planwrap">
-        <FlowPane title={`A · ${a.plan.id}`} c={ctl.A} plan={a.plan} level={level} box={box} shared={shared} />
-        <FlowPane title={`B · ${b.plan.id}`} c={ctl.B} plan={b.plan} level={level} box={box} shared={shared} />
+        <FlowPane title={`A · ${a.plan.id}${perOn ? ` · ${fmt(arrA, 0)} arrived` : ''}`} side="A" c={ctl.A} plan={a.plan} level={level} box={box} shared={shared} />
+        <FlowPane title={`B · ${b.plan.id}${perOn ? ` · ${fmt(arrB, 0)} arrived` : ''}`} side="B" c={ctl.B} plan={b.plan} level={level} box={box} shared={shared} />
       </div>
       <p className="sub">drag = pan · Ctrl + wheel = zoom · double-click = fit (both panes together) · click a door for its numbers</p>
       <FlowLegend c={ctl.A} start_s={start_s} />
@@ -91,7 +116,7 @@ function levelBoxOf(plan: Plan, level: string): Box {
   return { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) };
 }
 
-function FlowPane({ title, c, plan, level, box, shared }: { title: string; c: FlowController; plan: Plan; level: string; box: Box; shared: SharedView }) {
+function FlowPane({ title, side, c, plan, level, box, shared }: { title: string; side: string; c: FlowController; plan: Plan; level: string; box: Box; shared: SharedView }) {
   const cv = useRef<HTMLCanvasElement>(null), el = useRef<HTMLDivElement>(null);
   const hits = useRef<Hit[]>([]), view = useRef<View | null>(null);
   const tips = usePlanTips(), tipsRef = useRef(tips); tipsRef.current = tips;
@@ -123,8 +148,13 @@ function FlowPane({ title, c, plan, level, box, shared }: { title: string; c: Fl
         hits.current = [...movementHits];
         drawPlanLabels(ctx, v, plan, level, { priority: (id) => (calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects], halo: true });
         drawScaleBar(ctx, v, w, h);
-        const ms = minShareOf(ov.view, ov.show) * ov.scale.flowMax;
-        const n = ov.view && ov.scale.flowMax > 0 ? `drawn ≥ ${fmt(ms, ms < 10 ? 1 : 0)} ${ov.view.per === 'hour' ? '/h' : ov.view.per === 'day' ? '/day' : 'so far'}` : '';
+        // Per pane (R3-FIX10): the absolute clip, how many links it hides and their share of the crossings; the ribbon
+        // layer's own threshold in trips/day; the peak-vs-day line of this option.
+        const thr = clipOf(ov, ov.view), hid = hiddenLinks(ov.view, thr), u = ov.view?.per === 'hour' ? '/h' : ov.view?.per === 'day' ? '/day' : ' so far';
+        const rib = ov.show.ribbons && ov.scale.ribbonMax > 0 ? ` · ribbons drawn ≥ ${fmt(minShareOf(ov.ribbonView ?? null, ov.show) * ov.scale.ribbonMax, 1)} trips/day` : '';
+        const pv = c.mode !== 'clock' ? c.peakVsDay() : null;
+        const pk = pv && pv.peak > 0 ? ` · ${side}: ${pv.name || 'busiest link'} ${fmt(pv.peak, pv.peak < 10 ? 1 : 0)}/h at peak vs ${fmt(pv.dayMean, 1)}/h day mean` : '';
+        const n = ov.view && ov.scale.flowMax > 0 ? `drawn ≥ ${fmt(thr, thr < 10 ? 1 : 0)}${u}${c.normLabel} · ${hid.n} link${hid.n === 1 ? '' : 's'} hidden (${fmt(100 * hid.share, 1)} % of crossings)${rib}${pk}` : '';
         setNote((x) => (x === n ? x : n));
       });
     };

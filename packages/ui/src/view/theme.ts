@@ -24,6 +24,12 @@ export const CODE_NAME = ['absent', 'sitting', 'standing', 'walking', 'interacti
 export const CODE_COLOUR = ['#898781', SERIES[6], SERIES[4], SERIES[0], SERIES[1]];
 
 /** Encounter kinds (spec §10). */
+/** Encounters on the plan (R3-FIX6b): a neutral style of their own, never a people-state fill: dark grey rings / links,
+ *  solid = planned, dashed = chance, dotted and thin = co-presence. ENCOUNTER_COLOUR stays for the charts. */
+export const ENCOUNTER_STYLE: Record<string, { ink: string; dash: number[]; width: number; alpha: number }> = {
+  planned: { ink: '#2b2a28', dash: [], width: 2.5, alpha: 1 }, chance: { ink: '#2b2a28', dash: [5, 3], width: 2.5, alpha: 1 },
+  copresence: { ink: '#6f6d67', dash: [1.5, 2.5], width: 1, alpha: 0.6 }, candidate: { ink: '#898781', dash: [2, 4], width: 1, alpha: 0.6 },
+};
 export const ENCOUNTER_COLOUR: Record<string, string> = { planned: SERIES[6], chance: SERIES[1], copresence: SERIES[0], candidate: SERIES[3] };
 
 /** Trip purpose (sim-core PURPOSES order: none, desk, cafe, wc, meeting, core, out, visitor, other) → colour. */

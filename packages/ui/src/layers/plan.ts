@@ -2,6 +2,7 @@
 import type { Plan } from '@behavior-sim/sim-core';
 import { PLAN } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
+import { displayName } from '../app/names';
 
 export interface PlanLayerOpts { labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number }
 /** Room labels drawn after the overlays (P6 visual review round 2, R2F10a): screen boxes and points to keep clear of
@@ -90,7 +91,7 @@ export function roomCode(label: string | undefined, id: string): string {
 
 /** Label candidates, longest first: full name, short name ("PO-W1", "MTG", "WC-W"), room code. */
 export function labelCandidates(r: { id: string; label?: string; tag: string }): string[] {
-  const full = (r.label ?? r.id).replace(/^Proposed\s+/i, '');
+  const full = displayName(r); // the single display-name source (R3-FIX6c)
   const code = roomCode(r.label, r.id), base = TAG_SHORT[r.tag] ?? r.tag.slice(0, 4).toUpperCase();
   const sex = r.tag === 'wc' ? (/women/i.test(full) ? 'W' : /\bmen/i.test(full) ? 'M' : '') : '';
   const short = base ? [base, sex || code].filter(Boolean).join('-') : code;

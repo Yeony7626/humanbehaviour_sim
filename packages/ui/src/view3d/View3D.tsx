@@ -4,7 +4,7 @@
 // Orbit / pan / zoom; plan and axon presets; parallel or perspective projection; the App's level selector isolates a
 // level. Renders on demand (camera change, playhead change, layer change), so an idle view costs nothing.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer, type Sprite } from 'three';
 import { frameAt, purposeAt } from '@behavior-sim/sim-core';
 import type { FlowController } from '../app/flow/controller';
 import { PURPOSE_COLOUR } from '../view/theme';
@@ -24,6 +24,8 @@ const FOV = 35;
 const AXON_DIR = new Vector3(-1, -1, 1).normalize();
 const PLAN_DIR = new Vector3(0, -1e-4, 1).normalize(); // straight down, +y up the screen
 const DRAPE_THROTTLE_MS = 300;
+/** Fit padding of the in-canvas overlay (flow clock card / window badge), top and bottom [px] (R3-FIX6e). */
+const OVERLAY_PAD_PX = 72;
 
 export interface View3DProps {
   session: RunSession; levels: number[]; layers: LayerState; design?: DesignOverlay; vga: Map<string, VgaResult>;
@@ -68,9 +70,11 @@ export default function View3D(props: View3DProps) {
 
   /** Paint the drapes of the shown levels from the current props, report a changed legend (first shown level, as the
    *  first 2D level does), place the people and render. */
+  const labelsHidden = useRef(false);
   const repaint = (c: Ctx) => {
     const q = propsRef.current, shown = c.plan.levels.filter((l) => q.levels.includes(l.index));
-    for (const l of shown) l.drape.draw(q.layers, q.design, q.vga);
+    // Room labels on the drape only while they read at ≥ 9 screen px (R3-FIX6e).
+    for (const l of shown) l.drape.draw(labelsHidden.current ? { ...q.layers, labels: false } : q.layers, q.design, q.vga);
     // Report only a changed legend: the App re-renders on it and passes a fresh layers object each render.
     const lg = shown[0]?.drape.renderer.legend, key = lg ? JSON.stringify(lg) : '';
     if (lg && key !== lastLegend.current) { lastLegend.current = key; q.onLegend?.(lg); }
@@ -83,6 +87,26 @@ export default function View3D(props: View3DProps) {
     c.halfH = halfH;
     Object.assign(c.ortho, { left: -halfH * aspect, right: halfH * aspect, top: halfH, bottom: -halfH });
     c.ortho.updateProjectionMatrix();
+  };
+
+  /** Screen px per metre at the orbit target now. */
+  const screenPpm = (c: Ctx) => {
+    const hpx = Math.max(1, box.current?.clientHeight ?? 600);
+    return c.projection === 'parallel' ? hpx / (2 * c.halfH / c.ortho.zoom) : hpx / (2 * c.persp.position.distanceTo(c.controls.target) * Math.tan(((FOV / 2) * Math.PI) / 180));
+  };
+  /** After a camera change (R3-FIX6e): annotations (level labels, scale bar, +y) grow to ≥ 11 px a line; drape room labels
+   *  are hidden while their largest size (11 px caps on a DRAPE_PPM texture) would read under 9 px. */
+  const adjustText = (c: Ctx) => {
+    const ppm = screenPpm(c);
+    if (!(ppm > 0)) return;
+    c.plan.scene.traverse((o) => {
+      const sp = o as Sprite, base = sp.userData?.base as [number, number] | undefined, lines = sp.userData?.lines as number | undefined;
+      if (!sp.isSprite || !base || !lines) return;
+      const k = Math.max(1, (13 * lines) / (base[1] * ppm));
+      sp.scale.set(base[0] * k, base[1] * k, 1);
+    });
+    const tex = c.plan.levels[0]?.drape.renderer.view.scale ?? 22, hide = (11 * ppm) / tex < 9;
+    if (hide !== labelsHidden.current) { labelsHidden.current = hide; repaint(c); }
   };
 
   /** Fit the shown levels from a direction (keeps the current direction when none is given). */
@@ -101,11 +125,15 @@ export default function View3D(props: View3DProps) {
       ex = Math.max(ex, Math.abs(p.dot(right))); ey = Math.max(ey, Math.abs(p.dot(upv))); ez = Math.max(ez, Math.abs(p.dot(d)));
     }
     const el = box.current!, aspect = Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight);
-    const halfH = Math.max(1, ey, ex / aspect) * 1.08;
+    // The overlay (clock card / window badge, top right) is padding of the fit, top and bottom (R3-FIX6e), so it never
+    // covers the plan.
+    const pad = propsRef.current.overlay ? OVERLAY_PAD_PX : 0, hpx = Math.max(1, el.clientHeight), padK = hpx / Math.max(1, hpx - 2 * pad);
+    const halfH = Math.max(1, ey, ex / aspect) * 1.08 * padK;
     const dist = halfH / Math.tan(((FOV / 2) * Math.PI) / 180) + ez;
     for (const camera of [c.persp, c.ortho]) { camera.up.set(0, 0, 1); camera.position.copy(centre).addScaledVector(d, dist); camera.lookAt(centre); }
     c.ortho.zoom = 1; setOrtho(c, halfH);
     c.controls.target.copy(centre); c.controls.update(); c.request();
+    adjustText(c);
   };
 
   useEffect(() => {
@@ -125,6 +153,8 @@ export default function View3D(props: View3DProps) {
     ctx.current = c;
     (window as unknown as { __view3d?: Ctx }).__view3d = c; // console inspection (draw calls, frame time)
     controls.addEventListener('change', c.request);
+    let adj = 0;
+    controls.addEventListener('change', () => { cancelAnimationFrame(adj); adj = requestAnimationFrame(() => adjustText(c)); });
 
     const size = () => {
       const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);

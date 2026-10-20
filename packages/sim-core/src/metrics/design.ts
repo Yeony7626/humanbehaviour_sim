@@ -354,12 +354,29 @@ export function designStatic(plan: Plan, config: RunConfig, sp: DesignSpatial = 
   return { anchors: anchorsOf(plan), core: coreAccess(plan, config, sp), amenity: amenityAccess(plan, config, sp) };
 }
 
+/**
+ * People who arrived (P6 visual review round 3, R3-FIX3): the number of distinct actor ids with at least one record in
+ * the seed's event log (door crossings, dwells, queues, encounter pairs, event participants). A lunch re-entry or a
+ * second visit counts once; a generated no-show (never in the log) not at all, unlike `population.arrived` (entries,
+ * re-entries included) and `population.generated` (no-shows included). The per-person denominator of the scorecard.
+ */
+export function arrivedDistinct(events: readonly EventRecord[]): number {
+  const ids = new Set<number>();
+  for (const e of events) {
+    if (e.kind === 'door_crossing' || e.kind === 'dwell' || e.kind === 'queue') ids.add(e.actor);
+    else if (e.kind === 'encounter') { ids.add(e.a); ids.add(e.b); }
+    else if (e.kind === 'event') for (const p of e.participants) ids.add(p);
+  }
+  return ids.size;
+}
+
 /** Per-seed part: from one run's event log and run record. */
-export interface DesignRun { seed: number; delays: ElementDelay[]; vertical: VerticalUse; encounters: LocatedEncounters; crowding: ReturnType<typeof crowding>; metrics: Record<string, number> }
+export interface DesignRun { seed: number; delays: ElementDelay[]; vertical: VerticalUse; encounters: LocatedEncounters; crowding: ReturnType<typeof crowding>; metrics: Record<string, number>; /** Distinct people who arrived this seed (`arrivedDistinct`). */ arrived_distinct: number }
 export function designRun(plan: Plan, grids: readonly WalkGrid[], record: RunRecord, events: readonly EventRecord[]): DesignRun {
   return {
     seed: record.seed, delays: elementDelays(plan, events), vertical: verticalUse(plan, events),
     encounters: locatedEncounters(plan, grids, events, record), crowding: crowding(plan, record), metrics: { ...record.summary.metrics },
+    arrived_distinct: arrivedDistinct(events),
   };
 }
 

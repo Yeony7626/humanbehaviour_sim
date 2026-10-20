@@ -11,25 +11,32 @@ import { DEFAULT_SHOW, EMPTY_MOVEMENT, TRAIL_S, crossingsUnit, type MovementOver
 import { AnimClock } from './clock';
 import type { ClockFlow, DoorFlow, FlowSet, FlowView, FlowWindow } from './model';
 import type { Stat } from '../design/stats';
+import { busiestLink, linkIn, linkName, scaleSource } from './links';
+import { fmt } from '../../charts/format';
 
 export type FlowMode = FlowWindow | 'clock';
 export const FADE_MS = 250;
 
 const scaleStat = (s: Stat, k: number): Stat => ({ ...s, mean: s.mean * k, sd: s.sd * k, ci: s.ci * k });
 
-/** The whole-day view in mean people per hour over its window (counts and door crossings ÷ hours; ribbons stay
- *  trips/day). Memoised per view. */
-const perHourCache = new WeakMap<FlowView, FlowView>();
-export function dayPerHour(v: FlowView): FlowView {
-  let o = perHourCache.get(v);
+/** A view with its cell counts, door crossings and ribbon trips multiplied by k (memoised per view and k): the whole
+ *  day per hour (k = 1 / hours), or per 100 people who arrived (A|B, R3-FIX10). */
+const scaledCache = new WeakMap<FlowView, Map<string, FlowView>>();
+export function scaleView(v: FlowView, k: number, per?: FlowView['per'], ribbonsToo = true): FlowView {
+  if (k === 1 && (!per || per === v.per)) return v;
+  const key = `${k}:${per ?? ''}:${ribbonsToo}`, m = scaledCache.get(v) ?? scaledCache.set(v, new Map()).get(v)!;
+  let o = m.get(key);
   if (o) return o;
-  const k = 3600 / Math.max(1, v.t1 - v.t0);
   const doors = new Map<string, DoorFlow>();
   for (const [id, d] of v.doors) doors.set(id, { ab: scaleStat(d.ab, k), ba: scaleStat(d.ba, k) });
-  o = { ...v, per: 'hour', levels: v.levels.map((L) => ({ ...L, counts: Float64Array.from(L.counts as ArrayLike<number>, (x) => x * k) })), doors, flowMax: v.flowMax * k };
-  perHourCache.set(v, o);
+  const ribbons = ribbonsToo && k !== 1 ? v.ribbons.map((r) => ({ ...r, trips: r.trips * k, stat: scaleStat(r.stat, k), v: r.v.map((x) => x * k) })) : v.ribbons;
+  o = { ...v, per: per ?? v.per, levels: v.levels.map((L) => ({ ...L, counts: Float64Array.from(L.counts as ArrayLike<number>, (x) => x * k) })), doors, ribbons, flowMax: v.flowMax * k, ribbonMax: ribbonsToo ? v.ribbonMax * k : v.ribbonMax };
+  m.set(key, o);
   return o;
 }
+/** The whole-day view in mean people per hour over its window (counts and door crossings ÷ hours; ribbons stay
+ *  trips/day). Memoised per view. */
+export const dayPerHour = (v: FlowView): FlowView => scaleView(v, 3600 / Math.max(1, v.t1 - v.t0), 'hour', false);
 
 export class FlowController {
   readonly clock: AnimClock;
@@ -45,6 +52,19 @@ export class FlowController {
   startS = 0; recording = false;
   /** Stamp the line scale large in the corner of the plan (single-plan Flow, R2F6f). */
   stampScale = false;
+  /** Multiplier of every count (A|B "per 100 people who arrived", R3-FIX10: 100 ÷ arrived); 1 = totals. */
+  norm = 1;
+  /** Unit suffix of a normalised view (" per 100 arrived"). */
+  normLabel = '';
+  /** The 3D view shows this controller: trails are 2D only, so the clock card leaves them out (R3-FIX6e). */
+  dim3d = false;
+  /** Absolute clip floor [people per unit] (A|B, R3-FIX10): marks under it are not drawn; null = the share rule. */
+  floor: number | null = null;
+  /** Ghost reference of the other option's scale top (single-plan, R3-FIX10): "fit A top = 68/h". */
+  ghostTop: { label: string; flowMax: number } | null = null;
+  /** A 1.5 s chip over the plan (peak ↔ day toggle, R3-FIX5c). */
+  flash: { text: string; until: number } | null = null;
+  flashChip(text: string, ms = 1500) { this.flash = { text, until: Date.now() + ms }; this.emit(); }
   private stateListeners = new Set<() => void>();
   private frameListeners = new Set<() => void>();
   private cache: { key: number; view: FlowView } | null = null;
@@ -57,7 +77,7 @@ export class FlowController {
   onTick(cb: () => void) { const a = this.clock.onChange(cb), b = this.onState(cb); this.frameListeners.add(cb); return () => { a(); b(); this.frameListeners.delete(cb); }; }
   emit() { this.cache = null; for (const l of this.stateListeners) l(); }
 
-  update(p: Partial<Pick<FlowController, 'show' | 'mode' | 'set' | 'clockFlow' | 'store' | 'plan' | 'scaleOverride'>>) {
+  update(p: Partial<Pick<FlowController, 'show' | 'mode' | 'set' | 'clockFlow' | 'store' | 'plan' | 'scaleOverride' | 'norm' | 'normLabel' | 'floor' | 'ghostTop' | 'dim3d'>>) {
     if (p.mode && p.mode !== this.mode) this.startFade();
     Object.assign(this, p); this.emit();
   }
@@ -105,44 +125,70 @@ export class FlowController {
     if (this.mode === 'clock') {
       if (!this.clockFlow) return null;
       const key = Math.floor(this.clock.t);
-      if (this.cache?.key !== key) this.cache = { key, view: this.clockFlow.at(this.clock.t) };
+      if (this.cache?.key !== key) this.cache = { key, view: this.norm !== 1 ? scaleView(this.clockFlow.at(this.clock.t), this.norm) : this.clockFlow.at(this.clock.t) };
       return this.cache.view;
     }
     const v = this.set?.views[this.mode] ?? null;
-    return v && this.mode === 'day' ? dayPerHour(v) : v;
+    const w = v && this.mode === 'day' ? dayPerHour(v) : v;
+    return w && this.norm !== 1 ? scaleView(w, this.norm) : w;
   }
 
   /** Ribbons: desk-origin trips per day over the run set (or so far, in the time-lapse). */
   ribbonView(): FlowView | null {
-    return this.mode === 'clock' ? this.view() : this.set?.views.day ?? null;
+    if (this.mode === 'clock') return this.view();
+    const d = this.set?.views.day ?? null;
+    return d && this.norm !== 1 ? scaleView(d, this.norm) : d;
   }
 
   /** Own scale tops, ignoring a comparison override: the clock run's whole day (fixed while it builds up); else the
    *  peak hour's people/h for lines and doors in both windows, the whole day's trips for ribbons. */
   baseScale() {
-    if (this.mode === 'clock' && this.clockFlow) return { flowMax: this.clockFlow.full.flowMax, ribbonMax: this.clockFlow.full.ribbonMax };
+    const k = this.norm;
+    if (this.mode === 'clock' && this.clockFlow) return { flowMax: this.clockFlow.full.flowMax * k, ribbonMax: this.clockFlow.full.ribbonMax * k };
     const pk = this.set?.views.peak, day = this.set?.views.day;
-    return { flowMax: pk?.flowMax ?? 0, ribbonMax: day?.ribbonMax ?? 0 };
+    return { flowMax: (pk?.flowMax ?? 0) * k, ribbonMax: (day?.ribbonMax ?? 0) * k };
+  }
+  /** The view whose top sets the line scale now: the clock run's whole day, else the peak hour (R3-FIX4a). */
+  scaleView(): FlowView | null {
+    if (this.mode === 'clock') return this.clockFlow ? (this.norm !== 1 ? scaleView(this.clockFlow.full, this.norm) : this.clockFlow.full) : null;
+    const pk = this.set?.views.peak ?? null;
+    return pk && this.norm !== 1 ? scaleView(pk, this.norm) : pk;
   }
   /** Scale tops: the comparison's shared ones, else `baseScale()`. */
   scale(_v?: FlowView | null) { return this.scaleOverride ?? this.baseScale(); }
 
   /** Line / door unit of the current window. */
-  unit(): string { return this.mode === 'clock' ? 'people so far' : this.mode === 'peak' ? 'people/h' : 'people/h (day mean)'; }
+  unit(): string { return (this.mode === 'clock' ? 'people so far' : this.mode === 'peak' ? 'people/h' : 'people/h (day mean)') + this.normLabel; }
+
+  /** Scale stamp (R3-FIX4a): the thickest mark drawn in this window and, separately, the scale top and what sets it.
+   *  Never puts "(day mean)" on a peak-derived number. */
+  stampLines(): string[] {
+    const v = this.view(), sc = this.scale(v);
+    if (!v || !(sc.flowMax > 0)) return [];
+    const here = busiestLink(v)?.n ?? 0, top = Math.round(sc.flowMax), src = scaleSource(this.plan, this.scaleView()).text;
+    const shared = this.scaleOverride ? ' (shared A|B top)' : '';
+    if (this.mode === 'peak') return [`thickest line here = ${fmt(here, 0)} people/h${this.normLabel}`, `scale top = ${top}${shared}${src && !shared ? ` (${src}, peak hour)` : ''}`];
+    if (this.mode === 'day') return [`thickest line here = ${fmt(here, here < 10 ? 1 : 0)} people/h${this.normLabel} (day mean)`, `scale fixed to the peak-hour top ${top}${shared}`];
+    return [`thickest now = ${fmt(here, 0)}${this.normLabel}`, `scale top ${top} (seed ${this.clockFlow?.seed ?? 1}, ${clockText(this.startS + (v.t1 ?? 0))} → whole day ${clockText(this.startS + (this.clockFlow?.full.t1 ?? 0))})`];
+  }
 
   /** Trail length [sim s]: ≈ 1.5 s of wall time at ≥ 60× (P6 review round 1, V8); slower, the fixed TRAIL_S. */
   trailS(): number { return this.clock.speed >= 60 ? 1.5 * this.clock.speed : TRAIL_S; }
 
   /** Peak hour vs day (R2F3d legend): the peak hour's share of the day's door crossings, and the busiest link in the
    *  peak hour [people/h] against the same link's day mean [people/h]. Null without a run set. */
-  peakVsDay(): { share: number; peak: number; dayMean: number } | null {
+  peakVsDay(): { share: number; peak: number; dayMean: number; dayBest: number; hourShare: number; name: string } | null {
     const pk = this.set?.views.peak, day = this.set?.views.day;
     if (!pk || !day) return null;
     const tot = (v: FlowView) => [...v.doors.values()].reduce((s, d) => s + d.ab.mean + d.ba.mean, 0);
-    const dh = dayPerHour(day);
-    let best = 0, li = -1, bi = -1;
-    pk.levels.forEach((L, l) => { for (let i = 0; i < L.counts.length; i++) if (L.counts[i] > best) { best = L.counts[i]; li = l; bi = i; } });
-    return { share: tot(day) > 0 ? tot(pk) / tot(day) : NaN, peak: best, dayMean: li >= 0 ? dh.levels[li].counts[bi] : NaN };
+    const k = this.norm, dh = dayPerHour(day);
+    // One busiest-link definition (R3-FIX4b): the busiest link of the peak hour, the same link's day mean, and the
+    // busiest link of the day window (per hour) for the toggle chip.
+    const l = busiestLink(pk);
+    return {
+      share: tot(day) > 0 ? tot(pk) / tot(day) : NaN, peak: (l?.n ?? 0) * k, dayMean: linkIn(dh, l) * k, dayBest: (busiestLink(dh)?.n ?? 0) * k,
+      hourShare: 3600 / Math.max(1, day.t1 - day.t0), name: l && this.plan ? linkName(this.plan, l.level, l.p) : '',
+    };
   }
 
   overlay(on = true): MovementOverlay {
@@ -154,14 +200,29 @@ export class FlowController {
     const big = this.bigClock(), sc = this.scale(v);
     const fade = this.fade();
     const stamp = this.stampScale && sc.flowMax > 0 && (this.show.lines || this.show.doors)
-      ? { scaleStamp: [`thickest = ${Math.round(sc.flowMax)} ${this.unit()}`, 'widths are comparable only on the A|B tab'] } : {};
+      ? { scaleStamp: [...this.stampLines(), ...(this.ghostTop ? [`${this.ghostTop.label} top = ${Math.round(this.ghostTop.flowMax)}/h (other run set; widths here use this plan's top)`] : ['widths are comparable only on the A|B tab'])] } : {};
     return { on: true, show: { ...this.show, heat: heatOn }, view: v, ribbonView: this.ribbonView(), scale: sc, t: this.store ? t : NaN, phase: this.clock.dashes ? this.clock.phase : 0, dashes: this.clock.dashes, store: this.store, doorLabels: 6, trailS: this.trailS(), ...heat, ...stamp,
+      calloutDoors: this.calloutDoors(), ...(this.floor !== null ? { floor: this.floor } : {}),
       ...(this.fadeFrom && fade < 1 ? { prev: this.fadeFrom, fade } : {}),
       ...(this.recording ? { stamp: big ? clockText(this.startS + t) : this.windowBadge(), stampBig: big } : {}) };
   }
 
   /** The big clock is true only while something on the plan is at the clock: the time-lapse ("so far") or trails. */
-  bigClock(): boolean { return this.mode === 'clock' || (this.show.trails && !!this.store); }
+  bigClock(): boolean { return this.mode === 'clock' || this.trailsShown(); }
+  /** Trails are drawn (2D only, R3-FIX6e). */
+  trailsShown(): boolean { return this.show.trails && !!this.store && !this.dim3d; }
+
+  /** The door callout set of the time-lapse, frozen for the whole day (R3-FIX4d): the six busiest doors of the replay
+   *  seed's whole day (19:00); undefined in the peak-hour and whole-day maps (busiest of the window). */
+  private frozen: { cf: ClockFlow; ids: string[] } | null = null;
+  calloutDoors(): string[] | undefined {
+    if (this.mode !== 'clock' || !this.clockFlow) return undefined;
+    if (this.frozen?.cf !== this.clockFlow) {
+      const ids = [...this.clockFlow.full.doors.entries()].sort((a, b) => (b[1].ab.mean + b[1].ba.mean) - (a[1].ab.mean + a[1].ba.mean)).slice(0, 6).map(([id]) => id);
+      this.frozen = { cf: this.clockFlow, ids };
+    }
+    return this.frozen.ids;
+  }
 
   /** Window badge of a time-averaged view: "12:30–13:30 · crossings/h · mean of 5 seeds". */
   windowBadge(): string {
@@ -169,13 +230,15 @@ export class FlowController {
     if (!v) return '';
     const w = `${clockText(this.startS + v.t0)}–${clockText(this.startS + v.t1)}`;
     if (v.window === 'clock') return `${w} · so far, seed ${this.clockFlow?.seed ?? ''}`;
-    return `${w} · ${crossingsUnit(v)} · ${v.n > 1 ? `mean of ${v.n} seeds` : `seed ${v.seeds[0]}`}`;
+    // Ribbons always come from the whole day (R3-FIX5a): say so on a peak-hour map.
+    const rib = this.show.ribbons && this.mode === 'peak' ? ' · ribbons: whole day' : '';
+    return `${w} · ${crossingsUnit(v)}${this.normLabel} · ${v.n > 1 ? `mean of ${v.n} seeds` : `seed ${v.seeds[0]}`}${rib}`;
   }
 
   /** With trails on over a time-averaged map (R2F3g): "lines: 12:30–13:30, 5-seed mean · trails: seed 1 at 12:50". */
   linesNote(): string {
     const v = this.view();
-    if (!v || v.window === 'clock' || !(this.show.trails && this.store)) return '';
+    if (!v || v.window === 'clock' || !this.trailsShown()) return '';
     return `lines: ${clockText(this.startS + v.t0)}–${clockText(this.startS + v.t1)}, ${v.n > 1 ? `${v.n}-seed mean` : `seed ${v.seeds[0]}`} · trails: seed ${this.clockFlow?.seed ?? 1} at ${clockText(this.startS + this.clock.t)}`;
   }
 }

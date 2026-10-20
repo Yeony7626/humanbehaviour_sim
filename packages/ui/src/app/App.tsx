@@ -5,6 +5,9 @@
 // P6 visual review round 2: a clickable plan (R2F1), a progress card and greyed controls while the run set loads (R2F2),
 // a caption and a "what this view shows" panel per view (R2F6), finding focus that frames and keeps the card (R2F7),
 // Run feedback, A/B kept across tab switches and a run-set cache (R2F8).
+// P6 visual review round 3: a "results current" chip and a Re-run button instead of a disabled Run (R3-FIX1a); inactive
+// controls say why on screen (R3-FIX1b); a finding click lands on its evidence with a way back (R3-FIX2); captions that
+// describe what is drawn (R3-FIX5); one trail length on Replay and Flow (R3-FIX6a).
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AbView } from '../ab/AbView';
 import { ActivityChart } from '../charts/ActivityChart';
@@ -21,7 +24,7 @@ import { computeVga, type VgaResult } from '../layers/syntaxOverlay';
 import { Timeline } from '../replay/Timeline';
 import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, type Legend, type PlanRenderer } from '../view/PlanRenderer';
 import { PlanView, type Focus } from '../view/PlanView';
-import { ENCOUNTER_COLOUR, LOS_COLOUR, RAMP, STATE_GROUPS } from '../view/theme';
+import { ENCOUNTER_STYLE, LOS_COLOUR, RAMP, STATE_GROUPS } from '../view/theme';
 import { fmt, hhmm } from '../charts/core';
 import { SCENES } from './scenes';
 import { browserSession, clock, type RunSession } from './session';
@@ -31,8 +34,9 @@ import { QUESTIONS, type Question } from './design/model';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from './design/seedSet';
 import { FlowController } from './flow/controller';
 import { PURPOSE_KEYS } from '../layers/movement';
+import { walkBinsText, walkScaleFor, walkValues } from '../layers/design';
 import { ClockFlow } from './flow/model';
-import { FlowBar, FlowClock, FlowLegend } from './flow/FlowControls';
+import { durText, FlowBar, FlowClock, FlowLegend, useFlowState } from './flow/FlowControls';
 import { RunProgress } from './RunProgress';
 import { captionOf, FlowShows, ReplayShows, type Spot } from './ViewPanels';
 import { Toasts, toast } from './toast';
@@ -53,6 +57,8 @@ const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
   { id: 'los', label: 'crowding level now (A-F)', hint: 'how crowded each spot is at the playhead, A (free) to F (jammed)' },
   { id: 'vga', label: 'how visible each spot is', hint: 'how much of the floor can be seen from each spot (visual integration)' },
 ];
+/** Width kept free right of the plate for the door callouts on the Flow tab (R3-FIX4d). */
+const CALLOUT_GUTTER_PX = 270;
 const READY_RUNSET = 'available when the run set finishes';
 const sceneShort = (id: string) => { const n = SCENES.find((s) => s.id === id)?.name ?? id; return n.split(' · ')[1] ?? n; };
 
@@ -84,6 +90,16 @@ export function App() {
   const [amenityTag, setAmenityTag] = useState('');
   const [encKinds, setEncKinds] = useState<'pc' | 'co'>('pc');
   const [abRunning, setAbRunning] = useState(false);
+  // Round 3: Q1 highlighted core (R3-FIX1e), Q4 WCs shown (R3-FIX7), relative walk bins (R3-FIX8c), finding focus chip
+  // (R3-FIX2c), a pulsing question tab after a pick changed it (R3-FIX2a), the other run set's flow top (R3-FIX10).
+  const [hiCore, setHiCore] = useState<string | null>(null);
+  const [showWc, setShowWc] = useState(false);
+  const [relBins, setRelBins] = useState(false);
+  const [focusOn, setFocusOn] = useState<number | null>(null);
+  const [pulseTab, setPulseTab] = useState<{ q: Question; key: number } | null>(null);
+  const [abTops, setAbTops] = useState<Record<string, number>>({});
+  const [pickKey, setPickKey] = useState(0);
+  const drawerUserTab = useRef<Tab | null>(null), drawerProgrammatic = useRef(false);
   const [seeking, setSeeking] = useState(false);
   const drawer = useRef<HTMLDetailsElement>(null), rail = useRef<HTMLDivElement>(null), sticky = useRef<HTMLDivElement>(null);
   const renderers = useRef(new Map<number, PlanRenderer>());
@@ -94,7 +110,7 @@ export function App() {
     const scene = SCENES.find((s) => s.id === id)!;
     const s = browserSession(`app-${id}-${Date.now()}`, ENV);
     const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
-    setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag('');
+    setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setHiCore(null); setFocusOn(null);
     setRan({ sceneId: id, nSeeds });
     (window as unknown as { __session?: RunSession; __set?: SeedSet }).__session = s; // console inspection
     (window as unknown as { __set?: SeedSet }).__set = ss;
@@ -116,6 +132,7 @@ export function App() {
   // Animated flow (P6 legibility fix): one controller per run; run-set flows when the set is done, the replay seed's
   // cumulative flows, trajectory store and time-lapse clock when the replay run is done.
   const flowCtl = useMemo(() => (session ? new FlowController() : null), [session]);
+  useFlowState(flowCtl);
   useEffect(() => { (window as unknown as { __flow?: FlowController | null }).__flow = flowCtl; if (flowCtl) flowCtl.stampScale = true; }, [flowCtl]);
   const setDone = set?.state.phase === 'done';
   useEffect(() => {
@@ -175,15 +192,32 @@ export function App() {
   }, [session, done]);
   const levels = plan ? (levelSel === 'all' ? plan.levels.map((_, i) => i) : [levelSel]) : [];
   const setL = (p: Partial<LayerState>) => setLayers((l) => ({ ...l, ...p }));
+  // One trail length on Replay and Flow (R3-FIX6a): the Flow clock's trailS.
+  const trailSpan = flowCtl?.trailS() ?? 20;
   const effLayers: LayerState = view === 'flow' ? { ...layers, field: 'none', queues: false, livePairs: false, headings: false, doorCounts: false, encounters: false, actors: false }
-    : q === null ? layers
+    : q === null ? { ...layers, trailsS: trailSpan }
     : { ...layers, field: 'none', queues: false, livePairs: false, headings: false, doorCounts: false, encounters: false, actors: showPeople, trails: false, plainPeople: true };
   // Finding pins stay off the Flow tab (they would cover door numbers and ribbons) and are opt-in on Replay (R2F6c).
   const pinsShown = view === 'flow' || (view === 'replay' && (!showPins || dim === '3d')) ? NO_FINDINGS : findings;
-  const overlay: DesignOverlay = useMemo(() => ({ q, model, findings: pinsShown, selected, amenityTag: tag, encKinds }), [q, model, pinsShown, selected, tag, encKinds]);
+  const overlay: DesignOverlay = useMemo(() => ({ q, model, findings: pinsShown, selected, amenityTag: tag, encKinds, hiCore, showWc, relBins }), [q, model, pinsShown, selected, tag, encKinds, hiCore, showWc, relBins]);
+  useEffect(() => { if (flowCtl) flowCtl.update({ dim3d: dim === '3d' }); }, [flowCtl, dim]);
+  // Single-plan Flow: the other option's top as a ghost reference when both run sets are loaded (R3-FIX10).
+  useEffect(() => {
+    if (!flowCtl || !set?.plan) return;
+    const other = Object.entries(abTops).find(([id]) => id !== set.plan!.id);
+    flowCtl.update({ ghostTop: other ? { label: other[0].replace(/^arch540-/, ''), flowMax: other[1] } : null });
+  }, [flowCtl, set, setDone, abTops]);
 
-  /** Tab change: the selected card belongs to its question (R2F7c). */
-  const goTab = (k: Tab) => { if (k !== view) { setSelected(null); } setView(k); };
+  /** Tab change (R2F7c, R3-FIX2d): the selected card belongs to its question; the rail goes back to the top; the evidence
+   *  drawer closes unless the user opened it on that tab. */
+  const goTab = (k: Tab) => {
+    if (k !== view) {
+      setSelected(null); setFocusOn(null);
+      rail.current?.scrollTo({ top: 0 });
+      if (drawer.current?.open && drawerUserTab.current !== k) { drawerProgrammatic.current = true; drawer.current.open = false; }
+    }
+    setView(k);
+  };
   const scrollRailTo = (el: HTMLElement | null) => {
     const col = rail.current;
     if (!el || !col) return;
@@ -191,19 +225,35 @@ export function App() {
     requestAnimationFrame(() => col.scrollTo({ top: el.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop - off, behavior: 'smooth' }));
   };
   const pick = (f: Finding) => {
-    setView(f.q); setSelected(f.id);
+    // A pick that changes the question says so and pulses the tab (R3-FIX2a).
+    if (f.q !== view) { toast(`Opened Q${f.q} finding #${f.rank ?? '–'} (${shortOf(f)})`); setPulseTab({ q: f.q, key: Date.now() }); rail.current?.scrollTo({ top: 0 }); }
+    setView(f.q); setSelected(f.id); setPickKey((k) => k + 1);
     if (f.tag && f.q === 3) setAmenityTag(f.tag);
     if (f.pin && plan) {
       const li = plan.levels.findIndex((l) => l.id === f.pin!.level);
       if (levelSel !== 'all' && li >= 0) setLevelSel(li);
       setFocus({ level: f.pin.level, point: f.pin.point, key: Date.now(), extent: f.extent });
+      setFocusOn(f.rank ?? 0);
     }
-    if (drawer.current) {
-      drawer.current.open = true;
-      // Scroll only the right column (it scrolls on its own), never the page; the selected card stays on top.
-      requestAnimationFrame(() => scrollRailTo(document.getElementById(f.evidence)));
-    }
+    if (drawer.current && !drawer.current.open) { drawerProgrammatic.current = true; drawer.current.open = true; }
   };
+  // Land on the finding's evidence (R3-FIX2b): after the drawer's content has mounted (its sections have no offset until
+  // the frame after it opens), retrying for up to ~1 s; scrolls only the right column, the selected card stays on top.
+  useEffect(() => {
+    if (!pickKey || !selected) return;
+    const f = findings.find((x) => x.id === selected);
+    if (!f) return;
+    let tries = 0, raf = 0;
+    const go = () => {
+      const el = document.getElementById(f.evidence);
+      if (!el || !drawer.current?.open || el.offsetTop === 0) { if (tries++ < 60) raf = requestAnimationFrame(go); return; }
+      requestAnimationFrame(() => scrollRailTo(el));
+    };
+    raf = requestAnimationFrame(() => requestAnimationFrame(go));
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickKey]);
+  const wholePlan = () => { setFitKey((k) => k + 1); setFocusOn(null); };
   const pickId = useCallback((id: string) => { const f = findings.find((x) => x.id === id); if (f) pick(f); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [findings, plan, levelSel]);
   const showSpot = (s: Spot) => {
     if (!plan) return;
@@ -219,7 +269,15 @@ export function App() {
   const estMin = lastRunMin && ran ? lastRunMin * (nSeeds / ran.nSeeds) : nSeeds * 1.3;
   const needCard = (q !== null || view === 'flow') ? !model && set?.state.phase !== 'error' : view === 'replay' && !done && st?.phase !== 'error';
   const pngReady = q !== null || view === 'flow' ? !!model : done;
-  const caption = captionOf(view, flowCtl, t, start_s, cfg?.run.seed, set?.seeds.length ?? nSeeds);
+  const caption = captionOf(view, flowCtl, t, start_s, cfg?.run.seed, set?.seeds.length ?? nSeeds, layers);
+  const est = Math.max(1, Math.round(estMin));
+  const runLabel = `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} seeds` : ''} (≈ ${est} min)`;
+  const go = () => { if (busy && !window.confirm('Discard the run in progress and start this one?')) return; start(sceneId); };
+  const pngFooter = (): string[] => {
+    if (!model || (q !== 1 && q !== 3)) return [];
+    const sc = walkScaleFor(walkValues(model, q, tag), q, relBins);
+    return [walkBinsText(sc, q === 1 ? 'dot = walk to nearest core' : `dot = walk to nearest ${tag}`) + (relBins ? ' (quantiles of this plan)' : ' (fixed bins)')];
+  };
   return (
     <div className="app">
       <header className="top">
@@ -232,8 +290,12 @@ export function App() {
           <div className="runbar">
             <select value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <label className="seeds" title="Seeds in the run set; 1 = single seed (no CI, labelled)">seeds <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></label>
-            <button className="primary" disabled={!changed && !failed} title={!changed && !failed ? 'results are current' : undefined}
-              onClick={() => { if (busy && !window.confirm('Discard the run in progress and start this one?')) return; start(sceneId); }}>{changed ? `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} seeds` : ''}` : 'Run'}</button>
+            {/* Never a disabled primary with only a tooltip (R3-FIX1a): a "results current" chip and an enabled Re-run, or
+                the primary Run of what changed. */}
+            {changed || failed
+              ? <button className="primary" onClick={go}>{changed ? runLabel : `Run ${sceneShort(sceneId)} again (≈ ${est} min)`}</button>
+              : <><span className={`chip ${busy ? 'busy' : 'ok'}`}>{busy ? '… simulating' : '✓ results current'} · {sceneShort(sceneId)} · {ran?.nSeeds ?? nSeeds} seed{(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}</span>
+                <button onClick={go} title={`simulate ${sceneShort(sceneId)} again (≈ ${est} min); results of the same plan, config, seeds and build come back from the cache`}>Re-run</button></>}
             {changed && ran && <span className="banner">Showing {sceneShort(ran.sceneId)} · {ran.nSeeds} seed{ran.nSeeds > 1 ? 's' : ''}. Press Run to simulate {sceneShort(sceneId)}{nSeeds !== ran.nSeeds ? ` with ${nSeeds} seeds` : ''} (≈ {Math.max(1, Math.round(estMin))} min).</span>}
             {!changed && <span className={`status ${set?.state.phase ?? ''}`}>
               {set && (set.state.phase === 'running' || set.state.phase === 'analysing') && <>run set {Math.round(100 * set.state.progress)} % · {set.state.message}</>}
@@ -247,7 +309,7 @@ export function App() {
         )}
       </header>
 
-      <div style={tab === 'ab' ? undefined : { display: 'none' }}><AbView env={ENV} reviewScene={sceneId} onRunning={setAbRunning} /></div>
+      <div style={tab === 'ab' ? undefined : { display: 'none' }}><AbView env={ENV} reviewScene={sceneId} onRunning={setAbRunning} onFlowTops={setAbTops} /></div>
       {session && plan && (
         <main className="run" style={tab === 'review' ? undefined : { display: 'none' }}>
           <div className="left">
@@ -255,7 +317,7 @@ export function App() {
               <div className="seg" role="tablist" aria-label="design question">
                 {([1, 2, 3, 4] as Question[]).map((k) => {
                   const off = k !== 1 && !model;
-                  return <button key={k} className={view === k ? 'on' : ''} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{k} · {QUESTIONS[k].title}</button>;
+                  return <button key={pulseTab?.q === k ? `${k}-${pulseTab.key}` : k} className={`${view === k ? 'on' : ''}${pulseTab?.q === k ? ' pulse' : ''}`} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{k} · {QUESTIONS[k].title}{off && <span className="why"> (after the run set)</span>}</button>;
                 })}
                 <button className={view === 'flow' ? 'on' : ''} title="Where and which way people walk: flow lines, door counts, walker trails, destination ribbons, day time-lapse" onClick={() => goTab('flow')}>Flow</button>
                 <button className={view === 'replay' ? 'on' : ''} onClick={() => goTab('replay')}>Replay</button>
@@ -271,9 +333,9 @@ export function App() {
                   {plan.levels.map((l, i) => <button key={l.id} className={levelSel === i ? 'on' : ''} onClick={() => setLevelSel(i)}>{l.id}</button>)}
                 </div>
               )}
-              {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />people at the playhead (replay seed)</label>}
+              {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />show people at {Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (Replay clock, seed {cfg?.run.seed ?? 1})</label>}
             </div>
-            {view === 'flow' && flowCtl && <FlowBar c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
+            {view === 'flow' && flowCtl && <FlowBar c={flowCtl} start_s={start_s} dim3d={dim === '3d'} onNeed2d={() => setDim('2d')} />}
             {view === 'replay' && (
               <div className="layerbar">
                 <div className="seg small" role="radiogroup" aria-label="field layer">
@@ -288,17 +350,19 @@ export function App() {
                 <div className="checks">
                   {layers.field === 'dwell' && <label title="leave out the cells within 0.75 m of each desk, so the colour scale shows where people stay away from their own desk"><input type="checkbox" checked={layers.excludeDesks !== false} onChange={(e) => setL({ excludeDesks: e.target.checked })} />exclude own-desk sitting</label>}
                   {(layers.field === 'density' || layers.field === 'flow') && <label title="Gaussian smoothing, 0.75 m (flow 0.4 m); off = true-scale cells"><input type="checkbox" checked={layers.smooth} onChange={(e) => setL({ smooth: e.target.checked })} />smoothed (display only)</label>}
-                  {([['queues', 'queues'], ['doorCounts', 'door counts'], ['encounters', 'encounter spots'], ['livePairs', 'live encounters'], ['headings', 'heading'], ['actors', 'people'], ['trails', 'walker trails (20 s, by purpose)'], ['labels', 'labels']] as const).map(([k, label]) => {
+                  {([['queues', 'queues'], ['doorCounts', 'door counts'], ['encounters', 'encounter spots'], ['livePairs', 'live encounters'], ['headings', 'heading (walking people)'], ['actors', 'people'], ['trails', `walker trails (last ${durText(trailSpan)}, by purpose)`], ['labels', 'labels']] as const).map(([k, label]) => {
                     const only2d = dim === '3d' && (k === 'doorCounts' || k === 'labels' || k === 'trails' || k === 'headings');
-                    return <label key={k} className={only2d ? 'off' : ''} title={only2d ? 'shown in 2D only' : undefined}><input type="checkbox" disabled={only2d} checked={!!layers[k]} onChange={(e) => setL({ [k]: e.target.checked } as Partial<LayerState>)} />{label}</label>;
+                    // Inactive in 3D: the reason on screen; a click switches to 2D and turns the layer on (R3-FIX1b).
+                    return <label key={k} className={only2d ? 'off' : ''} title={only2d ? 'shown in 2D only: click to switch to 2D' : undefined} onClick={only2d ? () => { setDim('2d'); setL({ [k]: true } as Partial<LayerState>); toast(`Switched to the 2D plan: ${label} are drawn in 2D only`); } : undefined}><input type="checkbox" disabled={only2d} checked={!!layers[k]} onChange={(e) => setL({ [k]: e.target.checked } as Partial<LayerState>)} />{label}{only2d && <span className="why"> (2D only)</span>}</label>;
                   })}
-                  <label className={dim === '3d' ? 'off' : ''} title={dim === '3d' ? 'shown in 2D only' : !model ? READY_RUNSET : 'ranked design findings as pins on the plan'}><input type="checkbox" checked={showPins} disabled={!model || dim === '3d'} onChange={(e) => setShowPins(e.target.checked)} />finding pins</label>
+                  <label className={dim === '3d' || !model ? 'off' : ''} title={dim === '3d' ? 'shown in 2D only: click to switch to 2D' : !model ? READY_RUNSET : 'ranked design findings as pins on the plan'} onClick={dim === '3d' && model ? () => { setDim('2d'); setShowPins(true); toast('Switched to the 2D plan: finding pins are drawn in 2D only'); } : undefined}><input type="checkbox" checked={showPins} disabled={!model || dim === '3d'} onChange={(e) => setShowPins(e.target.checked)} />finding pins{dim === '3d' ? <span className="why"> (2D only)</span> : !model ? <span className="why"> (after the run set)</span> : null}</label>
                 </div>
               </div>
             )}
             <p className="caption">{caption}{seeking && <span className="muted"> · seeking…</span>}</p>
             <div className="planwrap">
             {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
+            {focusOn !== null && dim === '2d' && q !== null && <div className="focuschip" role="status">zoomed to finding #{focusOn} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
             {dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
                 <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'}
@@ -309,6 +373,7 @@ export function App() {
               {levels.map((i) => (
                 <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
                   height={levels.length > 1 ? 380 : 620} onLegend={i === levels[0] ? setLegend : undefined} design={overlay} focus={focus} fitKey={fitKey} onPick={pickId}
+                  onCore={(k) => setHiCore((h) => (h === k ? null : k))} onFit={() => setFocusOn(null)} gutter={view === 'flow' && flowCtl?.show.doors && levels.length === 1 ? CALLOUT_GUTTER_PX : 0}
                   register={(lv, r) => { if (r) renderers.current.set(lv, r); else renderers.current.delete(lv); }} flow={flowCtl ?? undefined} flowOn={view === 'flow'} />
               ))}
             </div>}
@@ -319,17 +384,14 @@ export function App() {
               </div>
             )}
             {view === 'replay' && layers.field === 'dwell' && legend.scale?.faint && <div className="planhint static">values too small to see at this scale: try density</div>}
-            {view === 'flow' && flowCtl && dim === '2d' && (flowCtl.show.trails || (flowCtl.show.heat && flowCtl.mode === 'clock')) && (
-              <div className="plankey">
-                {flowCtl.show.trails && <div>{PURPOSE_KEYS.map((p) => <span key={p.p}><i className="dot" style={{ background: p.colour }} />{p.label}</span>)}</div>}
-                {flowCtl.show.heat && flowCtl.mode === 'clock' && <div><i className="ramp" style={{ background: `linear-gradient(90deg, ${RAMP.blue.join(',')})` }} /> time spent here so far, seed {flowCtl.clockFlow?.seed ?? 1}</div>}
-              </div>
-            )}
             </div>
-            {q !== null && model && <DesignLegend model={model} q={q} amenityTag={tag} encKinds={encKinds} encMax={legend.encMax} />}
+            {/* The purpose key and the heat ramp live in the legend strip under the plan, not on the canvas (R3-FIX4c). */}
+            {q !== null && model && <DesignLegend model={model} q={q} amenityTag={tag} encKinds={encKinds} encMax={legend.encMax} clusterHint={legend.clusterHint}
+              relBins={relBins} setRelBins={setRelBins} hiCore={hiCore} setHiCore={setHiCore} showWc={showWc} setShowWc={setShowWc} dim3d={dim === '3d'} />}
             {view === 'flow' && flowCtl && <FlowLegend c={flowCtl} start_s={start_s} />}
-            {view === 'replay' && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} pins={showPins} />}
-            <p className="sub navhint">plan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or <button className="ghost inline" onClick={() => setFitKey((k) => k + 1)}>Fit plan</button> = fit · click a pin, door, circle or room for details</p>
+            {view === 'replay' && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} pins={showPins && dim === '2d'} trailSpan={trailSpan} />}
+            {dim === '3d' ? <p className="sub navhint">3D: orbit / pan / zoom; click in 2D for numbers</p>
+              : <p className="sub navhint">plan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or <button className="ghost inline" onClick={wholePlan}>Fit plan</button> = fit · click a pin, door, circle or room for details</p>}
             {(view === 'replay' || (q !== null && showPeople)) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
             <div className="exports">
               <span className="muted">Export</span>
@@ -339,17 +401,23 @@ export function App() {
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-space.csv`, perSpaceCsv(rec))}>per-space CSV</button>
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-role.csv`, perRoleCsv(rec))}>per-role CSV</button>
               <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-run-record.json`, JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
-              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : 'available when the replay seed finishes') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas); }}>plan {plan.levels[i].id} PNG</button>)}
+              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : 'available when the replay seed finishes') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, pngFooter()); }}>plan {plan.levels[i].id} PNG</button>)}
             </div>
           </div>
           <div className="right" ref={rail}>
-            {sel && q !== null && <div className="sticky-sel" ref={sticky}><ol><FindingCard f={sel} selected={selected} onSelect={pick} /></ol></div>}
+            {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} /></ol></div>}
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
             {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} />}
             {model && q !== null && <QuestionPanel model={model} q={q} />}
             {!model && <p className="muted pad">Findings appear when the {set?.seeds.length ?? nSeeds}-seed run set is done.</p>}
-            <details className="drawer" ref={drawer} onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) scrollRailTo(drawer.current); }}>
+            <details className="drawer" ref={drawer} onToggle={(e) => {
+              const open = (e.target as HTMLDetailsElement).open;
+              // A user toggle remembers its tab (R3-FIX2d); a programmatic open (finding pick) does not scroll to the top.
+              if (drawerProgrammatic.current) { drawerProgrammatic.current = false; return; }
+              drawerUserTab.current = open ? view : null;
+              if (open) scrollRailTo(drawer.current);
+            }}>
               <summary>Evidence drawer — detailed charts{done ? ` (replay seed ${cfg?.run.seed} unless marked)` : ''}</summary>
               {done && rec && derived ? (
                 <>
@@ -386,7 +454,7 @@ export function App() {
   );
 }
 
-function LegendBar({ legend, layers, vgaBusy, start_s, seed, pins }: { legend: Legend; layers: LayerState; vgaBusy: boolean; start_s: number; seed?: number; pins: boolean }) {
+function LegendBar({ legend, layers, vgaBusy, start_s, seed, pins, trailSpan }: { legend: Legend; layers: LayerState; vgaBusy: boolean; start_s: number; seed?: number; pins: boolean; trailSpan: number }) {
   const ramp = (r: string[]) => `linear-gradient(90deg, ${r.join(',')})`;
   const win = legend.window && layers.window === 'hour' ? ` · ${hhmm(start_s + legend.window[0])}–${hhmm(start_s + legend.window[1])}` : layers.window === 'run' ? ' · whole run' : '';
   const sc = legend.scale;
@@ -399,13 +467,13 @@ function LegendBar({ legend, layers, vgaBusy, start_s, seed, pins }: { legend: L
           <span className="muted">{layers.field === 'dwell' ? 'read: darker = people spend more time there' : layers.field === 'density' ? 'read: darker = more crowded on average' : 'read: darker = more people walk through'}</span></span>
       )}
       {layers.field === 'flow' && !sc && <span className="lg muted">no flow data yet</span>}
-      {layers.field === 'los' && <span className="lg">crowding level now{Object.keys(LOS_COLOUR).map((k) => <span key={k}><i className="sw" style={{ background: LOS_COLOUR[k] }} />{k}{legend.los?.[k] ? ` (${legend.los[k]})` : ''}</span>)}<span className="muted">read: A = free walking … F = jammed; only where someone stands</span></span>}
+      {layers.field === 'los' && <span className="lg">crowding now (A = free, F = jammed){Object.keys(LOS_COLOUR).map((k) => <span key={k}><i className="sw" style={{ background: LOS_COLOUR[k] }} />{k}{legend.los?.[k] ? ` (${legend.los[k]})` : ''}</span>)}<span className="muted">read: A = free walking … F = jammed; only where someone stands</span></span>}
       {layers.field === 'vga' && (vgaBusy ? <span className="lg muted">computing how visible each spot is…</span> : legend.vga && Number.isFinite(legend.vga.min) && (
         <span className="lg"><span>less visible</span><i className="ramp" style={{ background: ramp(RAMP.violet) }} /><span>more of the floor visible from here</span></span>
       ))}
-      {layers.trails && <span className="lg">trails (last 20 s){PURPOSE_KEYS.map((p) => <span key={p.p}><i className="dot" style={{ background: p.colour }} />{p.label}</span>)}</span>}
-      {(layers.encounters || layers.livePairs) && <span className="lg">{['planned', 'chance', 'copresence'].map((k) => <span key={k}><i className="dot" style={{ background: ENCOUNTER_COLOUR[k] }} />{k}</span>)}</span>}
-      {pins && <span className="lg chip">#5 +1 = pin 5 and 1 more here (click to fan out)</span>}
+      {layers.trails && <span className="lg">trails (last {durText(trailSpan)}){PURPOSE_KEYS.map((p) => <span key={p.p}><i className="dot" style={{ background: p.colour }} />{p.label}</span>)}<span className="muted">each coloured line is one person's last {durText(trailSpan)} of walking, coloured by where they are going</span></span>}
+      {(layers.encounters || layers.livePairs) && <span className="lg">encounters{['planned', 'chance', 'copresence'].map((k) => <span key={k}><i className="encl" style={{ borderTopStyle: ENCOUNTER_STYLE[k].dash.length ? (k === 'copresence' ? 'dotted' : 'dashed') : 'solid', borderTopColor: ENCOUNTER_STYLE[k].ink, borderTopWidth: Math.max(1, Math.round(ENCOUNTER_STYLE[k].width)) }} />{k}</span>)}<span className="muted">rings = where they started, lines = pairs now</span></span>}
+      {pins && legend.clusterHint && <span className="lg muted">{legend.clusterHint}</span>}
       {layers.field !== 'none' && (
         <details className="how"><summary>how computed</summary>
           <p>{sc?.note ?? ''}{layers.field === 'los' ? 'Fruin walkway bands (spec §2.1 los.walkway) of the space per person in the 3 × 3 m block around each standing person, live at the playhead.' : ''}{layers.field === 'vga' && legend.vga ? `VGA integration [HH] ${fmt(legend.vga.min)}–${fmt(legend.vga.max)} on a 1 m grid (plausibility only).` : ''}</p>
@@ -415,3 +483,9 @@ function LegendBar({ legend, layers, vgaBusy, start_s, seed, pins }: { legend: L
   );
 }
 
+
+/** "lift bank", "Coffee Bar": a short name of a finding for the toast (R3-FIX2a). */
+function shortOf(f: Finding): string {
+  const t = f.text.split(/[,.;:(]/)[0].trim();
+  return t.length > 36 ? `${t.slice(0, 34)}…` : t;
+}

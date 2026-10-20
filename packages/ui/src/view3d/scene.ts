@@ -41,6 +41,8 @@ export function textSprite(lines: string[], h: number, colour = INK.primary, dep
   const hh = h * lines.length;
   s.scale.set((hh * c.width) / c.height, hh, 1);
   s.renderOrder = 10;
+  // The base scale and line count: View3D keeps every annotation at ≥ 11 screen px a line (R3-FIX6e).
+  s.userData.lines = lines.length; s.userData.base = [s.scale.x, s.scale.y];
   return s;
 }
 

@@ -4,6 +4,9 @@ import { TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, typ
 import { exactStat, statOf, type Stat } from './stats';
 import { displayName, roomName } from '../names';
 
+/** WC rooms (R3-FIX7): masked on the encounter maps by default, a model artefact (no stall targets). */
+export const isWc = (tag: string) => tag === 'wc';
+
 /** Seat or desk rooms: where peak ÷ capacity is a use measure (A, thresholds.ts `capacity`). */
 export const seatedTag = (tag: string) => { const t = TAG_DEFAULTS[tag as keyof typeof TAG_DEFAULTS]?.target; return t === 'seat' || t === 'desk'; };
 
@@ -23,8 +26,10 @@ export interface MetricDef {
   kind: 'geometry' | 'run';
   better?: 'lower' | 'higher';
   window: string;
-  /** A total that scales with headcount: the scorecard adds a per-present-person row next to it (P6 review round 1, DS2). */
+  /** A total that scales with headcount: the scorecard adds a per-person row (people who arrived, R3-FIX3) next to it. */
   total?: boolean;
+  /** Informational row: shown, never a finding, a verdict or part of the ranking (R3-FIX7). */
+  info?: boolean;
   /** Only meaningful with more than one level modelled (shown as n/a on a single-level plan). */
   multiLevel?: boolean;
 }
@@ -59,6 +64,7 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
     { key: 'chance_encounters_per_person_hour', q: 4, label: 'Chance encounters', unit: '/person·h', digits: 3, kind: 'run', better: 'higher', window: D },
     { key: 'copresence_share', q: 4, label: 'Co-presence share (headline)', unit: '%', scale: 100, digits: 1, kind: 'run', better: 'higher', window: 'snapshot rounds' },
     { key: 'copresence_per_100m2', q: 4, label: 'Interacting per 100 m²', unit: 'p/100 m²', digits: 2, kind: 'run', better: 'higher', window: 'snapshot rounds', total: true },
+    { key: 'encounters_nonwc_per_ph', q: 4, label: 'Planned + chance outside WCs (informational)', unit: '/person·h', digits: 2, kind: 'run', window: D, info: true },
     { key: 'encounters_circulation_share', q: 4, label: 'Encounters in circulation', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
   ];
 }
@@ -89,6 +95,12 @@ export function runScalars(r: DesignRun, plan: Plan): Record<string, number> {
   const circ = new Map(plan.rooms.map((x) => [x.id, x.is_circulation]));
   out.rooms_over_capacity = r.crowding.filter((c) => !circ.get(c.room) && seatedTag(c.tag) && c.capacity > 0 && c.ratio > 1).length;
   if (e.person_hours > 0) out.encounters_per_ph = (e.totals.planned + e.totals.chance) / e.person_hours;
+  // Outside WCs (R3-FIX7, display only): the WC fallback point (no stall targets) gathers encounters as a model artefact.
+  if (e.person_hours > 0) {
+    const wc = new Set(plan.rooms.filter((x) => isWc(x.tag)).map((x) => x.id));
+    const inWc = e.cells.reduce((s, c) => s + (c.room && wc.has(c.room) ? c.planned + c.chance : 0), 0);
+    out.encounters_nonwc_per_ph = (e.totals.planned + e.totals.chance - inWc) / e.person_hours;
+  }
   const located = e.cells.reduce((s, c) => s + c.planned + c.chance + c.copresence, 0);
   if (located) out.encounters_circulation_share = (e.by_category.circulation.planned + e.by_category.circulation.chance + e.by_category.circulation.copresence) / located;
   return out;
@@ -123,8 +135,13 @@ export interface PeopleSummary {
   /** Anchors (desks, or unit doors on a residential floor). */
   desks: number;
   /** Per seed: mean people present in the rooms over the run window (Σ per_space.mean_occupancy, the same sum sim-core
-   *  uses for encounter person-hours). */
+   *  uses for encounter person-hours). Concurrent presence, not the people who came. */
   present_mean: number[];
+  /** Per seed: distinct people who arrived (actor ids in the event log; sim-core `arrivedDistinct`, R3-FIX3): the
+   *  per-person denominator. NaN for a model restored from a cache written before round 3. */
+  arrived_distinct: number[];
+  /** Per seed: building entries, re-entries included (run record `population.arrived`). */
+  entries: number[];
   /** Per seed: most people in the rooms at once over the observer snapshots (Σ per-room count; every
    *  run.snapshot_every_s, 15 min in the scenes); NaN when not supplied. */
   present_peak: number[];
@@ -142,10 +159,12 @@ export function presentPeak(snapshots: readonly { per_space: Record<string, numb
 
 const polyArea = (p: readonly Pt[]) => Math.abs(p.reduce((s, q, i) => { const r = p[(i + 1) % p.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
 
-export function peopleSummary(plan: Plan, st: DesignStatic, records: readonly RunRecord[], peaks?: readonly number[]): PeopleSummary {
+export function peopleSummary(plan: Plan, st: DesignStatic, records: readonly RunRecord[], peaks?: readonly number[], runs?: readonly Pick<DesignRun, 'arrived_distinct'>[]): PeopleSummary {
   return {
     desks: st.anchors.length,
     present_mean: records.map((r) => Object.values(r.summary.per_space).reduce((s, x) => s + x.mean_occupancy, 0)),
+    arrived_distinct: records.map((_, i) => runs?.[i]?.arrived_distinct ?? NaN),
+    entries: records.map((r) => r.population?.arrived ?? NaN),
     present_peak: records.map((_, i) => peaks?.[i] ?? NaN),
     nia_m2: plan.rooms.reduce((s, r) => s + polyArea(r.polygon), 0),
     levels: plan.levels.length,
@@ -198,5 +217,5 @@ export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs
     b.planned += c.planned / runs.length; b.chance += c.chance / runs.length; b.copresence += c.copresence / runs.length;
     encMap.set(k, b);
   }
-  return { plan, config, seeds: records.map((r) => r.seed), n: runs.length, people: peopleSummary(plan, st, records, peaks), static: st, runs, records, defs, values, metrics, elements, crowd, enc: [...encMap.values()] };
+  return { plan, config, seeds: records.map((r) => r.seed), n: runs.length, people: peopleSummary(plan, st, records, peaks, runs), static: st, runs, records, defs, values, metrics, elements, crowd, enc: [...encMap.values()] };
 }

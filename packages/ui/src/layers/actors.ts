@@ -28,13 +28,14 @@ export function drawActors(ctx: CanvasRenderingContext2D, v: View, frame: ArrayL
   if (alpha !== 1) ctx.restore();
 }
 
-/** Heading ticks: from just outside the disc outward along the heading (moving actors and seated actors alike). */
+/** Heading ticks: from just outside the disc outward along the heading; moving people only (sitting and standing people
+ *  get none, R3-FIX6d: a still person's heading is not a direction of travel). */
 export function drawHeadings(ctx: CanvasRenderingContext2D, v: View, frame: ArrayLike<number>, levelIndex: number) {
   const r = actorRadius(v), n = (frame.length - 2) / 6;
   ctx.strokeStyle = PLAN.outline; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
   for (let id = 0; id < n; id++) {
     const o = 2 + 6 * id;
-    if (!(frame[o + 5] > 0) || frame[o + 2] !== levelIndex) continue;
+    if (!(frame[o + 5] > 0) || frame[o + 2] !== levelIndex || frame[o + 5] === 6 || frame[o + 5] === 7) continue;
     const [x, y] = toScreen(v, frame[o], frame[o + 1]), h = frame[o + 4], c = Math.cos(h), s = -Math.sin(h); // screen y down
     ctx.beginPath(); ctx.moveTo(x + c * (r + 2), y + s * (r + 2)); ctx.lineTo(x + c * (r + 6), y + s * (r + 6)); ctx.stroke();
   }

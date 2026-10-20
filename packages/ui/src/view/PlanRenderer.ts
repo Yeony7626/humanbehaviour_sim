@@ -15,7 +15,7 @@ import { accWindow, drawDwell, drawHeatmap, dwellField, type AccWindow, type Dwe
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
-import { drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawPins, drawScaleBar, designRects, resetLabels, type Hit } from '../layers/design';
+import { clusterHint, drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawnClusters, drawPins, drawScaleBar, designRects, pinHead, resetLabels, walkScaleFor, walkValues, type Hit } from '../layers/design';
 import type { DesignModel, Question } from '../app/design/model';
 import { clockOf, perRun, type Finding } from '../app/design/findings';
 import { displayName } from '../app/names';
@@ -43,6 +43,8 @@ export interface LayerState {
   smooth: boolean;
   /** Walker trails at the playhead (last 20 s, coloured by trip purpose; from the run's trajectory store). */
   trails?: boolean;
+  /** Trail length [sim s]: the Flow tab's trailS, so Replay and Flow draw and label one length (R3-FIX6a). */
+  trailsS?: number;
   /** Dwell: leave out each desk's own seat cells (R2F5, a labelled toggle; default on). */
   excludeDesks?: boolean;
   /** People as 5 px white discs with a black outline (design-question tabs, R2F7e). */
@@ -57,8 +59,14 @@ export interface DesignOverlay {
   selected: string | null;
   amenityTag: string;
   encKinds: 'pc' | 'co';
-  /** Shared colour-scale top for the encounter squares (A ∪ B in a comparison); undefined = own max. */
+  /** Shared colour-scale top for the encounter squares (A ∪ B in a comparison); undefined = own p98 of non-WC cells. */
   encMax?: number;
+  /** Q1: the core group whose catchment is highlighted (others dimmed, R3-FIX1e). */
+  hiCore?: string | null;
+  /** Q4: draw the WC cells (a model artefact, hatched and masked by default, R3-FIX7). */
+  showWc?: boolean;
+  /** Q1 / Q3 desk dots on quantiles of this plan instead of the fixed absolute bins (R3-FIX8c). */
+  relBins?: boolean;
 }
 
 /** Replay opens on the plan with people, queues and labels and no field (R2F5); fields are one click away. */
@@ -72,7 +80,7 @@ export const TEST_LAYERS: LayerState = {
   actors: true, headings: false, labels: true, targets: true, smooth: false,
 };
 
-export interface Legend { field: FieldLayer; scale?: ScaleInfo; los?: Record<string, number>; vga?: { min: number; max: number }; window?: [number, number]; encMax?: number }
+export interface Legend { field: FieldLayer; scale?: ScaleInfo; los?: Record<string, number>; vga?: { min: number; max: number }; window?: [number, number]; encMax?: number; /** Legend line of a "+N" pin cluster drawn now ('' = none, R3-FIX1c). */ clusterHint?: string }
 
 export class PlanRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -93,6 +101,9 @@ export class PlanRenderer {
   design: DesignOverlay = { q: null, model: null, findings: [], selected: null, amenityTag: '', encKinds: 'pc' };
   /** Scale bar and plan-frame axis (off on the render-gate page). */
   scaleBar = true;
+  /** Room labels after the people and overlays (R3-FIX6c). Off on the render-gate page and the 3D drape (their pixels
+   *  stay as before); the plan views set it. */
+  labelsLast = false;
   /** Animated flow layers (P6 legibility fix); off by default (render-gate page untouched). */
   movement: MovementOverlay = EMPTY_MOVEMENT;
   /** Cursor on the canvas (CSS px), for pin clusters that fan out and hover texts; null = not over the canvas. */
@@ -216,36 +227,41 @@ export class PlanRenderer {
     const D = this.design, dm = D.model;
     resetLabels();
     const designHits: Hit[] = [];
-    if (dm && D.q === 1) drawCore(ctx, v, dm, lvl.id);
+    if (dm && D.q === 1) designHits.push(...drawCore(ctx, v, dm, lvl.id, walkScaleFor(walkValues(dm, 1), 1, D.relBins), D.hiCore ?? null));
     if (dm && D.q === 2) designHits.push(...drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts)));
-    if (dm && D.q === 3) drawAmenity(ctx, v, dm, lvl.id, D.amenityTag);
-    if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax);
+    if (dm && D.q === 3) drawAmenity(ctx, v, dm, lvl.id, D.amenityTag, walkScaleFor(walkValues(dm, 3, D.amenityTag), 3, D.relBins));
+    if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax, !!D.showWc);
     if (this.movement.on) drawMovement(ctx, v, plan, this.level, this.movement);
     else { calloutRects.length = 0; calloutRooms.clear(); }
     // Room labels after the overlays (R2F10a): rooms carrying a pin or a door callout first; clear of callouts, desk
     // dots and pins. On the render-gate page nothing is drawn between the walls and here, so its pixels do not move.
-    if (L.labels) {
+    const labels = () => {
       const pinned = new Set(this.design.findings.filter((f) => f.pin && f.pin.level === lvl.id).map((f) => plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, f.pin!.point[0], f.pin!.point[1]))?.id));
       const pts: Pt[] = [];
       if (dm && (D.q === 1 || D.q === 3)) {
         const rows = D.q === 1 ? dm.static.core.rows : dm.static.amenity.find((a) => a.tag === D.amenityTag)?.rows ?? [];
         for (const r of rows) if (r.level === lvl.id) pts.push(toScreen(v, r.point[0], r.point[1]));
       }
-      for (const f of D.findings) if (f.pin?.level === lvl.id) { const p = toScreen(v, f.pin.point[0], f.pin.point[1]); pts.push(p, [p[0], p[1] - 16]); }
-      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: this.scaleBar }); // no halo on the render-gate page (scaleBar off there): its pixels stay as before
-    }
+      for (const f of D.findings) if (f.pin?.level === lvl.id) { const p = toScreen(v, f.pin.point[0], f.pin.point[1]); pts.push(p, pinHead(p[0], p[1])); }
+      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: this.scaleBar || this.labelsLast }); // no halo on the render-gate page (scaleBar off there): its pixels stay as before
+    };
+    if (L.labels && !this.labelsLast) labels();
     if (s && L.queues) drawQueues(ctx, v, plan, lvl.id, queuesAt(s.events, t));
     if (s && frame.length && L.livePairs) {
       drawLivePairs(ctx, v, frame, this.level, encountersIn(s.events, lvl.id, t, t), t);
       drawGroups(ctx, v, frame, this.level, snapshotAt(s.snapshots, t), t);
     }
-    if (s?.trajectories && frame.length && L.trails && !this.movement.on) drawTrailsLayer(ctx, v, s.trajectories, this.level, t);
+    if (s?.trajectories && frame.length && L.trails && !this.movement.on) drawTrailsLayer(ctx, v, s.trajectories, this.level, t, L.trailsS, plan);
     // Heading ticks only with the people they belong to (R2F5).
     if (frame.length && L.headings && L.actors && !L.plainPeople) drawHeadings(ctx, v, frame, this.level);
     if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight, L.plainPeople ? { plain: true } : L.field !== 'none' ? { alpha: 0.4 } : {});
+    // Labels last (R3-FIX6c): over people, trails and overlays, on a plate-colour halo; pins and callouts stay on top.
+    if (L.labels && this.labelsLast) labels();
     this.hits = this.movement.on ? [...movementHits] : [];
     this.hits.push(...designHits);
+    drawnClusters.length = 0;
     if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover, this.expanded));
+    this.legend.clusterHint = clusterHint(drawnClusters);
     // Q3 capacity callouts last, so no pin covers them (P6 review round 1, A6).
     if (dm && D.q === 3) drawAmenityCallouts(ctx, v, dm, lvl.id, D.amenityTag);
     if (this.scaleBar) drawScaleBar(ctx, v, this.width, this.height);

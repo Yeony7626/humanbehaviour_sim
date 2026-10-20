@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { fmt } from '../charts/core';
 import { OVER_NOTE, overUtilised } from '../charts/MetricTiles';
-import { CATCH, coreGroups, walkScale, walkValues } from '../layers/design';
+import { CATCH, coreGroupLines, coreGroups, WALK_BINS_S, walkScaleFor, walkValues } from '../layers/design';
 import { RAMP } from '../view/theme';
 import { displayName } from './names';
 import { clockOf, perRun, type Finding } from './design/findings';
@@ -99,7 +99,8 @@ export function QuestionPanel({ model, q }: { model: DesignModel; q: Question })
       <Table head={['metric', 'value', 'window']} rows={defs.filter((d) => model.metrics[d.key]).map((d) => {
         const s = model.metrics[d.key], flag = overUtilised(d.key, s.mean);
         if (d.multiLevel && model.people.levels === 1) return [d.label, <span className="muted">n/a: single level modelled</span>, d.window];
-        return [d.label,<span className={flag ? 'flag' : ''} title={flag ? OVER_NOTE : undefined}>{metricText(d, s)}{flag ? ' ⚠' : ''}</span>, d.kind === 'geometry' ? d.window : `${d.window} ${windowOf(model)}`];
+        const lab = d.unit === '/person·h' ? `${d.label} · person-hours = mean present × ${fmt((model.config.run.duration_s ?? 0) / 3600, 0)} h` : d.label;
+        return [lab, <span className={flag ? 'flag' : d.info ? 'muted' : ''} title={flag ? OVER_NOTE : d.info ? 'informational: not a finding, no ranking' : undefined}>{metricText(d, s)}{flag ? ' ⚠' : ''}</span>, d.kind === 'geometry' ? d.window : `${d.window} ${windowOf(model)}`];
       })} />
       {q === 1 && <Table head={['level', 'desks', 'to core: mean', '90th percentile (p90)', 'max', 'cross the plate']} rows={model.static.core.levels.map((l) => [l.level, l.anchors, `${fmt(l.core_s.mean, 1)} s · ${fmt(l.core_m.mean, 1)} m`, `${fmt(l.core_s.p90, 1)} s`, `${fmt(l.core_s.max, 1)} s`, `${fmt(100 * l.crosses_plate_share, 0)} %`])} />}
       {q === 2 && (model.elements.length
@@ -127,34 +128,47 @@ export function QControls({ model, q, amenityTag, setAmenityTag, encKinds, setEn
   return null;
 }
 
-/** Legend under the plan for a question view: what to read (R2F6h); the method behind a "how computed" toggle. */
-export function DesignLegend({ model, q, amenityTag, encKinds, encMax }: {
-  model: DesignModel; q: Question; amenityTag: string; encKinds: 'pc' | 'co'; encMax?: number;
+/** Legend under the plan for a question view: what to read (R2F6h); the method behind a "how computed" toggle.
+ *  Round 3: fixed absolute walk bins with a "relative to this plan" toggle (R3-FIX8c); core chips that highlight a
+ *  catchment and open its row (R3-FIX1e); WCs masked on Q4 with a toggle and a p98 scale top (R3-FIX7); the "+N" line
+ *  generated from a cluster actually drawn (R3-FIX1c); 3D says how to read it (R3-FIX1g). */
+export function DesignLegend({ model, q, amenityTag, encKinds, encMax, clusterHint, relBins, setRelBins, hiCore, setHiCore, showWc, setShowWc, dim3d }: {
+  model: DesignModel; q: Question; amenityTag: string; encKinds: 'pc' | 'co'; encMax?: number; clusterHint?: string;
+  relBins?: boolean; setRelBins?: (on: boolean) => void; hiCore?: string | null; setHiCore?: (k: string | null) => void;
+  showWc?: boolean; setShowWc?: (on: boolean) => void; dim3d?: boolean;
 }) {
-  const sc = q === 1 || q === 3 ? walkScale(walkValues(model, q, amenityTag)) : null;
+  const sc = q === 1 || q === 3 ? walkScaleFor(walkValues(model, q, amenityTag), q, relBins) : null;
   const walk = (what: string) => sc && (
-    <span className="lg">dot = {what} [s]{sc.colours.map((c, i) => <span key={c + i}><i className="dot" style={{ background: c }} />{sc.labels[i]}</span>)}<span className="muted">darker = farther</span></span>
+    <span className="lg">dot = {what} [s]{sc.colours.map((c, i) => <span key={c + i}><i className="dot" style={{ background: c }} />{sc.labels[i]}</span>)}<span className="muted">darker = farther</span>
+      {setRelBins && <label className="checks" title="off: the same absolute breaks in every plan (comparable); on: quintiles of this plan's desks"><input type="checkbox" checked={!!relBins} onChange={(e) => setRelBins(e.target.checked)} />relative to this plan (quantiles)</label>}</span>
   );
   const groups = q === 1 ? [...new Map(model.plan.levels.flatMap((l) => coreGroups(model.plan, l.id)).map((g) => [g.key, g])).values()] : [];
+  const hiRow = q === 1 && hiCore ? coreGroupLines(model, hiCore) : null;
   const rooms = q === 3 ? model.plan.rooms.filter((r) => r.tag === amenityTag) : [];
   const v = model.config.parameters.speed.free_mean_mps;
-  const how = q === 1 ? `route length ÷ ${v} m/s on the walk grid (A* + string pulling) · plan geometry, no seed variance · margin boxes: per core group, lift wait measured over ${model.n} seed${model.n > 1 ? 's' : ''} · bins = quintiles of this run's desks · isochrones not drawn (no walk-time field per cell in the UI model)`
+  const bins = relBins ? "bins = quintiles of this plan's desks" : `bins = fixed absolute breaks (${q === 1 ? WALK_BINS_S.core.join(' / ') : WALK_BINS_S.amenity.join(' / ')} s), the same in every plan`;
+  const how = q === 1 ? `route length ÷ ${v} m/s on the walk grid (A* + string pulling) · plan geometry, no seed variance · margin boxes: per core group, lift wait measured over ${model.n} seed${model.n > 1 ? 's' : ''} · ${bins} · isochrones not drawn (no walk-time field per cell in the UI model)`
     : q === 2 ? `lift bank = one glyph, a bar per car (height ∝ person-seconds lost) · other elements: circle area ∝ person-seconds lost queueing ${perRun(model.config)} (in free flow nobody waits) · colour = mean longest queue (light 0 → dark ≥ 5) · ${seedsNote(model)} · ${windowOf(model)}`
-    : q === 3 ? `walk = route length ÷ ${v} m/s; ↕ = changes level (stair at its climb speed, lift incl. the expected wait 0.55 × interval) · outline = rooms of that tag, callout = peak people over N seeds vs capacity (spec §1.4) · bins = quintiles of this run's desks`
-    : `squares = 1 m × 1 m cells at true scale, mean count over ${model.n} seed${model.n > 1 ? 's' : ''}, square-root colour scale · ${windowOf(model)}`;
+    : q === 3 ? `walk = route length ÷ ${v} m/s; ↕ = changes level (stair at its climb speed, lift incl. the expected wait 0.55 × interval) · outline = rooms of that tag, callout = peak people over N seeds vs capacity (spec §1.4) · ${bins}`
+    : `squares = 1 m × 1 m cells at true scale, mean count over ${model.n} seed${model.n > 1 ? 's' : ''} per day, square-root colour scale, top = 98th percentile of the cells outside WCs (cells above it in the end colour) · WC rooms hatched and left out: the WC fallback point (no stall targets) gathers people, a model artefact · ${windowOf(model)}`;
+  const read3d = dim3d ? <span className="lg muted">3D: orbit / pan / zoom; click in 2D for numbers</span> : null;
   return (
     <div className="legendbar design">
-      {q === 1 && <>{walk('walk to nearest core')}<span className="lg">tint = which core is nearest{groups.map((g) => <span key={g.key}><i className="sw" style={{ background: g.colour, opacity: 0.55 }} />{g.name}</span>)}</span><span className="lg muted">read: dark dots far from any ring are the desks a new stair or core would help; boxes at the side give each core's numbers</span></>}
-      {q === 2 && <span className="lg muted">read: the bigger and darker a circle, the more time people lose queueing there; click a circle for its numbers</span>}
+      {q === 1 && <>{walk('walk to nearest core')}
+        <span className="lg">tint = which core is nearest{groups.map((g) => <button key={g.key} className={`chipbtn${hiCore === g.key ? ' on' : ''}`} title={hiCore === g.key ? 'click again to show every catchment' : `highlight ${g.name}'s catchment and show its numbers`} onClick={() => setHiCore?.(hiCore === g.key ? null : g.key)}><i className="sw" style={{ background: g.colour, opacity: 0.55 }} />{g.name}</button>)}</span>
+        {hiRow && <span className="lg legendpop" role="note"><b>{hiRow.name}</b>{hiRow.lines.map((l) => <span key={l}>{l}</span>)}<button className="ghost inline" onClick={() => setHiCore?.(null)}>show all cores</button></span>}
+        {read3d ?? <span className="lg muted">read: dark dots far from any ring are the desks a new stair or core would help; click a box at the side or a core chip to highlight its catchment</span>}</>}
+      {q === 2 && (read3d ?? <span className="lg muted">read: the bigger and darker a circle, the more time people lose queueing there; click a circle for its numbers</span>)}
       {q === 3 && <>
         {walk(`walk to nearest ${amenityLabel(amenityTag)}`)}
-        <span className="lg">tint = which room is nearest{rooms.map((r, i) => <span key={r.id}><i className="sw" style={{ background: CATCH[i % CATCH.length], opacity: 0.55 }} />{displayName(r)}</span>)}</span><span className="lg muted">read: dark dots are the desks farthest from it; the callout under each room says how full it gets at its peak</span>
+        <span className="lg">tint = which room is nearest{rooms.map((r, i) => <span key={r.id}><i className="sw" style={{ background: CATCH[i % CATCH.length], opacity: 0.55 }} />{displayName(r)}</span>)}</span>{read3d ?? <span className="lg muted">read: dark dots are the desks farthest from it; the callout under each room says how full it gets at its peak</span>}
       </>}
       {q === 4 && <>
-        <span className="lg"><span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${(encKinds === 'pc' ? RAMP.orange : RAMP.blue).join(',')})` }} /><span>{fmt(encMax ?? 0, 1)} per 1 m² cell {perRun(model.config)}</span></span>
-        <span className="lg muted">read: darker squares are where people {encKinds === 'pc' ? 'meet (planned or by chance)' : 'work side by side'} most</span>
+        <span className="lg"><span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${(encKinds === 'pc' ? RAMP.orange : RAMP.blue).join(',')})` }} /><span>≥ {fmt(encMax ?? 0, 1)} per 1 m² cell per day</span><span className="muted">(top = 98th percentile outside WCs)</span></span>
+        <span className="lg"><i className="sw hatch" />WC (hatched){setShowWc && <label className="checks"><input type="checkbox" checked={!!showWc} onChange={(e) => setShowWc(e.target.checked)} />show WCs (model artefact: no stall targets)</label>}</span>
+        {read3d ?? <span className="lg muted">read: darker squares are where people {encKinds === 'pc' ? 'meet (planned or by chance)' : 'work side by side'} most</span>}
       </>}
-      <span className="lg chip">#5 +1 = pin 5 and 1 more here (click to fan out)</span>
+      {clusterHint && !dim3d && <span className="lg muted">{clusterHint}</span>}
       <details className="how"><summary>how computed</summary><p>{how}</p></details>
     </div>
   );

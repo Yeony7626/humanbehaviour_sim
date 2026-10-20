@@ -3,7 +3,7 @@
 // number is (1 = at the threshold); findings are ranked by severity, informational notes (severity < 1) last.
 import { centroid, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
 import { fmt } from '../../charts/format';
-import { amenityLabel, QUESTIONS, seatedTag, type DesignModel, type Question } from './model';
+import { amenityLabel, isWc, QUESTIONS, seatedTag, type DesignModel, type Question } from './model';
 import { fmtStat, statOf, type Stat } from './stats';
 import { liftInterval, THRESHOLDS as T, type ThresholdKey } from './thresholds';
 import { planSide, roomList, roomName } from '../names';
@@ -209,7 +209,12 @@ export function findings(m: DesignModel): Finding[] {
 
   // (4) Collaboration: co-presence vs benchmark; where encounters happen.
   const cs = m.metrics.copresence_share;
-  const top = [...m.enc].sort((a, b) => (b.planned + b.chance) - (a.planned + a.chance) || b.copresence - a.copresence)[0];
+  // The busiest spot outside WCs (R3-FIX7, display only): a WC cell is a model artefact (no stall targets), so the next
+  // non-WC spot is shown and badged; the counting rule stays with the owner.
+  const roomAtCell = (c: DesignModel['enc'][number]) => m.plan.rooms.find((r) => r.level === c.level && pointIn(r.polygon, [c.x0 + 0.5, c.y0 + 0.5]));
+  const ranked = [...m.enc].sort((a, b) => (b.planned + b.chance) - (a.planned + a.chance) || b.copresence - a.copresence);
+  const wcTop = !!ranked[0] && isWc(roomAtCell(ranked[0])?.tag ?? '');
+  const top = ranked.find((c) => !isWc(roomAtCell(c)?.tag ?? ''));
   const topPin = top ? { level: top.level, point: [top.x0 + 0.5, top.y0 + 0.5] as Pt } : undefined;
   // The 30 % benchmark is an office observation (S37): not applied to a residential preset.
   if (config.preset !== 'residential' && cs && Number.isFinite(cs.mean) && cs.mean < T.copresence.value) {
@@ -222,7 +227,7 @@ export function findings(m: DesignModel): Finding[] {
     const room = m.plan.rooms.find((r) => r.level === top.level && pointIn(r.polygon, [top.x0 + 0.5, top.y0 + 0.5]));
     const n = top.planned + top.chance || top.copresence;
     out.push({ id: 'encounters-where', q: 4, severity: 0.9, certainty: 'note',
-      text: `${fmtStat(circ, '%', 0, 100)} of encounters start in circulation; the busiest 1 m spot is in ${room ? roomName(plan, room.id) : top.level} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'co-presence'} encounters ${per}.`,
+      text: `${fmtStat(circ, '%', 0, 100)} of encounters start in circulation; the busiest 1 m spot${wcTop ? ' outside the WCs' : ''} is in ${room ? roomName(plan, room.id) : top.level} with ${fmt(n, 1)} ${top.planned + top.chance ? 'planned or chance' : 'co-presence'} encounters ${per}.${wcTop ? ' [WC excluded: model artefact, no stall targets]' : ''}`,
       number: fmtStat(circ, '%', 0, 100), pin: topPin, lever: 'Widen or furnish that spot, or route more trips past amenities, to keep encounters where they happen.', thresholds: [], evidence: 'ev-collab' });
   }
   out.sort((a, b) => b.severity - a.severity || a.q - b.q || (a.id < b.id ? -1 : 1));
