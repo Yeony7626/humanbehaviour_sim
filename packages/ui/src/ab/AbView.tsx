@@ -30,6 +30,7 @@ import type { CellGrid } from '../layers/grid';
 import { AbFlow } from './AbFlow';
 import { RunProgress } from '../app/RunProgress';
 import { roomName } from '../app/names';
+import { perRun } from '../app/design/findings';
 
 /** Plan key (PLANS) of a scene's plan, and its A/B partner (R2F8c). */
 export function planPair(sceneId: string): { a: string; b: string } | null {
@@ -246,7 +247,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   const better: 'lower' | 'higher' | null = field === 'core' ? 'lower' : field === 'encounters' ? 'higher' : null;
   const data = useMemo(() => {
     if (!g || !idx || field === 'core') return null;
-    const mask = field === 'encounters' && !showWc ? Uint8Array.from(wcMask(idx.a, roomsA), (x, i) => x | wcMask(idx.b, roomsB)[i]) : undefined;
+    const wb = wcMask(idx.b, roomsB), mask = field === 'encounters' && !showWc ? Uint8Array.from(wcMask(idx.a, roomsA), (x, i) => x | wb[i]) : undefined;
     const raw = (m: DesignModel, runs: typeof runsA) => (field === 'presence' ? presenceField(runs, level, g) : encounterField(m, level, g, 'pc'));
     const fa = raw(a, runsA), fb = raw(b, runsB);
     if (mask) for (let i = 0; i < mask.length; i++) if (mask[i]) { fa[i] = 0; fb[i] = 0; }
@@ -277,9 +278,9 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     return { cells: out, ext: Math.max(0.5, deltaExtent(out.map((z) => z.d))) };
   }, [g, a, b, level, matched.length, desks.length, T]);
   const sc = useMemo(() => walkScaleFor([...walkValues(a, 1), ...walkValues(b, 1)], 1, relBins), [a, b, relBins]);
-  const n = a.n;
-  const unit = field === 'presence' ? 'person-h/m² per day' : field === 'encounters' ? 'planned + chance encounters per day' : 's walk to nearest core';
-  const cellUnit = field === 'presence' ? 'person-h/m² per day' : 'encounters per 1 m² cell per day';
+  const n = a.n, per = perRun(a.config);
+  const unit = field === 'presence' ? `person-h/m² ${per}` : field === 'encounters' ? `planned + chance encounters ${per}` : 's walk to nearest core';
+  const cellUnit = field === 'presence' ? `person-h/m² ${per}` : `encounters per 1 m² cell ${per}`;
   const sign = (x: number, dg: number) => `${x >= 0 ? '+' : '−'}${fmt(Math.abs(x), dg)}`;
   const dg = field === 'presence' ? 2 : 1;
   const draw = (side: 'a' | 'b' | 'd') => (ctx: CanvasRenderingContext2D, v: View) => {
@@ -306,7 +307,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     }
     if (side === 'd') { drawGhost(ctx, v, a.plan, level); drawWalls(ctx, v, b.plan, level, { labels: true, targets: false }); }
     else drawWalls(ctx, v, m.plan, level, { labels: true, targets: false });
-    if (side === 'd' && data) for (const ar of data.areas) if (ar.poly && Math.abs(ar.value) > 0) { const [cx, cy] = labelAnchor(ar.poly), [x, y] = toScreen(v, cx, cy); valueText(ctx, sign(ar.value, dg), x, y); }
+    if (side === 'd' && data) for (const ar of data.areas) if (ar.poly && Math.abs(ar.value) > 0) { const [cx, cy] = labelAnchor(ar.poly), [x, y] = toScreen(v, cx, cy); valueText(ctx, sign(ar.value, dg), x, y + 12); } // under the room name
     if (field === 'core') {
       if (side === 'd') { if (!zones) for (const x of desks) { if (x.a !== undefined && x.b !== undefined) dot(ctx, v, x.point, deltaFill(x.b - x.a, dExt, 'lower'), `${sign(x.b - x.a, 1)} s`); else cross(ctx, v, x.point); } }
       else for (const r of m.static.core.rows.filter((x) => x.level === level)) dot(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : '#fff', r.core ? `${fmt(r.core.s, 0)} s` : '');
@@ -329,7 +330,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     if (side === 'a') return `A: ${fmt(data.fa[c], dg)} ${cellUnit} at this cell (${where(roomsA, idx?.a, c)})`;
     if (side === 'b') return `B: ${fmt(data.fb[c], dg)} ${cellUnit} at this cell (${where(roomsB, idx?.b, c)})`;
     const k = idx?.b[c] ?? -1, ar = data.areas.find((x) => (k >= 0 ? x.key === `r:${roomsB[k].id}` : !!x.box && wx >= x.box[0] && wx < x.box[0] + x.box[2] && wy >= x.box[1] && wy < x.box[1] + x.box[2]));
-    return `B − A = ${sign(data.d[c], dg)} ${cellUnit} at this cell${ar ? ` · ${ar.name}: ${sign(ar.value, dg)} ${field === 'presence' ? 'person-h/m² per day (room mean)' : 'encounters per day (room total)'}` : ''}`;
+    return `B − A = ${sign(data.d[c], dg)} ${cellUnit} at this cell${ar ? ` · ${ar.name}: ${sign(ar.value, dg)} ${field === 'presence' ? `person-h/m² ${per} (room mean)` : `encounters ${per} (room total)`}` : ''}`;
   };
   // Largest difference and where (R2F6g).
   const largest = (() => {
@@ -341,7 +342,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     }
     if (!data) return '';
     const m = data.areas.reduce<AggArea | null>((w, x) => (!w || Math.abs(x.value) > Math.abs(w.value) ? x : w), null);
-    return m && m.value ? `Largest difference: ${sign(m.value, dg)} ${field === 'presence' ? 'person-h/m² per day (room mean)' : 'encounters per day'} in ${m.name}.` : '';
+    return m && m.value ? `Largest difference: ${sign(m.value, dg)} ${field === 'presence' ? `person-h/m² ${per} (room mean)` : `encounters ${per}`} in ${m.name}.` : '';
   })();
   const topText = (s: 'A' | 'B', t: { i: number; v: number }, ix: Int32Array | undefined, rooms: typeof roomsA) => (t.i >= 0 ? `${s} top cell ${fmt(t.v, dg)} ${cellUnit} in ${where(rooms, ix, t.i)}` : '');
   const dTitle = field === 'core'
@@ -355,7 +356,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   return (
     <section className="panel">
       <header className="row">
-        <div><h3>Delta maps · B − A</h3><p className="sub">One 1 m grid per level over both plates, identical extent and scale on every panel. A and B: one violet ramp, top = 98th percentile of the cells of both (≥ top in the end colour). B − A per named room of B (zones of {fmt(T, 0)} m where no room applies), value printed in each. Mean over {n} paired seed{n > 1 ? 's' : ''}, per day.</p></div>
+        <div><h3>Delta maps · B − A</h3><p className="sub">One 1 m grid per level over both plates, identical extent and scale on every panel. A and B: one violet ramp, top = 98th percentile of the cells of both (≥ top in the end colour). B − A per named room of B (zones of {fmt(T, 0)} m where no room applies), value printed in each. Mean over {n} paired seed{n > 1 ? 's' : ''}, {per}.</p></div>
       </header>
       <div className="layerbar">
         <div className="seg small">{(['core', 'presence', 'encounters'] as FieldId[]).map((f) => <button key={f} className={field === f ? 'on' : ''} onClick={() => setField(f)}>{f === 'core' ? 'walk to core (desks)' : f === 'presence' ? 'presence (person-h/m²)' : 'encounters (planned + chance)'}</button>)}</div>
@@ -375,7 +376,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
             {ends(`better for B (−${fmt(extOf, 1)} s)`, `(+${fmt(extOf, 1)} s) worse for B`)}
             {!zones && <span className="lg"><i className="xmark">✕</i> desk only in B</span>}
             <span className="lg muted">plan geometry, exact{zones ? `; each ${fmt(T, 0)} m desk zone with desks in both plans is shaded by mean B − mean A` : '; desks matched by id or position ≤ 0.5 m'}; dashed grey = A's walls</span></>
-          : data && <><span className="lg">A, B <span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${SEQUENTIAL.join(',')})` }} /><span>≥ {fmt(data.top, dg)} {cellUnit}</span><span className="muted">mean over {n} seed{n > 1 ? 's' : ''}, per day</span></span>
+          : data && <><span className="lg">A, B <span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${SEQUENTIAL.join(',')})` }} /><span>≥ {fmt(data.top, dg)} {cellUnit}</span><span className="muted">mean over {n} seed{n > 1 ? 's' : ''}, {per}</span></span>
             <span className="lg muted">{topText('A', data.topA, idx?.a, roomsA)}{data.topB.i >= 0 ? ` · ${topText('B', data.topB, idx?.b, roomsB)}` : ''}</span>
             {better ? ends(`better for B (+${fmt(data.ext, dg)})`, `(−${fmt(data.ext, dg)}) worse for B`) : ends(`less in B (−${fmt(data.ext, dg)})`, `(+${fmt(data.ext, dg)}) more in B`)}
             {data.full > data.ext && <span className="lg muted">colour clipped at the 98th percentile of |room Δ|</span>}

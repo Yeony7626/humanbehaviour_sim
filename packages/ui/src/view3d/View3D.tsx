@@ -94,7 +94,7 @@ export default function View3D(props: View3DProps) {
     const hpx = Math.max(1, box.current?.clientHeight ?? 600);
     return c.projection === 'parallel' ? hpx / (2 * c.halfH / c.ortho.zoom) : hpx / (2 * c.persp.position.distanceTo(c.controls.target) * Math.tan(((FOV / 2) * Math.PI) / 180));
   };
-  /** After a camera change (R3-FIX6e): annotations (level labels, scale bar, +y) grow to ≥ 11 px a line; drape room labels
+  /** After a camera change (R3-FIX6e): annotations (level labels, scale bar, +y) grow to ≥ 11 px glyphs; drape room labels
    *  are hidden while their largest size (11 px caps on a DRAPE_PPM texture) would read under 9 px. */
   const adjustText = (c: Ctx) => {
     const ppm = screenPpm(c);
@@ -102,7 +102,8 @@ export default function View3D(props: View3DProps) {
     c.plan.scene.traverse((o) => {
       const sp = o as Sprite, base = sp.userData?.base as [number, number] | undefined, lines = sp.userData?.lines as number | undefined;
       if (!sp.isSprite || !base || !lines) return;
-      const k = Math.max(1, (13 * lines) / (base[1] * ppm));
+      // textSprite draws 48 px glyphs on 56 px lines with 12 px padding: 11 px glyphs need this sprite height on screen.
+      const k = Math.max(1, (11 * (lines * 56 + 24)) / 48 / (base[1] * ppm));
       sp.scale.set(base[0] * k, base[1] * k, 1);
     });
     const tex = c.plan.levels[0]?.drape.renderer.view.scale ?? 22, hide = (11 * ppm) / tex < 9;

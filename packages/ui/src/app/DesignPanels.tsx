@@ -150,7 +150,7 @@ export function DesignLegend({ model, q, amenityTag, encKinds, encMax, clusterHi
   const how = q === 1 ? `route length ÷ ${v} m/s on the walk grid (A* + string pulling) · plan geometry, no seed variance · margin boxes: per core group, lift wait measured over ${model.n} seed${model.n > 1 ? 's' : ''} · ${bins} · isochrones not drawn (no walk-time field per cell in the UI model)`
     : q === 2 ? `lift bank = one glyph, a bar per car (height ∝ person-seconds lost) · other elements: circle area ∝ person-seconds lost queueing ${perRun(model.config)} (in free flow nobody waits) · colour = mean longest queue (light 0 → dark ≥ 5) · ${seedsNote(model)} · ${windowOf(model)}`
     : q === 3 ? `walk = route length ÷ ${v} m/s; ↕ = changes level (stair at its climb speed, lift incl. the expected wait 0.55 × interval) · outline = rooms of that tag, callout = peak people over N seeds vs capacity (spec §1.4) · ${bins}`
-    : `squares = 1 m × 1 m cells at true scale, mean count over ${model.n} seed${model.n > 1 ? 's' : ''} per day, square-root colour scale, top = 98th percentile of the cells outside WCs (cells above it in the end colour) · WC rooms hatched and left out: the WC fallback point (no stall targets) gathers people, a model artefact · ${windowOf(model)}`;
+    : `squares = 1 m × 1 m cells at true scale, mean count over ${model.n} seed${model.n > 1 ? 's' : ''} ${perRun(model.config)}, square-root colour scale, top = 98th percentile of the cells outside WCs (cells above it in the end colour) · WC rooms hatched and left out: the WC fallback point (no stall targets) gathers people, a model artefact · ${windowOf(model)}`;
   const read3d = dim3d ? <span className="lg muted">3D: orbit / pan / zoom; click in 2D for numbers</span> : null;
   return (
     <div className="legendbar design">
@@ -164,7 +164,7 @@ export function DesignLegend({ model, q, amenityTag, encKinds, encMax, clusterHi
         <span className="lg">tint = which room is nearest{rooms.map((r, i) => <span key={r.id}><i className="sw" style={{ background: CATCH[i % CATCH.length], opacity: 0.55 }} />{displayName(r)}</span>)}</span>{read3d ?? <span className="lg muted">read: dark dots are the desks farthest from it; the callout under each room says how full it gets at its peak</span>}
       </>}
       {q === 4 && <>
-        <span className="lg"><span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${(encKinds === 'pc' ? RAMP.orange : RAMP.blue).join(',')})` }} /><span>≥ {fmt(encMax ?? 0, 1)} per 1 m² cell per day</span><span className="muted">(top = 98th percentile outside WCs)</span></span>
+        <span className="lg"><span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${(encKinds === 'pc' ? RAMP.orange : RAMP.blue).join(',')})` }} /><span>≥ {fmt(encMax ?? 0, 1)} per 1 m² cell {perRun(model.config)}</span><span className="muted">(top = 98th percentile outside WCs)</span></span>
         <span className="lg"><i className="sw hatch" />WC (hatched){setShowWc && <label className="checks"><input type="checkbox" checked={!!showWc} onChange={(e) => setShowWc(e.target.checked)} />show WCs (model artefact: no stall targets)</label>}</span>
         {read3d ?? <span className="lg muted">read: darker squares are where people {encKinds === 'pc' ? 'meet (planned or by chance)' : 'work side by side'} most</span>}
       </>}

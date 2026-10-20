@@ -98,7 +98,7 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
       <div className="abflow-bar"><FlowBar c={ctl.A} start_s={start_s} scope=".abflow" /><FlowClock c={ctl.A} start_s={start_s} inline />
         <span className="seg small" aria-label="flow scale" title={canNorm ? 'per 100 people who arrived compares the plans like with like; total shows the raw people' : 'per 100 needs the people-who-arrived count of both run sets'}>
           <button className={!perOn ? 'on' : ''} onClick={() => setPer('total')}>scale: total</button>
-          <button className={perOn ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 people who arrived{!canNorm ? ' (needs both counts)' : ''}</button>
+          <button className={perOn ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 arrived{!canNorm ? ' (needs both counts)' : ''}</button>
         </span></div>
       {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
       <div className="abflow planwrap">
