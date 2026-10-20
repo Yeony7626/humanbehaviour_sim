@@ -10,7 +10,7 @@ export type { RoomGraph, GraphEdge, GraphNode } from './spatial/graph';
 export type { VerticalLinks } from './spatial/vertical';
 
 export { createSim, type Sim, type Snapshot, type Accumulators } from './sim';
-export { defaultConfig, resolveConfig, configHash, type RunConfig, type PartialRunConfig, type ScriptedActor, type Goal, type Preset, type Profile } from './config';
+export { defaultConfig, resolveConfig, configHash, type RunConfig, type PartialRunConfig, type ScriptedActor, type Goal, type Preset, type Profile, type DeskPolicy, DESK_POLICIES } from './config';
 export { hashOf, sha256Hex, canonicalJson } from './hash';
 export { createStreams, splitmix32, Xoshiro128, STREAMS, type Streams, type StreamName } from './rng';
 export { stepsOf, timeAt, DT_DEFAULT_S } from './clock';

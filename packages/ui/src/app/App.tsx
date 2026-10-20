@@ -49,6 +49,7 @@ import { warningsLine } from './warnings';
 import { standardScale } from '../layers/design';
 import { Toasts, toast } from './toast';
 import { cacheKey, loadCached, saveCached } from '../runset/cache';
+import { DeskPolicySelect, withDeskPolicy, type DeskPolicy } from '../runset/deskPolicy';
 import './app.css';
 
 // 3D view (P6 scope addition): loaded on first use, so three.js stays out of the 2D app and the render-gate page.
@@ -77,7 +78,8 @@ export function App() {
   const [tab, setTab] = useState<'review' | 'ab'>('review');
   const [sceneId, setSceneId] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); return SCENES.some((s) => s.id === q) ? q! : SCENES[0].id; }); // ?scene=<id>
   const [nSeeds, setNSeeds] = useState(() => { const n = Number(new URLSearchParams(window.location.search).get('seeds')); return Number.isInteger(n) && n >= 1 && n <= 20 ? n : DEFAULT_SEEDS; });
-  const [ran, setRan] = useState<{ sceneId: string; nSeeds: number } | null>(null);
+  const [ran, setRan] = useState<{ sceneId: string; nSeeds: number; deskPolicy?: DeskPolicy } | null>(null);
+  const [deskPolicy, setDeskPolicy] = useState<DeskPolicy>('assigned');
   const [lastRunMin, setLastRunMin] = useState<number | null>(null);
   const [session, setSession] = useState<RunSession | null>(null);
   const [set, setSet] = useState<SeedSet | null>(null);
@@ -120,12 +122,12 @@ export function App() {
 
   const start = (id: string) => {
     session?.dispose(); set?.cancel();
-    const scene = SCENES.find((s) => s.id === id)!;
+    const sc = SCENES.find((s) => s.id === id)!, scene = { ...sc, config: withDeskPolicy(sc.config, deskPolicy) }; // run, set and cache key
     const s = browserSession(`app-${id}-${Date.now()}`, ENV);
     const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
     // A new run starts with the people off (R4-FIX1d): only the "show people" box turns them on.
     setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setExtraTag(null); setHiCore(null); setFocusOn(null); setShowPeople(false); setSpotLabel(null);
-    setRan({ sceneId: id, nSeeds });
+    setRan({ sceneId: id, nSeeds, deskPolicy });
     (window as unknown as { __session?: RunSession; __set?: SeedSet }).__session = s; // console inspection
     (window as unknown as { __set?: SeedSet }).__set = ss;
     s.run(scene.plan, scene.config).catch(() => { /* shown via session state */ });
@@ -315,7 +317,7 @@ export function App() {
   const fanOut = () => { const k = legend.clusterKey; if (!k) return; for (const r of renderers.current.values()) { r.expanded.clear(); r.expanded.add(k); r.render(); } };
   const perRunText = model ? perRun(model.config) : '';
   const sel = findings.find((f) => f.id === selected);
-  const changed = !!ran && (ran.sceneId !== sceneId || ran.nSeeds !== nSeeds);
+  const changed = !!ran && (ran.sceneId !== sceneId || ran.nSeeds !== nSeeds || ran.deskPolicy !== deskPolicy);
   const busy = st?.phase === 'running' || set?.state.phase === 'running' || set?.state.phase === 'analysing';
   const failed = st?.phase === 'error' || set?.state.phase === 'error';
   const estMin = lastRunMin && ran ? lastRunMin * (nSeeds / ran.nSeeds) : nSeeds * 1.3;
@@ -357,6 +359,7 @@ export function App() {
           <div className="runbar">
             <select value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <label className="seeds" title="Seeds in the run set; 1 = single seed (no CI, labelled)">seeds <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></label>
+            <DeskPolicySelect value={deskPolicy} onChange={setDeskPolicy} />
             {/* Never a disabled primary with only a tooltip (R3-FIX1a): a "results current" chip and an enabled Re-run, or
                 the primary Run of what changed. */}
             {changed || failed
@@ -376,7 +379,7 @@ export function App() {
         )}
       </header>
 
-      <div style={tab === 'ab' ? undefined : { display: 'none' }}><AbView env={ENV} reviewScene={sceneId} onRunning={setAbRunning} onFlowTops={setAbTops} /></div>
+      <div style={tab === 'ab' ? undefined : { display: 'none' }}><AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} onRunning={setAbRunning} onFlowTops={setAbTops} /></div>
       {session && plan && (
         <main className="run" style={tab === 'review' ? undefined : { display: 'none' }}>
           <div className="left">

@@ -1,12 +1,13 @@
 // Population generator (spec §8, §2.2–2.4, §9 v1 meeting rule). Emits the Phase 2 `ScriptedActor` shape plus planned events.
-// Draws: `generator` stream for ranks, hosts, impairment, meetings, visitor waits, lunch; `arrivals` stream for entrance
-// choice and arrival / departure instants — all in actor-id order.
+// Draws: `generator` stream for ranks, impairment, desks (§8 desk policy), hosts, meetings, visitor waits, lunch; `arrivals`
+// stream for entrance choice and arrival / departure instants — all in actor-id order.
 import type { Goal, Profile, RunConfig, ScriptedActor } from '../config';
 import { PRIORITY, type PlannedEvent } from '../events/types';
 import { centroid, dist, distPointSeg, edges, pointInPolygon, type Pt } from '../geom';
 import type { Plan, Room, Target } from '../plan/schema';
 import { hexLattice } from '../plan/targets';
 import type { Streams, Xoshiro128 } from '../rng';
+import { hotDeskScores } from './deskScore';
 import { anchorPopulation, expectedOccupancy, isAnchor, isOfficeAnchor } from './occupancy';
 import { clockToSim, hourToSim, resolveScenario, type Scenario } from './scenario';
 
@@ -48,7 +49,7 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
     }
   });
   const P = actors.length;
-  deskAssignment(plan, actors, warnings);
+  deskAssignment(plan, config, actors, warnings, gen, windowLen);
 
   // Visitors (§2.2, §9): reception check-in (access public → invited), wait in the lobby until the host collects, then the
   // host's desk, then leave.
@@ -135,8 +136,11 @@ function lunches(plan: Plan, config: RunConfig, actors: ScriptedActor[], P: numb
       a.agenda.splice(gi, 1, { ...g, until_s: start }, { exit: true, until_s: start + dur }, { ...g });
       continue;
     }
-    const space = loc === 'cafe-kitchen' ? { tag: 'cafe-kitchen' as const, nearest_to: room.id } : g.target ? { tag: room.tag, target: g.target } : undefined;
-    out.push({ kind: 'lunch', participants: [id], t_start_s: start, duration_s: dur, ...(space ? { space } : {}), priority: PRIORITY.lunch });
+    // A perched occupant (no desk target, §8 overflow) eats at its perch, which is its agenda goal: no event (A). A spaceless
+    // lunch would run wherever the actor stood at its start (a wc trip it cut) and leave it there afterwards.
+    if (loc === 'desk' && !g.target) continue;
+    const space = loc === 'cafe-kitchen' ? { tag: 'cafe-kitchen' as const, nearest_to: room.id } : { tag: room.tag, target: g.target! };
+    out.push({ kind: 'lunch', participants: [id], t_start_s: start, duration_s: dur, space, priority: PRIORITY.lunch });
   }
   return out;
 }
@@ -169,13 +173,19 @@ function goalAt(a: ScriptedActor, t: number): Goal {
 const placeOf = (g: Goal): Goal => (g.target !== undefined ? { target: g.target } : { level: g.level, point: g.point });
 
 /**
- * Desk assignment (spec §8, owner 2026-10-18): a desk is given only to an actor who is present, never two at once. Presence
- * intervals of every office-anchor occupant are taken in start order; each takes the lowest free `assigned` target of its
- * anchor room, else a free `shared` (touchdown) target of that room, else one of any office anchor room, else a perch point
- * in its anchor room (A). A desk is held from arrival to departure, including an out-of-building lunch (A). Every interval
- * without a desk is logged `W_NO_DESK` (A: a warning, one per interval).
+ * Desk assignment (spec §8, owner 2026-10-18 and 2026-10-20). A desk is held only by an actor who is present, never two at
+ * once. Which desk is `occupancy.desk_policy`:
+ * - "assigned" (default): before the day, each office-anchor occupant who comes in (non-empty agenda) gets its own desk among
+ *   the `assigned` targets of its anchor room, drawn at random (`generator` stream), and keeps it for every presence interval
+ *   of the day, absences included. When a room has more such occupants than desks, the desks go to the occupants present
+ *   longest (ties: actor id) and the rest are overflow (A).
+ * - "hot-desk": presence intervals in start order; each takes the free `assigned` desk of its anchor room with the highest
+ *   §2.1 `desk.hot_desk_score` + Gumbel noise × `noise_scale` (`generator` stream, one draw per free desk in plan order).
+ * An interval without a desk of its own takes a free `shared` (touchdown) target of its room, else one of any office anchor
+ * room, else a perch point in its anchor room (A). A desk is held from arrival to departure, including an out-of-building
+ * lunch (A). Every interval without a desk is logged `W_NO_DESK` (A: a warning, one per interval).
  */
-function deskAssignment(plan: Plan, actors: ScriptedActor[], warnings: string[]) {
+function deskAssignment(plan: Plan, config: RunConfig, actors: ScriptedActor[], warnings: string[], gen: Xoshiro128, windowLen: number) {
   type Iv = { id: number; gi: number; start: number; end: number; room: Room };
   const ivs: Iv[] = [];
   actors.forEach((a, id) => {
@@ -189,16 +199,47 @@ function deskAssignment(plan: Plan, actors: ScriptedActor[], warnings: string[])
   });
   if (!ivs.length) return;
   ivs.sort((x, y) => x.start - y.start || x.id - y.id || x.gi - y.gi);
-  const officeRooms = new Set(plan.rooms.filter(isOfficeAnchor).map((r) => r.id));
+  const officeAnchors = plan.rooms.filter(isOfficeAnchor);
+  const officeRooms = new Set(officeAnchors.map((r) => r.id));
+  const deskOf = (roomId: string) => plan.targets.filter((t) => t.room === roomId && t.assignment === 'assigned');
+  const hot = config.occupancy.desk_policy === 'hot-desk';
+
+  // "assigned": own desks drawn before the day.
+  const owned = new Map<number, Target>();
+  if (!hot) {
+    const presence = new Map<number, number>();
+    for (const iv of ivs) presence.set(iv.id, (presence.get(iv.id) ?? 0) + Math.min(iv.end, windowLen) - iv.start);
+    for (const r of officeAnchors) {
+      const desks = deskOf(r.id);
+      const who = [...presence.keys()].filter((id) => actors[id].anchor === r.id).sort((x, y) => presence.get(y)! - presence.get(x)! || x - y);
+      if (!desks.length || !who.length) continue;
+      const perm = permutation(desks.length, gen);
+      who.slice(0, desks.length).forEach((id, k) => owned.set(id, desks[perm[k]]));
+    }
+  }
+  const score = hot ? hotDeskScores(plan, officeAnchors, config.parameters.desk.hot_desk_score) : new Map<string, number>();
+  const beta = config.parameters.desk.hot_desk_score.noise_scale;
+
   const busy = new Map<string, number>(); // target or perch key → busy until
   const free = (k: string, t: number) => (busy.get(k) ?? -Infinity) <= t;
   const perches = new Map<string, Pt[]>();
   for (const iv of ivs) {
-    const own = plan.targets.filter((t) => t.room === iv.room.id);
-    const pick = (ts: Target[]) => ts.find((t) => free(t.id, iv.start));
-    const desk = pick(own.filter((t) => t.assignment === 'assigned'));
-    const touch = desk ? undefined : pick(own.filter((t) => t.assignment === 'shared')) ?? pick(plan.targets.filter((t) => t.assignment === 'shared' && officeRooms.has(t.room)));
     const g = actors[iv.id].agenda[iv.gi];
+    const own = owned.get(iv.id);
+    if (own) { g.target = own.id; continue; }
+    let desk: Target | undefined;
+    if (hot) {
+      let best = -Infinity;
+      for (const t of deskOf(iv.room.id)) {
+        if (!free(t.id, iv.start)) continue;
+        // Gumbel(0, β) noise: −β ln(−ln U), U ∈ (0, 1). Arg-max of score + noise = a logit choice among the free desks.
+        const v = (score.get(t.id) ?? 0) - beta * Math.log(-Math.log(gen.float() + 2 ** -25));
+        if (v > best) { best = v; desk = t; }
+      }
+    }
+    const pick = (ts: Target[]) => ts.find((t) => free(t.id, iv.start));
+    const ownRoom = plan.targets.filter((t) => t.room === iv.room.id);
+    const touch = desk ? undefined : pick(ownRoom.filter((t) => t.assignment === 'shared')) ?? pick(plan.targets.filter((t) => t.assignment === 'shared' && officeRooms.has(t.room)));
     const t = desk ?? touch;
     if (t) { g.target = t.id; busy.set(t.id, iv.end); }
     else {

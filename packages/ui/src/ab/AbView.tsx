@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PartialRunConfig, Plan } from '@behavior-sim/sim-core';
 import { abCompare, type AbResult } from './compare';
+import { withDeskPolicy, type DeskPolicy } from '../runset/deskPolicy';
 import { PLANS, SCENES, sceneNameParts } from '../app/scenes';
 import { fmt } from '../charts/core';
 import { kindOfUnit, meanCiParts, type NumKind } from '../charts/format';
@@ -61,7 +62,7 @@ const canonicalScenario = (id: string) => { const s = SCENES.find((x) => x.id ==
 
 /** A/B view. Stays mounted while another tab shows (App hides it), so a running or finished comparison survives a tab
  *  switch (R2F8b); plans and scenario start from the review scene and its A/B partner (R2F8c). */
-export function AbView({ env, reviewScene, onRunning, onFlowTops }: { env: { build_hash: string; engine: string }; reviewScene?: string; onRunning?: (on: boolean) => void; /** Peak-hour flow tops per plan id, for the single-plan ghost reference (R3-FIX10). */ onFlowTops?: (t: Record<string, number>) => void }) {
+export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, onFlowTops }: { env: { build_hash: string; engine: string }; reviewScene?: string; /** Desk policy set beside the review's Run (owner 2026-10-20); both sides run with it. */ deskPolicy?: DeskPolicy; onRunning?: (on: boolean) => void; /** Peak-hour flow tops per plan id, for the single-plan ghost reference (R3-FIX10). */ onFlowTops?: (t: Record<string, number>) => void }) {
   const init = (reviewScene && planPair(reviewScene)) || { a: 'office-floor', b: 'office-floor-cafe-moved' };
   const scenarioOf = (id?: string) => canonicalScenario(id && SCENES.some((s) => s.id === id && !s.config.population) ? id : 'office-day');
   const [planA, setPlanA] = useState(init.a);
@@ -91,7 +92,7 @@ export function AbView({ env, reviewScene, onRunning, onFlowTops }: { env: { bui
     sets?.[0].cancel(); sets?.[1].cancel();
     setError(null); setResult(null);
     const seeds = seedsFrom(1, nSeeds);
-    const config: PartialRunConfig = { ...scene.config, run: { ...scene.config.run!, seed: seeds[0] } };
+    const config: PartialRunConfig = withDeskPolicy({ ...scene.config, run: { ...scene.config.run!, seed: seeds[0] } }, deskPolicy);
     const a = new SeedSet(PLANS[planA].json, config, seeds, env, 'ab-A'), b = new SeedSet(PLANS[planB].json, config, seeds, env, 'ab-B');
     a.trajectoriesFirst = b.trajectoriesFirst = true; // time-lapse and trails of seed 1 in the flow panes
     setSets([a, b]);
@@ -118,6 +119,7 @@ export function AbView({ env, reviewScene, onRunning, onFlowTops }: { env: { bui
         <label>Plan B <select value={planB} onChange={(e) => setPlanB(e.target.value)}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
         <label>Scenario &amp; population <select value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{scenarioOptions().map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         <label>Seeds (paired) <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} style={{ width: 60 }} /></label>
+        <span className="muted" title="Set beside the Design review's Run">desks: {deskPolicy}</span>
         <button className="primary" disabled={running} onClick={run}>{running ? 'running…' : 'Run A/B'}</button>
       </div>
       {running && sets && <RunProgress title={`Simulating plan A and plan B, ${sets[0].seeds.length} seeds each × ${fmt(sets[0].duration / 3600 || 12, 0)} h`} sets={sets} labels={['A', 'B']} />}

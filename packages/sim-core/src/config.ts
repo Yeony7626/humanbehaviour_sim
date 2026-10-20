@@ -44,6 +44,9 @@ export interface ScriptedActor {
 }
 
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
+/** Which desk an office-anchor occupant takes (owner 2026-10-20, spec §2.5 `desk_policy`, §8 desk assignment). */
+export type DeskPolicy = 'assigned' | 'hot-desk';
+export const DESK_POLICIES: readonly DeskPolicy[] = ['assigned', 'hot-desk'];
 
 export interface Profile {
   role: 'occupant' | 'visitor' | 'staff'; share: number; mobility: { impaired_share: number }; speed_class: string;
@@ -89,6 +92,9 @@ export interface RunConfig {
     /** §2.1 `hybrid` (switch `scenario.hybrid`): office k_meas and day multipliers. */
     hybrid: { k_meas: { default: number; peak: number }; day: Record<Weekday, number> };
     meeting: { duration_s: number; size: [number, number]; random_window: [number, number]; fixed_s: number };
+    /** §2.1 `desk.hot_desk_score` (read only with `occupancy.desk_policy` "hot-desk"): weights of the window-side and
+     *  away-from-circulation terms (each normalised to [0, 1] within the anchor room) and the scale of the Gumbel noise. */
+    desk: { hot_desk_score: { w_window: number; w_quiet: number; noise_scale: number } };
   };
   profiles: Profile[];
   scenario: {
@@ -99,6 +105,9 @@ export interface RunConfig {
     density_source: 'necb2020'; schedules: Record<string, { weekday: number[]; saturday: number[]; sunday: number[] }>;
     office_reshape: { peak_hours: [number, number]; mon: number; fri: number }; k_meas: { default: number; peak: number };
     k_user: Record<string, number>; ceiling_source: 'ashrae62.1';
+    /** §2.5, §8 (owner 2026-10-20): "assigned" = each occupant's own desk for the day, drawn at random; "hot-desk" = each
+     *  arrival takes the free desk with the best §2.1 `desk.hot_desk_score`. */
+    desk_policy: DeskPolicy;
   };
   /** Scripted actors / planned events; empty `actors` ⇒ the Phase 3 generator fills both. `max_actors` = population × 1.1. */
   population: { actors: ScriptedActor[]; events: PlannedEvent[]; max_actors?: number };
@@ -150,12 +159,13 @@ export function defaultConfig(preset: Preset = 'office'): RunConfig {
       visitor: { wait_s: [120, 300] }, // A
       hybrid: { k_meas: { default: 0.34, peak: 0.6 }, day: { mon: 0.95, tue: 1.18, wed: 1.15, thu: 1.05, fri: 0.63 } }, // Kastle / CBRE / Spacewell; mon, thu A
       meeting: { duration_s: 3600, size: [3, 7], random_window: [32400, 41400], fixed_s: 50400 }, // S16
+      desk: { hot_desk_score: { w_window: 1.0, w_quiet: 0.5, noise_scale: 0.25 } }, // A (owner 2026-10-20: weights are the coding agent's choice)
     },
     profiles: PRESET_PROFILES[preset],
     scenario: { day_type: 'weekday', weekday: 'wed', window: { start_s: 25200, end_s: 68400 }, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1, hybrid: false },
     occupancy: {
       density_source: 'necb2020', schedules: {}, office_reshape: { peak_hours: [14, 16], mon: 1.05, fri: 0.85 },
-      k_meas: { default: 0.41, peak: 0.68 }, k_user: {}, ceiling_source: 'ashrae62.1',
+      k_meas: { default: 0.41, peak: 0.68 }, k_user: {}, ceiling_source: 'ashrae62.1', desk_policy: 'assigned', // owner 2026-10-20
     },
     population: { actors: [], events: [] },
     run: {
@@ -183,6 +193,7 @@ export function resolveConfig(partial: PartialRunConfig): RunConfig {
   const per = partial.parameters?.intermediate?.per_day;
   if (per && isObj(per) && !Object.keys(per).length) c.parameters.intermediate.per_day = {};
   if (!Number.isInteger(c.run.seed) || c.run.seed < 0 || c.run.seed > 0xffffffff) throw new RangeError('run.seed must be a uint32');
+  if (!DESK_POLICIES.includes(c.occupancy.desk_policy)) throw new RangeError(`occupancy.desk_policy must be one of ${DESK_POLICIES.join(', ')}`);
   if (!(c.run.dt_s > 0)) throw new RangeError('run.dt_s must be > 0');
   if (c.run.walk_cell_m < 0.25 || c.run.walk_cell_m > 0.5) throw new RangeError(`run.walk_cell_m ${c.run.walk_cell_m} outside [0.25, 0.5]`);
   if (!Number.isInteger(c.run.record_every_steps) || c.run.record_every_steps < 1) throw new RangeError('run.record_every_steps must be an integer ≥ 1');
