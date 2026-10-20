@@ -126,7 +126,7 @@ describe('R4-FIX6 scorecard numbers', () => {
 
 describe('R4-FIX5 A|B flow accuracy', () => {
   it('door.rate_unscaled_in_per_100', () => {
-    const p = fixture('arch540-fit-a-open'), geo = doorGeom(p);
+    const p = fixture('arch540-b-open-benching'), geo = doorGeom(p);
     const g = [...geo.values()].find((x) => x.code === 'D-14' && !x.open)!;
     expect(g).toBeDefined();
     const v: FlowView = { ...peak, doors: new Map([[g.id, { ab: st(60), ba: st(40) }]]) };
@@ -148,15 +148,15 @@ describe('R4-FIX9 one room name', () => {
     expect(roomLabel({ id: 'c', label: 'Meeting Room (west wing N1)' }).code).toBe('MR-W-N1');
     expect(roomLabel({ id: 'd', label: "Proposed Men's Room" }).full).toBe("Men's WC");
     expect(roomLabel({ id: 'e', label: 'Coffee Bar' }).full).toBe('Coffee Bar');
-    const b = fixture('arch540-fit-b-private');
-    const coded = b.rooms.map((r) => roomLabel(r).code).filter(Boolean);
+    const po = fixture('arch540-a-private-offices');
+    const coded = po.rooms.map((r) => roomLabel(r).code).filter(Boolean);
     expect(new Set(coded).size).toBe(coded.length); // no two rooms share a code (N4 of two wings no longer collide)
   });
 
   it('callouts.wrap_never_truncate', () => {
     expect(wrapName('Wellness / Lounge Room (reception) ↔ Reception', 30).join(' ')).toBe('Wellness / Lounge Room (reception) ↔ Reception');
     expect(wrapName('Coffee Bar')).toEqual(['Coffee Bar']);
-    const p = fixture('arch540-fit-a-open'), geo = doorGeom(p);
+    const p = fixture('arch540-b-open-benching'), geo = doorGeom(p);
     for (const g of geo.values()) expect(calloutLines(g, peak, st(1), st(1)).join(' ')).not.toContain('…');
     // The door between two rooms is named by both (the D-52 case).
     const g = geo.get('L02-d-wellness-rec')!;

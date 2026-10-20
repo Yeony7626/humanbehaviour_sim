@@ -102,7 +102,7 @@ export class FlowController {
   dim3d = false;
   /** Absolute clip floor [people per unit] (A|B, R3-FIX10): marks under it are not drawn; null = the share rule. */
   floor: number | null = null;
-  /** Ghost reference of the other option's scale top (single-plan, R3-FIX10): "fit A top = 68/h". */
+  /** Ghost reference of the other option's scale top (single-plan, R3-FIX10): "A top = 68/h". */
   ghostTop: { label: string; flowMax: number } | null = null;
   /** A 1.5 s chip over the plan (peak ↔ day toggle, R3-FIX5c). */
   flash: { text: string; until: number } | null = null;

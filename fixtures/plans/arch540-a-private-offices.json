@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "id": "arch540-fit-b-private",
-  "name": "Floors 2–4 Test Fit B — private offices",
+  "id": "arch540-a-private-offices",
+  "name": "ARCH540 Seagram floors 2–4 · A · private offices (91 desks)",
   "source": {
     "kind": "fixture",
     "file": "C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf"
@@ -14,22 +14,22 @@
       "page": 1,
       "title": "Floors 2–4 Test Fits, Seagram Building (scale from the 27'-9\" column bay; stated 39,000 sf not used)",
       "image": "obj 14 (/Im0 of form XObject 13, left half of the page), 1335×1335 px, 8-bit gray, lines bright; obj 18 is the same plan with other line weights",
-      "digitised": "2026-10-18, by hand from zoomed crops + wall-mask line extraction; overlay check in arch540-fit-b-private.overlay.png"
+      "digitised": "2026-10-18, by hand from zoomed crops + wall-mask line extraction; overlay check in arch540-a-private-offices.overlay.png"
     },
     "scale": {
       "m_per_px": 0.046679,
-      "transform": "x_m = (x_px − 28.5)·0.046679, y_m = (1313.5 − y_px)·0.046679 (fit-A image px)",
+      "transform": "x_m = (x_px − 28.5)·0.046679, y_m = (1313.5 − y_px)·0.046679 (benching-fit image px, right half of the PDF page)",
       "plate_bbox_m": [
         59.589193,
         60.471659
       ],
       "column_bay_m": 8.4582,
       "registration": {
-        "method": "binary 2-D correlation of fit-B against fit-A in 8 regions → B = A + (−9, −2.5) px (identical at the core and all far shell corners); both files then use one origin and the same metric shell + core lines",
+        "method": "binary 2-D correlation of the private-offices image against the benching image in 8 regions → private = benching + (−9, −2.5) px (identical at the core and all far shell corners); both files then use one origin and the same metric shell + core lines",
         "check": "22 core walls extracted independently from each image (wall mask): max residual 1 px = 0.051 m, 17 of 22 within 0.5 px (0.026 m)"
       },
       "previous_m_per_px": 0.051309,
-      "basis": "Seagram Building column bay 27'-9\" = 8.4582 m (owner decision 2026-10-19; Philip Johnson via Heyer), measured bay 181.2 px on the fit-A image (column centres x 222.5/404/585, y 212..1118 px)",
+      "basis": "Seagram Building column bay 27'-9\" = 8.4582 m (owner decision 2026-10-19; Philip Johnson via Heyer), measured bay 181.2 px on the benching image (column centres x 222.5/404/585, y 212..1118 px)",
       "rescale_factor": 0.909759,
       "replaces": "earlier scale from the stated 39,000 sf gross area (0.051309 m/px, 9.30 m bay); at the Seagram bay the enclosed area is ≈ 31,900 sf"
     },
@@ -78,11 +78,11 @@
       "obstacles": 71,
       "doors": 102
     },
-    "ab_note": "Fit B (private offices): perimeter private offices in all wings, corner conference rooms, cubicle pods in the wing interiors. Compare with arch540-fit-a-open.json: same shell, core, coordinates and room ids for shared rooms.",
+    "ab_note": "A (private offices; left half of the owner's PDF page): perimeter private offices in all wings, corner conference rooms, cubicle pods in the wing interiors. Compare with arch540-b-open-benching.json (B): same shell, core, coordinates and room ids for shared rooms.",
     "assumptions": [
       "SUPERSEDED 2026-10-19 (owner): scale is now from the Seagram 27'-9\" column bay, see meta.scale (0.046679 m/px, factor 0.909759 on the earlier value). Original text: Scale: one m/px for both images (0.051309 = mean of the area-derived 0.051269 for A and 0.051348 for B from the 39,000 sf gross plate). The two images have the same pixel scale: binary 2-D correlation of 8 regions (west core, both reception stairs, all five far shell corners) gives the same pure translation B = A + (−9, −2.5) px everywhere, so the 0.15 % difference between the two area-derived values is line-weight noise, not a real scale difference.",
       "Origin (0,0) = inner face of the west-wing west wall (x) and inner face of the east-wing south wall (y); y up. Rooms run to wall centre lines (shared walls are one line), the exterior to the inner face of the curtain-wall line (west 28.5 px, west-wing N/S 199 / 1132 px, east wing N/S 18 / 1313.5 px, east face 1305 px — partition walls stop at that line).",
-      "Shell and core are one geometry in both files (same metric coordinates, digitised once on fit A and checked on fit B): west core (stairs 1–2, elevator lobby, Copy/Pantry, Copy/Support), stairs 3–4, IDF, WC/copy/support blocks, east corridor, the four private offices, two furniture stores and the two conference rooms east of the corridor, and the coffee-bar furniture.",
+      "Shell and core are one geometry in both files (same metric coordinates, digitised once on the benching fit (B) and checked on the private-offices fit (A)): west core (stairs 1–2, elevator lobby, Copy/Pantry, Copy/Support), stairs 3–4, IDF, WC/copy/support blocks, east corridor, the four private offices, two furniture stores and the two conference rooms east of the corridor, and the coffee-bar furniture.",
       "Elevators: 3 + 3 lobby cars (X boxes with car-door gaps in the lobby walls) + 1 service car = the X box in the south elevator block whose door opens on Copy/Support (drawn with a swing arc — read as the service car). The X box in the south core block has no door on this floor and is not modelled. interval_s 25 (office preset), car_capacity 13.",
       "Stairs: 4 one-stop exit stairs (stair 1/2 in the west core blocks, stair 3/4 north and south of reception); width 1.1 m assumed (one flight), rise = floor_to_floor 4.0 m. Stairs 3 and 4 include the light-line stair in the plate notch beside them (one enclosure, open between the two). Stair 3 door placed on its east wall at the swing arc (the wall line is drawn closed there).",
       "Arrivals by elevator and stairs: entrances[] is empty, the loader promotes the 7 cars and 4 stairs (rule 4); the preset stair share therefore spreads over 4 stairs and the service car takes a passenger-car share.",
@@ -92,9 +92,9 @@
       "Population: each open-plan / cellular room carries density_m2_per_person = area / drawn desks (rounded down to 1 mm²), so the §8 anchor population at k_meas 1 equals the drawn desk count (the NECB default would give both fits the same headcount for the same floor area). Remove the override to return to NECB density.",
       "Obstacles: desk/bench bodies, meeting tables, reception desk, coffee counter and tables, credenzas, storage cabinets; chairs and soft seating are not obstacles.",
       "Door widths are the drawn openings (±0.1 m); doors where an open-plan zone meets a corridor or another zone are full-width segments along the shared edge.",
-      "West wing: ring corridor + interior workstation pods form the open plan, split along x 225 px (B) with a jog at the top so no office door straddles the cut; corner conference rooms NW / SW are L-shaped as drawn.",
+      "West wing: ring corridor + interior workstation pods form the open plan, split along x 225 px (private-offices image) with a jog at the top so no office door straddles the cut; corner conference rooms NW / SW are L-shaped as drawn.",
       "Private offices: one desk chair each at the drawn chair; mirrored office pairs follow the drawing.",
-      "East wings: south half generated as the mirror of the digitised north half about y = 663 px (B) (all walls checked: 119↔1207, 149.5↔1176.5, 186↔1140, 252.5↔1073.5, 319↔1007, 385↔941 px), then verified on the overlay.",
+      "East wings: south half generated as the mirror of the digitised north half about y = 663 px (private-offices image) (all walls checked: 119↔1207, 149.5↔1176.5, 186↔1140, 252.5↔1073.5, 319↔1007, 385↔941 px), then verified on the overlay.",
       "Cubicle pods (U-shaped): top and bottom work surfaces as obstacles, the spine/side storage left open.",
       "Interior west-wing rooms with a 4-chair table are small meeting rooms (could also be read as 2-person offices).",
       "Reception: separated from the coffee bar by a solid wall segment (x 716 px B) with openings north and south of it; the thin full-height line there is read as a finish line, not glass. Coat/Storage room from the drawing label.",

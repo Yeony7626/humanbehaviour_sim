@@ -110,7 +110,7 @@ describe('view3d model', () => {
     expect(meshes.length).toBeLessThanOrEqual(6);
   });
 
-  for (const f of ['arch540-fit-a-open.json', 'arch540-fit-b-private.json']) {
+  for (const f of ['arch540-b-open-benching.json', 'arch540-a-private-offices.json']) {
     it.skipIf(!existsSync(fx(f)))(`${f} loads through the same path`, () => {
       const raw = JSON.parse(readFileSync(fx(f), 'utf8'));
       const plan = load(raw);

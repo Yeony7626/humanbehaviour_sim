@@ -26,7 +26,7 @@ import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, t
 import { PlanView, type Focus } from '../view/PlanView';
 import { ENCOUNTER_STYLE, LOS_COLOUR, RAMPS, STATE_GROUPS } from '../view/theme';
 import { fmt, hhmm } from '../charts/core';
-import { SCENES } from './scenes';
+import { PLANS, SCENES, sceneNameParts } from './scenes';
 import { browserSession, clock, type RunSession } from './session';
 import { DesignLegend, FindingCard, FindingsPanel, QControls, QuestionPanel } from './DesignPanels';
 import type { Finding } from './design/findings';
@@ -68,7 +68,7 @@ const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
 /** Width kept free right of the plate for the door callouts on the Flow tab (R3-FIX4d). */
 const CALLOUT_GUTTER_PX = 270;
 const READY_RUNSET = 'available when the run set finishes';
-const sceneShort = (id: string) => { const n = SCENES.find((s) => s.id === id)?.name ?? id; return n.split(' · ')[1] ?? n; };
+const sceneShort = (id: string) => { const n = SCENES.find((s) => s.id === id)?.name ?? id; return sceneNameParts(n).option || n; };
 
 type Tab = Question | 'flow' | 'replay';
 const NO_FINDINGS: Finding[] = [];
@@ -238,7 +238,7 @@ export function App() {
   useEffect(() => {
     if (!flowCtl || !set?.plan) return;
     const other = Object.entries(abTops).find(([id]) => id !== set.plan!.id);
-    flowCtl.update({ ghostTop: other ? { label: other[0].replace(/^arch540-/, ''), flowMax: other[1] } : null });
+    flowCtl.update({ ghostTop: other ? { label: PLANS[other[0]]?.name.includes(' · ') ? PLANS[other[0]].name.split(' · ').slice(1).join(' · ') : other[0], flowMax: other[1] } : null });
   }, [flowCtl, set, setDone, abTops]);
 
   /** Tab change (R2F7c, R3-FIX2d): the selected card belongs to its question; the rail goes back to the top; the evidence
@@ -337,13 +337,13 @@ export function App() {
   };
   // Title strip (R4-FIX8c): project · option · level · scenario · window · seeds · build · date, on the canvas, every
   // PNG and the video.
-  const sceneParts = (SCENES.find((s) => s.id === (ran?.sceneId ?? sceneId))?.name ?? '').split(' · ');
+  const sceneParts = sceneNameParts(SCENES.find((s) => s.id === (ran?.sceneId ?? sceneId))?.name ?? '');
   const winText = view === 'flow' && flowCtl ? (flowCtl.mode === 'clock' ? `so far to ${hhmm(start_s + flowCtl.clock.t)}` : flowCtl.mode === 'peak' && set?.flow ? `peak ${hhmm(start_s + set.flow.peak.t0)}–${hhmm(start_s + set.flow.peak.t1)}` : 'whole day per hour')
     : view === 'replay' ? `${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (seed ${cfg?.run.seed ?? 1})` : cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : '';
   const nS = set?.seeds.length ?? nSeeds;
   const soFar = view === 'flow' && flowCtl?.mode === 'clock';
   const seedsText = soFar ? `seed ${flowCtl?.clockFlow?.seed ?? 1} of ${nS}, cumulative ${hhmm(start_s)}–${hhmm(start_s + (flowCtl?.clock.t ?? 0))}` : `${nS} seed${nS > 1 ? 's' : ''}`;
-  const titleFor = (li: number) => [sceneParts[0] ?? '', sceneParts[1] ?? '', plan?.levels[li]?.id ?? '', sceneParts.slice(2).join(' · ') || 'scenario', soFar ? '' : winText, seedsText, `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
+  const titleFor = (li: number) => [sceneParts.project, sceneParts.option, plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
   const chipText = spotLabel && view === 'flow' ? spotLabel : focusOn !== null && sel ? `zoomed to finding ${pinLabel(sel, true)}` : 'not at whole-plan view';
   return (
     <div className="app">

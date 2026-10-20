@@ -122,7 +122,7 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
   );
 }
 
-/** "fit A open plan" from a plan id (the PLANS display name after the project part, R4-FIX6f). */
+/** "A · private offices (91 desks)" from a plan id (the PLANS display name after the project part, R4-FIX6f). */
 export function planShort(id: string): string {
   const n = PLANS[id]?.name ?? id;
   return n.includes(' · ') ? n.split(' · ').slice(1).join(' · ') : n;

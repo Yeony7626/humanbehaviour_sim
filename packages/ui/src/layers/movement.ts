@@ -937,7 +937,7 @@ export function drawMovement(ctx: CanvasRenderingContext2D, v: View, plan: Plan,
     else drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk, { ...lo, hits: hitsText });
   }
   const callouts = view && S.doors ? drawDoors(ctx, v, plan, view, lvl.id, doorMax, ov.phase, ov.doorLabels, dthr, trailsOn, dashes, fade, ov.doorLabels > 0, wk, ov.calloutDoors, ov.norm, ov.namedDoor, !!ov.doorsOnly, ov.busiest?.kind === 'door' ? ov.busiest.tag : undefined) : [];
-  // The busiest is always ringed (R5-FIX5), fit B included: a ring on its door, or a halo along its corridor's route
+  // The busiest is always ringed (R5-FIX5), the private-offices plan included: a ring on its door, or a halo along its corridor's route
   // with a gutter tag; the rooms it names are labelled first (R5-FIX7).
   const ring = ov.busiest && ov.busiest.level === lvl.id ? ov.busiest : undefined;
   if (ring) {

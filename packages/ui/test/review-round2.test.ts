@@ -206,18 +206,18 @@ describe('R2F10 labels and names', () => {
 
   it('names.zones_doors_sides', () => {
     expect(codeRuns(['N4', 'N5', 'E1', 'E2', 'E3'])).toBe('N4–N5, E1–E3');
-    const b = plan('arch540-fit-b-private');
-    const ids = b.rooms.filter((r) => /east wing north/.test(r.label ?? '') && /Office (N4|N5|E1|E2|E3)\b/.test(r.label ?? '')).map((r) => r.id);
-    expect(roomList(b, ids)).toBe('5 private offices in the east wing north: N4–N5, E1–E3');
-    const a = plan('arch540-fit-a-open');
-    expect(elementName(a, { id: 'L02-d-wc-women-n', kind: 'door', label: 'door L02-d-wc-women-n' })).toBe("Women's WC door"); // one room name everywhere (R4-FIX9a)
-    const g = doorGeom(a).get('L02-d-wc-women-n')!;
+    const po = plan('arch540-a-private-offices');
+    const ids = po.rooms.filter((r) => /east wing north/.test(r.label ?? '') && /Office (N4|N5|E1|E2|E3)\b/.test(r.label ?? '')).map((r) => r.id);
+    expect(roomList(po, ids)).toBe('5 private offices in the east wing north: N4–N5, E1–E3');
+    const bench = plan('arch540-b-open-benching');
+    expect(elementName(bench, { id: 'L02-d-wc-women-n', kind: 'door', label: 'door L02-d-wc-women-n' })).toBe("Women's WC door"); // one room name everywhere (R4-FIX9a)
+    const g = doorGeom(bench).get('L02-d-wc-women-n')!;
     expect(g.name).toBe("Women's WC");
     expect(g.code).toMatch(/^D-\d\d$/);
     // Plain sides: no "+x" or "plan frame" in the lever text.
-    const lv = a.levels[0].id, pts = a.rooms.filter((r) => r.level === lv).flatMap((r) => r.polygon);
+    const lv = bench.levels[0].id, pts = bench.rooms.filter((r) => r.level === lv).flatMap((r) => r.polygon);
     const x1 = Math.max(...pts.map((p) => p[0])), y = (Math.min(...pts.map((p) => p[1])) + Math.max(...pts.map((p) => p[1]))) / 2;
-    const side = sideOf(a, lv, [x1 - 1, y]);
+    const side = sideOf(bench, lv, [x1 - 1, y]);
     expect(side).toMatch(/^east end of the /);
     expect(side).not.toMatch(/\+x|plan frame/);
   });

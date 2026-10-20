@@ -41,7 +41,9 @@ function model(plan: Plan, st: DesignStatic, s: Spec): DesignModel {
 
 let planA: Plan, planB: Plan, stA: DesignStatic, stB: DesignStatic, A: DesignModel, B: DesignModel;
 beforeAll(() => {
-  planA = fixture('arch540-fit-a-open'); planB = fixture('arch540-fit-b-private');
+  // Slot A here = open-plan benching (the owner's B), slot B = private offices (the owner's A): the hand-built numbers
+  // below were tuned to each plan in its slot. The app's default order is the reverse (scenes.ts).
+  planA = fixture('arch540-b-open-benching'); planB = fixture('arch540-a-private-offices');
   stA = designStatic(planA, CFG); stB = designStatic(planB, CFG);
   const cafe = (p: Plan) => p.rooms.find((r) => r.tag === 'cafe-kitchen')!.id;
   A = model(planA, stA, { arrived: 270, cafePeak: 28.4, officePeak: 2, held: { [cafe(planA)]: 5800, 'L02-reception': 100 }, nonwcPh: 0.043, present: 150 });
@@ -71,7 +73,7 @@ describe('item 8: egress to an exit-stair door', () => {
     const eg = egressOf(A)!;
     expect(eg.limit).toBe(45); expect(eg.limit40).toBe(40);
     expect(eg.rows.length).toBe(stA.core.rows.length);
-    expect(eg.over.length).toBe(0); // ARCH540 fit A: the farthest desk is ~32 m from an exit-stair door
+    expect(eg.over.length).toBe(0); // ARCH540 B (open-plan benching): the farthest desk is ~32 m from an exit-stair door
     const fs = findings(A);
     expect(fs.some((f) => f.id === 'egress-over')).toBe(false);
     for (const f of fs.filter((x) => x.q === 1 && (x.id.startsWith('core-far') || x.id.startsWith('core-cross')))) expect(f.noLever).toMatch(/No code-based lever/);
@@ -162,7 +164,7 @@ describe('items 1 and 6: Q4 headline, verdict basis, co-presence chip', () => {
 
 describe('item 7: ARCH540 arrivals by lift only', () => {
   it('fixtures.lift_entrances_only_and_stairs_stay_exits', () => {
-    for (const name of ['arch540-fit-a-open', 'arch540-fit-b-private']) {
+    for (const name of ['arch540-b-open-benching', 'arch540-a-private-offices']) {
       const j = raw(name), p = fixture(name);
       expect(j.entrances.length).toBe(6);
       expect(j.entrances.every((e: { kind: string; vertical_link: string }) => e.kind === 'elevator' && /^el-[ab]\d$/.test(e.vertical_link))).toBe(true);

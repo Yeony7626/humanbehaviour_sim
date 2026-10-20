@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "id": "arch540-fit-a-open",
-  "name": "Floors 2–4 Test Fit A — open plan",
+  "id": "arch540-b-open-benching",
+  "name": "ARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks)",
   "source": {
     "kind": "fixture",
     "file": "C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf"
@@ -14,22 +14,22 @@
       "page": 1,
       "title": "Floors 2–4 Test Fits, Seagram Building (scale from the 27'-9\" column bay; stated 39,000 sf not used)",
       "image": "obj 7 (/Im0 of form XObject 6, right half of the page), 1351×1334 px, 8-bit gray, lines bright; obj 24 is the same plan with other line weights",
-      "digitised": "2026-10-18, by hand from zoomed crops + wall-mask line extraction; overlay check in arch540-fit-a-open.overlay.png"
+      "digitised": "2026-10-18, by hand from zoomed crops + wall-mask line extraction; overlay check in arch540-b-open-benching.overlay.png"
     },
     "scale": {
       "m_per_px": 0.046679,
-      "transform": "x_m = (x_px − 28.5)·0.046679, y_m = (1313.5 − y_px)·0.046679 (fit-A image px)",
+      "transform": "x_m = (x_px − 28.5)·0.046679, y_m = (1313.5 − y_px)·0.046679 (benching-fit image px, right half of the PDF page)",
       "plate_bbox_m": [
         59.589193,
         60.471659
       ],
       "column_bay_m": 8.4582,
       "registration": {
-        "method": "binary 2-D correlation of fit-B against fit-A in 8 regions → B = A + (−9, −2.5) px (identical at the core and all far shell corners); both files then use one origin and the same metric shell + core lines",
+        "method": "binary 2-D correlation of the private-offices image against the benching image in 8 regions → private = benching + (−9, −2.5) px (identical at the core and all far shell corners); both files then use one origin and the same metric shell + core lines",
         "check": "22 core walls extracted independently from each image (wall mask): max residual 1 px = 0.051 m, 17 of 22 within 0.5 px (0.026 m)"
       },
       "previous_m_per_px": 0.051309,
-      "basis": "Seagram Building column bay 27'-9\" = 8.4582 m (owner decision 2026-10-19; Philip Johnson via Heyer), measured bay 181.2 px on the fit-A image (column centres x 222.5/404/585, y 212..1118 px)",
+      "basis": "Seagram Building column bay 27'-9\" = 8.4582 m (owner decision 2026-10-19; Philip Johnson via Heyer), measured bay 181.2 px on the benching image (column centres x 222.5/404/585, y 212..1118 px)",
       "rescale_factor": 0.909759,
       "replaces": "earlier scale from the stated 39,000 sf gross area (0.051309 m/px, 9.30 m bay); at the Seagram bay the enclosed area is ≈ 31,900 sf"
     },
@@ -78,11 +78,11 @@
       "obstacles": 60,
       "doors": 52
     },
-    "ab_note": "Fit A (open plan): benching in both east wings and pods in the west wing, private offices only in the shared east block. Compare with arch540-fit-b-private.json: same shell, core, coordinates and room ids for shared rooms; only wing fit-out, reception (meeting room vs coat store, open vs walled to the coffee bar) and the reception-side room differ.",
+    "ab_note": "B (open-plan benching; right half of the owner's PDF page): benching in both east wings and pods in the west wing, private offices only in the shared east block. Compare with arch540-a-private-offices.json (A): same shell, core, coordinates and room ids for shared rooms; only wing fit-out, reception (meeting room vs coat store, open vs walled to the coffee bar) and the reception-side room differ.",
     "assumptions": [
       "SUPERSEDED 2026-10-19 (owner): scale is now from the Seagram 27'-9\" column bay, see meta.scale (0.046679 m/px, factor 0.909759 on the earlier value). Original text: Scale: one m/px for both images (0.051309 = mean of the area-derived 0.051269 for A and 0.051348 for B from the 39,000 sf gross plate). The two images have the same pixel scale: binary 2-D correlation of 8 regions (west core, both reception stairs, all five far shell corners) gives the same pure translation B = A + (−9, −2.5) px everywhere, so the 0.15 % difference between the two area-derived values is line-weight noise, not a real scale difference.",
       "Origin (0,0) = inner face of the west-wing west wall (x) and inner face of the east-wing south wall (y); y up. Rooms run to wall centre lines (shared walls are one line), the exterior to the inner face of the curtain-wall line (west 28.5 px, west-wing N/S 199 / 1132 px, east wing N/S 18 / 1313.5 px, east face 1305 px — partition walls stop at that line).",
-      "Shell and core are one geometry in both files (same metric coordinates, digitised once on fit A and checked on fit B): west core (stairs 1–2, elevator lobby, Copy/Pantry, Copy/Support), stairs 3–4, IDF, WC/copy/support blocks, east corridor, the four private offices, two furniture stores and the two conference rooms east of the corridor, and the coffee-bar furniture.",
+      "Shell and core are one geometry in both files (same metric coordinates, digitised once on the benching fit (B) and checked on the private-offices fit (A)): west core (stairs 1–2, elevator lobby, Copy/Pantry, Copy/Support), stairs 3–4, IDF, WC/copy/support blocks, east corridor, the four private offices, two furniture stores and the two conference rooms east of the corridor, and the coffee-bar furniture.",
       "Elevators: 3 + 3 lobby cars (X boxes with car-door gaps in the lobby walls) + 1 service car = the X box in the south elevator block whose door opens on Copy/Support (drawn with a swing arc — read as the service car). The X box in the south core block has no door on this floor and is not modelled. interval_s 25 (office preset), car_capacity 13.",
       "Stairs: 4 one-stop exit stairs (stair 1/2 in the west core blocks, stair 3/4 north and south of reception); width 1.1 m assumed (one flight), rise = floor_to_floor 4.0 m. Stairs 3 and 4 include the light-line stair in the plate notch beside them (one enclosure, open between the two). Stair 3 door placed on its east wall at the swing arc (the wall line is drawn closed there).",
       "Arrivals by elevator and stairs: entrances[] is empty, the loader promotes the 7 cars and 4 stairs (rule 4); the preset stair share therefore spreads over 4 stairs and the service car takes a passenger-car share.",

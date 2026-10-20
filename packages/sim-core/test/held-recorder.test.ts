@@ -52,7 +52,7 @@ describe('held in a crowd', () => {
 
 describe('egress to an exit stair', () => {
   it('egress.route_ends_at_an_exit_stair_door', () => {
-    const plan = load(raw('arch540-fit-a-open')), cfg = resolveConfig({ preset: 'office', run: { seed: 1 } }), sp = designSpatial(plan, cfg);
+    const plan = load(raw('arch540-b-open-benching')), cfg = resolveConfig({ preset: 'office', run: { seed: 1 } }), sp = designSpatial(plan, cfg);
     const doors = exitDoors(plan, sp, 'L02');
     const exitLinks = plan.vertical_links.filter((v) => v.type === 'stair' && v.exit).map((v) => v.id);
     expect(new Set(doors.map((d) => d.link))).toEqual(new Set(exitLinks));

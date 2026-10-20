@@ -3,8 +3,9 @@
 // "Found … → Change …" Answer on every tab (R5-FIX2), every drawn data mark a hit (R5-FIX3), one busiest in every Flow
 // mode with a ring (R5-FIX5), per-desk rates never scaled and every scaled count labelled (R5-FIX6), room labels and key
 // numbers (R5-FIX7), the scorecard tally from its cells (R5-FIX8), one mean ± CI formatter and plain words (R5-FIX9),
-// no overprinted delta labels (R5-FIX10). The design models are hand-built over the ARCH540 fit A / fit B plans (no
-// simulation: five 12-h runs per plan would not fit a unit test).
+// no overprinted delta labels (R5-FIX10). The design models are hand-built over the two ARCH540 plans (no
+// simulation: five 12-h runs per plan would not fit a unit test); slot A here = open-plan benching (the owner's B), slot
+// B = private offices (the owner's A), the reverse of the app's default order (scenes.ts).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -68,7 +69,7 @@ function model(plan: Plan, st: DesignStatic, spec: Spec): DesignModel {
 let A: DesignModel, B: DesignModel, planA: Plan, planB: Plan;
 const CARS = ['el-a1', 'el-a2', 'el-a3', 'el-b1', 'el-b2', 'el-b3'];
 beforeAll(() => {
-  planA = fixture('arch540-fit-a-open'); planB = fixture('arch540-fit-b-private');
+  planA = fixture('arch540-b-open-benching'); planB = fixture('arch540-a-private-offices');
   const office = (p: Plan) => p.rooms.find((r) => r.tag === 'cellular')!.id;
   const conf = (p: Plan) => p.rooms.find((r) => r.tag === 'meeting' && r.capacity >= 4)!;
   const cafe = (p: Plan) => p.rooms.find((r) => r.tag === 'cafe-kitchen')!.id, wc = (p: Plan) => p.rooms.find((r) => r.tag === 'wc')!.id, corr = (p: Plan) => p.rooms.find((r) => r.is_circulation && r.tag === 'corridor')!.id;
@@ -282,7 +283,7 @@ describe('R5-FIX5 one busiest in every mode, always ringed', () => {
   });
 
   it('flow.ring_on_fit_b_corridor', () => {
-    const plan = fixture('arch540-fit-b-private'), lv = 'L02';
+    const plan = fixture('arch540-a-private-offices'), lv = 'L02';
     const b = levelBox(plan, lv), cell = 2, cols = Math.ceil((b.x1 - b.x0) / cell) + 1, rows = Math.ceil((b.y1 - b.y0) / cell) + 1, n = cols * rows * SECTORS;
     const L: FlowLevelView = { id: lv, x0: b.x0, y0: b.y0, cols, rows, cell, counts: new Float64Array(n), dir: new Float32Array(n * 2), pos: new Float32Array(n * 2), tot: new Float32Array(n) };
     const corr = plan.rooms.filter((r) => r.level === lv && r.is_circulation).sort((p, q) => area(q.polygon) - area(p.polygon))[0];
@@ -304,7 +305,7 @@ describe('R5-FIX5 one busiest in every mode, always ringed', () => {
 });
 
 describe('R5-FIX6 per-desk rates never scaled; scaled counts labelled', () => {
-  const plan = fixture('arch540-fit-a-open'), z = deskZones(plan).zones.filter((x) => x.desks >= 4)[0];
+  const plan = fixture('arch540-b-open-benching'), z = deskZones(plan).zones.filter((x) => x.desks >= 4)[0];
   const cafe = plan.rooms.find((r) => r.tag === 'cafe-kitchen')!;
   const rib: RibbonView = { key: 'k', zone: z.id, level: 'L02', from: z.point, dest: cafe.id, destLevel: 'L02', purpose: 1, via: cafe.id, to: centroid(cafe.polygon), crossLevel: false, trips: 120, stat: st(120), v: [118, 119, 120, 121, 122] };
   const { L } = twoRooms();
@@ -348,7 +349,7 @@ describe('R5-FIX6 per-desk rates never scaled; scaled counts labelled', () => {
 const area = (p: readonly (readonly [number, number])[]) => Math.abs(p.reduce((s, q, i) => { const r = p[(i + 1) % p.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
 describe('R5-FIX7 room labels and one name', () => {
   it('labels.every_named_room_has_label_or_key', () => {
-    for (const name of ['arch540-fit-a-open', 'arch540-fit-b-private']) {
+    for (const name of ['arch540-b-open-benching', 'arch540-a-private-offices']) {
       const plan = fixture(name), v = fitView(levelBox(plan, 'L02'), 1060, 598, 1);
       // Every room a callout, ring, pin or Answer could name: all non-circulation rooms of the level.
       const must = new Set(plan.rooms.filter((r) => r.level === 'L02' && !r.is_circulation).map((r) => r.id));
@@ -361,7 +362,7 @@ describe('R5-FIX7 room labels and one name', () => {
     }
   });
   it('names.one_label_everywhere', () => {
-    const plan = fixture('arch540-fit-a-open');
+    const plan = fixture('arch540-b-open-benching');
     for (const r of plan.rooms) expect(roomName(plan, r.id)).toBe(displayName(r));
     expect(labelCandidates({ id: 'x', label: 'Conference (north)', tag: 'meeting' }, true)).toContain('CONF');
     expect(labelCandidates({ id: 'x', label: 'Meeting Room (west wing NE)', tag: 'meeting' }, true)).toContain('MTG');
@@ -440,7 +441,7 @@ describe('R5-FIX9 one mean ± CI formatter, plain words', () => {
 // --- R5-FIX10 ------------------------------------------------------------------------------------------------------
 describe('R5-FIX10 no overprinted or clipped labels', () => {
   it('delta.labels_never_intersect_and_stay_in_pane', () => {
-    for (const name of ['arch540-fit-a-open', 'arch540-fit-b-private']) {
+    for (const name of ['arch540-b-open-benching', 'arch540-a-private-offices']) {
       const plan = fixture(name), W = 420, H = 380, v = fitView(levelBox(plan, 'L02'), W, H, 1);
       const named = drawPlanLabels(stubCtx(W, H + 30), v, plan, 'L02', { halo: true });
       const rooms = plan.rooms.filter((r) => r.level === 'L02' && !r.is_circulation);

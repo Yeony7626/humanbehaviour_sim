@@ -1,7 +1,7 @@
 // Coding-agent regression test (not a gate file): a served service-queue customer keeps its server while its walk to the
 // counter is stopped (full cell / door token / speed 0), so each visit is queued and served exactly once (spec §10
 // `queue`, movement/service.ts header). Defect: the stop overwrote Q.served with Q.blocked, the world pass freed the
-// server, the join rule re-queued the customer, and it cycled queued → served → queued every 0.2 s (arch540 fit A:
+// server, the join rule re-queued the customer, and it cycled queued → served → queued every 0.2 s (arch540 B, open-plan benching:
 // ~290k reception records a day); the gridlock escape never fired because each cycle reset its timer.
 import { describe, expect, it } from 'vitest';
 import { createSim, Q, stepsOf, type EventRecord, type PartialRunConfig, type ScriptedActor, type Sim } from '../src/index';
@@ -79,15 +79,15 @@ describe('service queue: served once per visit', () => {
     }
   });
 
-  // arch540 fit A (scene arch540-a: office preset, k_meas 1), 09:00–10:30: the generated staff stand on the reception
+  // arch540 B, open-plan benching (scene arch540-b: office preset, k_meas 1), 09:00–10:30: the generated staff stand on the reception
   // counter and fill its cell; before the fix both walk cells cycled.
   for (const cell of [0.25, 0.5]) {
-    it(`arch540_fit_a_reception_once_per_visit_walk_cell_${cell}`, { timeout: 600_000 }, () => {
+    it(`arch540_b_benching_reception_once_per_visit_walk_cell_${cell}`, { timeout: 600_000 }, () => {
       const cfg: PartialRunConfig = {
         preset: 'office', run: { seed: 1, walk_cell_m: cell, snapshot_every_s: 900, snapshot_offset_s: 450 },
         scenario: { window: { start_s: 32400, end_s: 37800 } }, occupancy: { k_meas: { default: 1, peak: 1 } },
       };
-      const s = createSim(load(raw('arch540-fit-a-open')), cfg);
+      const s = createSim(load(raw('arch540-b-open-benching')), cfg);
       const { lost } = run(s);
       expect(lost).toBe(0);
       const per = recordsAt(s, 'L02-sp-reception');

@@ -11,7 +11,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PartialRunConfig, Plan } from '@behavior-sim/sim-core';
 import { abCompare, type AbResult } from './compare';
-import { PLANS, SCENES } from '../app/scenes';
+import { PLANS, SCENES, sceneNameParts } from '../app/scenes';
 import { fmt } from '../charts/core';
 import { kindOfUnit, meanCiParts, type NumKind } from '../charts/format';
 import { downloadText } from '../export/download';
@@ -50,7 +50,7 @@ export function planPair(sceneId: string): { a: string; b: string } | null {
 }
 
 /** Scenario label of a scene (R4-FIX6f): the scenario part of its name ("office day"), never the plan option. */
-export const scenarioLabel = (name: string) => { const p = name.split(' · '); return p.length >= 3 ? p.slice(2).join(' · ') : name; };
+export const scenarioLabel = (name: string) => sceneNameParts(name).scenario || name;
 /** Scenes that differ only by plan collapse into one scenario entry (the first). */
 function scenarioOptions() {
   const seen = new Map<string, string>();

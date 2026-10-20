@@ -50,7 +50,7 @@ describe('review round 1', () => {
   });
 
   it('doors.code_width_side', () => {
-    const p = plan('arch540-fit-a-open'), g = doorGeom(p);
+    const p = plan('arch540-b-open-benching'), g = doorGeom(p);
     const codes = [...g.values()].filter((d) => p.doors.find((x) => x.id === d.id)!.level === 'L02').map((d) => d.code);
     expect(new Set(codes).size).toBe(codes.length); // unique titles on a level
     const w = g.get('L02-d-wc-women-n')!;
@@ -68,7 +68,7 @@ describe('review round 1', () => {
     expect(bankName(['el-a1:L02', 'el-a2:L02', 'el-b3:L02'])).toBe('A–B');
     expect(bankName(['el-a1:L02', 'el-a3:L02'])).toBe('A');
     expect(bankName(['el-service:L02'])).toBe('');
-    const gs = coreGroups(plan('arch540-fit-a-open'), 'L02');
+    const gs = coreGroups(plan('arch540-b-open-benching'), 'L02');
     const bank = gs.find((x) => x.kind === 'lift' && x.links.length > 1)!;
     expect(bank.links.sort()).toEqual(['el-a1', 'el-a2', 'el-a3', 'el-b1', 'el-b2', 'el-b3']);
     expect(gs.filter((x) => x.kind === 'stair').length).toBe(4);

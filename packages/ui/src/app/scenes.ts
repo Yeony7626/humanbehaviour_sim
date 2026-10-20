@@ -6,8 +6,19 @@ import cafeMovedJson from '../../../../fixtures/plans/office-floor-cafe-moved.js
 import residentialJson from '../../../../fixtures/plans/residential-floor.json';
 import typicalJson from '../../../../fixtures/plans/typical-floor-single.json';
 import pinchJson from '../../../../fixtures/plans/corridor-pinch.json';
-import arch540AJson from '../../../../fixtures/plans/arch540-fit-a-open.json';
-import arch540BJson from '../../../../fixtures/plans/arch540-fit-b-private.json';
+// ARCH540 options follow the owner's PDF (owner correction 2026-10-20): A = private offices (left half of the page),
+// B = open-plan benching (right half). A/B differences read B − A = benching − private offices.
+import arch540AJson from '../../../../fixtures/plans/arch540-a-private-offices.json';
+import arch540BJson from '../../../../fixtures/plans/arch540-b-open-benching.json';
+
+/** Parts of a scene name "project · option · scenario" (R4-FIX6f): the option may itself hold " · " ("A · private
+ *  offices (91 desks)"), so the project is the first part, the scenario the last, the option everything between. A name
+ *  of two parts is "project · scenario"-less: its second part is the option and the scenario is empty. */
+export function sceneNameParts(name: string): { project: string; option: string; scenario: string } {
+  const p = name.split(' · ');
+  if (p.length >= 3) return { project: p[0], option: p.slice(1, -1).join(' · '), scenario: p[p.length - 1] };
+  return { project: p[0] ?? '', option: p[1] ?? '', scenario: '' };
+}
 
 export interface Scene { id: string; name: string; plan: unknown; config: PartialRunConfig; abPartner?: string }
 
@@ -22,14 +33,14 @@ export const PLANS: Record<string, { name: string; json: unknown }> = {
   'office-floor-cafe-moved': { name: 'office-floor-cafe-moved (café on L01)', json: cafeMovedJson },
   'residential-floor': { name: 'residential-floor', json: residentialJson },
   'typical-floor-single': { name: 'typical-floor-single', json: typicalJson },
-  'arch540-fit-a-open': { name: 'ARCH540 Floors 2–4 · fit A open plan', json: arch540AJson },
-  'arch540-fit-b-private': { name: 'ARCH540 Floors 2–4 · fit B private offices', json: arch540BJson },
+  'arch540-a-private-offices': { name: 'ARCH540 Seagram floors 2–4 · A · private offices (91 desks)', json: arch540AJson },
+  'arch540-b-open-benching': { name: 'ARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks)', json: arch540BJson },
 };
 
 export const SCENES: Scene[] = [
   // Owner's studio plan (39,000 sf typical floor, same shell and core, two fit-outs); headcount follows the drawn desks.
-  { id: 'arch540-a', name: 'ARCH540 Floors 2–4 · fit A open plan · office day', plan: arch540AJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'arch540-fit-b-private' },
-  { id: 'arch540-b', name: 'ARCH540 Floors 2–4 · fit B private offices · office day', plan: arch540BJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'arch540-fit-a-open' },
+  { id: 'arch540-a', name: 'ARCH540 Seagram floors 2–4 · A · private offices (91 desks) · office day', plan: arch540AJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'arch540-b-open-benching' },
+  { id: 'arch540-b', name: 'ARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks) · office day', plan: arch540BJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'arch540-a-private-offices' },
   { id: 'office-day', name: 'Office day 07:00–19:00 · office-floor · one person per desk', plan: officeJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'office-floor-cafe-moved' },
   { id: 'office-day-cafe-moved', name: 'Office day 07:00–19:00 · café moved to L01 · one person per desk', plan: cafeMovedJson, config: { preset: 'office', run: { ...DAY }, occupancy: BUSY_OFFICE }, abPartner: 'office-floor' },
   { id: 'office-morning', name: 'Office morning 07:00–10:00 · office-floor · default occupancy', plan: officeJson, config: { preset: 'office', run: { ...DAY, duration_s: 10800 } } },
