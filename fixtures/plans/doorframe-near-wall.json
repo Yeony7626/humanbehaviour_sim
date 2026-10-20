@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "id": "doorframe-near-wall",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "P1 gate amendment (owner 2026-10-20, spec §7 rule 2): rooms A (0..5 × 0..4) and B (5..10 × 0..4) share the wall x = 5 with NO door between them. Corridor C (0..10 × 4..8) sits on top of both. Door dC joins A and C on y = 4 from x = 4 to x = 4.97, so its jamb (4.97, 4) is 0.03 m from the A–B wall. Under the old rule (any door within eps + cell/2 opens a boundary) the A–B wall leaks next to that jamb; under the amended rule (the door must join the two rooms of the move) it does not. B has its own street door dB so it is a legitimate room, reachable only from outside.",
+    "door_rooms": { "d0": ["A", "outside"], "dC": ["A", "C"], "dB": ["B", "outside"] },
+    "room_room_edges": 1,
+    "epsilon_m": 0.01,
+    "old_rule_leak": {
+      "note": "Hand calc. Grid origin (0, 0), cell centres at (k + 0.5) × cell. The A→B move along the top row of cells crosses x = 5 at the centre height; its distance to the dC jamb (4.97, 4) is within tol = eps + cell/2, so the old rule admits it. Each value: from-centre (in A), to-centre (in B), crossing point, distance to dC, tol.",
+      "0.25": { "from": [4.875, 3.875], "to": [5.125, 3.875], "crossing": [5, 3.875], "dist_m": 0.12855, "tol_m": 0.135, "formula": "sqrt(0.03^2 + 0.125^2) = sqrt(0.016525) = 0.128550 <= 0.01 + 0.125" },
+      "0.5": { "from": [4.75, 3.75], "to": [5.25, 3.75], "crossing": [5, 3.75], "dist_m": 0.25179, "tol_m": 0.26, "formula": "sqrt(0.03^2 + 0.25^2) = sqrt(0.0634) = 0.251794 <= 0.01 + 0.25" }
+    },
+    "expected": "No grid move between a cell of A and a cell of B, and none between B and C; cells reachable from A include C and never B."
+  },
+  "levels": [{ "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" }],
+  "rooms": [
+    { "id": "A", "level": "L00", "tag": "open-plan", "polygon": [[0, 0], [5, 0], [5, 4], [0, 4]] },
+    { "id": "B", "level": "L00", "tag": "meeting", "polygon": [[5, 0], [10, 0], [10, 4], [5, 4]] },
+    { "id": "C", "level": "L00", "tag": "corridor", "polygon": [[0, 4], [10, 4], [10, 8], [0, 8]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    { "id": "d0", "level": "L00", "segment": [[0, 1.5], [0, 2.5]] },
+    { "id": "dC", "level": "L00", "segment": [[4, 4], [4.97, 4]] },
+    { "id": "dB", "level": "L00", "segment": [[10, 1.5], [10, 2.5]] }
+  ],
+  "entrances": [{ "id": "e0", "level": "L00", "door": "d0", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+}
