@@ -111,6 +111,75 @@ export function roomList(plan: Plan, ids: string[], max = 4): string {
   return txt.length > max ? `${txt.slice(0, max).join('; ')} and ${txt.length - max} more` : txt.join('; ');
 }
 
+const inPoly = (p: readonly (readonly [number, number])[], x: number, y: number) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
+};
+
+/**
+ * A vertical link in plain words (P6 visual review round 5, R5-FIX2: never a raw id such as "el-a1" or "st-4"): a stair
+ * by the stair room at its stop, as the plan labels it ("ST-4 · Stair"); a lift car "lift A1"; a car without a number
+ * "service lift"; a bank "lift bank A–B" (see `bankName`).
+ */
+export function verticalName(plan: Plan, id: string, level?: string): string {
+  const v = plan.vertical_links.find((x) => x.id === id);
+  const m = /^[a-z]+-([a-z]+)(\d+)$/i.exec(id);
+  if (!v || v.type === 'elevator') {
+    if (m) return `lift ${m[1].toUpperCase()}${m[2]}`;
+    const w = /-([a-z]+)$/i.exec(id)?.[1];
+    return v?.type === 'elevator' || !v ? (w ? `${w.toLowerCase()} lift` : 'lift') : id;
+  }
+  const s = (level ? v.stops.find((x) => x.level === level) : undefined) ?? v.stops[0];
+  const stairs = s ? plan.rooms.filter((r) => r.level === s.level && r.tag === 'stair') : [];
+  const room = s && (stairs.find((r) => inPoly(r.polygon, s.point[0], s.point[1])) ?? stairs
+    .map((r) => ({ r, d: Math.min(...r.polygon.map((p) => Math.hypot(p[0] - s.point[0], p[1] - s.point[1]))) }))
+    .filter((x) => x.d < 3).sort((a, b) => a.d - b.d)[0]?.r);
+  if (room) return displayName(room);
+  const n = /(\d+)$/.exec(id)?.[1];
+  return n ? `stair ${n}` : 'stair';
+}
+
+/** "A1" of a lift car element id ("el-a1:L02"), for member lines of a bank. */
+export const carName = (plan: Plan, elementId: string) => verticalName(plan, elementId.replace(/:[^:]*$/, ''));
+
+/** A room name without a "(type)" suffix that repeats it ("Meeting room (meeting room)" → the name alone, R5-FIX7). */
+export function withType(name: string, type: string): string {
+  const t = type.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), n = name.toLowerCase();
+  return !t || t.split(' ').every((w) => w.length < 3 || n.includes(w.replace(/s$/, ''))) ? name : `${name} (${type})`;
+}
+
+const deskCache = new WeakMap<Plan, Map<string, string>>();
+/**
+ * A desk in plain words (R5-FIX7): "Desk 8, row 6, Open Plan (east wing, south)" — rows are the desks of one room at the
+ * same y (± 0.6 m), numbered from the north; desks numbered from the west within a row. A room with one desk: "Desk in
+ * PO-EN-N4 · Private office". Unknown ids are returned as they are.
+ */
+export function deskName(plan: Plan, anchorId: string): string {
+  let m = deskCache.get(plan);
+  if (!m) {
+    m = new Map();
+    const desks = plan.targets.filter((t) => t.type === 'desk');
+    const byRoom = new Map<string, typeof desks>();
+    for (const t of desks) {
+      const room = (t as { room?: string }).room ?? plan.rooms.find((r) => r.level === t.level && inPoly(r.polygon, t.point[0], t.point[1]))?.id ?? '';
+      (byRoom.get(room) ?? byRoom.set(room, []).get(room)!).push(t);
+    }
+    for (const [roomId, ts] of byRoom) {
+      const where = roomName(plan, roomId);
+      if (ts.length === 1) { m.set(ts[0].id, `Desk in ${where}`); continue; }
+      const rows: (typeof ts)[] = [];
+      for (const t of [...ts].sort((a, b) => b.point[1] - a.point[1])) {
+        const row = rows.find((r) => Math.abs(r[0].point[1] - t.point[1]) <= 0.6);
+        if (row) row.push(t); else rows.push([t]);
+      }
+      rows.forEach((r, i) => r.sort((a, b) => a.point[0] - b.point[0]).forEach((t, k) => m!.set(t.id, rows.length > 1 ? `Desk ${k + 1}, row ${i + 1}, ${where}` : `Desk ${k + 1}, ${where}`)));
+    }
+    deskCache.set(plan, m);
+  }
+  return m.get(anchorId) ?? (plan.rooms.some((r) => r.id === anchorId) ? roomName(plan, anchorId) : anchorId);
+}
+
 /** Plate side of a point in plain words, plan frame (true north is not in contract 1): "east end" etc. are read as
  *  +x = east, +y = north of the drawing. */
 export function planSide(dx: number, dy: number): string {

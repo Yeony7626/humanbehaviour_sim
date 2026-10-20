@@ -13,7 +13,8 @@ export interface PointerOpts {
   hit(x: number, y: number): Hit | null;
   /** Something clickable without a hit (a room), for the pointer cursor. */
   clickable?(x: number, y: number): boolean;
-  click(x: number, y: number, hit: Hit | null): void;
+  /** A click; `e` lets a chip stop the event from reaching anything under it (R5-FIX3). */
+  click(x: number, y: number, hit: Hit | null, e?: PointerEvent): void;
   hover(x: number, y: number, hit: Hit | null): void;
   leave(): void;
   fit(): void;
@@ -63,7 +64,7 @@ export function attachPlanPointer(c: HTMLCanvasElement, o: PointerOpts): () => v
     try { c.releasePointerCapture(d.id); } catch { /* not captured */ }
     if (d.panning) { c.style.cursor = 'grab'; return; }
     const [x, y] = local(e);
-    o.click(x, y, o.hit(x, y));
+    o.click(x, y, o.hit(x, y), e);
   };
   const leave = () => { if (!down) o.leave(); };
   const dbl = (e: MouseEvent) => { e.preventDefault(); o.fit(); };

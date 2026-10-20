@@ -12,8 +12,8 @@ export const THRESHOLDS = {
   plate_cross_share: { value: 0.5, unit: 'share of anchors', meaning: 'more than this share of a level’s anchors cross the plate → finding', source: 'A' },
   lift_wait_interval: { value: 0.6, unit: '× lift interval', meaning: 'mean lift wait above this × the dispatch interval → finding', source: 'spec §2.1 elevator.office wait target 0.5–0.6 × interval (S10 S11); §12 [0.50, 0.60] × interval' },
   lift_awt_residential: { value: 42, unit: 's', meaning: 'residential mean lift wait above this → finding', source: 'spec §11 Lift AWT benchmark 25–42 s (S12)' },
-  delay_min_ps: { value: 30, unit: 'p·s per day', meaning: 'an element (door, stair, lift stop, service point) whose queueing delay reaches this is a pinch point', source: 'A' },
-  door_rate: { value: 2.25, unit: 'p/s per m', meaning: 'door throughput used to size a door in the lever text', source: 'spec §2.1 door.rate_p_per_m_s (S8)' },
+  delay_min_ps: { value: 30, unit: 'person-seconds per day', meaning: 'an element (door, stair, lift stop, service point) whose queueing delay reaches this is a pinch point', source: 'A' },
+  door_rate: { value: 2.25, unit: 'people a second per metre of door', meaning: 'door throughput used to size a door in the lever text', source: 'spec §2.1 door.rate_p_per_m_s (S8)' },
   amenity_far_ratio: { value: 1.5, unit: '× plate mean', meaning: 'the anchors above the 90th percentile (p90) of walk time walk, on average, at least this many times the mean to the nearest room of an amenity tag → placement finding', source: 'A' },
   amenity_far_min_s: { value: 30, unit: 's', meaning: '…and that group walks at least this long', source: 'A' },
   amenity_other_level: { value: 0.5, unit: 'share of anchors', meaning: 'more than this share of anchors must change level to reach the nearest room of an amenity tag, and their mean walk is at least amenity_far_min_s → placement finding', source: 'A' },
@@ -24,6 +24,21 @@ export const THRESHOLDS = {
 } as const satisfies Record<string, Threshold>;
 
 export type ThresholdKey = keyof typeof THRESHOLDS;
+
+/** A threshold source in plain words for the screen (R5-FIX9): 'A' reads "assumption, for the owner to confirm"; spec
+ *  section numbers and source codes are left out (they stay in this table and the docs). */
+export function plainSource(src: string): string {
+  if (src.trim() === 'A') return 'assumption, for the owner to confirm';
+  const s = src
+    .replace(/\bspec\s*§\s*[\d.]+(\s*\/\s*§?\s*[\d.]+)*/gi, '')
+    .replace(/§\s*[\d.]+/g, '')
+    .replace(/\((?:S\d+[\s,]*)+\)/g, '')
+    .replace(/\bS\d+\b/g, '')
+    .replace(/;\s*restriction to seated rooms A\b/, '; restricted to seated rooms (assumption)')
+    .replace(/\bA\b(?=\s*\()/g, 'assumption')
+    .replace(/\s{2,}/g, ' ').replace(/\(\s*\)/g, '').replace(/^[\s,;:]+|[\s,;:]+$/g, '');
+  return s || 'published benchmark';
+}
 
 /** Lift dispatch interval of a link: the plan link's value wins over the run config (owner 2026-10-17), else the preset
  *  default (residential 60 s, office / mixed-use 25 s; spec §2.1 S10 S12). */

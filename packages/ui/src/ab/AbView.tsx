@@ -13,11 +13,11 @@ import type { PartialRunConfig, Plan } from '@behavior-sim/sim-core';
 import { abCompare, type AbResult } from './compare';
 import { PLANS, SCENES } from '../app/scenes';
 import { fmt } from '../charts/core';
-import { fmtMeanCi3, kindOfUnit, type NumKind } from '../charts/format';
+import { kindOfUnit, meanCiParts, type NumKind } from '../charts/format';
 import { downloadText } from '../export/download';
 import { toCsv } from '../export/csv';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from '../app/design/seedSet';
-import { QUESTIONS, type DesignModel, type MetricDef, type Question } from '../app/design/model';
+import { amenityLabel, PER_PERSON_HOUR_HOW, PER_PH, PS_DAY, QUESTIONS, worstElement, type DesignModel, type MetricDef, type Question } from '../app/design/model';
 import { fmtStat, pairedDelta, statOf, type Delta, type Stat } from '../app/design/stats';
 import { metricText } from '../app/DesignPanels';
 import { overUtilised, OVER_NOTE } from '../charts/MetricTiles';
@@ -35,7 +35,7 @@ import { DELTA_BETTER, DELTA_WORSE, INK, luminance, PLAN as PLAN_INK, SELECTION,
 import type { CellGrid } from '../layers/grid';
 import { AbFlow, planShort } from './AbFlow';
 import { RunProgress } from '../app/RunProgress';
-import { roomName } from '../app/names';
+import { deskName, roomName, verticalName } from '../app/names';
 import { perRun } from '../app/design/findings';
 
 /** Plan key (PLANS) of a scene's plan, and its A/B partner (R2F8c). */
@@ -130,30 +130,63 @@ export function AbView({ env, reviewScene, onRunning, onFlowTops }: { env: { bui
  *  `descriptive`: a total that scales with headcount — shown, never a verdict (R4-FIX6a). */
 interface Row { key: string; def: MetricDef; label: string; unit: string; sa?: Stat; sb?: Stat; d: Delta; better: boolean | null; perPerson?: 'arrived' | 'present'; na?: string; descriptive?: boolean }
 
-/** Unit of a total divided by people ("p·s/day" ÷ people = "s/day per person"). */
-export const perPersonUnit = (u: string) => (u === 'p·s/day' ? 's/day per person' : u === 'per day' ? 'per person per day' : `${u} per person`);
+/** Unit of a total divided by people ("person-seconds lost a day" ÷ people = "s a day per person"). */
+export const perPersonUnit = (u: string) => (u === PS_DAY ? 's lost a day per person' : u === 'per day' ? 'per person per day' : `${u} per person`);
 /** A def gets per-person companions when it is a headcount total and not already per area (R3-FIX3). */
-export const hasPerPerson = (def: MetricDef) => !!def.total && !def.unit.includes('/100 m²');
+export const hasPerPerson = (def: MetricDef) => !!def.total && !/100 m²/.test(def.unit);
 /** Per seed (paired): value_i ÷ denominator_i (NaN where the denominator is missing or 0). */
 export const perSeed = (values: readonly number[], den: readonly number[]) => values.map((v, i) => (den[i] > 0 ? v / den[i] : NaN));
 /** Δ of a share row in percentage points (R3-FIX3 ii). */
-export const deltaUnit = (def: MetricDef) => (def.unit === '%' ? ' pp' : '');
+export const deltaUnit = (def: MetricDef) => (def.unit === '%' ? ' percentage points' : '');
 /** Δ % is left blank for % rows (a difference of percentages is in pp, R4-FIX6b). */
 export const showRel = (def: MetricDef) => def.unit !== '%';
 const BETTER_GLYPH = { lower: ['↓', 'lower is better'], higher: ['↑', 'higher is better'] } as const;
 
-/** The per-question summary (R4-FIX6e): better / worse / no clear difference for B, counting the rows that carry a
- *  verdict (per person, never a headcount total or a secondary row). */
+/** The one verdict of a scorecard row (R5-FIX8): the rendered cell AND the tally use it. A total that scales with
+ *  headcount, an informational or secondary row, a row without a direction and desk utilisation (the scenario drives it)
+ *  are descriptive: a grey tag, no pill, out of the tally. */
+export type RowVerdict = 'better' | 'worse' | 'same' | 'descriptive' | 'secondary' | 'na' | 'none';
+export function rowVerdict(x: Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>): RowVerdict {
+  if (x.na) return 'na';
+  if (x.perPerson === 'present') return 'secondary';
+  if (x.descriptive || x.def.info || !x.def.better || x.def.key.startsWith('utilisation')) return 'descriptive';
+  if (x.d.verdict === 'no data' || x.d.verdict === 'single seed') return 'none';
+  return x.better === true ? 'better' : x.better === false ? 'worse' : 'same';
+}
+/** The per-question summary (R4-FIX6e; R5-FIX8 from `rowVerdict`, the same predicate as the cells): ▲ B better / ▼ B
+ *  worse / = same. */
 export function questionTally(rows: readonly Pick<Row, 'def' | 'better' | 'perPerson' | 'na' | 'descriptive' | 'd'>[], q: Question): { better: number; worse: number; same: number } {
   const t = { better: 0, worse: 0, same: 0 };
   for (const x of rows) {
-    if (x.def.q !== q || x.na || x.descriptive || x.perPerson === 'present' || !x.def.better || x.def.info || x.d.verdict === 'no data') continue;
-    if (x.better === true) t.better++; else if (x.better === false) t.worse++; else t.same++;
+    if (x.def.q !== q) continue;
+    const v = rowVerdict(x);
+    if (v === 'better') t.better++; else if (v === 'worse') t.worse++; else if (v === 'same') t.same++;
   }
   return t;
 }
+/** What a row is about, in words for the question sentence (R5-FIX8). */
+export function rowPhrase(def: MetricDef): string {
+  const m = /^amenity_(.+)_(mean|p90)_s$/.exec(def.key);
+  if (m) return m[2] === 'mean' ? `walks to the ${amenityLabel(m[1])}` : `the longest walks to the ${amenityLabel(m[1])}`;
+  const P: Record<string, string> = {
+    core_walk_mean_s: 'walks to cores', core_walk_p90_s: 'the longest walks to cores', core_cross_share: 'desks crossing the plate', lift_wait_mean_s: 'lift waits', lift_wait_p95_s: 'long lift waits',
+    queue_delay_total_ps: 'time lost queueing', queue_delay_worst_ps: 'time lost at the worst element', queue_max: 'the longest queue', queue_wait_mean_s: 'queue waits', queue_wait_p95_s: 'long queue waits',
+    rooms_over_capacity: 'rooms over capacity', encounters_per_ph: 'encounters', chance_encounters_per_person_hour: 'chance encounters', copresence_share: 'sitting near a teammate', copresence_per_100m2: 'people sitting near a teammate per 100 m²',
+  };
+  return P[def.key] ?? def.label.toLowerCase();
+}
+const uniqWords = (xs: string[]) => [...new Set(xs)];
+const listWords = (xs: readonly string[]) => (xs.length <= 1 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** One sentence per question from its rows (R5-FIX8): "Q1: B is better on walks to cores; worse on lift waits; the
+ *  rest is the same". */
+export function questionSentence(rows: readonly Row[], q: Question): string {
+  const mine = rows.filter((x) => x.def.q === q), v = (k: RowVerdict) => uniqWords(mine.filter((x) => rowVerdict(x) === k).map((x) => rowPhrase(x.def)));
+  const b = v('better'), w = v('worse'), same = mine.filter((x) => rowVerdict(x) === 'same').length;
+  if (!b.length && !w.length) return `Q${q}: ${same ? 'no clear difference between A and B' : 'descriptive rows only, no verdict'}.`;
+  return `Q${q}: ${[b.length ? `B is better on ${listWords(b)}` : '', w.length ? `${b.length ? 'worse' : 'B is worse'} on ${listWords(w)}` : '', same ? 'the rest is the same' : ''].filter(Boolean).join('; ')}.`;
+}
 
-function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignModel }) {
+export function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignModel }) {
   const defs = new Map<string, MetricDef>();
   for (const d of [...a.defs, ...b.defs]) if (!defs.has(d.key)) defs.set(d.key, d);
   const singleLevel = a.people.levels === 1 && b.people.levels === 1;
@@ -167,35 +200,42 @@ function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignModel })
     }
     const d = pairedDelta(a.values[def.key] ?? [], b.values[def.key] ?? [], def.kind === 'geometry');
     const per = hasPerPerson(def);
-    const label = def.total ? `${def.label} — total` : def.unit === '/person·h' ? `${def.label} · person-hours = mean present × ${fmt(hours, 0)} h` : def.label;
+    const wa = def.key === 'queue_delay_worst_ps' ? worstElement(a) : null, wb = def.key === 'queue_delay_worst_ps' ? worstElement(b) : null;
+    const base = wa || wb ? `${def.label} (A: ${wa?.name ?? 'none'} · B: ${wb?.name ?? 'none'})` : def.label;
+    const label = def.total ? `${base} — total` : base;
     // A total that scales with headcount is descriptive (R4-FIX6a): its per-arrived-person row below carries the verdict.
     rows.push({ key: def.key, def, label, unit: def.unit, sa: a.metrics[def.key], sb: b.metrics[def.key], d, better: def.total ? null : verdictOf(def, d), descriptive: !!def.total });
     if (per) {
       const va = perSeed(a.values[def.key] ?? [], a.people.arrived_distinct ?? []), vb = perSeed(b.values[def.key] ?? [], b.people.arrived_distinct ?? []), dp = pairedDelta(va, vb);
-      rows.push({ key: `${def.key}__per_arrived_person`, def, label: `${def.label} — per person who arrived`, unit: perPersonUnit(def.unit), sa: statOf(va), sb: statOf(vb), d: dp, better: verdictOf(def, dp), perPerson: 'arrived' });
+      rows.push({ key: `${def.key}__per_arrived_person`, def, label: `${base} — per person who arrived`, unit: perPersonUnit(def.unit), sa: statOf(va), sb: statOf(vb), d: dp, better: verdictOf(def, dp), perPerson: 'arrived' });
       const pa = perSeed(a.values[def.key] ?? [], a.people.present_mean), pb = perSeed(b.values[def.key] ?? [], b.people.present_mean), dq = pairedDelta(pa, pb);
-      rows.push({ key: `${def.key}__per_present_person`, def, label: `${def.label} — per mean person present (concurrent)`, unit: perPersonUnit(def.unit), sa: statOf(pa), sb: statOf(pb), d: dq, better: null, perPerson: 'present' });
+      rows.push({ key: `${def.key}__per_present_person`, def, label: `${base} — per mean person present (concurrent)`, unit: perPersonUnit(def.unit), sa: statOf(pa), sb: statOf(pb), d: dq, better: null, perPerson: 'present' });
     }
   }
-  const verdictText = (x: Row) => (x.perPerson === 'present' ? 'secondary: no verdict' : x.descriptive ? 'descriptive: no verdict' : x.d.verdict);
-  const csv = () => downloadText('ab-scorecard.csv', toCsv(['question', 'metric', 'kind', 'a_mean', 'a_ci', 'b_mean', 'b_ci', 'delta', 'delta_ci', 'delta_rel', 'verdict', 'seeds'],
-    rows.map((x) => [x.def.q, x.key, x.def.kind, x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.d.rel, x.na ?? verdictText(x), r.seeds.join(' ')])));
+  const verdictText = (x: Row) => { const v = rowVerdict(x); return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? 'same' : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
+  const csv = () => downloadText('ab-scorecard.csv', toCsv(['question', 'metric', 'kind', 'a_mean', 'a_ci', 'b_mean', 'b_ci', 'delta', 'delta_ci', 'delta_rel', 'verdict', 'seeds', 'a_display', 'b_display', 'delta_display'],
+    rows.map((x) => [x.def.q, x.key, x.def.kind, x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.d.rel, x.na ?? verdictText(x), r.seeds.join(' '), x.na ? '' : String(cell(x, x.sa)), x.na ? '' : String(cell(x, x.sb)), x.na ? '' : delta(x)])));
   const kindOf = (x: Row): NumKind => (x.def.unit === '%' ? 'pct' : x.perPerson ? 'sig' : kindOfUnit(x.def.unit));
   const cell = (x: Row, s?: Stat) => (x.perPerson ? (s ? fmtStat(s, '', 2, x.def.scale ?? 1, 'sig') : '—') : metricText(x.def, s));
+  /** Decimals of the A and B values as printed (R5-FIX8: the Δ is printed at that place). */
+  const decOf = (x: Row, st?: Stat) => { if (!st || !Number.isFinite(st.mean)) return 0; const sc = x.def.scale ?? 1; const [m] = meanCiParts(st.mean * sc, st.exact || !(st.n > 1) ? NaN : st.ci * sc, kindOf(x)); return m.includes('.') ? m.length - m.indexOf('.') - 1 : 0; };
   const delta = (x: Row) => {
     const sc = x.def.scale ?? 1, d = x.d;
     if (!Number.isFinite(d.mean)) return '—';
-    // One rounding rule (R4-FIX6c): 3 significant figures, the CI at the mean's decimal place; % rows whole pp.
-    const [m, c] = fmtMeanCi3(d.mean * sc, Number.isFinite(d.ci) && d.ci > 0 ? d.ci * sc : NaN, kindOf(x));
-    return `${d.mean >= 0 && !m.startsWith('-') ? '+' : ''}${m}${Number.isFinite(d.ci) && d.ci > 0 ? ` ± ${c}` : ''}${deltaUnit(x.def)}`;
+    // One rounding rule (R5-FIX9) at the decimal place of the values (R5-FIX8: "−0.5 s", "+0.7 s"), extended only until
+    // the CI shows a digit; % rows in percentage points.
+    const hasCi = Number.isFinite(d.ci) && d.ci > 0;
+    const [m, c] = meanCiParts(d.mean * sc, hasCi ? d.ci * sc : NaN, kindOf(x), -Infinity, Math.max(decOf(x, x.sa), decOf(x, x.sb)));
+    const sign = m.startsWith('-') ? `−${m.slice(1)}` : `+${m}`;
+    return `${sign}${hasCi ? ` ± ${c}` : ''}${deltaUnit(x.def)}`;
   };
-  const verdictTitle = (x: Row) => x.perPerson === 'present' ? 'secondary row: per mean person present (concurrent), no verdict'
-    : x.descriptive ? 'a total that scales with headcount: descriptive, no better / worse; read the per-person row below'
-    : x.d.verdict === 'clear difference' ? 'the 5 paired runs agree: the 95 % CI of B − A excludes 0'
-    : x.d.verdict === 'within noise' ? 'the paired runs do not agree: the 95 % CI of B − A includes 0 (no verdict)'
-    : x.d.verdict === 'geometry: exact' ? 'plan geometry: no seed variance, the difference is exact'
-    : x.d.verdict === 'single seed' ? 'one seed: no CI, no verdict' : 'no data';
+  const verdictTitle = (x: Row) => { const v = rowVerdict(x); return v === 'secondary' ? 'secondary row: per mean person present (concurrent), no verdict'
+    : v === 'descriptive' ? (x.descriptive ? 'a total that scales with headcount: descriptive, no better / worse; read the per-person row below' : x.def.key.startsWith('utilisation') ? 'desk utilisation follows the scenario (people per desk), not the plan: descriptive' : 'no better direction: descriptive')
+    : v === 'better' || v === 'worse' ? (x.d.verdict === 'geometry: exact' ? 'plan geometry: no seed variance, the difference is exact' : `the ${r.seeds.length} paired runs agree: the 95 % CI of B − A excludes 0`)
+    : v === 'same' ? 'the paired runs do not show a difference: the 95 % CI of B − A includes 0, or the geometry is equal'
+    : v === 'none' ? 'one seed or no data: no CI, no verdict' : 'n/a'; };
   const nameA = planShort(a.plan.id), nameB = planShort(b.plan.id);
+  const totals = ([1, 2, 3, 4] as Question[]).reduce((t, q) => { const x = questionTally(rows, q); return { better: t.better + x.better, worse: t.worse + x.worse, same: t.same + x.same }; }, { better: 0, worse: 0, same: 0 });
   return (
     <section className="panel">
       <header className="row">
@@ -206,31 +246,38 @@ function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignModel })
         </div>
         <button className="ghost" onClick={csv}>CSV</button>
       </header>
+      {/* The bottom line (R5-FIX8): two lines built from the question sentences, on the per-person basis. */}
+      <div className="bottomline">
+        <p><b>Bottom line (per person who arrived):</b> B is better on {totals.better} of {totals.better + totals.worse + totals.same} rows with a verdict, worse on {totals.worse}, the same on {totals.same}.</p>
+        <p>{([1, 2, 3, 4] as Question[]).map((q) => questionSentence(rows, q)).filter((x) => /better|worse/.test(x)).join(' ') || 'No question shows a clear difference between A and B.'}</p>
+      </div>
       <PeopleHeader a={a} b={b} r={r} />
       {([1, 2, 3, 4] as Question[]).map((q) => {
         const t = questionTally(rows, q);
         return (
           <div key={q} className="table-wrap score">
-            {/* Per-question summary strip (R4-FIX6e). */}
-            <p className="tally"><b>Q{q}:</b> B better on {t.better}, worse on {t.worse}, no clear difference on {t.same} <span className="muted">(per-person rows)</span></p>
+            {/* Per-question sentence and strip (R4-FIX6e, R5-FIX8): the same predicate as the cells. */}
+            <p className="qsentence">{questionSentence(rows, q)}</p>
+            <p className="tally"><b>Q{q}:</b> <span style={{ color: DELTA_BETTER }}>▲ B better on {t.better}</span>, <span style={{ color: DELTA_WORSE }}>▼ worse on {t.worse}</span>, = same on {t.same} <span className="muted">(per-person rows; grey rows are descriptive)</span></p>
             <table>
               <thead><tr><th>Q{q} · {QUESTIONS[q].title}</th><th>A</th><th>B</th><th>Δ (B − A)</th><th>verdict</th><th>Δ %</th></tr></thead>
               <tbody>{rows.filter((x) => x.def.q === q).map((x) => {
                 const { def, d, better } = x;
                 const flag = !x.perPerson && (overUtilised(def.key, a.metrics[def.key]?.mean ?? 0) || overUtilised(def.key, b.metrics[def.key]?.mean ?? 0));
-                const g = def.better && !x.descriptive ? BETTER_GLYPH[def.better] : null;
+                const verdict = rowVerdict(x);
+                const g = def.better && verdict !== 'descriptive' ? BETTER_GLYPH[def.better] : null;
                 if (x.na) return (
                   <tr key={x.key} className="na"><td>{x.label} <span className="muted">[{x.unit}]</span></td><td colSpan={5} className="muted">{x.na} (plans A and B have one level each; the stair-share row below still applies to any level change)</td></tr>
                 );
                 return (
-                  <tr key={x.key} title={flag ? OVER_NOTE : undefined} className={x.perPerson === 'present' ? 'pp secondary' : x.perPerson === 'arrived' ? 'pp primary' : x.descriptive ? 'descriptive' : undefined}>
-                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{x.descriptive && <i className="chip-desc" title="scales with headcount: no better / worse">descriptive</i>}{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}</td>
+                  <tr key={x.key} title={flag ? OVER_NOTE : undefined} className={x.perPerson === 'present' ? 'pp secondary' : x.perPerson === 'arrived' ? 'pp primary' : verdict === 'descriptive' ? 'descriptive' : undefined}>
+                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}</td>
                     <td>{cell(x, x.sa)}</td>
                     <td>{cell(x, x.sb)}</td>
                     <td>{delta(x)}</td>
-                    <td title={verdictTitle(x)}>{x.perPerson === 'present' ? <span className="muted">— (secondary)</span> : x.descriptive ? <span className="muted">—</span>
-                      : better === true ? <b className="good" style={{ color: DELTA_BETTER }}>▲ B better</b> : better === false ? <b className="bad" style={{ color: DELTA_WORSE }}>▼ B worse</b>
-                      : <i className={`cert c-${d.verdict.replace(/[\s:]+/g, '-')}`}>{d.verdict === 'within noise' ? 'no clear difference' : d.verdict}</i>}</td>
+                    <td title={verdictTitle(x)} data-verdict={verdict}>{verdict === 'secondary' ? <span className="muted">— (secondary)</span> : verdict === 'descriptive' ? <i className="chip-desc">descriptive</i>
+                      : verdict === 'better' ? <b className="good" style={{ color: DELTA_BETTER }}>▲ B better</b> : verdict === 'worse' ? <b className="bad" style={{ color: DELTA_WORSE }}>▼ B worse</b>
+                      : verdict === 'same' ? <span className="same">= same</span> : <span className="muted">no verdict ({d.verdict})</span>}</td>
                     <td>{showRel(def) && Number.isFinite(d.rel) ? `${d.rel >= 0 ? '+' : ''}${fmt(100 * d.rel, 0)} %` : ''}</td>
                   </tr>
                 );
@@ -240,7 +287,7 @@ function Scorecard({ r, a, b }: { r: AbResult; a: DesignModel; b: DesignModel })
         );
       })}
       <details className="how"><summary>how computed</summary>
-        <p>Both sides use the same run config, so the same §2.4 scenario; only the plan differs. Seeds [{r.seeds.join(', ')}] are paired: Δ is computed per seed (B − A) and its 95 % CI is t₀.₉₇₅ × sd(Δ) / √N. A row is a clear difference when that CI excludes 0, otherwise no clear difference; plan-geometry rows (walk times) have no seed variance and are exact. One seed = no CI, labelled. Build {r.build_hash} · day {r.scenario.day_type} · window {fmt(r.scenario.window.start_s / 3600)}–{fmt(r.scenario.window.end_s / 3600)} h · whole run. Numbers: the mean to 3 significant figures and the CI at the mean's decimal place; people to 1 decimal; percentages whole.</p>
+        <p>Both sides use the same run config, so the same scenario; only the plan differs. {PER_PERSON_HOUR_HOW(Number(fmt(hours, 0)))} Rows in {PER_PH}. Seeds [{r.seeds.join(', ')}] are paired: Δ is computed per seed (B − A) and its 95 % CI is t₀.₉₇₅ × sd(Δ) / √N. A row is ▲ B better or ▼ B worse when that CI excludes 0, otherwise = same; plan-geometry rows (walk times) have no seed variance and are exact. One seed = no CI, labelled. Build {r.build_hash} · day {r.scenario.day_type} · window {fmt(r.scenario.window.start_s / 3600)}–{fmt(r.scenario.window.end_s / 3600)} h · whole run. Numbers: the mean to 3 significant figures and the CI at the mean's decimal place; people to 1 decimal; percentages whole.</p>
       </details>
     </section>
   );
@@ -381,11 +428,13 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   const shownLabels = useMemo(() => (data ? labelledAreas(data.areas, dg) : new Set<string>()), [data, dg]);
   const draw = (side: 'a' | 'b' | 'd') => (ctx: CanvasRenderingContext2D, v: View) => {
     const m = side === 'a' ? a : b;
+    // Value labels go through one collision pass after the room names (R5-FIX10): collected here, placed at the end.
+    const values: ValueLabel[] = [];
     drawPlan(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: false });
     if (g && data) {
       if (side === 'a') drawField(ctx, v, g, data.fa, data.top, seqRamp(field === 'presence' ? 'presence' : 'encounters'));
       if (side === 'b') drawField(ctx, v, g, data.fb, data.top, seqRamp(field === 'presence' ? 'presence' : 'encounters'));
-      if (side === 'd') drawAreas(ctx, v, data.areas, data.ext, better, (x) => sign(x, dg), shownLabels, dg);
+      if (side === 'd') values.push(...drawAreas(ctx, v, data.areas, data.ext, better, (x) => sign(x, dg), shownLabels, dg));
       if (data.mask) hatchRooms(ctx, v, (side === 'a' ? roomsA : roomsB).filter((r) => isWc(r.tag)));
     }
     if (side === 'd' && field === 'core' && zones) {
@@ -401,21 +450,24 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
       ctx.restore();
       for (const z of zones.cells) {
         const [x, y] = toScreen(v, z.x0, z.y0 + z.T), s = z.T * v.scale;
-        if (s >= 30 && Number(Math.abs(z.d).toFixed(1)) !== 0) valueText(ctx, `${sign(z.d, 1)} s`, x + s / 2, y + s / 2, deltaFill(z.d, zones.ext, 'lower'));
+        if (s >= 30 && Number(Math.abs(z.d).toFixed(1)) !== 0) values.push({ text: `${sign(z.d, 1)} s`, x: x + s / 2, y: y + s / 2, fill: deltaFill(z.d, zones.ext, 'lower'), weight: Math.abs(z.d) });
       }
     }
     if (side === 'd') drawGhost(ctx, v, a.plan, level);
     drawWalls(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: false });
     // Room names on a paper halo, readable on dark fills (R4-FIX7d).
     const dotPts = field === 'core' ? (side === 'd' ? b : m).static.core.rows.filter((r) => r.level === level).map((r) => toScreen(v, r.point[0], r.point[1])) : [];
-    drawPlanLabels(ctx, v, side === 'd' ? b.plan : m.plan, level, { halo: true, avoidPts: dotPts });
-    if (side === 'd' && data) for (const ar of data.areas) if (ar.poly && shownLabels.has(ar.key)) { const [cx, cy] = labelAnchor(ar.poly), [x, y] = toScreen(v, cx, cy); valueText(ctx, sign(ar.value, dg), x, y + 12, deltaFill(ar.value, data.ext, better)); } // under the room name
+    // Room names and lift ids win the collision pass (R5-FIX10); the value labels place around them.
+    const named = drawPlanLabels(ctx, v, side === 'd' ? b.plan : m.plan, level, { halo: true, avoidPts: dotPts });
+    if (side === 'd' && data) for (const ar of data.areas) if (ar.poly && shownLabels.has(ar.key) && ar.key !== (largest as { key?: string } | null)?.key) { const [cx, cy] = labelAnchor(ar.poly), [x, y] = toScreen(v, cx, cy); values.push({ text: sign(ar.value, dg), x, y: y + 12, fill: deltaFill(ar.value, data.ext, better), weight: Math.abs(ar.value) }); } // under the room name
     if (field === 'core') {
-      if (side === 'd') { if (!zones) for (const x of desks) { if (x.a !== undefined && x.b !== undefined) dot(ctx, v, x.point, deltaFill(x.b - x.a, dExt, 'lower'), Number(Math.abs(x.b - x.a).toFixed(1)) ? `${sign(x.b - x.a, 1)} s` : ''); else cross(ctx, v, x.point); } }
-      else for (const r of m.static.core.rows.filter((x) => x.level === level)) dot(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : WHITE, r.core ? `${fmt(r.core.s, 0)} s` : '');
+      if (side === 'd') { if (!zones) for (const x of desks) { if (x.a !== undefined && x.b !== undefined) values.push(dot(ctx, v, x.point, deltaFill(x.b - x.a, dExt, 'lower'), Number(Math.abs(x.b - x.a).toFixed(1)) ? `${sign(x.b - x.a, 1)} s` : '', Math.abs(x.b - x.a))); else cross(ctx, v, x.point); } }
+      else for (const r of m.static.core.rows.filter((x) => x.level === level)) values.push(dot(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : WHITE, r.core ? `${fmt(r.core.s, 0)} s` : '', r.core?.s ?? 0));
     }
-    // The largest difference ringed and printed (R4-FIX7b).
-    if (side === 'd' && largest) ringLargest(ctx, v, largest, `${sign(largest.value, field === 'core' ? 1 : dg)}${field === 'core' ? ' s' : ''}`);
+    const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1);
+    // The largest difference ringed and printed (R4-FIX7b), its tag kept inside the pane (R5-FIX10: no "−3.7 s" clip).
+    const tag = side === 'd' && largest ? ringLargest(ctx, v, largest, `${sign(largest.value, field === 'core' ? 1 : dg)}${field === 'core' ? ' s' : ''}`, W, H, named.rects) : null;
+    for (const p of placeValueLabels(values.filter((x) => x.text), (t) => { ctx.font = VALUE_FONT; return ctx.measureText(t).width; }, [...named.rects, ...(tag ? [tag] : [])], W, H - 30)) valueText(ctx, p.text, (p.box[0] + p.box[2]) / 2, (p.box[1] + p.box[3]) / 2, p.fill);
   };
   // Hover (R3-FIX1f): the value under the cursor, as on the plans.
   const cellAt = (wx: number, wy: number) => (g ? (() => { const i = Math.floor((wx - g.x0) / g.cell), j = Math.floor((wy - g.y0) / g.cell); return i >= 0 && j >= 0 && i < g.cols && j < g.rows ? j * g.cols + i : -1; })() : -1);
@@ -424,13 +476,13 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     const c = cellAt(wx, wy);
     if (c < 0) return '';
     if (field === 'core') {
-      if (side !== 'd') { const m = side === 'a' ? a : b, r = m.static.core.rows.filter((x) => x.level === level).find((x) => Math.hypot(x.point[0] - wx, x.point[1] - wy) < 0.6); return r?.core ? `${side.toUpperCase()}: ${fmt(r.core.s, 1)} s walk to ${r.core.ref} from desk ${r.anchor}` : `${side.toUpperCase()}: ${where(side === 'a' ? roomsA : roomsB, side === 'a' ? idx?.a : idx?.b, c)}`; }
+      if (side !== 'd') { const m = side === 'a' ? a : b, r = m.static.core.rows.filter((x) => x.level === level).find((x) => Math.hypot(x.point[0] - wx, x.point[1] - wy) < 0.6); return r?.core ? `${side.toUpperCase()}: ${deskName(m.plan, r.anchor)}: ${fmt(r.core.s, 1)} s walk to ${verticalName(m.plan, r.core.ref, level)}` : `${side.toUpperCase()}: ${where(side === 'a' ? roomsA : roomsB, side === 'a' ? idx?.a : idx?.b, c)}`; }
       if (zones) { const z = zones.cells.find((q) => wx >= q.x0 && wx < q.x0 + q.T && wy >= q.y0 && wy < q.y0 + q.T); return z ? `B − A = ${sign(z.d, 1)} s walk to core in this ${fmt(T, 0)} m zone (A ${z.na} desks, B ${z.nb})` : ''; }
       const x = matched.find((q) => Math.hypot(q.point[0] - wx, q.point[1] - wy) < 0.6);
       return x ? `B − A = ${sign(x.b! - x.a!, 1)} s at this desk` : '';
     }
     if (!data) return '';
-    if (data.mask?.[c]) return 'WC: left out (model artefact: no stall targets)';
+    if (data.mask?.[c]) return 'WC: left out (not modelled reliably)';
     if (side === 'a') return `A: ${fmt(data.fa[c], dg)} ${cellUnit} at this cell (${where(roomsA, idx?.a, c)})`;
     if (side === 'b') return `B: ${fmt(data.fb[c], dg)} ${cellUnit} at this cell (${where(roomsB, idx?.b, c)})`;
     const ar = areaAt(wx, wy, c);
@@ -476,7 +528,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
           <button className={per100 ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 people who arrived</button>
         </span>}
         {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
-        {field === 'encounters' && <label className="checks"><input type="checkbox" checked={showWc} onChange={(e) => setShowWc(e.target.checked)} />show WCs (model artefact: no stall targets)</label>}
+        {field === 'encounters' && <label className="checks"><input type="checkbox" checked={showWc} onChange={(e) => setShowWc(e.target.checked)} />show WCs (not modelled reliably)</label>}
         {field === 'core' && <label className="checks"><input type="checkbox" checked={relBins} onChange={(e) => setRelBins(e.target.checked)} />relative to this plan (quantiles)</label>}
       </div>
       {g && <div className="delta-grid">
@@ -493,7 +545,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
             <span className="lg muted">plan geometry, exact; fixed ±{CORE_DELTA_S} s at {Math.round(CORE_DELTA_ALPHA * 100)} % opacity{zones ? `; each ${fmt(T, 0)} m desk zone with desks in both plans is shaded by mean B − mean A, inside the desk rooms only` : '; desks matched by id or position ≤ 0.5 m'}; dashed grey = A's walls</span></>
           : data && <><span className="lg">A, B <span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${seqColours.join(',')})` }} /><span>≥ {fmt(data.top, dg)} {cellUnit}</span><span className="muted">mean over {n} seed{n > 1 ? 's' : ''}, {perR}</span></span>
             {better ? ends(`better for B (+${fmt(data.ext, dg)})`, `(−${fmt(data.ext, dg)}) worse for B`) : ends(`less in B (−${fmt(data.ext, dg)})`, `(+${fmt(data.ext, dg)}) more in B`)}
-            {data.mask && <span className="lg"><i className="sw hatch" />WC (hatched, left out: model artefact)</span>}
+            {data.mask && <span className="lg"><i className="sw hatch" />WC (hatched, left out: not modelled reliably)</span>}
             <details className="how"><summary>how computed</summary><p>{unit} · square-root scale for A, B (top = 98th percentile of the cells of both); linear for B − A, colour clipped at the 98th percentile of |room Δ|{data.full > data.ext ? ` (largest ${fmt(data.full, dg)})` : ''} · values printed in rooms of at least {LABEL_MIN_M2} m² and the {LABEL_TOP} largest differences, the rest on hover · {topText('A', data.topA, idx?.a, roomsA, dg, cellUnit, where)}{data.topB.i >= 0 ? ` · ${topText('B', data.topB, idx?.b, roomsB, dg, cellUnit, where)}` : ''} · dashed grey = A's walls{per100 ? ` · per 100 people who arrived: A × 100 / ${fmt(arrA, 1)}, B × 100 / ${fmt(arrB, 1)}` : ''}</p></details></>}
       </div>
     </section>
@@ -501,28 +553,63 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
 }
 const topText = (s: 'A' | 'B', t: { i: number; v: number }, ix: Int32Array | undefined, rooms: readonly { id: string; label?: string }[], dg: number, cellUnit: string, where: (rooms: never, ix: Int32Array | undefined, c: number) => string) => (t.i >= 0 ? `${s} top cell ${fmt(t.v, dg)} ${cellUnit} in ${where(rooms as never, ix, t.i)}` : '');
 
-/** B − A areas: rooms filled in their B − A colour, zones as squares (R3-FIX8b); values only where `labelled` (R4-FIX7d). */
-function drawAreas(ctx: CanvasRenderingContext2D, v: View, areas: readonly AggArea[], ext: number, better: 'lower' | 'higher' | null, label: (x: number) => string, labelled: ReadonlySet<string>, digits: number) {
+/** A value label of a delta map waiting for the collision pass (R5-FIX10). */
+export interface ValueLabel { text: string; x: number; y: number; fill?: string; /** Placement order: larger first. */ weight: number }
+const VALUE_FONT = '600 10px system-ui, sans-serif';
+/**
+ * One collision pass for the value labels of a delta map (R5-FIX10): largest |value| first, each at its spot or 12 px
+ * above / below it, never over a room name, a lift id, the largest-difference tag or another value, and inside the pane;
+ * a value that finds no place is left to the click popover. Returns the placed boxes.
+ */
+export function placeValueLabels(vals: readonly ValueLabel[], measure: (t: string) => number, taken: readonly (readonly [number, number, number, number])[], W: number, H: number, pad = 2): { text: string; fill?: string; box: [number, number, number, number] }[] {
+  const out: { text: string; fill?: string; box: [number, number, number, number] }[] = [], used: (readonly [number, number, number, number])[] = [...taken];
+  const hitR = (r: readonly number[]) => used.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+  for (const vl of [...vals].sort((p, q) => q.weight - p.weight)) {
+    const w = measure(vl.text) + 6, h = 13;
+    for (const dy of [0, 12, -12]) {
+      const box: [number, number, number, number] = [vl.x - w / 2, vl.y + dy - h / 2, vl.x + w / 2, vl.y + dy + h / 2];
+      if (box[0] < pad || box[1] < pad || box[2] > W - pad || box[3] > H - pad || hitR(box)) continue;
+      used.push(box); out.push({ text: vl.text, fill: vl.fill, box });
+      break;
+    }
+  }
+  return out;
+}
+
+/** B − A areas: rooms filled in their B − A colour, zones as squares (R3-FIX8b); the values of the `labelled` ones are
+ *  returned for the collision pass (R4-FIX7d, R5-FIX10). */
+function drawAreas(ctx: CanvasRenderingContext2D, v: View, areas: readonly AggArea[], ext: number, better: 'lower' | 'higher' | null, label: (x: number) => string, labelled: ReadonlySet<string>, digits: number): ValueLabel[] {
+  const out: ValueLabel[] = [];
   for (const ar of areas) {
     if (!ar.value) continue;
     const fill = deltaFill(ar.value, ext, better);
     ctx.globalAlpha = 0.75; ctx.fillStyle = fill;
     if (ar.poly) { ctx.beginPath(); ar.poly.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill(); }
-    else if (ar.box) { const [x, y] = toScreen(v, ar.box[0], ar.box[1] + ar.box[2]), s = ar.box[2] * v.scale; ctx.fillRect(x, y, s, s); ctx.globalAlpha = 1; if (s >= 30 && labelled.has(ar.key) && Number(Math.abs(ar.value).toFixed(digits))) valueText(ctx, label(ar.value), x + s / 2, y + s / 2, fill); }
+    else if (ar.box) { const [x, y] = toScreen(v, ar.box[0], ar.box[1] + ar.box[2]), s = ar.box[2] * v.scale; ctx.fillRect(x, y, s, s); ctx.globalAlpha = 1; if (s >= 30 && labelled.has(ar.key) && Number(Math.abs(ar.value).toFixed(digits))) out.push({ text: label(ar.value), x: x + s / 2, y: y + s / 2, fill, weight: Math.abs(ar.value) }); }
     ctx.globalAlpha = 1;
   }
+  return out;
 }
 
 /** A value printed on a map: 10 px on a halo; white with a dark halo when the fill under it is dark (luminance < 0.4,
  *  R4-FIX7d). */
 function valueText(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, fill?: string) {
   const dark = !!fill && luminance(fill) < 0.4;
-  ctx.save(); ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = dark ? 'rgba(11,11,11,0.75)' : 'rgba(252,252,251,0.95)'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.font = VALUE_FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = dark ? 'rgba(11,11,11,0.75)' : 'rgba(252,252,251,0.95)'; ctx.lineJoin = 'round';
   ctx.strokeText(t, x, y + 3); ctx.fillStyle = dark ? WHITE : INK.primary; ctx.fillText(t, x, y + 3); ctx.restore();
 }
 
-/** The largest difference ringed (R4-FIX7b): the room outline, the zone square or a ring round the desk, with its value. */
-function ringLargest(ctx: CanvasRenderingContext2D, v: View, m: { poly?: readonly (readonly [number, number])[]; box?: [number, number, number]; p?: [number, number] }, text: string) {
+/** The tag box of the largest difference (R5-FIX10): centred on its top-right corner, moved down past the room names
+ *  and lift ids, and kept inside the pane padding. */
+export function largestTagBox(tx: number, ty: number, w: number, W: number, H: number, taken: readonly (readonly [number, number, number, number])[] = [], pad = 4): [number, number, number, number] {
+  const x0 = Math.max(pad, Math.min(W - pad - w, tx - w / 2));
+  let y0 = Math.max(pad, Math.min(H - pad - 15, ty - 16));
+  for (let k = 0; k < 6 && taken.some((q) => x0 < q[2] && x0 + w > q[0] && y0 < q[3] && y0 + 15 > q[1]); k++) y0 = Math.min(H - pad - 15, y0 + 16);
+  return [x0, y0, x0 + w, y0 + 15];
+}
+/** The largest difference ringed (R4-FIX7b): the room outline, the zone square or a ring round the desk, with its value;
+ *  returns its tag box. */
+function ringLargest(ctx: CanvasRenderingContext2D, v: View, m: { poly?: readonly (readonly [number, number])[]; box?: [number, number, number]; p?: [number, number] }, text: string, W = Infinity, H = Infinity, taken: readonly (readonly [number, number, number, number])[] = []): [number, number, number, number] {
   ctx.save(); ctx.strokeStyle = SELECTION; ctx.lineWidth = 2.5; ctx.setLineDash([6, 3]);
   let tx = 0, ty = 0;
   if (m.poly) { ctx.beginPath(); m.poly.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); const ps = m.poly.map((p) => toScreen(v, p[0], p[1])); tx = Math.max(...ps.map((p) => p[0])); ty = Math.min(...ps.map((p) => p[1])); }
@@ -530,9 +617,10 @@ function ringLargest(ctx: CanvasRenderingContext2D, v: View, m: { poly?: readonl
   else if (m.p) { const [x, y] = toScreen(v, m.p[0], m.p[1]); ctx.beginPath(); ctx.arc(x, y, 10, 0, 2 * Math.PI); ctx.stroke(); tx = x + 10; ty = y - 10; }
   ctx.setLineDash([]);
   ctx.font = '700 11px system-ui, sans-serif';
-  const w = ctx.measureText(text).width + 8;
-  ctx.fillStyle = SELECTION; ctx.fillRect(tx - w / 2, ty - 16, w, 15); ctx.fillStyle = WHITE; ctx.textAlign = 'center'; ctx.fillText(text, tx, ty - 5);
+  const w = ctx.measureText(text).width + 8, box = largestTagBox(tx, ty, w, W, H, taken);
+  ctx.fillStyle = SELECTION; ctx.fillRect(box[0], box[1], w, 15); ctx.fillStyle = WHITE; ctx.textAlign = 'center'; ctx.fillText(text, (box[0] + box[2]) / 2, box[1] + 11);
   ctx.restore();
+  return box;
 }
 
 /** WC rooms hatched (R3-FIX7). */
@@ -547,10 +635,11 @@ function hatchRooms(ctx: CanvasRenderingContext2D, v: View, rooms: readonly { po
   }
 }
 
-function dot(ctx: CanvasRenderingContext2D, v: View, p: [number, number], fill: string, text: string) {
+/** A desk dot; its text (zoomed in) goes to the collision pass (R5-FIX10). */
+function dot(ctx: CanvasRenderingContext2D, v: View, p: [number, number], fill: string, text: string, weight = 0): ValueLabel {
   const [x, y] = toScreen(v, p[0], p[1]), r = Math.max(3.5, 0.28 * v.scale);
   ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = INK.primary; ctx.stroke();
-  if (text && v.scale >= 24) { ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = INK.primary; ctx.fillText(text, x + r + 2, y + 3); }
+  return { text: text && v.scale >= 24 ? text : '', x: x + r + 2 + 14, y, weight };
 }
 
 /** A desk found only in B: a small grey cross (no walk-time comparison possible). */

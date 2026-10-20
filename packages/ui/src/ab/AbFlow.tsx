@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Plan } from '@behavior-sim/sim-core';
 import type { SeedSet } from '../app/design/seedSet';
 import { FlowController } from '../app/flow/controller';
+import { busyText } from '../app/flow/links';
 import { AnimClock } from '../app/flow/clock';
 import { buildFlowSet, type FlowSet } from '../app/flow/model';
 import { peakWindow } from '@behavior-sim/sim-core';
@@ -112,9 +113,9 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
         <FlowPane title={`B: ${short(b.plan)}${Number.isFinite(arrB) ? ` · ${fmt(arrB, 0)} people arrived` : ''}`} side="B" c={ctl.B} plan={b.plan} level={level} box={box} shared={shared} onNote={onNote} />
       </div>
       <p className="sub">drag = pan · Ctrl + wheel = zoom · double-click = fit (both panes together) · click a door for its numbers</p>
-      <FlowLegend c={ctl.A} start_s={start_s} />
+      <FlowLegend c={ctl.A} start_s={start_s} other={ctl.B} names={[`A: ${short(a.plan)}`, `B: ${short(b.plan)}`]} />
       <details className="how"><summary>how computed (A | B panes)</summary>
-        <p>One peak hour for both: the busiest 60 min of walking over all runs of A and B; run-set windows over the {a.seeds.length} paired seeds; width scale = the larger of A's and B's own tops. Door rates (p/min/m) always from all people, never per 100.</p>
+        <p>One peak hour for both: the busiest 60 min of walking over all runs of A and B; run-set windows over the {a.seeds.length} paired seeds; width scale = the larger of A's and B's own tops. Door rates (people/min per metre of door) always from all people, never per 100.</p>
         {(['A', 'B'] as const).map((s) => notes[s] && <p key={s}><b>{s}:</b> {notes[s]}</p>)}
       </details>
     </section>
@@ -175,7 +176,7 @@ function FlowPane({ title, side, c, plan, level, box, shared, onNote }: { title:
         const thr = clipOf(ov, ov.view), hid = hiddenLinks(ov.view, thr), u = ov.view?.per === 'hour' ? '/h' : ov.view?.per === 'day' ? '/day' : ' so far';
         const rib = ov.show.ribbons && ov.scale.ribbonMax > 0 ? ` · ribbons drawn ≥ ${fmt(minShareOf(ov.ribbonView ?? null, ov.show) * ov.scale.ribbonMax, 1)} trips/day${c.normLabel}` : '';
         const bz = c.busiest();
-        const pk = bz ? ` · busiest: ${fmt(bz.n, bz.n < 10 ? 1 : 0)}${u}${c.normLabel} on the ${bz.name}` : '';
+        const pk = bz ? ` · busiest: ${busyText(bz.n)}${u}${c.normLabel} on ${bz.name}` : '';
         const n = ov.view && ov.scale.flowMax > 0 ? `lines drawn ≥ ${fmt(thr, thr < 10 ? 1 : 0)}${u}${c.normLabel} · ${hid.n} link${hid.n === 1 ? '' : 's'} hidden (${fmt(100 * hid.share, 1)} % of crossings)${rib}${pk}` : '';
         setNote(n);
       });

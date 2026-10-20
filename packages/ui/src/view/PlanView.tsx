@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Pt } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
 import { PlanRenderer, type DesignOverlay, type LayerState, type Legend } from './PlanRenderer';
-import { fitView, levelBox, type View } from './transform';
+import { fitView, levelBox, toWorld, type View } from './transform';
 import type { VgaResult } from '../layers/syntaxOverlay';
 import type { FlowController } from '../app/flow/controller';
 import { EMPTY_MOVEMENT } from '../layers/movement';
@@ -67,6 +67,9 @@ export function PlanView(props: {
   // The title strip and the scale bar sit under the plan: fit above them (R4-FIX8c).
   const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(session.plan, id), Math.max(200, ren.width - gutterRef.current), Math.max(120, ren.height - (ren.title.length ? 22 : 0)), 1);
   const [w, setW] = useState(800);
+  // Numbered room key (R5-FIX7): rooms whose name did not fit get a number on the plan, listed here under the plan.
+  const [roomKey, setRoomKey] = useState('');
+  const syncKey = () => { const k = r.current?.roomKey ?? []; const t = k.map((x) => `${x.n} ${x.name}`).join(' · '); setRoomKey((o) => (o === t ? o : t)); };
   const atFit = useRef(true);
   /** Report whether the view is at fit (R4-FIX1b), only on a change. */
   const report = () => {
@@ -80,7 +83,7 @@ export function PlanView(props: {
 
   const paint = () => {
     cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => { report(); r.current?.render(); if (r.current) props.onLegend?.(r.current.legend); });
+    raf.current = requestAnimationFrame(() => { report(); r.current?.render(); if (r.current) { props.onLegend?.(r.current.legend); syncKey(); } });
   };
   const fitScale = () => { const ren = r.current, lv = session.plan?.levels[level]; return ren && lv ? fitBox(ren, lv.id) : null; };
   /** Animate the view to `to` over FOCUS_MS (ease-out). */
@@ -101,7 +104,7 @@ export function PlanView(props: {
     };
     anim.current = requestAnimationFrame(step);
   };
-  const fit = (animated = false) => { const v = fitScale(); if (!v || !r.current) return; tipsRef.current.setPop(null); fitRef.current?.(); if (animated) animateTo(v); else { r.current.view = v; paint(); } };
+  const fit = (animated = false) => { const v = fitScale(); if (!v || !r.current) return; tipsRef.current.setPop(null); r.current.halo = null; fitRef.current?.(); if (animated) animateTo(v); else { r.current.view = v; paint(); } };
 
   useEffect(() => {
     const ren = new PlanRenderer(cv.current!);
@@ -118,6 +121,8 @@ export function PlanView(props: {
       if (lv) ren.view = fitBox(ren, lv.id);
       fitted.current = !!lv;
       ren.render();
+      // A fresh fit (mount, resize, back from 3D) reports itself, so the "not at whole-plan view" chip goes (R5-FIX4b).
+      report();
     };
     const ro = new ResizeObserver(() => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(doFit); });
     if (box.current) ro.observe(box.current);
@@ -164,7 +169,8 @@ export function PlanView(props: {
   useEffect(() => { if (fitted.current) fit(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.gutter]);
 
   // Fit on request ("Fit plan", Esc).
-  useEffect(() => { if (props.fitKey) fit(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.fitKey]);
+  // Not on mount: the first ResizeObserver fit sizes the canvas first (an animated fit at the default size would undo it).
+  useEffect(() => { if (props.fitKey && fitted.current) fit(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.fitKey]);
 
   // Pointer: pan / zoom / click / hover (R2F1).
   useEffect(() => {
@@ -174,26 +180,33 @@ export function PlanView(props: {
       setView: (v) => { const ren = r.current; if (!ren) return; cancelAnimationFrame(anim.current); ren.view = v; paint(); },
       hit: (x, y) => (r.current ? hitAt(r.current.hits, x, y) : null),
       clickable: (x, y) => !!r.current?.roomAt(x, y),
-      click: (x, y, hit) => {
+      click: (x, y, hit, e) => {
         const ren = r.current; if (!ren) return;
-        const a = dispatchClick(hit, hit ? null : ren.roomInfo(x, y), x, y);
-        const hadExpanded = ren.expanded.size > 0;
-        if (a.type !== 'toggleCluster') ren.expanded.clear();
         tipsRef.current.clearTip();
+        // A "+N" chip only fans out (R5-FIX3): the event stops here, before any room pick under it.
+        if (hit?.kind === 'cluster') {
+          e?.stopPropagation();
+          if (hit.key) { if (ren.expanded.has(hit.key)) ren.expanded.delete(hit.key); else { ren.expanded.clear(); ren.expanded.add(hit.key); } }
+          tipsRef.current.setPop(null); ren.halo = null; paint();
+          return;
+        }
+        const a = dispatchClick(hit, hit ? null : ren.roomInfo(x, y), x, y);
+        const hadExpanded = ren.expanded.size > 0, hadHalo = !!ren.halo;
+        ren.expanded.clear();
+        // A Q2 gutter callout rings its circle while its popover is open (R5-FIX3).
+        ren.halo = a.type === 'popover' && a.halo ? toWorld(ren.view, a.halo[0], a.halo[1]) : null;
         if (a.type === 'pick') { tipsRef.current.setPop(null); pickRef.current?.(a.id); }
-        else if (a.type === 'toggleCluster') { if (ren.expanded.has(a.key)) ren.expanded.delete(a.key); else { ren.expanded.clear(); ren.expanded.add(a.key); } tipsRef.current.setPop(null); }
         else if (a.type === 'popover') tipsRef.current.setPop({ title: a.title, lines: a.lines, x: a.x, y: a.y });
         else if (a.type === 'core') { tipsRef.current.setPop({ title: a.title, lines: a.lines, x: a.x, y: a.y }); coreRef.current?.(a.key); }
         else tipsRef.current.setPop(null);
-        if (hadExpanded || a.type === 'toggleCluster') paint();
+        if (hadExpanded || hadHalo || ren.halo) paint();
       },
       hover: (x, y, hit) => {
         const ren = r.current; if (!ren) return;
         ren.hover = [x, y];
         tipsRef.current.hover(hit ? hit.text : ren.hoverText(x, y), x, y);
-        if (ren.design.findings.length) paint();
       },
-      leave: () => { const ren = r.current; tipsRef.current.hover('', 0, 0); if (ren && ren.hover) { ren.hover = null; paint(); } },
+      leave: () => { const ren = r.current; tipsRef.current.hover('', 0, 0); if (ren && ren.hover) ren.hover = null; },
       fit: () => fit(true),
       wheelHint: () => tipsRef.current.wheelHint(),
       panStart: () => { tipsRef.current.setPop(null); tipsRef.current.clearTip(); },
@@ -205,7 +218,7 @@ export function PlanView(props: {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || (e.target as HTMLElement)?.closest?.('input, select, textarea')) return;
-      if (tipsRef.current.pop) tipsRef.current.setPop(null); else fit(true);
+      if (tipsRef.current.pop) { tipsRef.current.setPop(null); if (r.current?.halo) { r.current.halo = null; paint(); } } else fit(true);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -214,13 +227,17 @@ export function PlanView(props: {
 
   const lv = session.plan?.levels[level];
   return (
-    <div className="planview" style={{ height: props.height }}>
-      <div className="planview-tl">
-        <button className="fitbtn" onClick={() => fit(true)} title="Fit the whole level (Esc, double-click)">Fit plan</button>
-        <span className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</span>
+    <div className="planview-outer">
+      <div className="planview" style={{ height: props.height }}>
+        <div className="planview-tl">
+          <button className="fitbtn" onClick={() => fit(true)} title="Fit the whole level (Esc, double-click)">Fit plan</button>
+          <span className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</span>
+        </div>
+        <div ref={box} className="planview-box"><canvas ref={cv} /></div>
+        <PlanTips t={tips} width={w} />
       </div>
-      <div ref={box} className="planview-box"><canvas ref={cv} /></div>
-      <PlanTips t={tips} width={w} />
+      {/* The numbered room key under the title block (R5-FIX7): rooms whose name did not fit carry a number on the plan. */}
+      {roomKey && <div className="roomkey" aria-label="rooms key"><b>Rooms:</b> {roomKey}</div>}
     </div>
   );
 }

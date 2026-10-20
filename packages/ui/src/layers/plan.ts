@@ -13,7 +13,18 @@ export interface PlanLayerOpts {
 /** Room labels drawn after the overlays (P6 visual review round 2, R2F10a): screen boxes and points to keep clear of
  *  (door callouts, desk dots, pins) and a 3 px paper halo. Round 4 (R4-FIX9b): boxes that lost the placement are
  *  returned so the caller can show them on hover. */
-export interface LabelOpts { priority?: (roomId: string) => number; avoid?: readonly Rect[]; avoidPts?: readonly (readonly [number, number])[]; halo?: boolean }
+export interface LabelOpts {
+  priority?: (roomId: string) => number; avoid?: readonly Rect[]; avoidPts?: readonly (readonly [number, number])[]; halo?: boolean;
+  /** Round 5 (R5-FIX7), plan views only (never the render-gate page): after the full name and the code, the short tag
+   *  (MTG, CONF, RECEP, COPY, OPEN, PO), then a numbered 12 px key circle listed in the "Rooms" key strip. */
+  keyTiers?: boolean;
+  /** Rooms that must carry a label or a key number (named by a callout, pin, Answer line or ring; priority Infinity):
+   *  placed first, they ignore the desk dots and draw over them on the halo. */
+  must?: ReadonlySet<string>;
+}
+/** What a label pass drew (R5-FIX7): rooms with a text label, rooms with a key number (in order), and every label box
+ *  (room names and stop ids; the Q3 capacity callouts keep clear of them, R5-FIX10). */
+export interface LabelResult { labelled: Set<string>; keyed: { n: number; id: string; name: string }[]; rects: Rect[] }
 
 /** Wall weights of the drawing conventions [px] (R4-FIX8a). */
 export const WALL_PX = { exterior: 2.0, core: 2.0, demising: 1.2, partition: 0.8, open: 0.5, furniture: 0.5 } as const;
@@ -188,13 +199,13 @@ function drawSwing(ctx: CanvasRenderingContext2D, v: View, d: Plan['doors'][numb
 }
 
 /** Room and stop labels alone, over everything drawn so far (R2F10a): call drawWalls with labels off first. */
-export function drawPlanLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: LabelOpts) {
+export function drawPlanLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: LabelOpts): LabelResult {
   const placed: Rect[] = [...(o.avoid ?? [])], stops: [string, number, number][] = [];
   for (const l of plan.vertical_links) for (const s of l.stops.filter((x) => x.level === levelId)) {
     const [x, y] = toScreen(v, s.point[0], s.point[1]);
     placed.push([x - 6, y - 6, x + 6, y + 6]); stops.push([l.id, x, y]);
   }
-  drawRoomLabels(ctx, v, plan, levelId, placed, stops, o);
+  return drawRoomLabels(ctx, v, plan, levelId, placed, stops, o);
 }
 
 // --- Room labels (P6 review round 1, A3 / V5) --------------------------------------------------------------------
@@ -218,11 +229,17 @@ export function roomCode(label: string | undefined, id: string): string {
 }
 
 /** Label candidates, longest first (R4-FIX9a): code + name, else the code alone ("PO-EN-N4 · Private office",
- *  "PO-EN-N4"); a room without a number code has its name only ("Women's WC", "Coffee Bar"). Never another word. */
-export function labelCandidates(r: { id: string; label?: string; tag: string }): string[] {
+ *  "PO-EN-N4"); a room without a number code has its name only ("Women's WC", "Coffee Bar"). With `short` (R5-FIX7, the
+ *  plan views) the short tag follows as the last text tier; the numbered key circle comes after it (drawRoomLabels). */
+export function labelCandidates(r: { id: string; label?: string; tag: string }, short = false): string[] {
   const l = roomLabel(r);
-  return l.code ? [l.full, l.code] : [l.name];
+  const out = l.code ? [l.full, l.code] : [l.name];
+  // The short-tag tier (R5-FIX7, restored): MTG, CONF, RECEP, COPY, OPEN, PO … (conference rooms read CONF).
+  const t = short ? (/^conference\b/i.test(rawLabelOf(r)) ? 'CONF' : TAG_SHORT[r.tag] ?? '') : '';
+  if (t && !out.includes(t)) out.push(t);
+  return out;
 }
+const rawLabelOf = (r: { id: string; label?: string }) => (r.label ?? r.id).replace(/^Proposed\s+/i, '').trim();
 /** @deprecated round-1 short tags; kept for the export of `roomCode` callers only. */
 export const TAG_SHORT_NAMES = TAG_SHORT;
 
@@ -294,25 +311,35 @@ function clearAnchor(poly: readonly (readonly [number, number])[], v: View, pts:
   return best;
 }
 
-function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, placed: Rect[], stops: [string, number, number][], lo: LabelOpts = {}) {
-  const priority = lo.priority, pts = lo.avoidPts ?? [];
+/** Key circle diameter [px] of a room whose name does not fit (R5-FIX7). */
+export const KEY_PX = 12;
+
+function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, placed: Rect[], stops: [string, number, number][], lo: LabelOpts = {}): LabelResult {
+  const priority = lo.priority, pts = lo.avoidPts ?? [], must = lo.must ?? new Set<string>();
+  const res: LabelResult = { labelled: new Set(), keyed: [], rects: [] };
   const rooms = plan.rooms.filter((r) => r.level === levelId);
   ctx.save();
   ctx.beginPath();
   for (const r of rooms) r.polygon.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
   ctx.clip('nonzero');
-  const order = rooms.filter((r) => !r.is_circulation).map((r) => ({ r, big: BIG_TAGS.has(r.tag), area: Math.abs(polyArea(r.polygon)), pr: priority?.(r.id) ?? 0 }))
-    .sort((a, b) => b.pr - a.pr || Number(b.big) - Number(a.big) || b.area - a.area);
+  // Rooms a callout, pin, Answer line or ring names come first (priority Infinity, R5-FIX7), then by priority, amenity
+  // and area; circulation is unlabelled unless it is named.
+  const order = rooms.filter((r) => !r.is_circulation || must.has(r.id)).map((r) => ({ r, big: BIG_TAGS.has(r.tag), area: Math.abs(polyArea(r.polygon)), pr: must.has(r.id) ? Infinity : priority?.(r.id) ?? 0 }))
+    .sort((a, b) => (b.pr === a.pr ? 0 : b.pr > a.pr ? 1 : -1) || Number(b.big) - Number(a.big) || b.area - a.area);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const { r, big } of order) {
+  const halo = (text: string, x: number, y: number) => { if (lo.halo || lo.keyTiers) { ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,252,251,0.95)'; ctx.strokeText(text, x, y + 0.5); } };
+  const keyed: { r: (typeof rooms)[number]; x: number; y: number; forced: boolean }[] = [];
+  for (const { r, big, pr } of order) {
     const xs = r.polygon.map((p) => toScreen(v, p[0], p[1])[0]), ys = r.polygon.map((p) => toScreen(v, p[0], p[1])[1]);
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
-    const size = big ? 11 : 9, lh = size + 4;
+    const size = big ? 11 : 9, lh = size + 4, named = pr === Infinity;
     ctx.font = big ? `600 ${size}px ${FONT}` : `${size}px ${FONT}`;
-    // Large open rooms with desk dots or pins: the clearest interior spot, else the usual anchor (R2F10a).
-    const clear = pts.length && bw * bh > 120 * 80 ? clearAnchor(r.polygon, v, pts, 12) : null;
+    // Large open rooms with desk dots or pins: the clearest interior spot, else the usual anchor (R2F10a). A named room
+    // ignores the dots and draws over them on its halo (R5-FIX7).
+    const clear = !named && pts.length && bw * bh > 120 * 80 ? clearAnchor(r.polygon, v, pts, 12) : null;
     const [ax, ay] = clear ?? labelAnchor(r.polygon), [x, y] = toScreen(v, ax, ay);
-    for (const cand of labelCandidates(r)) {
+    let done = false;
+    for (const cand of labelCandidates(r, !!lo.keyTiers)) {
       const text = cand, w = ctx.measureText(text).width + 8; // one name, never re-cased (R4-FIX9a)
       if (w > bw || lh > bh) continue;
       const rect: Rect = [x - w / 2, y - lh / 2, x + w / 2, y + lh / 2];
@@ -320,22 +347,51 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
       const corner = (sx: number, sy: number) => inPoly(r.polygon, sx / v.scale + v.ox, v.oy - sy / v.scale);
       if (!(corner(rect[0], rect[1]) && corner(rect[2], rect[1]) && corner(rect[0], rect[3]) && corner(rect[2], rect[3]))) continue;
       if (placed.some((p) => hit(p, rect))) continue;
-      if (pts.some((p) => p[0] > rect[0] - 3 && p[0] < rect[2] + 3 && p[1] > rect[1] - 3 && p[1] < rect[3] + 3)) continue;
-      placed.push(rect);
-      if (lo.halo) { ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,252,251,0.95)'; ctx.strokeText(text, x, y + 0.5); }
+      if (!named && pts.some((p) => p[0] > rect[0] - 3 && p[0] < rect[2] + 3 && p[1] > rect[1] - 3 && p[1] < rect[3] + 3)) continue;
+      placed.push(rect); res.rects.push(rect); res.labelled.add(r.id);
+      halo(text, x, y);
       ctx.fillStyle = PLAN.label; ctx.fillText(text, x, y + 0.5);
+      done = true;
       break;
     }
+    // The numbered key tier (R5-FIX7): a 12 px circle at the anchor, its number and full name in the "Rooms" strip. A
+    // named room always gets one (over anything but another key); any other room only where it is clear.
+    if (!done && (lo.keyTiers || named)) {
+      const h = KEY_PX / 2 + 1, rect: Rect = [x - h, y - h, x + h, y + h];
+      const free = !placed.some((p) => hit(p, rect)) && !pts.some((p) => p[0] > rect[0] && p[0] < rect[2] && p[1] > rect[1] && p[1] < rect[3]);
+      if (free || named) { placed.push(rect); res.rects.push(rect); keyed.push({ r, x, y, forced: !free }); }
+    }
   }
-  // Vertical-link ids: only where they fit beside the stop symbol without hitting a room name or another id.
+  // Key circles drawn last, over the labels, numbered from the north-west.
+  keyed.sort((a, b) => a.y - b.y || a.x - b.x).forEach((k, i) => {
+    const n = i + 1;
+    ctx.beginPath(); ctx.arc(k.x, k.y, KEY_PX / 2, 0, 2 * Math.PI); ctx.fillStyle = 'rgba(252,252,251,0.97)'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = PLAN.label; ctx.stroke();
+    ctx.font = `600 8px ${FONT}`; ctx.fillStyle = PLAN.label; ctx.fillText(String(n), k.x, k.y + 0.5);
+    res.keyed.push({ n, id: k.r.id, name: roomLabel(k.r).full });
+  });
+  // Vertical-link ids: only where they fit beside the stop symbol without hitting a room name or another id. On the plan
+  // views a lift car reads "A1" (never "el-a1"); a stair is named by its room (R5-FIX7).
   ctx.font = `10px ${FONT}`; ctx.textAlign = 'left';
-  for (const [id, x, y] of stops) {
+  for (const [id0, x, y] of stops) {
+    const id = lo.keyTiers ? stopTag(plan, id0) : id0;
+    if (!id) continue;
     const w = ctx.measureText(id).width + 2, rect: Rect = [x + 7, y - 6, x + 7 + w, y + 6];
     if (placed.some((p) => hit(p, rect))) continue;
-    placed.push(rect);
+    placed.push(rect); res.rects.push(rect);
     if (lo.halo) { ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,252,251,0.95)'; ctx.strokeText(id, x + 8, y); }
     ctx.fillStyle = PLAN.stop; ctx.fillText(id, x + 8, y);
   }
   ctx.restore();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  return res;
+}
+
+/** Stop tag on the plan views (R5-FIX7): "A1" for lift car el-a1, "service" for el-service; '' for a stair (its room
+ *  carries the name). */
+export function stopTag(plan: Plan, id: string): string {
+  const v = plan.vertical_links.find((x) => x.id === id);
+  if (v?.type !== 'elevator') return '';
+  const m = /^[a-z]+-([a-z]+)(\d+)$/i.exec(id);
+  return m ? `${m[1].toUpperCase()}${m[2]}` : (/-([a-z]+)$/i.exec(id)?.[1] ?? 'lift');
 }

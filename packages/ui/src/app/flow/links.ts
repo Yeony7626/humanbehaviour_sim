@@ -3,7 +3,8 @@
 // doors are on). The right panel, the legend footer, the scale stamp and callout #1 all use `busiest()`, and name it by
 // the corridor, door or edge it lies on in the plan's own room names (app/names.ts).
 import { deskZones, SECTORS, type Plan, type Pt } from '@behavior-sim/sim-core';
-import { doorGeom, flowRoutes, type MovementShow } from '../../layers/movement';
+import { doorGeom, smoothedRoutes, type MovementShow } from '../../layers/movement';
+import { fmt } from '../../charts/format';
 import { displayName } from '../names';
 import type { FlowView } from './model';
 
@@ -83,39 +84,98 @@ export function linkName(plan: Plan, level: string, p: Pt): string {
 /** What sets the line scale top (R3-FIX4a; lines only since R4-FIX4b): "line: corridor at door D-17 (…)". */
 export function scaleSource(plan: Plan | null, v: FlowView | null | undefined): { n: number; text: string } {
   const l = busiestLink(v);
-  if (l) return { n: l.n, text: `line: ${plan ? linkName(plan, l.level, l.p) : l.level}` };
+  if (l) return { n: l.n, text: `line: ${plan ? corridorName(plan, l.level, l.p, []).name : l.level}` };
   return { n: 0, text: '' };
 }
 
-/** The busiest mark of the layers drawn now (R4-FIX4a), named once: the busiest link when the lines are on, else the
- *  busiest door arrow when the doors are on; `door` is the door that names it (callout #1, the halo); `pts` the route
- *  polyline through the link for the spotlight; `into` the people entering the named room by all its doors. */
-export interface Busiest { kind: 'link' | 'door'; n: number; level: string; p: Pt; name: string; door?: string; doorCode?: string; pts: Pt[]; into?: number; intoName?: string }
-export function busiest(plan: Plan | null, v: FlowView | null | undefined, show: Pick<MovementShow, 'lines' | 'doors'>, withRoute = true): Busiest | null {
-  if (!plan || !v) return null;
-  const geo = doorGeom(plan);
-  /** People into a room by all its doors in this view. */
-  const intoRoom = (roomId: string) => {
-    let s = 0;
-    for (const d of plan.doors) { const g = geo.get(d.id), f = v.doors.get(d.id); if (g && f && g.roomId === roomId) s += (g.namedIsB ? f.ab : f.ba).mean; }
-    return s;
-  };
+/** The headline number of a flow item, one rounding for the sentence, bullet, stamp, callout and ring (R5-FIX5). */
+export const busyText = (n: number) => fmt(n, n < 10 ? 1 : 0);
+
+/** A ranked flow item (R5-FIX5): a door by its crossings in the window (in + out), or a corridor segment (a cell ×
+ *  heading) by the people walking it, both in people per window unit. `door` and `doorCode` are set only when the count
+ *  IS that door's crossings; `pts` the route polyline through a link (its ring); `rooms` the spaces it names. */
+export interface FlowItem { kind: 'link' | 'door'; n: number; level: string; p: Pt; name: string; door?: string; doorCode?: string; pts: Pt[]; rooms: string[]; inn?: number; out?: number }
+/** @deprecated round-4 name: the busiest flow item. */
+export type Busiest = FlowItem;
+
+const inPolyPt = (p: readonly (readonly [number, number])[], x: number, y: number) => inPoly(p, [x, y]);
+/** The space at one end of a route: a non-circulation room at the point, else the room a door within 2.5 m serves. */
+function spaceAt(plan: Plan, level: string, p: Pt): Plan['rooms'][number] | undefined {
+  const room = plan.rooms.find((r) => r.level === level && inPolyPt(r.polygon, p[0], p[1]));
+  if (room && !room.is_circulation) return room;
+  const d = doorNear(plan, level, p);
+  const named = d ? plan.rooms.find((r) => r.id === d.roomId) : undefined;
+  return named && !named.is_circulation ? named : undefined;
+}
+/** A corridor link named by the spaces it joins (R5-FIX5): "the corridor between Reception and Coffee Bar", "the
+ *  corridor to Men's WC", "the walk through Open Plan (east wing, north)"; never a door code. */
+export function corridorName(plan: Plan, level: string, p: Pt, route: readonly Pt[]): { name: string; rooms: string[] } {
+  const room = plan.rooms.find((r) => r.level === level && inPolyPt(r.polygon, p[0], p[1]));
+  const tag = plan.levels.length > 1 ? ` (${level})` : '';
+  if (room && !room.is_circulation) return { name: `the walk through ${displayName(room)}${tag}`, rooms: [room.id] };
+  const ends = route.length > 1 ? [route[0], route[route.length - 1]] : [];
+  const sp = [...new Map(ends.map((e) => spaceAt(plan, level, e)).filter((r): r is Plan['rooms'][number] => !!r).map((r) => [r.id, r])).values()];
+  if (sp.length >= 2) return { name: `the corridor between ${displayName(sp[0])} and ${displayName(sp[1])}${tag}`, rooms: sp.map((r) => r.id) };
+  if (sp.length === 1) return { name: `the corridor to ${displayName(sp[0])}${tag}`, rooms: [sp[0].id] };
+  return { name: room ? `the ${displayName(room)}${tag}` : `the corridor${tag}`, rooms: room ? [room.id] : [] };
+}
+
+/**
+ * One ranked list on one measure (R5-FIX5): every door by its crossings in the window (in + out), when the door layer is
+ * on, and every corridor segment by the people walking it, when the lines are on — people per window unit both — largest
+ * first, one entry per cell. The busiest is item 0; the panel's top three, the bullet, the stamp, the callout and the
+ * ring all name items of this list.
+ */
+export function flowRanking(plan: Plan | null, v: FlowView | null | undefined, show: Pick<MovementShow, 'lines' | 'doors'>, n = 5, withRoute = true): FlowItem[] {
+  if (!plan || !v) return [];
+  const geo = doorGeom(plan), out: FlowItem[] = [];
+  if (show.doors) for (const [id, d] of v.doors) {
+    const g = geo.get(id), door = plan.doors.find((x) => x.id === id);
+    if (!g || !door) continue;
+    const inn = (g.namedIsB ? d.ab : d.ba).mean, outN = (g.namedIsB ? d.ba : d.ab).mean, tot = inn + outN;
+    if (!(tot > 0)) continue;
+    const other = door.rooms.find((r) => r !== g.roomId);
+    out.push({ kind: 'door', n: tot, level: door.level, p: g.m, name: g.open ? `open edge ${g.code} (${g.between})` : `${g.between} door (${g.code})`, door: id, doorCode: g.code, pts: [g.m], rooms: [g.roomId, ...(other ? [other] : [])].filter(Boolean), inn, out: outN });
+  }
   if (show.lines) {
-    const l = busiestLink(v);
-    if (!l) return null;
-    const L = v.levels[l.li], door = doorNear(plan, l.level, l.p);
-    // The route through the link (drawn routes at a low clip), for the 2 s spotlight.
-    const route = !withRoute ? undefined : flowRoutes(plan, L, l.n, l.n * 0.25).find((r) => { for (let i = 0; i < r.pts.length; i += 2) if (Math.hypot(r.pts[i] - l.p[0], r.pts[i + 1] - l.p[1]) < L.cell) return true; return false; });
-    const pts: Pt[] = route ? Array.from({ length: route.pts.length / 2 }, (_, i) => [route.pts[i * 2], route.pts[i * 2 + 1]] as Pt) : [l.p];
-    const room = door ? plan.rooms.find((r) => r.id === door.roomId) : undefined;
-    return { kind: 'link', n: l.n, level: l.level, p: l.p, name: linkName(plan, l.level, l.p), door: door?.id, doorCode: door?.code, pts, into: room ? intoRoom(room.id) : undefined, intoName: room ? displayName(room) : undefined };
+    const links: (Link & { cell: number })[] = [];
+    v.levels.forEach((L, li) => {
+      for (let j = 0; j < L.counts.length; j++) {
+        const c = L.counts[j];
+        if (!(c > 0)) continue;
+        const cell = Math.floor(j / SECTORS), tot = L.tot[j];
+        const p: Pt = tot > 0 ? [L.pos[j * 2] / tot, L.pos[j * 2 + 1] / tot] : [L.x0 + ((cell % L.cols) + 0.5) * L.cell, L.y0 + (Math.floor(cell / L.cols) + 0.5) * L.cell];
+        links.push({ n: c, level: L.id, li, j, p, cell: li * 1e7 + cell });
+      }
+    });
+    links.sort((a, b) => b.n - a.n);
+    const seen = new Set<number>();
+    for (const l of links) {
+      if (out.filter((x) => x.kind === 'link').length >= n) break;
+      if (seen.has(l.cell)) continue;
+      seen.add(l.cell);
+      const L = v.levels[l.li];
+      const route = withRoute ? routeThrough(plan, L, l) : null;
+      const pts: Pt[] = route ?? [l.p];
+      const nm = corridorName(plan, l.level, l.p, pts);
+      // A door code only when the link's count IS that door's crossings (R5-FIX5: never "D-52 · in 0 · out 0").
+      const dn = doorNear(plan, l.level, l.p), df = dn ? v.doors.get(dn.id) : undefined;
+      const same = !!df && [df.ab.mean, df.ba.mean, df.ab.mean + df.ba.mean].some((x) => Math.abs(x - l.n) <= Math.max(0.05, 0.005 * l.n));
+      if (out.some((x) => x.kind === 'link' && x.name === nm.name)) continue;
+      out.push({ kind: 'link', n: l.n, level: l.level, p: l.p, name: nm.name, pts, rooms: nm.rooms, ...(same && dn ? { door: dn.id, doorCode: dn.code } : {}) });
+    }
   }
-  if (show.doors) {
-    const d = busiestDoor(plan, v), g = d ? geo.get(d.id) : undefined, door = d ? plan.doors.find((x) => x.id === d.id) : undefined;
-    if (!d || !g || !door) return null;
-    return { kind: 'door', n: d.n, level: door.level, p: g.m, name: `door ${g.code} (${g.between}), ${d.dir === 'in' ? 'in' : 'out'}`, door: d.id, doorCode: g.code, pts: [g.m], into: intoRoom(g.roomId), intoName: g.name };
-  }
-  return null;
+  return out.sort((a, b) => b.n - a.n).slice(0, n);
+}
+/** The route polyline (smoothed, as drawn at a low clip) through a link, or null. */
+function routeThrough(plan: Plan, L: FlowView['levels'][number], l: Link): Pt[] | null {
+  const r = smoothedRoutes(plan, L, l.n, l.n * 0.25).find((x) => { for (let i = 0; i < x.pts.length; i += 2) if (Math.hypot(x.pts[i] - l.p[0], x.pts[i + 1] - l.p[1]) < L.cell) return true; return false; });
+  return r ? Array.from({ length: r.pts.length / 2 }, (_, i) => [r.pts[i * 2], r.pts[i * 2 + 1]] as Pt) : null;
+}
+
+/** The busiest of the layers drawn now (R4-FIX4a; R5-FIX5 one quantity in every mode): item 0 of `flowRanking`. */
+export function busiest(plan: Plan | null, v: FlowView | null | undefined, show: Pick<MovementShow, 'lines' | 'doors'>, withRoute = true): FlowItem | null {
+  return flowRanking(plan, v, show, 1, withRoute)[0] ?? null;
 }
 /** Desk zones ranked by trips per occupant-day (R4-FIX4e): trips/day from the zone ÷ its desks, with N. */
 export function topZones(plan: Plan, rv: FlowView | null): { zone: string; level: string; point: Pt; desks: number; trips: number; per: number; dest: string; via: string; tile: number }[] {

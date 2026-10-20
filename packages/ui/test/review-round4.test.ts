@@ -134,7 +134,7 @@ describe('R4-FIX5 A|B flow accuracy', () => {
     const raw = (ab: number, ba: number) => [g.namedIsB ? st(ab) : st(ba), g.namedIsB ? st(ba) : st(ab)] as const;
     const [i0, o0] = raw(60, 40), sd = scaled.doors.get(g.id)!, [i1, o1] = g.namedIsB ? [sd.ab, sd.ba] : [sd.ba, sd.ab];
     const total = calloutLines(g, v, i0, o0), per = calloutLines(g, scaled, i1, o1, { k, label: ' per 100 arrived' });
-    const rate = (ls: string[]) => ls.find((l) => l.endsWith('p/min/m'));
+    const rate = (ls: string[]) => ls.find((l) => l.endsWith('people/min per metre of door')); // R5-FIX9 plain words
     expect(rate(per)).toBe(rate(total)); // a physical door capacity, never per 100
     expect(per.some((l) => l.includes('/h per 100 arrived'))).toBe(true);
     expect(doorLines(g, scaled, i1, o1, { k, label: ' per 100 arrived' }).join(' ')).toContain('crossings/h per 100 arrived');
@@ -212,18 +212,24 @@ describe('R4-FIX10 / R4-FIX4 flow lines', () => {
 
   it('flow.one_busiest_named_once', () => {
     const v: FlowView = { ...peak, levels: [L], doors: new Map([['d', { ab: st(50), ba: st(5) }]]) };
-    const lines = busiest(plan, v, { lines: true, doors: true })!;
+    // Round 5 (R5-FIX5): one ranked list on one measure — a door by its crossings in + out, a corridor segment by the
+    // people walking it — so with both layers on the door (50 + 5) leads; a link never borrows a door code.
+    const both = busiest(plan, v, { lines: true, doors: true })!;
+    expect(both.kind).toBe('door');
+    expect(both.n).toBe(55);
+    expect(both.door).toBe('d');
+    const lines = busiest(plan, v, { lines: true, doors: false })!;
     expect(lines.kind).toBe('link');
     expect(lines.n).toBe(10);
-    expect(lines.pts.length).toBeGreaterThan(1); // the route polyline for the spotlight
+    expect(lines.door).toBeUndefined();
+    expect(lines.pts.length).toBeGreaterThan(1); // the route polyline for the ring and the spotlight
     const doors = busiest(plan, v, { lines: false, doors: true })!;
     expect(doors.kind).toBe('door');
-    expect(doors.n).toBe(50);
-    expect(doors.door).toBe('d');
+    expect(doors.n).toBe(55);
     const c = new FlowController();
     c.update({ set: { ...set, views: { peak: v, day } }, plan });
-    expect(c.stampLines()[0]).toBe('thickest line here = 10 people/h');
-    expect(c.busiest()!.n).toBe(10);
+    expect(c.stampLines()[0]).toMatch(/^busiest = 55 people\/h: /);
+    expect(c.busiest()!.n).toBe(55);
     // The clock stamp carries its unit (R4-FIX8c) and trails cover ≥ 4 s of wall time at 300× (R4-FIX10c).
     c.clock.set({ speed: 300 });
     expect(c.trailS()).toBe(1200);

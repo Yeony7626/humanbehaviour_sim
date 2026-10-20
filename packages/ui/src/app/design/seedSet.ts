@@ -6,7 +6,7 @@ import { pool, runHeadless, seedLanes, type HeadlessRun } from '../../ab/runHead
 import { aggregate, type RunSetSummary } from '../../runset/aggregate';
 import { designInWorker } from './designWorker';
 import { findings, type Finding } from './findings';
-import { buildModel, presentPeak, type DesignModel } from './model';
+import { buildModel, presentPeak, refreshModel, type DesignModel } from './model';
 import { buildFlowSet, ClockFlow, type FlowSet } from '../flow/model';
 import type { TrajectoryStore } from '@behavior-sim/sim-core';
 
@@ -53,7 +53,8 @@ export class SeedSet {
     const p = loadPlan(this.rawPlan);
     if (Array.isArray(p)) return;
     // Findings are re-derived from the restored model, so their wording follows this build (R4-FIX2).
-    this.plan = p; this.model = { ...c.model, plan: p }; this.findings = findings(this.model); this.summary = c.summary; this.flow = c.flow; this.duration = c.duration;
+    // The model's registry and worst element follow this build too (R5-FIX1, R5-FIX9).
+    this.plan = p; this.model = refreshModel({ ...c.model, plan: p }); this.findings = findings(this.model); this.summary = c.summary; this.flow = c.flow; this.duration = c.duration;
     this.restored = true;
     this.set({ phase: 'done', message: `${this.seeds.length} seed${this.seeds.length > 1 ? 's' : ''} [${this.seeds.join(', ')}] · restored from cache`, progress: 1, finished: this.seeds.length });
   }

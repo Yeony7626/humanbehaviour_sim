@@ -10,7 +10,7 @@ import { PURPOSES, PURPOSE_LABEL, SECTORS, frameAt, trailsAt, type Plan, type Pt
 import type { FlowLevelView, FlowView, RibbonView } from '../app/flow/model';
 import type { PresenceGrid } from '@behavior-sim/sim-core';
 import { statOf, type Stat } from '../app/design/stats';
-import { fmt } from '../charts/format';
+import { fmt, formatMeanCI } from '../charts/format';
 import { displayName, roomName } from '../app/names';
 import { DOOR_ARROW, FLOW_LINE, HALO, INK, PURPOSE_COLOUR, RAMPS, rampAt, SELECTION, STAYING, WHITE } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
@@ -28,6 +28,8 @@ export const movementHits: Hit[] = [];
 export const calloutRooms = new Set<string>();
 /** Callout boxes of the last drawMovement call (room labels avoid them, R2F10a). */
 export const calloutRects: [number, number, number, number][] = [];
+/** Rooms the busiest ring of the last drawMovement call names (always labelled, R5-FIX7). */
+export const movementRingRooms = new Set<string>();
 /** Dash speed on the plan (A): mean free walking speed, constant. */
 export const DASH_MPS = 1.34;
 /** Line and door-arrow widths in screen px (R2F4): thinnest drawn line and the scale top. */
@@ -149,6 +151,9 @@ export interface MovementOverlay {
   calloutDoors?: string[];
   /** Absolute clip floor (A|B, R3-FIX10): lines and arrows under it are not drawn; undefined = the share rule. */
   floor?: number;
+  /** The busiest item of the one ranked list (R5-FIX5): always ringed — a door ring, or a halo along a corridor's route
+   *  with a gutter tag ("corridor · 69 so far"); its headline number appears in the ringed callout or the tag. */
+  busiest?: { kind: 'link' | 'door'; level: string; p: Pt; pts: Pt[]; door?: string; rooms: string[]; name: string; n: number; tag: string };
 }
 
 export const EMPTY_MOVEMENT: MovementOverlay = { on: false, show: DEFAULT_SHOW, view: null, scale: { flowMax: 0, ribbonMax: 0 }, t: NaN, phase: 0, store: null, doorLabels: 6 };
@@ -221,7 +226,9 @@ export function placeCallout(anchor: readonly [number, number], w: number, h: nu
  *  reads "crossings/h (day mean)". */
 export const crossingsUnit = (v: FlowView) => (v.per === 'hour' ? (v.window === 'day' ? 'crossings/h (day mean)' : 'crossings/h') : v.per === 'day' ? 'crossings/day' : 'crossings so far');
 /** "84 ± 6" (N seeds), "84" (one seed / exact count). */
-export const fmtCount = (s: Stat) => (Number.isFinite(s.ci) && s.n > 1 ? `${fmt(s.mean, 0)} ± ${fmt(s.ci, 0)}` : fmt(s.mean, 0));
+export const fmtCount = (s: Stat) => formatMeanCI(s, '', 1, 'count').replace(/ \((1 seed|same in every run)\)$/, '');
+/** "people/min per metre of door" (R5-FIX9: never "p/min/m" on first read). */
+export const RATE_UNIT = 'people/min per metre of door';
 
 function dashFor(ctx: CanvasRenderingContext2D, periodPx: number, phase: number, scale: number, worldPx = 0, on = true) {
   if (!on) { ctx.setLineDash([]); return; }
@@ -463,7 +470,7 @@ export function smoothedRoutes(plan: Plan, L: FlowLevelView, max: number, thr: n
   if (!r) { const W = wallIndex(plan, L.id); r = flowRoutes(plan, L, max, thr).map((x) => smoothRoute(x, W)); m.set(k, r); }
   return r;
 }
-interface LineOpts { chevrons?: boolean; fixedAlpha?: number; alphaK?: number }
+interface LineOpts { chevrons?: boolean; fixedAlpha?: number; alphaK?: number; /** Push a hit per drawn leg (R5-FIX3): its popover text from the people on it. */ hits?: (n: number) => string }
 function drawLines(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, phase: number, thr: number, faint: boolean, dashes: boolean, fade = 1, wk = 1, o: LineOpts = {}) {
   const L = view.levels.find((l) => l.id === levelId);
   if (!L || !(max > 0) || fade <= 0) return;
@@ -501,6 +508,25 @@ function drawLines(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: Flo
     if (along < 1.5 && m >= 2) { const a = sp[m - 2], b = sp[m - 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; chev.push({ x: b[0], y: b[1], dx: dx / l, dy: dy / l, w: lineWidthPx(r.n[m - 1] / max) * wk }); }
   }
   legs.sort((a, b) => a.w - b.w);
+  if (o.hits) {
+    // Every drawn leg answers a click and a hover in its own terms (R5-FIX3): "This corridor: 41 people/h at the peak
+    // hour, heading towards Men's WC" — the space at the leg, the people on it, the space at the route's downstream end.
+    for (const r of routes) {
+      const P = r.pts, m = P.length / 2;
+      if (m < 2) continue;
+      const end = endSpace(plan, levelId, [P[(m - 1) * 2], P[(m - 1) * 2 + 1]]);
+      for (let i = 0; i + 1 < m; i++) {
+        const n = Math.min(r.n[i], r.n[i + 1]);
+        if (!(n >= thr)) continue;
+        const a = toScreen(v, P[i * 2], P[i * 2 + 1]), b = toScreen(v, P[i * 2 + 2], P[i * 2 + 3]);
+        const mid: Pt = [(P[i * 2] + P[i * 2 + 2]) / 2, (P[i * 2 + 1] + P[i * 2 + 3]) / 2];
+        const room = plan.rooms.find((q) => q.level === levelId && inPoly(q.polygon, mid[0], mid[1]));
+        const here = !room || room.is_circulation ? 'This corridor' : `This walk through ${displayName(room)}`;
+        const lines = [`${here}: ${o.hits(n)}${end && end.id !== room?.id ? `, heading towards ${displayName(end)}` : ''}`];
+        movementHits.push({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, r: Math.max(5, (lineWidthPx(n / max) * wk) / 2 + 3), seg: [a[0], a[1], b[0], b[1]], text: lines[0], kind: 'mark', lines });
+      }
+    }
+  }
   if (dashes) {
     // Dashes run along each route at the walking speed, never slower than DASH_MIN_PX_S on screen (R4-FIX10c).
     const pxs = dashPxPerS(v.scale);
@@ -584,7 +610,7 @@ export function doorLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, nor
   const unit = crossingsUnit(view) + (norm?.label ?? '');
   const head = g.open ? `${g.code} · open edge of ${g.between} · ${fmt(g.width, 1)} m` : `${g.code} · ${g.between} door · ${fmt(g.width, 2)} m clear`;
   const r = doorRate(g, view, inn, out, norm?.k);
-  return [head, `into ${g.name} ${fmtCount(inn)} · out ${fmtCount(out)} ${unit}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} p/min/m of clear width (all people, not per 100)`] : [])];
+  return [head, `into ${g.name} ${fmtCount(inn)} · out ${fmtCount(out)} ${unit}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} ${RATE_UNIT} (all people, not per 100)`] : [])];
 }
 
 /** Wrap a name to at most two lines of `max` characters at word breaks (R4-FIX9d: never an ellipsis). */
@@ -601,7 +627,7 @@ export function wrapName(s: string, max = 30): string[] {
  *  · out 64 ± 25 /h per 100 arrived", "2.5 p/min/m" (from the unscaled counts, R4-FIX5a); the popover keeps doorLines. */
 export function calloutLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, norm?: { k: number; label: string }): string[] {
   const r = doorRate(g, view, inn, out, norm?.k);
-  return [`${g.code} · ${fmt(g.width, g.open ? 1 : 2)} m${g.open ? ' open edge' : ''}`, ...wrapName(g.between), `in ${fmtCount(inn)} · out ${fmtCount(out)} ${countUnit(view, norm).trim()}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} p/min/m`] : [])];
+  return [`${g.code} · ${fmt(g.width, g.open ? 1 : 2)} m${g.open ? ' open edge' : ''}`, ...wrapName(g.between), `in ${fmtCount(inn)} · out ${fmtCount(out)} ${countUnit(view, norm).trim()}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} ${RATE_UNIT}`] : [])];
 }
 interface Callout { lines: string[]; x: number; y: number; roomId: string; /** Pinned first, highlighted (the named door, R4-FIX4a). */ named?: boolean; accent?: string }
 
@@ -609,7 +635,7 @@ interface Callout { lines: string[]; x: number; y: number; roomId: string; /** P
  *  (on the far side) and one pointing out (on the room side), size and ink on the door-arrow grey ramp of their own scale
  *  top. Returns the callouts of the busiest drawn doors (at most `labels`, the named door always first); every door with
  *  crossings is a hit. */
-function drawDoors(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, _phase: number, labels: number, thr: number, faint: boolean, _dashes: boolean, fade = 1, hits = true, wk = 1, frozen?: readonly string[], norm?: { k: number; label: string }, named?: string, raised = false): Callout[] {
+function drawDoors(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: FlowView, levelId: string, max: number, _phase: number, labels: number, thr: number, faint: boolean, _dashes: boolean, fade = 1, hits = true, wk = 1, frozen?: readonly string[], norm?: { k: number; label: string }, named?: string, raised = false, namedTag?: string): Callout[] {
   if (!(max > 0) || fade <= 0) return [];
   const geo = doorGeom(plan), onLevel = plan.doors.filter((d) => d.level === levelId && view.doors.has(d.id));
   ctx.save(); ctx.globalAlpha = (faint ? 0.6 : 0.95) * fade;
@@ -643,15 +669,15 @@ function drawDoors(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: Flo
   for (const { d, f } of pick.slice(0, Math.max(labels, nd ? 1 : 0))) {
     const g = geo.get(d.id)!, inn = g.namedIsB ? f.ab : f.ba, outS = g.namedIsB ? f.ba : f.ab;
     const [x, y] = toScreen(v, g.m[0], g.m[1]);
-    out.push({ lines: calloutLines(g, view, inn, outS, norm), x, y, roomId: g.roomId, named: d.id === named });
+    // The ringed door's callout carries the headline number verbatim (R5-FIX5).
+    out.push({ lines: [...calloutLines(g, view, inn, outS, norm), ...(d.id === named && namedTag ? [namedTag] : [])], x, y, roomId: g.roomId, named: d.id === named });
   }
   for (const { d, f } of ranked) {
     const g = geo.get(d.id)!, inn = g.namedIsB ? f.ab : f.ba, outS = g.namedIsB ? f.ba : f.ab;
     const [x, y] = toScreen(v, g.m[0], g.m[1]), lines = doorLines(g, view, inn, outS, norm);
     movementHits.push({ x, y, r: 10, text: lines.join(' · '), kind: 'door', lines });
   }
-  // A halo on the named door (R4-FIX4a).
-  if (nd) { const g = geo.get(nd.id)!, [x, y] = toScreen(v, g.m[0], g.m[1]); ctx.save(); ctx.beginPath(); ctx.arc(x, y, 14, 0, 2 * Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = SELECTION; ctx.globalAlpha = 0.8; ctx.stroke(); ctx.restore(); }
+  // The named door's ring is drawn by drawBusiest (R5-FIX5: always, whatever layers are on).
   return out;
 }
 
@@ -852,9 +878,41 @@ function drawSpot(ctx: CanvasRenderingContext2D, v: View, spot: NonNullable<Move
   ctx.restore();
 }
 
+/** Popover words of a flow-line leg (R5-FIX3), in the window drawn: "41 people/h at the peak hour", "12 people/h on
+ *  average over the day", "312 people so far". */
+export function lineHitText(view: FlowView, normLabel = ''): (n: number) => string {
+  const b = (n: number) => fmt(n, n < 10 ? 1 : 0);
+  if (view.window === 'peak') return (n) => `${b(n)} people/h${normLabel} at the peak hour`;
+  if (view.window === 'day') return (n) => `${b(n)} people/h${normLabel} on average over the day`;
+  return (n) => `${b(n)} people so far${normLabel}`;
+}
+/** The space a route ends in (its downstream end): a non-circulation room there, else the room a door within 2.5 m
+ *  serves. */
+function endSpace(plan: Plan, level: string, p: Pt): Plan['rooms'][number] | undefined {
+  const room = plan.rooms.find((r) => r.level === level && inPoly(r.polygon, p[0], p[1]));
+  if (room && !room.is_circulation) return room;
+  const geo = doorGeom(plan);
+  let best: { d: number; id: string } | null = null;
+  for (const d of plan.doors) { if (d.level !== level) continue; const g = geo.get(d.id); if (!g) continue; const dd = Math.hypot(g.m[0] - p[0], g.m[1] - p[1]); if (dd < 2.5 && (!best || dd < best.d)) best = { d: dd, id: g.roomId }; }
+  const named = best ? plan.rooms.find((r) => r.id === best!.id) : undefined;
+  return named && !named.is_circulation ? named : undefined;
+}
+/** The ring of the busiest item (R5-FIX5): a 14 px ring on a door, or a steady halo along a corridor's route. */
+function drawBusiest(ctx: CanvasRenderingContext2D, v: View, b: NonNullable<MovementOverlay['busiest']>) {
+  ctx.save(); ctx.strokeStyle = SELECTION; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (b.kind === 'link' && b.pts.length > 1) {
+    ctx.globalAlpha = 0.4; ctx.lineWidth = 12; ctx.beginPath();
+    b.pts.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    ctx.stroke();
+  }
+  const [x, y] = toScreen(v, b.p[0], b.p[1]);
+  ctx.globalAlpha = 0.85; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 14, 0, 2 * Math.PI); ctx.stroke();
+  ctx.restore();
+}
+
 /** Everything above the walls (presence heat is drawn under them by the renderer). */
 export function drawMovement(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelIndex: number, ov: MovementOverlay) {
-  placed = []; movementHits.length = 0; calloutRects.length = 0; calloutRooms.clear();
+  placed = []; movementHits.length = 0; calloutRects.length = 0; calloutRooms.clear(); movementRingRooms.clear();
   const lvl = plan.levels[levelIndex];
   if (!ov.on || !lvl) return;
   const S = ov.show, view = ov.view, ms = minShareOf(view, S), dashes = ov.dashes !== false;
@@ -874,10 +932,19 @@ export function drawMovement(ctx: CanvasRenderingContext2D, v: View, plan: Plan,
   const wk = ov.widthK ?? 1;
   if (view && S.lines && !ov.doorsOnly) {
     // "So far" (R4-FIX10c): the cumulative lines at 30 %, the last 30 sim-min on top at full strength (same scale).
-    if (ov.recent) { drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, false, fade, wk, { ...lo, alphaK: 0.3 }); drawLines(ctx, v, plan, ov.recent, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk, lo); }
-    else drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk, lo);
+    const hitsText = ov.doorLabels > 0 ? lineHitText(view, ov.norm?.label ?? '') : undefined;
+    if (ov.recent) { drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, false, fade, wk, { ...lo, alphaK: 0.3, hits: hitsText }); drawLines(ctx, v, plan, ov.recent, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk, lo); }
+    else drawLines(ctx, v, plan, view, lvl.id, ov.scale.flowMax, ov.phase, thr, trailsOn, dashes, fade, wk, { ...lo, hits: hitsText });
   }
-  const callouts = view && S.doors ? drawDoors(ctx, v, plan, view, lvl.id, doorMax, ov.phase, ov.doorLabels, dthr, trailsOn, dashes, fade, ov.doorLabels > 0, wk, ov.calloutDoors, ov.norm, ov.namedDoor, !!ov.doorsOnly) : [];
+  const callouts = view && S.doors ? drawDoors(ctx, v, plan, view, lvl.id, doorMax, ov.phase, ov.doorLabels, dthr, trailsOn, dashes, fade, ov.doorLabels > 0, wk, ov.calloutDoors, ov.norm, ov.namedDoor, !!ov.doorsOnly, ov.busiest?.kind === 'door' ? ov.busiest.tag : undefined) : [];
+  // The busiest is always ringed (R5-FIX5), fit B included: a ring on its door, or a halo along its corridor's route
+  // with a gutter tag; the rooms it names are labelled first (R5-FIX7).
+  const ring = ov.busiest && ov.busiest.level === lvl.id ? ov.busiest : undefined;
+  if (ring) {
+    drawBusiest(ctx, v, ring);
+    for (const id of ring.rooms) movementRingRooms.add(id);
+    if (ring.kind === 'link' && ov.doorLabels > 0) { const [x, y] = toScreen(v, ring.p[0], ring.p[1]); callouts.unshift({ lines: [...wrapName(ring.name.replace(/^the /, '')), ring.tag], x, y, roomId: ring.rooms[0] ?? '', named: true }); }
+  }
   if (trailsOn && !ov.doorsOnly) drawTrails(ctx, v, ov.store!, levelIndex, ov.t, ov.peopleMarks !== false, ov.trailS ?? TRAIL_S, wallIndex(plan, lvl.id));
   if (ov.spot) drawSpot(ctx, v, ov.spot, lvl.id);
   const pts = plan.rooms.filter((r) => r.level === lvl.id).flatMap((r) => r.polygon.map((q) => toScreen(v, q[0], q[1])));

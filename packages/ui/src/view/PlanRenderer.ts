@@ -22,9 +22,9 @@ import { displayName } from '../app/names';
 import { fmtStat } from '../app/design/stats';
 import { fmt } from '../charts/format';
 import { INK, PLAN, SELECTION } from './theme';
-import { calloutRects, calloutRooms, CHEVRON_ZOOM, drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, movementHits, type MovementOverlay } from '../layers/movement';
+import { calloutRects, calloutRooms, CHEVRON_ZOOM, drawMovement, drawPresence, drawTrailsLayer, EMPTY_MOVEMENT, movementHits, movementRingRooms, type MovementOverlay } from '../layers/movement';
 import { toScreen, toWorld, type View } from './transform';
-import type { RoomInfo } from './interact';
+import { hitAt, type RoomInfo } from './interact';
 
 export type FieldLayer = 'none' | 'dwell' | 'density' | 'flow' | 'los' | 'vga';
 
@@ -67,6 +67,8 @@ export interface DesignOverlay {
   showWc?: boolean;
   /** Q1 / Q3 desk dots on quantiles of this plan instead of the fixed absolute bins (R3-FIX8c). */
   relBins?: boolean;
+  /** Rooms the Answer line names (R5-FIX7): always labelled, with the rooms of the pins drawn. */
+  labelRooms?: readonly string[];
 }
 
 /** Replay opens on the plan with people, queues and labels and no field (R2F5); fields are one click away. */
@@ -80,7 +82,7 @@ export const TEST_LAYERS: LayerState = {
   actors: true, headings: false, labels: true, targets: true, smooth: false,
 };
 
-export interface Legend { field: FieldLayer; scale?: ScaleInfo; los?: Record<string, number>; vga?: { min: number; max: number }; window?: [number, number]; encMax?: number; /** Legend line of a "+N" pin cluster drawn now ('' = none, R3-FIX1c). */ clusterHint?: string }
+export interface Legend { field: FieldLayer; scale?: ScaleInfo; los?: Record<string, number>; vga?: { min: number; max: number }; window?: [number, number]; encMax?: number; /** Legend line of a "+N" pin cluster drawn now ('' = none, R3-FIX1c). */ clusterHint?: string; /** Its fan-out key (the legend button fans it out, R5-FIX3). */ clusterKey?: string }
 
 export class PlanRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -120,12 +122,19 @@ export class PlanRenderer {
   hover: [number, number] | null = null;
   /** Pin clusters fanned out by a click (R2F1), until the next click. */
   expanded = new Set<string>();
-  /** Hover / click hits of the last paint (pins, clusters, door callouts, Q2 element circles). */
+  /** Hover / click hits of the last paint (pins, clusters, door callouts, Q2 element circles, data marks). */
   hits: Hit[] = [];
+  /** World point ringed while a Q2 gutter callout's popover is open (R5-FIX3); null = none. */
+  halo: Pt | null = null;
+  /** Numbered room key of the last paint (R5-FIX7): rooms whose name did not fit, listed under the plan. */
+  roomKey: { n: number; id: string; name: string }[] = [];
+  /** Rooms with a drawn label or key number in the last paint (R5-FIX7 tests). */
+  labelled = new Set<string>();
 
-  /** What the cursor is over: a pin (cluster), a door callout, else the room (name, tag, label hidden or not). */
+  /** What the cursor is over: a pin (cluster), a callout, a drawn data mark (R5-FIX3: desk dot, Q4 square, flow line —
+   *  the same hit test as a click), else the room (name, tag). */
   hoverText(x: number, y: number): string {
-    const h = this.hits.find((k) => Math.hypot(k.x - x, k.y - y) <= k.r);
+    const h = hitAt(this.hits, x, y);
     if (h) return h.text;
     const room = this.roomAt(x, y);
     return room ? `${displayName(room)} · ${room.tag}${room.is_circulation ? ' (circulation)' : ''}` : '';
@@ -191,6 +200,7 @@ export class PlanRenderer {
 
     // Field layer (one at a time, they would hide each other).
     this.legend = { field: L.field };
+    this.roomKey = []; this.labelled = new Set();
     const g = this.grid(lvl.id);
     if (s && g && (L.field === 'dwell' || L.field === 'density' || L.field === 'flow')) {
       const w = accWindow(s.acc, `${L.field}:${lvl.id}`, L.window, t);
@@ -241,22 +251,29 @@ export class PlanRenderer {
     // Pin heads are obstacles of the Q2 gutter callouts (R4-FIX9c): no callout covers a pin.
     const pinBoxes = (): [number, number, number, number][] => D.findings.filter((f) => f.pin?.level === lvl.id).map((f) => { const p = toScreen(v, f.pin!.point[0], f.pin!.point[1]), [hx, hy] = pinHead(p[0], p[1]); return [hx - 24, hy - 12, hx + 24, hy + 12]; });
     if (dm && D.q === 2) designHits.push(...drawCirculation(ctx, v, dm, lvl.id, perRun(dm.config), (ts) => clockOf(dm.config, ts), [...pinBoxes(), ...(this.title.length ? [[0, this.height - TITLE_H - 4, this.width, this.height] as [number, number, number, number]] : [])]));
-    if (dm && D.q === 3) drawAmenity(ctx, v, dm, lvl.id, D.amenityTag, walkScaleFor(walkValues(dm, 3, D.amenityTag), 3, D.relBins));
-    if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax, !!D.showWc);
+    if (dm && D.q === 3) designHits.push(...drawAmenity(ctx, v, dm, lvl.id, D.amenityTag, walkScaleFor(walkValues(dm, 3, D.amenityTag), 3, D.relBins)));
+    if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax, !!D.showWc, designHits);
     // Chevrons only when zoomed in past CHEVRON_ZOOM × the fit scale (R4-FIX10a).
     if (this.movement.on) drawMovement(ctx, v, plan, this.level, { ...this.movement, chevrons: this.movement.chevrons !== false && (!this.fitScale || v.scale >= CHEVRON_ZOOM * this.fitScale), bottomInset: this.title.length ? TITLE_H : 0 });
-    else { calloutRects.length = 0; calloutRooms.clear(); }
+    else { calloutRects.length = 0; calloutRooms.clear(); movementRingRooms.clear(); }
     // Room labels after the overlays (R2F10a): rooms carrying a pin or a door callout first; clear of callouts, desk
     // dots and pins. On the render-gate page nothing is drawn between the walls and here, so its pixels do not move.
+    let labelRects: [number, number, number, number][] = [];
     const labels = () => {
       const pinned = new Set(this.design.findings.filter((f) => f.pin && f.pin.level === lvl.id).map((f) => plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, f.pin!.point[0], f.pin!.point[1]))?.id));
+      // Rooms a drawn callout, pin, Answer line or busiest ring names are always labelled (priority Infinity, R5-FIX7).
+      const shownPins = D.findings.filter((f) => f.pin?.level === lvl.id && (D.q === null || f.q === D.q || f.id === D.selected));
+      const pinRoom = (f: Finding) => plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, f.pin!.point[0], f.pin!.point[1]))?.id;
+      const must = new Set<string>([...(D.labelRooms ?? []), ...shownPins.flatMap((f) => [pinRoom(f), ...(f.rooms ?? []).slice(0, 3)]), ...calloutRooms, ...movementRingRooms]
+        .filter((id): id is string => !!id && plan.rooms.some((r) => r.id === id && r.level === lvl.id)));
       const pts: Pt[] = [];
       if (dm && (D.q === 1 || D.q === 3)) {
         const rows = D.q === 1 ? dm.static.core.rows : dm.static.amenity.find((a) => a.tag === D.amenityTag)?.rows ?? [];
         for (const r of rows) if (r.level === lvl.id) pts.push(toScreen(v, r.point[0], r.point[1]));
       }
       for (const f of D.findings) if (f.pin?.level === lvl.id) { const p = toScreen(v, f.pin.point[0], f.pin.point[1]); pts.push(p, pinHead(p[0], p[1])); }
-      drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: this.scaleBar || this.labelsLast }); // no halo on the render-gate page (scaleBar off there): its pixels stay as before
+      const res = drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: this.scaleBar || this.labelsLast, ...(this.labelsLast ? { keyTiers: true, must } : {}) }); // no halo, short tags or key numbers on the render-gate page (scaleBar and labelsLast off there): its pixels stay as before
+      this.roomKey = res.keyed; this.labelled = new Set([...res.labelled, ...res.keyed.map((k) => k.id)]); labelRects = res.rects;
     };
     if (L.labels && !this.labelsLast) labels();
     if (s && L.queues) drawQueues(ctx, v, plan, lvl.id, queuesAt(s.events, t));
@@ -274,9 +291,12 @@ export class PlanRenderer {
     this.hits.push(...designHits);
     drawnClusters.length = 0;
     if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover, this.expanded));
-    this.legend.clusterHint = clusterHint(drawnClusters);
-    // Q3 capacity callouts last, clear of the pin heads (R4-FIX9c: no callout covers a pin).
-    if (dm && D.q === 3) drawAmenityCallouts(ctx, v, dm, lvl.id, D.amenityTag, [...pinRects]);
+    this.legend.clusterHint = clusterHint(drawnClusters); this.legend.clusterKey = drawnClusters[0]?.key;
+    // Q3 capacity callouts last, clear of the pin heads (R4-FIX9c: no callout covers a pin) and of the room labels and
+    // lift ids (R5-FIX10).
+    if (dm && D.q === 3) drawAmenityCallouts(ctx, v, dm, lvl.id, D.amenityTag, [...pinRects, ...labelRects]);
+    // The ring of an open Q2 callout popover (R5-FIX3).
+    if (this.halo) { const [hx, hy] = toScreen(v, this.halo[0], this.halo[1]); ctx.save(); ctx.beginPath(); ctx.arc(hx, hy, 16, 0, 2 * Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = SELECTION; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.restore(); }
     const titleH = this.title.length ? TITLE_H : 0;
     if (this.scaleBar) drawScaleBar(ctx, v, this.width, this.height, titleH);
     if (titleH) drawTitleStrip(ctx, this.width, this.height, this.title);

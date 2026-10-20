@@ -3,6 +3,7 @@
 import type { RunRecord } from '@behavior-sim/sim-core';
 import type { RunSetSummary } from '../runset/aggregate';
 import type { DesignModel } from '../app/design/model';
+import { formatMeanCI } from '../charts/format';
 
 /** One RFC 4180 field. */
 export function csvField(v: string): string {
@@ -43,11 +44,12 @@ export function runSetCsv(s: RunSetSummary): string {
   return toCsv(head, Object.entries(s.metrics).map(([k, m]) => [k, m.n, m.mean, m.sd, m.ci, s.seeds.join(' '), s.build_hash, s.plan_hash, s.config_hash]));
 }
 
-/** Design-question metrics of one plan option: per metric the per-seed values' n, mean, CI (geometry rows: exact, n = 1). */
+/** Design-question metrics of one plan option: per metric the per-seed values' n, mean, CI (geometry rows: exact, n = 1),
+ *  and the value as the app prints it (one mean ± CI rule, R5-FIX9). */
 export function designCsv(m: DesignModel): string {
-  return toCsv(['question', 'metric', 'label', 'unit_display', 'kind', 'n', 'mean', 'ci95', 'values', 'seeds'],
+  return toCsv(['question', 'metric', 'label', 'unit_display', 'kind', 'n', 'mean', 'ci95', 'values', 'seeds', 'value_display'],
     m.defs.filter((d) => m.metrics[d.key]).map((d) => {
       const s = m.metrics[d.key];
-      return [d.q, d.key, d.label, d.unit, d.kind, s.n, s.mean, s.exact ? 0 : s.ci, (m.values[d.key] ?? []).join(' '), d.kind === 'geometry' ? '' : m.seeds.join(' ')];
+      return [d.q, d.key, d.label, d.unit, d.kind, s.n, s.mean, s.exact ? 0 : s.ci, (m.values[d.key] ?? []).join(' '), d.kind === 'geometry' ? '' : m.seeds.join(' '), formatMeanCI(s, d.unit, d.scale ?? 1)];
     }));
 }

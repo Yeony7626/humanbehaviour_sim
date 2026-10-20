@@ -104,6 +104,8 @@ export class Plan3D {
       const label = textSprite([`${model.id}${model.name !== model.id ? ` · ${model.name}` : ''}`, `floor +${model.z.toFixed(2)} m · ${model.ftf.toFixed(2)} m floor to floor`], Math.min(1.5, Math.max(0.5, Math.max(model.bbox.x1 - model.bbox.x0, model.bbox.y1 - model.bbox.y0) / 45)), INK.primary, true); // hidden behind upper floors like the plan it names
       // Anchored outside the plate's bounding box (R4-FIX9e): right-aligned left of the plate, at its north edge.
       label.center.set(1, 1); label.position.set(model.bbox.x0 - 1, model.bbox.y1, CEILING_M + 0.3); // above this level's walls, under the next slab
+      // The title block is kept 16 px inside the canvas by the 3D view (R5-FIX10): its home position, in the group frame.
+      label.userData.inset = true; label.userData.home = label.position.clone();
       group.add(label); this.disposables.push(label.material.map!, label.material);
       const flow = new FlowPlane(drape.box); group.add(flow.mesh);
       this.scene.add(group);

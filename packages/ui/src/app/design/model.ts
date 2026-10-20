@@ -2,7 +2,7 @@
 // reduced to mean ± CI. One registry of metrics serves the question panels, the findings, the A/B scorecard and the CSV.
 import { TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type Pt, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
 import { exactStat, statOf, type Stat } from './stats';
-import { displayName, roomName } from '../names';
+import { carName, displayName, roomName, verticalName } from '../names';
 
 /** WC rooms (R3-FIX7): masked on the encounter maps by default, a model artefact (no stall targets). */
 export const isWc = (tag: string) => tag === 'wc';
@@ -34,6 +34,12 @@ export interface MetricDef {
   multiLevel?: boolean;
 }
 
+/** Units in plain words (R5-FIX9): never "p·s" or "/person·h" on first read. */
+export const PS_DAY = 'person-seconds lost a day';
+export const PER_PH = 'per person per hour';
+/** "How computed" of the per-person-hour rows (R5-FIX9: the formula moved out of the row label). */
+export const PER_PERSON_HOUR_HOW = (hours: number) => `Encounters per person per hour = encounters ÷ person-hours; person-hours = mean people present × ${hours} h.`;
+
 const AMENITY_LABEL: Record<string, string> = { 'cafe-kitchen': 'café / kitchen', wc: 'WC', meeting: 'meeting room', 'print-aux': 'print / copy', amenity: 'amenity room', 'parcel-room': 'parcel room', cellular: 'private office', 'open-plan': 'open plan', reception: 'reception' };
 export const amenityLabel = (tag: string) => AMENITY_LABEL[tag] ?? tag;
 
@@ -48,8 +54,9 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
     { key: 'lift_wait_p95_s', q: 1, label: 'Lift wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'stair_share', q: 1, label: 'Vertical trips by stair', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
     { key: 'vertical_trips', q: 1, label: 'Vertical trips', unit: 'per day', digits: 0, kind: 'run', window: D, total: true, multiLevel: true },
-    { key: 'queue_delay_total_ps', q: 2, label: 'Time lost queueing, all elements', unit: 'p·s/day', kind: 'run', better: 'lower', window: D, total: true },
-    { key: 'queue_delay_worst_ps', q: 2, label: 'Time lost at the worst element', unit: 'p·s/day', kind: 'run', better: 'lower', window: D, total: true },
+    { key: 'queue_delay_total_ps', q: 2, label: 'Time lost queueing, all elements', unit: PS_DAY, kind: 'run', better: 'lower', window: D, total: true },
+    // The worst element (R5-FIX1): the element with the highest N-seed mean, a lift bank counted as one (worstElement).
+    { key: 'queue_delay_worst_ps', q: 2, label: 'Time lost at the worst element', unit: PS_DAY, kind: 'run', better: 'lower', window: D, total: true },
     { key: 'queue_max', q: 2, label: 'Longest queue anywhere', unit: 'people', digits: 1, kind: 'run', better: 'lower', window: D },
     { key: 'queue_wait_mean_s', q: 2, label: 'Queue wait (mean of waits)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'queue_wait_p95_s', q: 2, label: 'Queue wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
@@ -60,11 +67,12 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
     { key: 'utilisation_average', q: 3, label: 'Desk utilisation (average)', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
     { key: 'utilisation_peak_hour', q: 3, label: 'Desk utilisation (peak hour)', unit: '%', scale: 100, digits: 0, kind: 'run', window: 'busiest clock hour' },
     { key: 'rooms_over_capacity', q: 3, label: 'Seated rooms over capacity at peak', unit: 'rooms', digits: 1, kind: 'run', better: 'lower', window: D },
-    { key: 'encounters_per_ph', q: 4, label: 'Planned + chance encounters', unit: '/person·h', digits: 2, kind: 'run', better: 'higher', window: D },
-    { key: 'chance_encounters_per_person_hour', q: 4, label: 'Chance encounters', unit: '/person·h', digits: 3, kind: 'run', better: 'higher', window: D },
-    { key: 'copresence_share', q: 4, label: 'Co-presence share (headline)', unit: '%', scale: 100, digits: 1, kind: 'run', better: 'higher', window: 'snapshot rounds' },
-    { key: 'copresence_per_100m2', q: 4, label: 'Interacting per 100 m²', unit: 'p/100 m²', digits: 2, kind: 'run', better: 'higher', window: 'snapshot rounds', total: true },
-    { key: 'encounters_nonwc_per_ph', q: 4, label: 'Planned + chance outside WCs (informational)', unit: '/person·h', digits: 2, kind: 'run', window: D, info: true },
+    // Plain words (R5-FIX9): the formulas sit in "how computed" (PER_PERSON_HOUR_HOW).
+    { key: 'encounters_per_ph', q: 4, label: 'Encounters per person per hour', unit: PER_PH, digits: 2, kind: 'run', better: 'higher', window: D },
+    { key: 'chance_encounters_per_person_hour', q: 4, label: 'Chance encounters per person per hour', unit: PER_PH, digits: 3, kind: 'run', better: 'higher', window: D },
+    { key: 'copresence_share', q: 4, label: 'Share sitting near a teammate', unit: '%', scale: 100, digits: 1, kind: 'run', better: 'higher', window: 'snapshot rounds' },
+    { key: 'copresence_per_100m2', q: 4, label: 'People sitting near a teammate per 100 m²', unit: 'people per 100 m²', digits: 2, kind: 'run', better: 'higher', window: 'snapshot rounds', total: true },
+    { key: 'encounters_nonwc_per_ph', q: 4, label: 'Encounters per person per hour outside WCs (informational)', unit: PER_PH, digits: 2, kind: 'run', window: D, info: true },
     { key: 'encounters_circulation_share', q: 4, label: 'Encounters in circulation', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
   ];
 }
@@ -89,7 +97,8 @@ export function runScalars(r: DesignRun, plan: Plan): Record<string, number> {
   out.lift_wait_mean_s = r.vertical.lift_wait.mean; out.lift_wait_p95_s = r.vertical.lift_wait.p95;
   out.stair_share = r.vertical.stair_share; out.vertical_trips = r.vertical.lift_trips + r.vertical.stair_trips;
   out.queue_delay_total_ps = r.delays.reduce((s, d) => s + d.delay_ps, 0);
-  out.queue_delay_worst_ps = r.delays.length ? Math.max(...r.delays.map((d) => d.delay_ps)) : 0;
+  // The worst element of each run (varies by seed): evidence drawer only (R5-FIX1); the registry row uses worstElement.
+  out.queue_delay_worst_run_ps = r.delays.length ? Math.max(...r.delays.map((d) => d.delay_ps)) : 0;
   out.queue_max = r.delays.length ? Math.max(...r.delays.map((d) => d.max_queue)) : 0;
   for (const k of ['queue_wait_mean_s', 'queue_wait_p95_s', 'utilisation_average', 'utilisation_peak_hour', 'chance_encounters_per_person_hour', 'copresence_share', 'copresence_per_100m2']) if (k in m) out[k] = m[k];
   const circ = new Map(plan.rooms.map((x) => [x.id, x.is_circulation]));
@@ -106,8 +115,8 @@ export function runScalars(r: DesignRun, plan: Plan): Record<string, number> {
   return out;
 }
 
-/** Plain-language element name (R2F10d): a door is named by the room it serves ("Women's Room door"), a stair or lift
- *  by its link id, a service point by its room. */
+/** Plain-language element name (R2F10d; R5-FIX2 never a raw id): a door is named by the room it serves ("Women's WC
+ *  door"), a stair by its stair room ("ST-4 · Stair"), a lift car "lift A1", a service point by its room. */
 export function elementName(plan: Plan, d: { id: string; kind: string; label: string }): string {
   if (d.kind === 'door') {
     const door = plan.doors.find((x) => x.id === d.id);
@@ -120,7 +129,77 @@ export function elementName(plan: Plan, d: { id: string; kind: string; label: st
     const sp = plan.service_points.find((x) => x.id === d.id), t = sp && plan.targets.find((x) => x.id === sp.target);
     return t ? `${roomName(plan, t.room)} service point` : d.label;
   }
+  if (d.kind === 'lift') return carName(plan, d.id);
+  if (d.kind === 'stair') return verticalName(plan, d.id);
   return d.label;
+}
+
+/** Lift cars / elements closer than this to another member belong to one group (single linkage) [m] (A: a lift bank;
+ *  ARCH540: car pitch 2.3–2.8 m, the service car 6.3 m from the bank stays apart). */
+export const GROUP_M = 5;
+/** Single-linkage groups of items whose points lie within `d` of some other member; input order kept within groups. */
+export function linkGroups<T>(items: readonly T[], pt: (x: T) => readonly [number, number], d = GROUP_M): T[][] {
+  const parent = items.map((_, i) => i), find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < items.length; i++) for (let j = 0; j < i; j++) {
+    const a = pt(items[i]), b = pt(items[j]);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= d) parent[find(i)] = find(j);
+  }
+  const out = new Map<number, T[]>();
+  items.forEach((x, i) => { const r = find(i); (out.get(r) ?? out.set(r, []).get(r)!).push(x); });
+  return [...out.values()];
+}
+export const shortId = (id: string) => id.replace(/:[^:]*$/, '');
+/** 'el-a1', 'el-a2', 'el-b3' → 'A–B'; '' when the ids do not follow the letter + number pattern. */
+export function bankName(ids: string[]): string {
+  const ls = [...new Set(ids.map((id) => /^[a-z]+-([a-z]+)\d+$/i.exec(shortId(id))?.[1]?.toUpperCase() ?? ''))].sort();
+  return ls.every(Boolean) ? (ls.length > 1 ? `${ls[0]}–${ls[ls.length - 1]}` : ls[0]) : '';
+}
+
+/**
+ * One element of the plan as the design review counts it (P6 visual review round 5, R5-FIX1): a door, a stair, a service
+ * point, or a lift bank — the lift cars of one level within GROUP_M of each other — counted as ONE element with the time
+ * lost summed over its cars per seed. `id` is the element id, or "bank:" + the car ids for a bank of two or more cars.
+ */
+export interface DesignElement {
+  id: string; kind: ElementDelay['kind']; name: string; level: string; point: Pt;
+  /** Time lost queueing per seed (person-seconds), summed over the cars of a bank; and its mean ± CI. */
+  perSeed: number[]; delay: Stat;
+  /** The cars of a bank (one entry for any other element), largest delay first. */
+  members: AggElement[];
+  worst_queue: number; worst_queue_t: number;
+}
+const elementCache = new WeakMap<readonly AggElement[], DesignElement[]>();
+/** The plan's elements, lift banks merged, largest mean time lost first (ties by id). */
+export function designElements(m: Pick<DesignModel, 'plan' | 'elements' | 'runs'>): DesignElement[] {
+  const hit = elementCache.get(m.elements);
+  if (hit) return hit;
+  const lifts = m.elements.filter((e) => e.kind === 'lift'), out: DesignElement[] = [];
+  const perSeed = (ids: ReadonlySet<string>) => m.runs.map((r) => r.delays.reduce((s, d) => s + (ids.has(d.id) ? d.delay_ps : 0), 0));
+  const one = (members: AggElement[]): DesignElement => {
+    const ids = new Set(members.map((e) => e.id)), e0 = members[0], at = e0.at[0];
+    const ps = members.length > 1 ? perSeed(ids) : m.runs.map((r) => r.delays.find((d) => d.id === e0.id)?.delay_ps ?? 0);
+    const longest = members.reduce((b, e) => (e.worst_queue > b.worst_queue ? e : b), e0);
+    const bank = bankName(members.map((e) => e.id));
+    const name = members.length > 1 ? `lift bank${bank ? ` ${bank}` : ` (${members.length} cars)`}${m.plan.levels.length > 1 && at ? ` on ${at.level}` : ''}` : elementName(m.plan, e0);
+    const pts = members.map((e) => e.at[0]?.point ?? [0, 0]);
+    return { id: members.length > 1 ? `bank:${members.map((e) => e.id).join('+')}` : e0.id, kind: e0.kind, name, level: at?.level ?? '', point: [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length],
+      perSeed: ps, delay: m.runs.length ? statOf(ps) : e0.delay, members: [...members].sort((a, b) => b.delay.mean - a.delay.mean), worst_queue: longest.worst_queue, worst_queue_t: longest.worst_queue_t };
+  };
+  const levels = [...new Set(lifts.map((e) => e.at[0]?.level ?? ''))];
+  for (const lv of levels) for (const g of linkGroups(lifts.filter((e) => (e.at[0]?.level ?? '') === lv), (e) => e.at[0]?.point ?? [0, 0])) out.push(one(g));
+  for (const e of m.elements) if (e.kind !== 'lift') out.push(one([e]));
+  out.sort((a, b) => b.delay.mean - a.delay.mean || (a.id < b.id ? -1 : 1));
+  elementCache.set(m.elements, out);
+  return out;
+}
+/**
+ * The worst element (R5-FIX1, interim definition for the owner to confirm): the element with the highest N-seed mean
+ * time lost queueing, a lift bank counted as one element (its cars summed per seed). Null when nobody queued. The Q2
+ * Answer, the Q2 table row "Time lost at the worst element", pin Q2-1 and the A/B scorecard all use it.
+ */
+export function worstElement(m: Pick<DesignModel, 'plan' | 'elements' | 'runs'>): DesignElement | null {
+  const w = designElements(m)[0];
+  return w && w.delay.mean > 0 ? w : null;
 }
 
 export interface AggElement { id: string; kind: ElementDelay['kind']; label: string; at: ElementDelay['at']; width_m?: number;
@@ -217,5 +296,20 @@ export function buildModel(plan: Plan, config: RunConfig, st: DesignStatic, runs
     b.planned += c.planned / runs.length; b.chance += c.chance / runs.length; b.copresence += c.copresence / runs.length;
     encMap.set(k, b);
   }
-  return { plan, config, seeds: records.map((r) => r.seed), n: runs.length, people: peopleSummary(plan, st, records, peaks, runs), static: st, runs, records, defs, values, metrics, elements, crowd, enc: [...encMap.values()] };
+  return refreshModel({ plan, config, seeds: records.map((r) => r.seed), n: runs.length, people: peopleSummary(plan, st, records, peaks, runs), static: st, runs, records, defs, values, metrics, elements, crowd, enc: [...encMap.values()] });
+}
+
+/**
+ * The parts of a model this build derives from its runs (R5-FIX1, R5-FIX9), re-applied to a model restored from the
+ * run-set cache: the metric registry (labels, plain units) and the worst element — one element, its per-seed values feed
+ * the Q2 row and the scorecard; the mean of the per-run maxima stays for the evidence drawer only, under its own key.
+ */
+export function refreshModel(m: DesignModel): DesignModel {
+  const values = { ...m.values }, metrics = { ...m.metrics };
+  const w = worstElement(m);
+  if (w) { values.queue_delay_worst_ps = w.perSeed; metrics.queue_delay_worst_ps = statOf(w.perSeed); }
+  else { delete values.queue_delay_worst_ps; delete metrics.queue_delay_worst_ps; }
+  const wr = m.runs.map((r) => (r.delays.length ? Math.max(...r.delays.map((d) => d.delay_ps)) : 0));
+  if (wr.length) { values.queue_delay_worst_run_ps = wr; metrics.queue_delay_worst_run_ps = statOf(wr); }
+  return { ...m, defs: metricDefs(m.static.amenity.map((a) => a.tag)), values, metrics };
 }

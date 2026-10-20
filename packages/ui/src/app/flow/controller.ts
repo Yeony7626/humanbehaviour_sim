@@ -11,7 +11,7 @@ import { DEFAULT_SHOW, doorTop, EMPTY_MOVEMENT, lineTop, SPOT_MS, TRAIL_S, cross
 import { AnimClock } from './clock';
 import type { ClockFlow, DoorFlow, FlowSet, FlowView, FlowWindow } from './model';
 import type { Stat } from '../design/stats';
-import { busiest, busiestLink, linkIn, linkName, scaleSource, topZones, type Busiest } from './links';
+import { busiest, busiestLink, busyText, flowRanking, linkIn, linkName, scaleSource, topZones, type Busiest, type FlowItem } from './links';
 import { fmt } from '../../charts/format';
 
 export type FlowMode = FlowWindow | 'clock';
@@ -65,13 +65,31 @@ export class FlowController {
     const step = () => { for (const l of this.frameListeners) l(); this.spotRaf = performance.now() - t0 < SPOT_MS + 50 ? requestAnimationFrame(step) : 0; };
     this.spotRaf = requestAnimationFrame(step);
   }
-  /** The top desk zone by trips per desk (R4-FIX4e), pinned on the plan while the ribbons are on. */
-  private zoneMark(): { zoneMark?: { zone: string; label: string } } {
-    const z = this.plan ? topZones(this.plan, this.ribbonView())[0] : undefined;
-    return z ? { zoneMark: { zone: z.zone, label: `top zone: ${fmt(z.per, 1)} trips per desk (${z.desks} desks)` } } : {};
+  /** The top desk zone by trips per desk (R4-FIX4e), pinned on the plan while the ribbons are on. Trips per desk are
+   *  never scaled (R5-FIX6): computed from the unnormalised ribbon view, so A|B and the single plan give one number. */
+  zoneMarkLabel(): string {
+    const z = this.plan ? topZones(this.plan, this.ribbonViewRaw())[0] : undefined;
+    return z ? `top zone: ${fmt(z.per, 1)} trips per desk (${z.desks} desks)` : '';
   }
-  /** The one busiest of the layers drawn now (R4-FIX4a). */
-  busiest(withRoute = true): Busiest | null { return busiest(this.plan, this.view(), this.show, withRoute); }
+  private zoneMark(): { zoneMark?: { zone: string; label: string } } {
+    const z = this.plan ? topZones(this.plan, this.ribbonViewRaw())[0] : undefined;
+    return z ? { zoneMark: { zone: z.zone, label: this.zoneMarkLabel() } } : {};
+  }
+  /** The one busiest of the layers drawn now (R4-FIX4a; R5-FIX5 item 0 of the one ranked list), memoised per view and
+   *  layers so the ring and its route are computed once per window, not per frame. */
+  private busyCache: { v: FlowView | null; key: string; route: boolean; b: Busiest | null } | null = null;
+  busiest(withRoute = true): Busiest | null {
+    const v = this.view(), key = `${this.show.lines}:${this.show.doors}`;
+    const c = this.busyCache;
+    if (c && c.v === v && c.key === key && (c.route || !withRoute)) return c.b;
+    const b = busiest(this.plan, v, this.show, withRoute);
+    this.busyCache = { v, key, route: withRoute, b };
+    return b;
+  }
+  /** The one ranked list of the layers drawn now (R5-FIX5): doors by crossings, corridor segments by people. */
+  ranking(n = 5): FlowItem[] { return flowRanking(this.plan, this.view(), this.show, n); }
+  /** Short unit of the window drawn now: "/h", "/h (day mean)", " so far" (+ the norm label). */
+  shortUnit(): string { return (this.mode === 'clock' ? ' so far' : this.mode === 'peak' ? '/h' : '/h (day mean)') + this.normLabel; }
   /** Run window start (clock of t = 0) and whether a video is being recorded (the clock is then stamped on the canvas). */
   startS = 0; recording = false;
   /** Stamp the line scale large in the corner of the plan (single-plan Flow, R2F6f). */
@@ -157,6 +175,11 @@ export class FlowController {
     return w && this.norm !== 1 ? scaleView(w, this.norm) : w;
   }
 
+  /** The ribbon view without the per-100 norm (R5-FIX6): every per-desk and per-person rate comes from it. */
+  ribbonViewRaw(): FlowView | null {
+    if (this.mode === 'clock') return this.clockFlow ? this.clockFlow.at(this.clock.t) : null;
+    return this.set?.views.day ?? null;
+  }
   /** Ribbons: desk-origin trips per day over the run set (or so far, in the time-lapse). */
   ribbonView(): FlowView | null {
     if (this.mode === 'clock') return this.view();
@@ -190,14 +213,16 @@ export class FlowController {
   stampLines(): string[] {
     const v = this.view(), sc = this.scale(v);
     if (!v || !(sc.flowMax > 0)) return [];
-    // The busiest of the drawn layers (R4-FIX4a): the same number the panel and the footer give.
-    const here = (this.show.lines ? busiestLink(v)?.n : busiest(this.plan, v, this.show)?.n) ?? 0, top = Math.round(sc.flowMax), src = scaleSource(this.plan, this.scaleView()).text;
+    // The one busiest (R5-FIX5): the same item and number as the panel's sentence and bullet, the ring and its callout.
+    // Without a plan (no names), the busiest corridor link.
+    const l0 = this.plan ? null : busiestLink(v);
+    const b = this.busiest(false) ?? (l0 ? { n: l0.n, name: 'the busiest corridor' } : null), top = Math.round(sc.flowMax), src = scaleSource(this.plan, this.scaleView()).text;
     const shared = this.scaleOverride ? ' (shared A|B top)' : '';
-    const what = this.show.lines ? 'thickest line here' : 'busiest door arrow here';
-    if (this.mode === 'peak') return [`${what} = ${fmt(here, 0)} people/h${this.normLabel}`, `line scale top = ${top}${shared}${src && !shared ? ` (${src}, peak hour)` : ''}`];
-    if (this.mode === 'day') return [`${what} = ${fmt(here, here < 10 ? 1 : 0)} people/h${this.normLabel} (day mean)`, `line scale fixed to the peak-hour top ${top}${shared}`];
-    // R4-FIX8c: the unit on "thickest now".
-    return [`thickest now = ${fmt(here, 0)} people so far${this.normLabel}`, `line scale top ${top} (seed ${this.clockFlow?.seed ?? 1}, ${clockText(this.startS + (v.t1 ?? 0))} → whole day ${clockText(this.startS + (this.clockFlow?.full.t1 ?? 0))})`];
+    const head = b ? `busiest = ${busyText(b.n)} ${this.mode === 'clock' ? 'people so far' : 'people/h'}${this.normLabel}${this.mode === 'day' ? ' (day mean)' : ''}: ${b.name}` : 'nothing drawn';
+    if (this.mode === 'peak') return [head, `line scale top = ${top}${this.normLabel}${shared}${src && !shared ? ` (${src}, peak hour)` : ''}`];
+    if (this.mode === 'day') return [head, `line scale fixed to the peak-hour top ${top}${this.normLabel}${shared}`];
+    // R4-FIX8c: the unit on the busiest so far.
+    return [head, `line scale top ${top}${this.normLabel} (seed ${this.clockFlow?.seed ?? 1}, ${clockText(this.startS + (v.t1 ?? 0))} → whole day ${clockText(this.startS + (this.clockFlow?.full.t1 ?? 0))})`];
   }
 
   /** Trail length [sim s]: at ≥ 60× at least 4 s of wall time (R4-FIX10c, was 1.5 s); slower, the fixed TRAIL_S. */
@@ -243,12 +268,14 @@ export class FlowController {
     // The stamp follows the active layers (R4-FIX4c): lines or doors; none for ribbons alone.
     const stamp = this.stampScale && sc.flowMax > 0 && (this.show.lines || this.show.doors)
       ? { scaleStamp: [...this.stampLines(), ...(this.ghostTop ? [`${this.ghostTop.label} top = ${Math.round(this.ghostTop.flowMax)}/h (other run set; widths here use this plan's top)`] : ['widths are comparable only on the A|B tab'])] } : {};
-    const b = this.show.lines || this.show.doors ? this.busiest(false) : null; // per frame: no route polyline
+    // The busiest always ringed (R5-FIX5): a door ring, or a halo along a corridor's route with its gutter tag.
+    const b = this.show.lines || this.show.doors ? this.busiest(true) : null;
     return { on: true, show: { ...this.show, heat: heatOn }, view: v, ribbonView: this.ribbonView(), scale: sc, t: this.store ? t : NaN, phase: this.clock.dashes ? this.clock.phase : 0, dashes: this.clock.dashes, store: this.store, doorLabels: 6, trailS: this.trailS(), ...heat, ...stamp,
       calloutDoors: this.calloutDoors(), ...(this.floor !== null ? { floor: this.floor } : {}),
       ...(this.fadeFrom && fade < 1 ? { prev: this.fadeFrom, fade } : {}),
       ...(this.norm !== 1 ? { norm: { k: this.norm, label: this.normLabel } } : {}),
-      ...(b?.door ? { namedDoor: b.door } : {}),
+      ...(b?.kind === 'door' && b.door ? { namedDoor: b.door } : {}),
+      ...(b ? { busiest: { kind: b.kind, level: b.level, p: b.p, pts: b.pts, door: b.door, rooms: b.rooms, name: b.name, n: b.n, tag: `${b.kind === 'link' ? 'corridor' : 'busiest'} · ${busyText(b.n)}${this.shortUnit()}` } } : {}),
       ...(this.spot ? { spot: this.spot } : {}),
       ...(this.ribbonFilter ? { ribbonFilter: this.ribbonFilter } : {}),
       ...(this.show.ribbons ? this.zoneMark() : {}),

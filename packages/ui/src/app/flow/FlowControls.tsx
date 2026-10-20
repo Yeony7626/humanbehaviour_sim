@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hhmm } from '../../charts/core';
 import { fmt } from '../../charts/format';
+import { busyText } from './links';
 import { DASH_MPS, LINE_ALPHA_MAX, MIN_SHARE, MIN_SHARE_ALL, PURPOSE_KEYS, RIBBON_MAX_M, SMOOTH_DP_M, WORKSPACE_SHARE, doorArrowInk, doorArrowPx, drawnAlpha, lineWidthPx, minShareOf, walkingAt } from '../../layers/movement';
 import { FLOW_LINE, HALO, INK, RAMPS, STAYING } from '../../view/theme';
 import { WakeLabel } from '../WakeLabel';
@@ -39,7 +40,7 @@ export function toggleChip(c: FlowController, from: FlowMode, to: FlowMode): str
   if (!pv || from === 'clock' || to === 'clock' || from === to) return '';
   const [a, b] = from === 'peak' ? [pv.peak, pv.dayBest] : [pv.dayBest, pv.peak];
   const d = a > 0 ? (100 * (b - a)) / a : NaN;
-  return `busiest link ${fmt(a, a < 10 ? 1 : 0)} → ${fmt(b, b < 10 ? 1 : 0)} /h${Number.isFinite(d) ? ` (${d >= 0 ? '+' : '−'}${fmt(Math.abs(d), 0)} %)` : ''} · peak hour carries ${fmt(100 * pv.share, 0)} % of the day vs ${fmt(100 * pv.hourShare, 1)} % for an average hour`;
+  return `busiest link ${fmt(a, a < 10 ? 1 : 0)} → ${fmt(b, b < 10 ? 1 : 0)} /h${c.normLabel}${Number.isFinite(d) ? ` (${d >= 0 ? '+' : '−'}${fmt(Math.abs(d), 0)} %)` : ''} · peak hour carries ${fmt(100 * pv.share, 0)} % of the day vs ${fmt(100 * pv.hourShare, 1)} % for an average hour`;
 }
 
 /** Record the canvas(es) under `scope`, always composited into one offscreen canvas (R4-FIX8c): the title strip on top,
@@ -49,21 +50,37 @@ function captureCanvases(scope: string, header: () => string, footer: () => stri
   const cvs = [...document.querySelectorAll(`${scope} canvas`)] as HTMLCanvasElement[];
   if (!cvs.length) return null;
   const out = document.createElement('canvas'), gap = 8, k = cvs[0].width / (cvs[0].clientWidth || cvs[0].width), lh = Math.round(16 * k);
-  const top = lh + Math.round(8 * k), foot = lh * 3 + Math.round(8 * k);
+  // The legend wraps to the frame width (R5-FIX10): up to FOOT_LINES lines, never cut at the frame edge.
+  const FOOT_LINES = 6, top = lh + Math.round(8 * k), foot = lh * FOOT_LINES + Math.round(8 * k);
   out.width = cvs.reduce((s, c) => s + c.width, 0) + gap * (cvs.length - 1); out.height = Math.max(...cvs.map((c) => c.height)) + top + foot;
   const ctx = out.getContext('2d')!;
   let raf = 0;
   const draw = () => {
     ctx.fillStyle = HALO; ctx.fillRect(0, 0, out.width, out.height);
-    ctx.fillStyle = INK.primary; ctx.font = `600 ${Math.round(12 * k)}px system-ui, sans-serif`; ctx.fillText(header(), Math.round(8 * k), lh);
+    ctx.fillStyle = INK.primary; ctx.font = `600 ${Math.round(12 * k)}px system-ui, sans-serif`; ctx.fillText(header(), Math.round(8 * k), lh, out.width - Math.round(16 * k));
     let x = 0;
     for (const c of cvs) { ctx.drawImage(c, x, top); x += c.width + gap; }
     ctx.font = `${Math.round(11 * k)}px system-ui, sans-serif`; ctx.fillStyle = INK.secondary;
-    footer().slice(0, 3).forEach((l, i) => ctx.fillText(l, Math.round(8 * k), out.height - foot + lh * (i + 1)));
+    const maxW = out.width - Math.round(16 * k);
+    wrapLines(footer(), (t) => ctx.measureText(t).width, maxW).slice(0, FOOT_LINES).forEach((l, i) => ctx.fillText(l, Math.round(8 * k), out.height - foot + lh * (i + 1)));
     raf = requestAnimationFrame(draw);
   };
   draw();
   return { stream: out.captureStream(30), stop: () => cancelAnimationFrame(raf) };
+}
+
+/** Lines wrapped at word breaks to a width (R5-FIX10, the video legend): `measure` gives a text's width. */
+export function wrapLines(lines: readonly string[], measure: (t: string) => number, maxW: number): string[] {
+  const out: string[] = [];
+  for (const l of lines) {
+    let cur = '';
+    for (const w of l.split(' ')) {
+      const next = cur ? `${cur} ${w}` : w;
+      if (cur && measure(next) > maxW) { out.push(cur); cur = w; } else cur = next;
+    }
+    if (cur) out.push(cur);
+  }
+  return out;
 }
 
 /** The legend strip of the active Flow layers as text lines (R4-FIX4d / R4-FIX8c): the PNG footer and the video. */
@@ -73,7 +90,8 @@ export function flowStripText(c: FlowController, start_s: number): string[] {
   if (v && S.doors && (sc.doorMax ?? 0) > 0) out.push(`door arrows (grey triangles): up to ${fmt(sc.doorMax ?? 0, 0)} ${c.unit().replace('people', 'crossings')}`);
   if (S.trails || S.ribbons) out.push(`colour = where people are going: ${PURPOSE_KEYS.map((p) => p.label).join(', ')}`);
   if (S.heat && c.mode === 'clock' && c.clockFlow) out.push(`heat: hours per m² so far, up to ${fmt(c.clockFlow.presenceMax / 3600, 2)} (seed ${c.clockFlow.seed})`);
-  out.push(c.mode === 'clock' ? `seed ${c.clockFlow?.seed ?? 1} · people walked so far since ${hhmm(start_s)}` : c.windowBadge());
+  // "seed 1 of 5, cumulative 07:00–11:34" in the time-lapse (R5-FIX10), never "5 seeds".
+  out.push(c.mode === 'clock' ? `seed ${c.clockFlow?.seed ?? 1} of ${c.set?.n ?? 1}, cumulative ${hhmm(start_s)}–${hhmm(start_s + c.clock.t)} · people walked so far` : c.windowBadge());
   return out;
 }
 
@@ -208,8 +226,9 @@ export function FlowStrip({ c, start_s, dim3d }: { c: FlowController; start_s: n
   );
 }
 
-export function FlowLegend({ c, start_s, dim3d }: { c: FlowController; start_s: number; dim3d?: boolean }) {
+export function FlowLegend({ c, start_s, dim3d, other, names }: { c: FlowController; start_s: number; dim3d?: boolean; /** A|B: pane B's controller; the footer then gives one line per pane, "A: … · B: …" (R5-FIX6). */ other?: FlowController; names?: [string, string] }) {
   useFlowState(c);
+  useFlowState(other ?? null);
   const v = c.view(), sc = c.scale(v), S = c.show;
   if (!v && !c.store) return <div className="legendbar"><span className="lg muted">Flow appears when the run set is done (peak hour / whole day) and the replay seed is done (time-lapse, trails).</span></div>;
   const ms = minShareOf(v, S);
@@ -217,22 +236,31 @@ export function FlowLegend({ c, start_s, dim3d }: { c: FlowController; start_s: 
     : `mean of ${v.n} seed${v.n > 1 ? 's' : ''} [${v.seeds.join(', ')}]${v.n > 1 ? ', door and ribbon numbers mean ± 95 % CI' : ' (single seed, no CI)'}, ${v.window === 'peak' ? `${hhmm(start_s + v.t0)}–${hhmm(start_s + v.t1)}, busiest 60 min of walking` : `${hhmm(start_s + v.t0)}–${hhmm(start_s + v.t1)} as the mean per hour (day ÷ ${fmt((v.t1 - v.t0) / 3600, 0)} h)`}`;
   const pv = c.mode !== 'clock' ? c.peakVsDay() : null;
   const floor = c.floor, thr = floor ?? ms * sc.flowMax;
-  // One busiest (R4-FIX4a): the footer names the same mark as the panel, the stamp and callout #1; shown with the lines.
-  const b = S.lines ? c.busiest() : null;
+  // One busiest (R4-FIX4a; R5-FIX5): the footer names the same item as the panel, the stamp, the callout and the ring.
+  const b = S.lines || S.doors ? c.busiest() : null;
+  /** "Busiest: 41 people/h per 100 arrived on the Men's WC door (D-20) · this link's day mean 11.1 /h per 100
+   *  arrived": every scaled count carries the norm label (R5-FIX6). */
+  const busyLine = (x: FlowController, bx: ReturnType<FlowController['busiest']>) => {
+    if (!bx) return 'nothing drawn';
+    const p = x.mode !== 'clock' ? x.peakVsDay() : null;
+    return `Busiest: ${busyText(bx.n)} ${x.unit()} on ${bx.name}${p && x.mode === 'peak' && bx.kind === 'link' && Number.isFinite(p.dayMean) ? ` · this link's day mean ${fmt(p.dayMean, 1)} /h${x.normLabel}` : ''}`;
+  };
   return (
     <div className="legendbar flowlegend">
       {v && S.lines && sc.flowMax > 0 && (<>
         <span className="lg muted">which way people walk: ▶ chevrons (zoom in to see them) and moving dashes · <b style={{ color: FLOW_LINE }}>⇉</b> two directions side by side · thicker and darker = more people; lines under {fmt(thr, thr < 10 ? 1 : 0)} {c.unit()} are left out{floor === null && ms > MIN_SHARE_ALL ? ' (tick “all” for 3 %)' : ''}; inside desk areas only lines above {fmt(WORKSPACE_SHARE * 100, 0)} % of the top</span>
         {c.ghostTop && <span className="lg muted">reference: {c.ghostTop.label} top = {fmt(c.ghostTop.flowMax, 0)}/h (widths here use this plan's own top {fmt(sc.flowMax, 0)})</span>}
       </>)}
-      {v && S.doors && (sc.doorMax ?? 0) > 0 && <span className="lg muted">door arrows: grey triangles into and out of the named room, on their own scale (top {fmt(sc.doorMax ?? 0, 0)}){dim3d ? '' : '; the busiest doors have callouts in the right-hand gutter'}; click any door for its numbers</span>}
-      {b && <span className="lg"><b>Busiest: {fmt(b.n, b.n < 10 ? 1 : 0)} {c.unit()} on the {b.name}{pv && c.mode === 'peak' && Number.isFinite(pv.dayMean) ? ` · the same link's day mean ${fmt(pv.dayMean, 1)} /h` : ''}</b></span>}
+      {v && S.doors && (sc.doorMax ?? 0) > 0 && <span className="lg muted">door arrows: grey triangles into and out of the named room, on their own scale (top {fmt(sc.doorMax ?? 0, 0)} {c.unit().replace('people', 'crossings')}){dim3d ? '' : '; the busiest doors have callouts in the right-hand gutter; click any door for its numbers'}</span>}
+      {other
+        ? <><span className="lg"><b>{names?.[0] ?? 'A'}: {busyLine(c, b)}</b></span><span className="lg"><b>{names?.[1] ?? 'B'}: {busyLine(other, other.show.lines || other.show.doors ? other.busiest() : null)}</b></span></>
+        : b && <span className="lg"><b>{busyLine(c, b)}</b></span>}
       {pv && Number.isFinite(pv.share) && (S.lines || S.doors) && <span className="lg muted">peak hour carries {fmt(100 * pv.share, 0)} % of the day's door crossings (an average hour {fmt(100 * pv.hourShare, 1)} %)</span>}
-      {v && S.ribbons && sc.ribbonMax > 0 && <span className="lg"><i className="wline dashed" />desire lines (origin → destination, not the walked route): trips/day{c.normLabel} from desk zones (○) to the room reached, whole day; width ∝ trips; colour = destination; drawn ≥ {fmt(ms * sc.ribbonMax, 1)} trips/day</span>}
+      {v && S.ribbons && sc.ribbonMax > 0 && <span className="lg"><i className="wline dashed" />desire lines (origin → destination, not the walked route): trips/day{c.normLabel} from desk zones (○) to the room reached, whole day; width ∝ trips; colour = destination; drawn ≥ {fmt(ms * sc.ribbonMax, 1)} trips/day{c.normLabel}</span>}
       {S.trails && c.store && !dim3d && <span className="lg"><b>trails: seed {c.clockFlow?.seed}, live · lines: {v && v.window !== 'clock' ? `${v.n}-seed mean` : `seed ${c.clockFlow?.seed}, so far`}</b><span className="muted">each coloured line is one person's last {durText(c.trailS())} of walking, coloured by where they are going</span></span>}
       <details className="how"><summary>how computed</summary>
         {src && <p>{src}.</p>}
-        <p>Lines = people entering each 2 m cell per heading (45° sectors, along the measured mean heading, clipped at walls), smoothed for drawing (Douglas-Peucker {SMOOTH_DP_M} m, then Chaikin twice; never through a wall); width {fmt(lineWidthPx(0), 1)}–{fmt(lineWidthPx(1), 0)} px on a square-root scale of the lines' own top (door arrows have their own); opacity ≤ {LINE_ALPHA_MAX}; dashes move at the walking speed {DASH_MPS} m/s, never slower than 30 px/s on screen. Door arrows: exact door crossings; p/min/m (people per minute per metre of door width) from all people, never per 100, in the per-hour windows; openings over 3 m are open edges (E-). Ribbons: desks grouped in squares of ≈ {c.plan ? fmt(zoneTile(c.plan), 0) : '–'} m, width ∝ trips (top {fmt(sc.ribbonMax, 0)} = {RIBBON_MAX_M} m). Presence heat: fixed top = 98th percentile of the whole day (seed {c.clockFlow?.seed ?? 1}, 1 m cells), square-root scale, drawn at 35 % under the flow lines.</p>
+        <p>Lines = people entering each 2 m cell per heading (45° sectors, along the measured mean heading, clipped at walls), smoothed for drawing (Douglas-Peucker {SMOOTH_DP_M} m, then Chaikin twice; never through a wall); width {fmt(lineWidthPx(0), 1)}–{fmt(lineWidthPx(1), 0)} px on a square-root scale of the lines' own top (door arrows have their own); opacity ≤ {LINE_ALPHA_MAX}; dashes move at the walking speed {DASH_MPS} m/s, never slower than 30 px/s on screen. Door arrows: exact door crossings; people/min per metre of door from all people, never per 100, in the per-hour windows; openings over 3 m are open edges (E-). Ribbons: desks grouped in squares of ≈ {c.plan ? fmt(zoneTile(c.plan), 0) : '–'} m, width ∝ trips (top {fmt(sc.ribbonMax, 0)} = {RIBBON_MAX_M} m). Presence heat: fixed top = 98th percentile of the whole day (seed {c.clockFlow?.seed ?? 1}, 1 m cells), square-root scale, drawn at 35 % under the flow lines.</p>
       </details>
     </div>
   );

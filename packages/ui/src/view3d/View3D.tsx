@@ -106,6 +106,24 @@ export default function View3D(props: View3DProps) {
       const k = Math.max(1, (11 * (lines * 56 + 24)) / 48 / (base[1] * ppm));
       sp.scale.set(base[0] * k, base[1] * k, 1);
     });
+    // The level title blocks stay 16 px inside the canvas (R5-FIX10): a block that would hang off an edge slides in
+    // along the screen axes from its home position.
+    const el = box.current, W = el?.clientWidth ?? 0, H = el?.clientHeight ?? 0, camNow = cam(c);
+    if (W > 0 && H > 0) {
+      camNow.updateMatrixWorld();
+      const right = new Vector3().setFromMatrixColumn(camNow.matrixWorld, 0).normalize(), up = new Vector3().setFromMatrixColumn(camNow.matrixWorld, 1).normalize();
+      c.plan.scene.traverse((o) => {
+        const sp = o as Sprite, home = sp.userData?.home as Vector3 | undefined;
+        if (!sp.isSprite || !sp.userData?.inset || !home) return;
+        sp.position.copy(home);
+        const p = home.clone().applyMatrix4(sp.parent?.matrixWorld ?? sp.matrixWorld).project(camNow);
+        const sx = ((p.x + 1) / 2) * W, sy = ((1 - p.y) / 2) * H, wpx = sp.scale.x * ppm, hpx = sp.scale.y * ppm, PAD = 16;
+        // The block hangs left of and below its anchor (centre (1, 1)): [sx − w, sx] × [sy, sy + h].
+        const dx = sx - wpx < PAD ? PAD - (sx - wpx) : sx > W - PAD ? W - PAD - sx : 0;
+        const dy = sy < PAD ? PAD - sy : sy + hpx > H - PAD ? H - PAD - (sy + hpx) : 0;
+        if (dx || dy) sp.position.addScaledVector(right, dx / ppm).addScaledVector(up, -dy / ppm);
+      });
+    }
     const tex = c.plan.levels[0]?.drape.renderer.view.scale ?? 22, hide = (11 * ppm) / tex < 9;
     if (hide !== labelsHidden.current) { labelsHidden.current = hide; repaint(c); }
   };

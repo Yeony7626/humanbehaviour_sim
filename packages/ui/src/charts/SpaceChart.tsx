@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Plan, RunRecord } from '@behavior-sim/sim-core';
 import { INK, RAMPS } from '../view/theme';
 import { ChartFrame, FONT, fmt, linear, niceTicks, useWidth } from './core';
+import { displayName } from '../app/names';
 
 const MEASURES = {
   mean_occupancy: { label: 'mean occupancy', unit: 'people', get: (s: Row) => s.mean_occupancy },
@@ -47,10 +48,11 @@ export function SpaceChart({ record, plan, onHover }: { record: RunRecord; plan:
   );
 }
 
-/** Room label with its level when the label repeats across levels ("Corridor · L01"). */
+/** Room label with its level when the label repeats across levels ("Corridor · L01"); the one display name of the plan
+ *  labels (R5-FIX7). */
 export function roomLabel(plan: Plan, id: string): string {
   const r = plan.rooms.find((x) => x.id === id);
   if (!r) return id;
-  const name = r.label ?? r.id;
-  return plan.rooms.filter((x) => (x.label ?? x.id) === name).length > 1 ? `${name} · ${r.level}` : name;
+  const name = displayName(r);
+  return plan.rooms.filter((x) => displayName(x) === name).length > 1 ? `${name} · ${r.level}` : name;
 }

@@ -41,7 +41,7 @@ describe('design review', () => {
     for (const f of fs) for (const k of f.thresholds) expect(THRESHOLDS[k].source).toMatch(/^(A|spec|decisions)/);
     expect(fs.map((f) => f.severity)).toEqual([...fs.map((f) => f.severity)].sort((a, b) => b - a));
     const csv = designCsv(model).split('\r\n');
-    expect(csv[0]).toBe('question,metric,label,unit_display,kind,n,mean,ci95,values,seeds');
+    expect(csv[0]).toBe('question,metric,label,unit_display,kind,n,mean,ci95,values,seeds,value_display'); // R5-FIX9: + the printed value
     expect(csv.some((l) => l.startsWith('1,core_walk_mean_s,'))).toBe(true);
   }, 120_000);
 

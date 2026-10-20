@@ -11,7 +11,7 @@ import { clusterHint, encScaleTop, WALK_BINS_S, walkColour, walkScaleFor, type H
 import { crossesWall, fixedObstacles, flowRoutes, gutterCallouts, hiddenLinks, wallIndex } from '../src/layers/movement';
 import { dispatchClick, hitAt } from '../src/view/interact';
 import { fmtStat, statOf } from '../src/app/design/stats';
-import { metricDefs, runScalars, type DesignModel } from '../src/app/design/model';
+import { metricDefs, PS_DAY, runScalars, type DesignModel } from '../src/app/design/model';
 import { FlowController, scaleView } from '../src/app/flow/controller';
 import type { FlowLevelView, FlowSet, FlowView } from '../src/app/flow/model';
 import { busiestLink, linkIn } from '../src/app/flow/links';
@@ -24,14 +24,15 @@ describe('R3-FIX3 per person who arrived', () => {
     // Queueing totals of three seeds over the people who arrived in each seed, paired per seed.
     expect(perSeed([2030, 1950, 2100], [263, 260, 266])).toEqual([2030 / 263, 1950 / 260, 2100 / 266]);
     expect(perSeed([10, 20], [0, NaN]).every(Number.isNaN)).toBe(true);
-    expect(perPersonUnit('p·s/day')).toBe('s/day per person');
+    // Round 5 (R5-FIX9): plain words, never "p·s".
+    expect(perPersonUnit(PS_DAY)).toBe('s lost a day per person');
     const defs = metricDefs([]);
     const by = (k: string) => defs.find((d) => d.key === k)!;
     expect(hasPerPerson(by('queue_delay_total_ps'))).toBe(true);
     // Already per area: no per-person companion ("Interacting per 100 m² per present person" is gone).
     expect(hasPerPerson(by('copresence_per_100m2'))).toBe(false);
     expect(hasPerPerson(by('queue_wait_mean_s'))).toBe(false);
-    expect(deltaUnit(by('copresence_share'))).toBe(' pp');
+    expect(deltaUnit(by('copresence_share'))).toBe(' percentage points'); // R5-FIX9 plain words
     expect(deltaUnit(by('queue_max'))).toBe('');
     // The informational non-WC row: no verdict direction, never a finding.
     const nw = by('encounters_nonwc_per_ph');
@@ -68,8 +69,9 @@ describe('R3-FIX3 per person who arrived', () => {
 describe('R3-FIX1 controls that explain themselves', () => {
   it('legend.cluster_hint_from_drawn_cluster', () => {
     expect(clusterHint([])).toBe('');
-    expect(clusterHint([{ lead: 5, more: 1, ids: ['a', 'b'] }])).toBe('#5 +1 = pin 5 and 1 more here (click to fan out)');
-    expect(clusterHint([{ lead: 2, more: 3, ids: ['a', 'b', 'c', 'd'] }])).toContain('pin 2 and 3 more');
+    // Round 5 (R5-FIX3) words: "+N more pins here (click to fan out)".
+    expect(clusterHint([{ lead: 5, more: 1, ids: ['a', 'b'], key: 'a' }])).toBe('#5 +1: +1 more pin here (click to fan out)');
+    expect(clusterHint([{ lead: 2, more: 3, ids: ['a', 'b', 'c', 'd'], key: 'a' }])).toContain('+3 more pins here');
   });
 
   it('click.core_callout_box', () => {
@@ -103,13 +105,14 @@ describe('R3-FIX4 / R3-FIX5 flow stamp, busiest link, captions', () => {
     const c = new FlowController();
     c.update({ set });
     const [a, b] = c.stampLines();
-    expect(a).toBe('thickest line here = 30 people/h'); // the busiest link, one definition with the readout
+    // Round 5 (R5-FIX5): the stamp names the one busiest item; without a plan, the busiest corridor link.
+    expect(a).toBe('busiest = 30 people/h: the busiest corridor'); // the busiest link, one definition with the readout
     expect(a).not.toContain('day mean');
     // Round 4 (R4-FIX4b): the line scale top comes from the lines only (the door arrow of 40 has its own scale).
     expect(b).toBe('line scale top = 30 (line: L00, peak hour)');
     c.update({ mode: 'day' });
     const [x, y] = c.stampLines();
-    expect(x).toBe('thickest line here = 20 people/h (day mean)');
+    expect(x).toBe('busiest = 20 people/h (day mean): the busiest corridor');
     expect(y).toBe('line scale fixed to the peak-hour top 30');
   });
 
