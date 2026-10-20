@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "id": "gaze-office-corridor",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "gaze.exposure_only_through_door_sightline (spec §13 P6 Gaze; §11.1 E output)",
+    "note": "Corridor C (0..30 x 0..3) and a cellular room K (8..16 x 3..9) above it, no obstacles. K has eight desk targets k1-k8 and its own outside door dK0 on y = 9. The door between C and K is dCK, segment (11.5, 3)-(12.5, 3) (1 m). The no-door variant is this plan with dCK removed (built in the test; K stays reachable from outside through dK0). Batches in office-corridor.samples.json (42 ticks): walker 0 eastbound on y = 1.5 from x = 1, walker 1 eastbound on y = 0.7 from x = 0.6 (0.67 m per tick, lead_xy 1.34 m ahead => azimuth centre 0 rad), stander 2 (state 7) at (12.2, 1.0), heading 1.9 rad (108.9 deg). All passers are outside K, so they count for K's desks.",
+    "door_between": "dCK",
+    "visible_desks_with_door": ["k2", "k3", "k5", "k6", "k8"],
+    "sightline_but_out_of_view": ["k1", "k4", "k7"],
+    "hand_calc": {
+      "cone": "Desk (xd, yd) is seen from the walker line y = yw only through the gap x in [11.5, 12.5] at y = 3: x = xd + (g - xd) (yd - yw) / (yd - 3), g in [11.5, 12.5].",
+      "k1": "(9.5, 7.5): y 1.5 -> x in [12.17, 13.50]; y 0.7 -> [12.52, 14.03]. The walker there is east of the desk heading east: direction to desk atan2(6, -2.7..-4.0) = 114..124 deg (y 1.5), atan2(6.8, -3.0..-4.5) = 114..124 deg (y 0.7) > 100 => sightline, not in view. Stander: line to k1 crosses y = 3 at x = 12.2 - 2.7 * 2 / 6.5 = 11.37 (0.13 m west of the jamb) => blocked.",
+      "k4": "(9.5, 5): y 1.5 -> x in [13.0, 14.75], direction 135..146 deg; y 0.7 -> [13.8, 15.95], >= 135 deg => out of view. Stander: crosses y = 3 at x = 10.85 => blocked.",
+      "k7": "(8.6, 3.6): y 1.5 -> x in [18.75, 22.25], direction ~170 deg => out of view.",
+      "k2_k5": "(12, 7.5) and (12, 5): seen from walkers right under the door (x ~ 11.1..12.9) at 74..106 deg and by the stander (91.8 deg and 92.9 deg vs centre 108.9 deg) => in view.",
+      "k3_k6_k8": "(14.5, 7.5), (14.5, 5), (15.4, 3.6): seen from walkers west of the door looking east (< 80 deg) => in view.",
+      "robustness": "Scratch check with the real §7 lineOfSight on a 0.25 m grid: every visible desk has a sample with a sightline >= 2 cm clear of both jambs and |offset| <= 99 deg; every out-of-view sightline is >= 101 deg off its azimuth centre."
+    },
+    "expected": "No dCK: passers' in_view and looked_toward are 0 at all 8 desks. With dCK: the desks with passers' in_view > 0 are exactly visible_desks_with_door (the test recomputes this set from lineOfSight and the +-100 deg rule and checks it equals this list)."
+  },
+  "levels": [{ "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" }],
+  "rooms": [
+    { "id": "C", "level": "L00", "tag": "corridor", "polygon": [[0, 0], [30, 0], [30, 3], [0, 3]] },
+    { "id": "K", "level": "L00", "tag": "cellular", "polygon": [[8, 3], [16, 3], [16, 9], [8, 9]] }
+  ],
+  "zones": [],
+  "targets": [
+    { "id": "k1", "level": "L00", "point": [9.5, 7.5], "type": "desk", "assignment": "assigned", "heading_deg": 90 },
+    { "id": "k2", "level": "L00", "point": [12, 7.5], "type": "desk", "assignment": "assigned", "heading_deg": 90 },
+    { "id": "k3", "level": "L00", "point": [14.5, 7.5], "type": "desk", "assignment": "assigned", "heading_deg": 90 },
+    { "id": "k4", "level": "L00", "point": [9.5, 5], "type": "desk", "assignment": "assigned", "heading_deg": 90 },
+    { "id": "k5", "level": "L00", "point": [12, 5], "type": "desk", "assignment": "assigned", "heading_deg": 90 },
+    { "id": "k6", "level": "L00", "point": [14.5, 5], "type": "desk", "assignment": "assigned", "heading_deg": 90 },
+    { "id": "k7", "level": "L00", "point": [8.6, 3.6], "type": "desk", "assignment": "assigned", "heading_deg": 0 },
+    { "id": "k8", "level": "L00", "point": [15.4, 3.6], "type": "desk", "assignment": "assigned", "heading_deg": 180 }
+  ],
+  "obstacles": [],
+  "doors": [
+    { "id": "dC0", "level": "L00", "segment": [[0, 1], [0, 2]] },
+    { "id": "dK0", "level": "L00", "segment": [[11.5, 9], [12.5, 9]] },
+    { "id": "dCK", "level": "L00", "segment": [[11.5, 3], [12.5, 3]] }
+  ],
+  "entrances": [{ "id": "e0", "level": "L00", "door": "dC0", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+}

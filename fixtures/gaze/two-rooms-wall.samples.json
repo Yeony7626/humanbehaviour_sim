@@ -1,0 +1,29 @@
+{
+  "note": "GazeSample batches for gaze.no_look_through_walls: three walkers (state 2, heading +x, lead_xy 1.34 m ahead) and three standers (states 7, 3, 7) in room A, all facing the shared wall x = 10; nobody in B. Three ticks.",
+  "ticks": [
+    { "t_s": 0, "samples": [
+      {"id":0,"x":7,"y":3,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[8.34,3],"remaining_m":20},
+      {"id":1,"x":7,"y":7,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[8.34,7],"remaining_m":20},
+      {"id":2,"x":4,"y":5,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[5.34,5],"remaining_m":20},
+      {"id":3,"x":8.5,"y":1.5,"level":"L00","heading_rad":0,"state":7,"speed_mps":0,"role":"occupant"},
+      {"id":4,"x":9,"y":8.5,"level":"L00","heading_rad":0.2,"state":3,"speed_mps":0,"role":"occupant"},
+      {"id":5,"x":6.5,"y":5,"level":"L00","heading_rad":-0.3,"state":7,"speed_mps":0,"role":"occupant"}
+    ] },
+    { "t_s": 0.5, "samples": [
+      {"id":0,"x":7.67,"y":3,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[9.01,3],"remaining_m":20},
+      {"id":1,"x":7.67,"y":7,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[9.01,7],"remaining_m":20},
+      {"id":2,"x":4.67,"y":5,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[6.01,5],"remaining_m":20},
+      {"id":3,"x":8.5,"y":1.5,"level":"L00","heading_rad":0,"state":7,"speed_mps":0,"role":"occupant"},
+      {"id":4,"x":9,"y":8.5,"level":"L00","heading_rad":0.2,"state":3,"speed_mps":0,"role":"occupant"},
+      {"id":5,"x":6.5,"y":5,"level":"L00","heading_rad":-0.3,"state":7,"speed_mps":0,"role":"occupant"}
+    ] },
+    { "t_s": 1, "samples": [
+      {"id":0,"x":8.34,"y":3,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[9.68,3],"remaining_m":20},
+      {"id":1,"x":8.34,"y":7,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[9.68,7],"remaining_m":20},
+      {"id":2,"x":5.34,"y":5,"level":"L00","heading_rad":0,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[6.68,5],"remaining_m":20},
+      {"id":3,"x":8.5,"y":1.5,"level":"L00","heading_rad":0,"state":7,"speed_mps":0,"role":"occupant"},
+      {"id":4,"x":9,"y":8.5,"level":"L00","heading_rad":0.2,"state":3,"speed_mps":0,"role":"occupant"},
+      {"id":5,"x":6.5,"y":5,"level":"L00","heading_rad":-0.3,"state":7,"speed_mps":0,"role":"occupant"}
+    ] }
+  ]
+}

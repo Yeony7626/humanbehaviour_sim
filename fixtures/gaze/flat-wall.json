@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "id": "gaze-flat-wall",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "gaze.flat_wall_height_distribution (spec §13 P6 Gaze; §11.1; §2.7; tol §12 <= 1e-4 absolute share of sample mass)",
+    "note": "One 40 x 12 m lobby (no targets, no obstacles). The test wall is the north edge y = 12 (x 0..40), a full-height wall with no door. Batches in flat-wall.samples.json: one occupant walker (state 2) at (20, 12 - d), heading +y = pi/2, lead_xy 1.34 m ahead on the heading (azimuth centre = heading), remaining_m 20 > final_m 10, gaze.seek.p_regular 0 => never seeking. d = 2, 4, 8 m, each a separate gaze run of two identical ticks (1.0 person-s).",
+    "geometry_checks": {
+      "fan_reaches_wall": "Widest ray a = +-60 deg at d = 8 meets y = 12 at x = 20 +- 8 tan 60 = 20 +- 13.856 (inside 0..40), after 8 / cos 60 = 16 m <= max_m 30; so every fan ray meets the north wall, never a side wall.",
+      "not_at_entrance": "Entrance e0 = door d0, midpoint (1.5, 0); nearest walker position (20, 4) is 18.9 m away > eps + 0.5 m = 0.51 m, so the entry trigger cannot fire.",
+      "ceiling_bins": "27 height bins of 0.1 m from 0 to ceiling_m 2.7."
+    },
+    "formula": "share(bin [z0, z1]) = sum_k w_k [F(atan((z1 - 1.6) cos a_k / d)) - F(atan((z0 - 1.6) cos a_k / d))]; floor = sum_k w_k F(atan(-1.6 cos a_k / d)); ceiling = sum_k w_k [1 - F(atan(1.1 cos a_k / d))]; a_k = -60, -58, ..., +60 deg (61 rays), w_k = exp(-a_k^2 / (2 * 15^2)) normalised over the fan; F = CDF of N(-10 deg, 8 deg) truncated to [-40, +35] deg (head_pitch 0).",
+    "hand_calc_method": "Truncated-normal CDF by composite Simpson integration of the normal pdf (20 000 panels), independent of the erfc routine in the test; values rounded to 6 decimals. Centre fan weight w(0) = 0.053195, w(+-60) = 1.7845e-5.",
+    "expected": {
+      "2": { "floor": 0.000297, "ceiling": 0.000002, "wall": 0.999701, "peak_bin_m": [1.2, 1.3], "peak_share": 0.133205,
+        "bins": [0.000407, 0.000838, 0.001705, 0.003399, 0.006583, 0.012264, 0.021751, 0.036342, 0.056577, 0.081191, 0.106285, 0.125709, 0.133205, 0.125596, 0.104863, 0.077328, 0.050359, 0.029036, 0.014897, 0.006852, 0.002853, 0.001088, 0.000385, 0.000128, 0.000041, 0.000013, 0.000004] },
+      "4": { "floor": 0.083586, "ceiling": 0.000983, "wall": 0.915431, "peak_bin_m": [0.9, 1.0], "peak_share": 0.066614,
+        "bins": [0.025427, 0.03115, 0.037365, 0.043826, 0.0502, 0.056085, 0.061046, 0.064663, 0.066591, 0.066614, 0.064679, 0.060917, 0.055628, 0.049235, 0.042229, 0.035099, 0.028275, 0.022084, 0.016731, 0.012304, 0.00879, 0.006107, 0.00413, 0.002722, 0.001752, 0.001102, 0.000678] },
+      "8": { "floor": 0.453349, "ceiling": 0.014132, "wall": 0.532519, "peak_bin_m": [0.2, 0.3], "peak_share": 0.033427,
+        "bins": [0.03317, 0.033421, 0.033427, 0.033186, 0.032701, 0.031978, 0.031033, 0.029884, 0.028555, 0.027073, 0.025467, 0.023768, 0.022009, 0.02022, 0.018431, 0.016668, 0.014957, 0.013318, 0.011767, 0.010317, 0.008978, 0.007754, 0.006647, 0.005657, 0.00478, 0.00401, 0.003341] }
+    }
+  },
+  "levels": [{ "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" }],
+  "rooms": [
+    { "id": "hall", "level": "L00", "tag": "lobby", "polygon": [[0, 0], [40, 0], [40, 12], [0, 12]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    { "id": "d0", "level": "L00", "segment": [[1, 0], [2, 0]] }
+  ],
+  "entrances": [{ "id": "e0", "level": "L00", "door": "d0", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+}

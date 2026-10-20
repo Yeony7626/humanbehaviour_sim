@@ -1,0 +1,29 @@
+{
+  "note": "GazeSample batches for gaze.flat_wall_height_distribution: one occupant walker at (20, 12 - d) heading +y (pi/2), lead_xy 1.34 m ahead on the heading, remaining_m 20 (> final_m 10); two ticks of the same pose (0.5 person-s each).",
+  "cases": [
+    { "d": 2, "ticks": [
+      { "t_s": 0, "samples": [
+        {"id":0,"x":20,"y":10,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,11.34],"remaining_m":20}
+      ] },
+      { "t_s": 0.5, "samples": [
+        {"id":0,"x":20,"y":10,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,11.34],"remaining_m":20}
+      ] }
+    ] },
+    { "d": 4, "ticks": [
+      { "t_s": 0, "samples": [
+        {"id":0,"x":20,"y":8,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,9.34],"remaining_m":20}
+      ] },
+      { "t_s": 0.5, "samples": [
+        {"id":0,"x":20,"y":8,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,9.34],"remaining_m":20}
+      ] }
+    ] },
+    { "d": 8, "ticks": [
+      { "t_s": 0, "samples": [
+        {"id":0,"x":20,"y":4,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,5.34],"remaining_m":20}
+      ] },
+      { "t_s": 0.5, "samples": [
+        {"id":0,"x":20,"y":4,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,5.34],"remaining_m":20}
+      ] }
+    ] }
+  ]
+}

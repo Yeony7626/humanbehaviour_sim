@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "id": "gaze-two-rooms-wall",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "gaze.no_look_through_walls (spec §13 P6 Gaze; §11.1 first hit)",
+    "note": "Rooms A (0..10 x 0..10) and B (10..30 x 0..10) share the wall x = 10, y 0..10, with NO door between them; each has its own street-side door (dA west, dB east). B holds two obstacles (oB-table 1.0 m, oB-column 2.7 m = full height). Batches in two-rooms-wall.samples.json: walkers 0-2 (state 2, heading +x, lead_xy 1.34 m ahead) and standers 3 (state 7), 4 (state 3), 5 (state 7) in A, all facing the shared wall; nobody in B; three ticks.",
+    "shared_wall": { "x": 10, "y": [0, 10], "a_room_side": "A's polygon edge (10, 0) -> (10, 10)" },
+    "b_elements": { "room": "B", "obstacles": ["oB-table", "oB-column"], "floor_cells_inside_B_at_0_5_m": 800 },
+    "bite_hand_calc": "Without the wall test a walker at (8.34, 3) looking at e = -10 deg (the walk centre) reaches the floor at r = 1.6 / tan 10 deg = 9.07 m, x = 17.4 (in B); the same ray family meets oB-table (x 18..20, top 1.0 m) at r ~ 9.7..11.7 m for e between atan(-1.6 / 9.7) = -9.4 deg and atan(-0.6 / 9.7) = -3.5 deg. So a missing occlusion check puts look-s on B's floor cells and obstacles; with the wall every such ray ends on A's face of x = 10 (z = 1.6 + 1.66 tan e in 0..2.7 for e in [-40, 33] deg).",
+    "expected": "Every floor cell lying inside B, every face of B (incl. B's side of x = 10), B's ceiling and both B obstacles hold exactly 0 look-s; A's face(s) on x = 10 hold > 0."
+  },
+  "levels": [{ "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" }],
+  "rooms": [
+    { "id": "A", "level": "L00", "tag": "lobby", "polygon": [[0, 0], [10, 0], [10, 10], [0, 10]] },
+    { "id": "B", "level": "L00", "tag": "lobby", "polygon": [[10, 0], [30, 0], [30, 10], [10, 10]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [
+    { "id": "oB-table", "level": "L00", "polygon": [[18, 3], [20, 3], [20, 5], [18, 5]], "height_m": 1.0 },
+    { "id": "oB-column", "level": "L00", "polygon": [[24, 7], [24.6, 7], [24.6, 7.6], [24, 7.6]], "height_m": 2.7 }
+  ],
+  "doors": [
+    { "id": "dA", "level": "L00", "segment": [[0, 4.5], [0, 5.5]] },
+    { "id": "dB", "level": "L00", "segment": [[30, 4.5], [30, 5.5]] }
+  ],
+  "entrances": [{ "id": "eA", "level": "L00", "door": "dA", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+}

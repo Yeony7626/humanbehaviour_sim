@@ -1,0 +1,26 @@
+{
+  "note": "GazeSample batches for gaze.seated_looks_never_reach_floor: five state-6 occupants, four on the desk targets t1-t4 (frame heading = the stated heading_deg) and one at (6, 4) with no target within 0.3 m; three ticks = 15 samples = 7.5 person-s.",
+  "ticks": [
+    { "t_s": 0, "samples": [
+      {"id":0,"x":3,"y":2,"level":"L00","heading_rad":0,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":1,"x":3,"y":6,"level":"L00","heading_rad":0,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":2,"x":9,"y":2,"level":"L00","heading_rad":3.141592653589793,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":3,"x":9,"y":6,"level":"L00","heading_rad":3.141592653589793,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":4,"x":6,"y":4,"level":"L00","heading_rad":1.5707963267948966,"state":6,"speed_mps":0,"role":"occupant"}
+    ] },
+    { "t_s": 0.5, "samples": [
+      {"id":0,"x":3,"y":2,"level":"L00","heading_rad":0,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":1,"x":3,"y":6,"level":"L00","heading_rad":0,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":2,"x":9,"y":2,"level":"L00","heading_rad":3.141592653589793,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":3,"x":9,"y":6,"level":"L00","heading_rad":3.141592653589793,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":4,"x":6,"y":4,"level":"L00","heading_rad":1.5707963267948966,"state":6,"speed_mps":0,"role":"occupant"}
+    ] },
+    { "t_s": 1, "samples": [
+      {"id":0,"x":3,"y":2,"level":"L00","heading_rad":0,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":1,"x":3,"y":6,"level":"L00","heading_rad":0,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":2,"x":9,"y":2,"level":"L00","heading_rad":3.141592653589793,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":3,"x":9,"y":6,"level":"L00","heading_rad":3.141592653589793,"state":6,"speed_mps":0,"role":"occupant"},
+      {"id":4,"x":6,"y":4,"level":"L00","heading_rad":1.5707963267948966,"state":6,"speed_mps":0,"role":"occupant"}
+    ] }
+  ]
+}
