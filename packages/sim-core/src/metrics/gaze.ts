@@ -198,6 +198,8 @@ interface SeekState {
   seen: boolean; prevState: number; prevLift: boolean; px: number; py: number; plevel: string;
   entry: { t0: number; n: number; walked: number } | null;
   win: number[]; // triples t0, t1, n
+  /** Lift-lobby windows (iii a), triples t0, t1, n: inside one, the actor's state-3 lift_wait samples seek too. */
+  lobby: number[];
   lastRem: number; walkRem: boolean; armed: boolean;
 }
 
@@ -354,7 +356,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   const seekers = new Map<number, SeekState>();
   const seekOf = (id: number): SeekState => {
     let s = seekers.get(id);
-    if (!s) { s = { seen: false, prevState: 0, prevLift: false, px: 0, py: 0, plevel: '', entry: null, win: [], lastRem: 0, walkRem: false, armed: false }; seekers.set(id, s); }
+    if (!s) { s = { seen: false, prevState: 0, prevLift: false, px: 0, py: 0, plevel: '', entry: null, win: [], lobby: [], lastRem: 0, walkRem: false, armed: false }; seekers.set(id, s); }
     return s;
   };
   const decide = (role: string, id: number, n: number) => role === 'visitor' || (gc.seek.p_regular > 0 && seekU(seed, id, n) < gc.seek.p_regular);
@@ -369,7 +371,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     // first sample of each lift wait (state 3 with lift_wait, the previous sample lacking either, or the first sample);
     // (b) exit — the first sample after the actor leaves state 4.
     const lift = s.state === 3 && s.lift_wait === true;
-    if (lift && !(st.seen && st.prevLift)) st.win.push(t, t + dur, n);
+    if (lift && !(st.seen && st.prevLift)) { st.win.push(t, t + dur, n); st.lobby.push(t, t + dur, n); }
     if (st.prevState === 4 && s.state !== 4) st.win.push(t, t + dur, n);
     const walking = s.state === 1 || s.state === 2;
     // Final approach: once per route goal; a new goal shows as the remaining route jumping up (> 0.5 m, A), so a wait
@@ -384,12 +386,20 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       const e = st.entry;
       if (e && (e.walked < gc.seek.entry_m || t < e.t0 + dur - 1e-9) && decide(s.role, s.id, e.n)) seek = true;
       for (let i = 0; !seek && i < st.win.length; i += 3) if (st.win[i] <= t + 1e-9 && t < st.win[i + 1] - 1e-9 && decide(s.role, s.id, st.win[i + 2])) seek = true;
+    } else if (lift) {
+      // Inside a lift-lobby window the queued person seeks too (§11.1; owner 2026-10-21, option d clarification).
+      for (let i = 0; !seek && i < st.lobby.length; i += 3) if (st.lobby[i] <= t + 1e-9 && t < st.lobby[i + 1] - 1e-9 && decide(s.role, s.id, st.lobby[i + 2])) seek = true;
     }
     if (st.entry && st.entry.walked >= gc.seek.entry_m && t >= st.entry.t0 + dur - 1e-9) st.entry = null;
     if (st.win.length) {
       const keep: number[] = [];
       for (let i = 0; i < st.win.length; i += 3) if (st.win[i + 1] - 1e-9 > t) keep.push(st.win[i], st.win[i + 1], st.win[i + 2]);
       st.win = keep;
+    }
+    if (st.lobby.length) {
+      const keep: number[] = [];
+      for (let i = 0; i < st.lobby.length; i += 3) if (st.lobby[i + 1] - 1e-9 > t) keep.push(st.lobby[i], st.lobby[i + 1], st.lobby[i + 2]);
+      st.lobby = keep;
     }
     st.prevState = s.state; st.prevLift = lift; st.px = s.x; st.py = s.y; st.plevel = s.level;
     return seek;
@@ -398,6 +408,8 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   // ---------- G: one ray's capture list ----------
   // Sweep state (not re-entrant; shared to avoid per-ray allocation).
   let FL = 0, FH = 1, elo = 0, ehi = 0, done = false, wkS = 0, FS: (e: number) => number = () => 0, outS: number[] = [];
+  /** Seated viewer's own desk(s): local polygon elements whose footprint's nearest point is within 1.0 m; mass ending on them goes to `worksurface` only. */
+  let ownS: ReadonlySet<number> | null = null;
   let gS: LevelGeom | null = null;
   const iR: number[] = [], iO: number[] = [], iH: number[] = [], iC: number[] = [], iA: number[] = [];
   const evR: number[] = [], evT: number[] = [], evI: number[] = [], ord: number[] = [], active: number[] = [];
@@ -466,7 +478,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   function crossing(ls: LevelState, ray: RayStatic, c: number, tau: number, ox: number, oy: number, dx: number, dy: number, h: number) {
     if (FH > FL && tau < 1) {
       const g = ls.geom, dep = 1 - tau, i = ray.cxI[c];
-      if (ray.cxK[c] === 1) push(C_OBST, i, 0, (FH - FL) * dep);
+      if (ray.cxK[c] === 1) push(ownS?.has(i) ? C_WORK : C_OBST, i, 0, (FH - FL) * dep);
       else {
         const s = g.segs[i], t = ray.cxR[c], u = ray.cxU[c];
         const side = (s.b[0] - s.a[0]) * (oy - s.a[1]) - (s.b[1] - s.a[1]) * (ox - s.a[0]) >= 0 ? 0 : 1; // viewer left of a→b: side a
@@ -539,12 +551,13 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     ea: number, eb: number, fa: number, fb: number, taus: Float64Array | null) {
     if (!(fb > fa)) return;
     const g = ls.geom;
-    gS = g; FS = K.F.F; outS = out; wkS = wk;
+    gS = g; FS = K.F.F; outS = out; wkS = wk; ownS = seat ? seatOwn : null;
     FL = fa; FH = fb; elo = ea; ehi = eb; done = false;
-    if (seat) low(0, C_WORK, 0); // seated look-up mass with e < 0 ends on the worksurface, never the floor
+    // Seated look-up mass is ray-cast like every viewer's (owner 2026-10-21, seated geometric); own-desk hits → worksurface.
+    // (ownS, set above, sends mass ending on the seated viewer's own desk to worksurface.)
     // Interval events: obstacles (static) and bodies.
     iR.length = 0; iO.length = 0; iH.length = 0; iC.length = 0; iA.length = 0;
-    for (let k = 0; k < ray.obI.length; k++) { iR.push(ray.obIn[k]); iO.push(ray.obOut[k]); iH.push(g.obstacles[ray.obI[k]].H); iC.push(C_OBST); iA.push(ray.obI[k]); }
+    for (let k = 0; k < ray.obI.length; k++) { iR.push(ray.obIn[k]); iO.push(ray.obOut[k]); iH.push(g.obstacles[ray.obI[k]].H); iC.push(ownS?.has(ray.obI[k]) ? C_WORK : C_OBST); iA.push(ray.obI[k]); }
     if (bod) for (let k = 0; k < bod.length; k += 4) { iR.push(bod[k]); iO.push(bod[k + 1]); iH.push(bod[k + 2]); iC.push(bod[k + 3]); iA.push(0); }
     // Events: type 0 exit, 1 door, 2 entry (ties in that order), then by index; insertion sort (lists are short).
     evR.length = 0; evT.length = 0; evI.length = 0; ord.length = 0; active.length = 0;
@@ -715,6 +728,20 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     }
   }
 
+  /** Seated viewer's own desk elements (§11.1, seated geometric): seen polygon elements whose footprint's nearest point is within 1.0 m. */
+  let seatOwn: ReadonlySet<number> | null = null;
+  function ownDesks(g: LevelGeom, x: number, y: number): Set<number> {
+    const out = new Set<number>();
+    g.obstacles.forEach((o, k) => {
+      if (!o.seen || o.x0 > x + 1 || o.x1 < x - 1 || o.y0 > y + 1 || o.y1 < y - 1) return;
+      if (pointInPolygon([x, y], o.poly)) { out.add(k); return; }
+      for (const [[ax, ay], [bx, by]] of edges(o.poly)) {
+        const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
+        if (Math.hypot(ax + t * dx - x, ay + t * dy - y) <= 1.0) { out.add(k); return; }
+      }
+    });
+    return out;
+  }
   function view(ls: LevelState, s: GazeSample, seek: boolean) {
     const g = ls.geom, sample_s = gc.sample_s;
     // An unmoved stationary viewer keeps its room and seat facing (both depend on the position only).
@@ -729,19 +756,19 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       kind = room >= 0 && plan.rooms[room].tag === 'meeting' ? K_MEET : K_SEAT;
       if (unmoved) theta = prev!.theta;
       else { const ti = targetNear(ls, s.x, s.y); if (ti >= 0) theta = seatHeading(ls, ti); }
-    } else kind = K_STAND;
+    } else kind = s.state === 3 && seek ? K_SEEK : K_STAND; // a queued person seeking at a lift (frame heading)
     const tot = ls.totals, o = kind * NB;
     ls.personS[kind] += sample_s;
     if (s.role === 'visitor' && (kind === K_WALK || kind === K_SEEK)) { ls.chk[5] += sample_s; if (kind === K_SEEK) ls.chk[4] += sample_s; }
     const K = KER[kind];
-    const seated = s.state === 6, walker = kind === K_WALK || kind === K_SEEK;
+    const seated = s.state === 6, walker = s.state === 1 || s.state === 2;
     const h = seated ? eyeSeat : eyeStand;
     const eGroup = seated ? 2 : 0;
     const stationary = kind === K_STAND || kind === K_SEAT || kind === K_MEET;
     // Stationary viewers: the actor's last entry when it still matches (no string building), else the keyed cache.
     const lastE = stationary ? ls.last.get(s.id) : undefined;
     // Movers (GAZE_MOVERS; owner 2026-10-20: never staff): part of a stationary viewer's cache identity.
-    const mover = isMoverRole(s.role) && (walker || (kind === K_STAND && room >= 0 && moverRoom[room]));
+    const mover = isMoverRole(s.role) && (walker || ((s.state === 3 || s.state === 7) && room >= 0 && moverRoom[room]));
     const same = !!lastE && lastE.x === s.x && lastE.y === s.y && lastE.theta === theta && lastE.kind === kind && lastE.room === room && lastE.mover === mover && ls.cache.get(lastE.key) === lastE;
     const key = stationary ? (same ? lastE!.key : `${s.x},${s.y},${theta},${kind},${room},${mover ? 1 : 0}`) : '';
     let entry = same ? lastE : stationary ? ls.cache.get(key) : undefined;
@@ -752,6 +779,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       if (kind === K_STAND) tot[o + B.phone] += sample_s * gc.stand.phone_down;
       if (kind === K_SEAT) tot[o + B.task] += sample_s * gc.seat.p_task;
       const scale = sample_s * K.share;
+      seatOwn = kind === K_SEAT ? ownDesks(g, s.x, s.y) : null;
       const nR = K.fanO.length;
       let rc: Float64Array, rsn: Float64Array;
       if (entry && entry.rc.length === nR) { rc = entry.rc; rsn = entry.rsn; }

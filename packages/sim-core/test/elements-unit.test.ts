@@ -149,5 +149,11 @@ describe('lift-lobby seeking from samples (coding agent; owner 2026-10-21, optio
     expect(Buffer.compare(Buffer.from(encodeGaze(g2.result())), Buffer.from(alongside))).toBe(0);
     // Seeking happened (lobby wait start or exit or other triggers with p_regular 1).
     expect(g2.result().levels[0].person_s.seek).toBeGreaterThan(0);
+    // Inside a lift-lobby window the queued person seeks (spec 22f69b9): without lift_wait the output differs.
+    const g3 = createGaze(plan, sim.config);
+    for (const e of d.events) g3.event(e);
+    for (const t of d.ticks) g3.observe(t.t_s, t.samples.map(({ lift_wait: _l, ...x }) => x));
+    expect(Buffer.compare(Buffer.from(encodeGaze(g3.result())), Buffer.from(alongside))).not.toBe(0);
+    expect(g2.result().levels[0].person_s.seek).toBeGreaterThan(g3.result().levels[0].person_s.seek);
   });
 });
