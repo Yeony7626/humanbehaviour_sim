@@ -1,4 +1,4 @@
-// plan.json loader (spec §1.2 schema, §1.3 rules 1–9).
+// plan.json loader (spec §1.2 schema, §1.3 rules 1–11).
 import { area, centroid, edges, pointInPolygon, segLength, segOnSeg, type Pt, type Seg } from '../geom';
 import {
   ACCESS_CLASSES, AUTO_TARGET_TAGS, PROGRAMME_TAGS, TAG_DEFAULTS, ZONE_TAGS,
@@ -6,6 +6,7 @@ import {
   type Target, type VerticalLink,
 } from './schema';
 import { matchLabel } from './synonyms';
+import { checkElements } from './elements';
 import { hexLattice } from './targets';
 import { splitPromotedShares, STAIR_SHARE_PLUS_ONE } from '../population/presets';
 
@@ -188,6 +189,12 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
     const t = targets.find((x) => x.id === s.target);
     if (!t || t.type !== 'counter') err('E_REF', `service_points/${s.id}: target ${s.target} must be a counter`);
   }
+
+  // Rules 10–11 (owner 2026-10-20, elements): obstacles[] kept exactly as stated; element checks last, so the element
+  // warnings close plan.warnings (applyVariant re-derives them in the same place).
+  const el = checkElements(j.obstacles, rooms, eps);
+  errs.push(...el.errors);
+  warnings.push(...el.warnings);
 
   if (errs.length) return errs;
   return {

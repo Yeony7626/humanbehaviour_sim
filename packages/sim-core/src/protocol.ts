@@ -37,6 +37,8 @@ export type FromWorker =
   | { type: 'done'; runId: string; runRecord: RunRecord; movement?: MovementRecord; trajectories?: TrajectoryStore; held?: HeldRecord }
   /** §3, §11.1 (owner 2026-10-20, gaze): posted once after `done` when `config.gaze.enabled`, headless runs too. */
   | { type: 'gaze'; runId: string; output: GazeOutput }
+  /** §3, §11.2 (owner 2026-10-20, elements): the run's gaze sample store (gazeStore.ts), posted once after `done` when `config.gaze.enabled` (headless too), transferred; read-only like `gaze`. */
+  | { type: 'gaze_samples'; runId: string; store: ArrayBuffer }
   | { type: 'error'; runId: string; code: string; message: string };
 
 /** §3.1: frame = [t_s, active_count, actor_0 … actor_{M−1}], actor = [x, y, level_index, speed, heading, state]. */

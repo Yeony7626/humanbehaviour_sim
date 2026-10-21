@@ -54,5 +54,9 @@ export { MovementRecorder, movementBuffers, binsOf, peakWindow, sectorCounts, se
 export { HeldRecorder, heldBuffers, heldByRoom, HELD_BIN_S, type HeldRecord, type HeldLevel, type HeldRun } from './metrics/held';
 export { TrajectoryRecorder, trajectoryBuffers, sampleAt, rowOf, frameAt, purposeAt, trailsAt, presenceGrids, TRAJ_SAMPLE_S, type TrajectoryStore, type Trail, type PresenceGrid } from './record/trajectory';
 // Phase 6 gaze scope addition (owner 2026-10-20; spec §2.7, §6, §11.1): G / E maps, read-only pass.
-export { createGaze, gazeSamples, encodeGaze, gazeBuffers, gazePeakBand, gazeSignage, isMoverRoom, isMoverRole, GAZE_MOVERS, GAZE_KINDS, GAZE_BUCKETS, type Gaze, type GazeSample, type GazeOutput, type GazeLevel, type GazeG, type GazeE, type GazeFace, type GazeCheck, type GazeKind, type GazeBucket, type ExposurePair, type ExposureEntry } from './metrics/gaze';
+export { createGaze, gazeSamples, encodeGaze, gazeBuffers, gazePeakBand, gazeSignage, gazeFaceElement, gazeFaceSpan, gazeFaceArea, isMoverRoom, isMoverRole, GAZE_MOVERS, GAZE_KINDS, GAZE_BUCKETS, type Gaze, type GazeSample, type GazeOutput, type GazeLevel, type GazeG, type GazeE, type GazeFace, type GazeCheck, type GazeKind, type GazeBucket, type ExposurePair, type ExposureEntry } from './metrics/gaze';
 export { defaultGaze, type GazeConfig, type GazeKernel } from './metrics/gazeConfig';
+// Phase 6 element library (owner 2026-10-20, elements; spec §1.2, §1.3 rules 10–11, §6, §11.2): elements, variants, sample store.
+export { resolveElement, isBlocking, isTransparent, tauAt, minTau, checkElements, FURNITURE_TOP_M, SEGMENT_THICKNESS_M, PASSABLE_CLEAR_M, type ResolvedElement } from './plan/elements';
+export { applyVariant, classifyVariant, walkHash, variantHash, TIER_TEXT, type Variant, type VariantEdit, type VariantClass } from './plan/variant';
+export { encodeSampleStore, decodeSampleStore, createSampleStoreWriter, storedEvent, STORE_VERSION, type SampleStore, type SampleStoreHeader, type SampleStoreHeaderIn, type SampleTick, type SampleStoreWriter } from './metrics/gazeStore';

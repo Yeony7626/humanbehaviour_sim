@@ -70,8 +70,41 @@ export interface Target {
   assignment: 'assigned' | 'shared'; heading_deg: number; auto_generated?: boolean;
 }
 
-/** `height_m` (opt, > 0; owner 2026-10-20, gaze): read only by the gaze pass (§1.2, §11.1); the walk grid ignores it. */
-export interface Obstacle { id: string; level: string; polygon: Pt[]; height_m?: number }
+export const SEE_THROUGH = ['solid', 'glazed', 'frosted', 'perforated'] as const;
+export type SeeThrough = (typeof SEE_THROUGH)[number];
+export const ELEMENT_WALK = ['blocks', 'passable'] as const;
+export type ElementWalk = (typeof ELEMENT_WALK)[number];
+export const ELEMENT_USE = ['none', 'seat', 'counter', 'gathering'] as const;
+export type ElementUse = (typeof ELEMENT_USE)[number];
+
+/**
+ * An `obstacles[]` entry — an **element** (spec §1.2; owner 2026-10-20, elements): furniture, column, wall, half wall,
+ * glazed / frosted partition, screen, couch, island, planter, gathering furniture … Kept by the loader exactly as stated
+ * (rule 10): every optional field stays absent when the file omits it; readers resolve defaults with `resolveElement`
+ * (`plan/elements.ts`). Exactly one of `polygon` (a footprint) or `segment` (a thin vertical plane). An entry with only
+ * `polygon` (+ `height_m`) is a legacy obstacle and means what it meant before.
+ */
+export interface Obstacle {
+  id: string; level: string;
+  polygon?: Pt[]; segment?: Seg;
+  /** Drawing only (segments; default 0.1); the model treats a segment as zero-thickness. */
+  thickness_m?: number;
+  /** Top above the level's floor (> 0; default `gaze.furniture_top_m`). Read only by the gaze pass. */
+  height_m?: number;
+  /** Underside of a raised element (≥ 0, < height_m; default 0). */
+  bottom_m?: number;
+  see_through?: SeeThrough;
+  /** Frosted band [z0, z1], absolute heights (req iff frosted). */
+  band_m?: [number, number];
+  /** Perforated sight transmission t ∈ [0, 1] (req iff perforated). */
+  transmission?: number;
+  walk?: ElementWalk;
+  /** Tier 3: stored, hashed and shown only until the Layer 1 spec (§15.7). */
+  use?: ElementUse;
+  capacity?: number;
+  /** Free text shown in the UI; never read by model code. */
+  name?: string; category?: string;
+}
 
 export interface Door {
   id: string; level: string; segment: Seg; rooms: [string, string]; width_m: number;

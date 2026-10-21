@@ -6,6 +6,7 @@ import { PRIORITY, type PlannedEvent } from '../events/types';
 import { centroid, dist, distPointSeg, edges, pointInPolygon, type Pt } from '../geom';
 import type { Plan, Room, Target } from '../plan/schema';
 import { hexLattice } from '../plan/targets';
+import { isBlocking } from '../plan/elements';
 import type { Streams, Xoshiro128 } from '../rng';
 import { hotDeskScores } from './deskScore';
 import { anchorPopulation, expectedOccupancy, isAnchor, isOfficeAnchor } from './occupancy';
@@ -255,12 +256,17 @@ function deskAssignment(plan: Plan, config: RunConfig, actors: ScriptedActor[], 
   }
 }
 
-/** Points in a room clear of its targets and of obstacles, on a lattice denser than the targets (A). */
+/**
+ * Points in a room clear of its targets and of blocking elements, on a lattice denser than the targets (A). Passable
+ * elements are ignored (§8; owner 2026-10-20, elements); a blocking segment keeps the same clearance as a polygon edge (A).
+ */
 function perchPoints(plan: Plan, r: Room): Pt[] {
   const ts = plan.targets.filter((t) => t.room === r.id).map((t) => t.point);
-  const obs = plan.obstacles.filter((o) => o.level === r.level);
-  return hexLattice(r.polygon, 4 * (ts.length + 4)).filter((p) =>
-    ts.every((q) => dist(p, q) >= PERCH_CLEAR_M) && obs.every((o) => !pointInPolygon(p, o.polygon) && edges(o.polygon).every((e) => distPointSeg(p, e) >= PERCH_CLEAR_M)));
+  const obs = plan.obstacles.filter((o) => o.level === r.level && isBlocking(o));
+  const clear = (p: Pt) => obs.every((o) => o.polygon
+    ? !pointInPolygon(p, o.polygon) && edges(o.polygon).every((e) => distPointSeg(p, e) >= PERCH_CLEAR_M)
+    : distPointSeg(p, o.segment!) >= PERCH_CLEAR_M);
+  return hexLattice(r.polygon, 4 * (ts.length + 4)).filter((p) => ts.every((q) => dist(p, q) >= PERCH_CLEAR_M) && clear(p));
 }
 
 /**

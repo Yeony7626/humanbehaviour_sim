@@ -1,25 +1,42 @@
 // Gaze pass geometry (spec §11.1): per level, wall faces (room boundaries minus door segments, cut into ≤ face_chunk_m
 // chunks, one per room side), door segments, obstacle prisms, a uniform cell index over them, the first-hit ray cast
 // used by G and the 3D line of sight used by E. Pure geometry: no RNG, no clock, no sim state.
+//
+// Elements (§1.2; owner 2026-10-20, elements): a legacy element (solid, bottom 0 — what every obstacle was before
+// elements) stays a grounded box on the existing fast path, byte-identical (§11.1 "Legacy equivalence"). An element with
+// τ ≡ 1 (glazed, perforated t = 1) never changes a sightline and gets no ray primitive (it deposits nothing, A). Every
+// other element — a segment plane, a raised or non-solid prism — is a *crossing* of the ray: the pass splits the
+// elevation range where its τ changes (gaze.ts) and deposits (1 − τ) of the still-free mass on it.
 import { edges, pointInPolygon, segIntersect, signedArea, subtractSegs, type Pt } from '../geom';
 import type { Plan } from '../plan/schema';
+import { isBlocking, isTransparent, minTau, resolveElement, tauAt, type ResolvedElement } from '../plan/elements';
 
 const INDEX_CELL_M = 1.0; // A: cell of the primitive index
 const MARGIN_M = 1.0;
-const P_FACE = 0, P_DOOR = 1, P_OBST = 2;
+const P_FACE = 0, P_DOOR = 1, P_OBST = 2, P_SEG = 3;
 
 export interface Face {
   id: string; room: number; /** plan room index */ roomId: string; a: Pt; b: Pt; len: number;
   /** Inward unit normal (into `room`). */ nx: number; ny: number; facade: boolean; nU: number;
 }
-export interface GObstacle { plan: number; id: string; poly: Pt[]; H: number; x0: number; y0: number; x1: number; y1: number }
+/** A polygon element on the level (every one, so the G obstacles record lists each by id). */
+export interface GObstacle {
+  plan: number; id: string; poly: Pt[]; H: number; x0: number; y0: number; x1: number; y1: number;
+  el: ResolvedElement; blocks: boolean;
+  /** Legacy grounded solid box (solid, bottom 0): the fast path. */ simple: boolean;
+  /** Has ray primitives (τ not ≡ 1). */ seen: boolean;
+}
+/** A segment element on the level: faces `base … base + n − 1` (side a, left of a→b) and `base + n … base + 2n − 1` (side b). */
+export interface GSeg { plan: number; id: string; el: ResolvedElement; a: Pt; b: Pt; len: number; n: number; base: number; blocks: boolean; seen: boolean }
 export interface GDoor { seg: [Pt, Pt]; /** plan room indices (−1 = outside / unknown) */ a: number; b: number }
 
 export interface LevelGeom {
   level: string; levelIndex: number;
   /** Plan room indices on this level; `roomLocal` maps a plan room index to its index here. */
   rooms: number[]; roomLocal: Map<number, number>;
-  faces: Face[]; obstacles: GObstacle[]; doors: GDoor[];
+  faces: Face[]; obstacles: GObstacle[]; doors: GDoor[]; segs: GSeg[];
+  /** Faces [0, nRoomFaces) are room walls (ray primitives); the rest are segment-element faces (§11.1 "Faces"). */
+  nRoomFaces: number;
   /** Index bounding box (rooms + margin). */
   gx0: number; gy0: number; gnx: number; gny: number; gc: number;
   /** Primitives: type, ref, segment. */
@@ -135,12 +152,38 @@ export function buildLevelGeom(plan: Plan, levelIndex: number, faceChunk: number
     });
   }
 
-  const obstacles: GObstacle[] = [];
+  const nRoomFaces = faces.length;
+  const obstacles: GObstacle[] = [], segs: GSeg[] = [];
   plan.obstacles.forEach((o, i) => {
     if (o.level !== level) return;
-    const xs = o.polygon.map((p) => p[0]), ys = o.polygon.map((p) => p[1]);
-    const H = typeof o.height_m === 'number' && o.height_m > 0 ? o.height_m : furnitureTop;
-    obstacles.push({ plan: i, id: o.id, poly: o.polygon, H, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+    const el = resolveElement(o, furnitureTop);
+    if (o.polygon) {
+      const xs = o.polygon.map((p) => p[0]), ys = o.polygon.map((p) => p[1]);
+      obstacles.push({
+        plan: i, id: o.id, poly: o.polygon, H: el.height_m, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys),
+        el, blocks: isBlocking(o), simple: el.see_through === 'solid' && el.bottom_m === 0, seen: !isTransparent(el),
+      });
+      return;
+    }
+    // Segment element: two faces per chunk, one per side, chunked as wall faces (§11.1 "Faces"). Side a = left of
+    // a → b (inward normal (−u_y, u_x)), side b = right (A).
+    const [a, b] = o.segment!;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const n = Math.max(1, Math.ceil(L / faceChunk - 1e-9));
+    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const ri = rooms.find((r) => pointInPolygon(mid, plan.rooms[r].polygon)) ?? -1;
+    const base = faces.length;
+    for (const side of ['a', 'b'] as const)
+      for (let k = 0; k < n; k++) {
+        const p: Pt = k === 0 ? a : [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+        const q: Pt = k === n - 1 ? b : [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n];
+        faces.push({
+          id: `el:${o.id}:${side}:${k}`, room: ri, roomId: ri >= 0 ? plan.rooms[ri].id : '', a: p, b: q, len: L / n,
+          nx: side === 'a' ? -uy : uy, ny: side === 'a' ? ux : -ux, facade: false, nU: 0,
+        });
+      }
+    segs.push({ plan: i, id: o.id, el, a, b, len: L, n, base, blocks: isBlocking(o), seen: !isTransparent(el) });
   });
   const doors: GDoor[] = levelDoors.map((d) => ({ seg: d.segment, a: roomIdx.get(d.rooms[0]) ?? -1, b: roomIdx.get(d.rooms[1]) ?? -1 }));
 
@@ -153,9 +196,10 @@ export function buildLevelGeom(plan: Plan, levelIndex: number, faceChunk: number
 
   // Primitives.
   const prims: [number, number, Pt, Pt][] = [];
-  faces.forEach((f, i) => prims.push([P_FACE, i, f.a, f.b]));
+  for (let i = 0; i < nRoomFaces; i++) prims.push([P_FACE, i, faces[i].a, faces[i].b]);
   doors.forEach((d, i) => prims.push([P_DOOR, i, d.seg[0], d.seg[1]]));
-  obstacles.forEach((o, i) => { for (const e of edges(o.poly)) prims.push([P_OBST, i, e[0], e[1]]); });
+  obstacles.forEach((o, i) => { if (o.seen) for (const e of edges(o.poly)) prims.push([P_OBST, i, e[0], e[1]]); });
+  segs.forEach((s, i) => { if (s.seen) prims.push([P_SEG, i, s.a, s.b]); });
   const N = prims.length;
   const ptype = new Uint8Array(N), pref = new Int32Array(N);
   const pax = new Float64Array(N), pay = new Float64Array(N), pbx = new Float64Array(N), pby = new Float64Array(N);
@@ -186,7 +230,7 @@ export function buildLevelGeom(plan: Plan, levelIndex: number, faceChunk: number
   }));
   const ob = boxLists(obstacles);
   return {
-    level, levelIndex, rooms, roomLocal, faces, obstacles, doors, gx0, gy0, gnx, gny, gc,
+    level, levelIndex, rooms, roomLocal, faces, obstacles, doors, segs, nRoomFaces, gx0, gy0, gnx, gny, gc,
     ptype, pref, pax, pay, pbx, pby, cStart: c.start, cItems: c.items, rStart: rb.start, rItems: rb.items, oStart: ob.start, oItems: ob.items,
     bx0, by0, bx1, by1, stamp: new Int32Array(N), stampN: 0,
   };
@@ -218,13 +262,13 @@ export function roomAt(g: LevelGeom, plan: Plan, x: number, y: number): number {
   return best;
 }
 
-/** Local obstacle indices whose footprint contains the point. */
+/** Local indices of the seen polygon elements (τ not ≡ 1) whose footprint contains the point. */
 export function obstaclesAt(g: LevelGeom, x: number, y: number): number[] {
   const c = cellAt(g, x, y), out: number[] = [];
   if (c < 0) return out;
   for (let k = g.oStart[c]; k < g.oStart[c + 1]; k++) {
     const o = g.obstacles[g.oItems[k]];
-    if (x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1 && pointInPolygon([x, y], o.poly)) out.push(g.oItems[k]);
+    if (o.seen && x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1 && pointInPolygon([x, y], o.poly)) out.push(g.oItems[k]);
   }
   return out;
 }
@@ -237,8 +281,13 @@ export interface RayStatic {
   face: number;
   /** Door crossings before R, ascending: distance, door (local). */
   doorT: number[]; doorI: number[];
-  /** Obstacle footprint intervals before R: [r_in, r_out], obstacle (local). */
+  /** Legacy (simple) obstacle footprint intervals before R: [r_in, r_out], obstacle (local). */
   obIn: number[]; obOut: number[]; obI: number[];
+  /**
+   * Element crossings before R, ascending by entry distance: entry / exit distance (equal for a segment), kind
+   * (0 segment, 1 polygon), local index (into `segs` / `obstacles`), and for a segment the hit parameter u ∈ [0, 1].
+   */
+  cxR: number[]; cxR1: number[]; cxK: number[]; cxI: number[]; cxU: number[];
 }
 
 /** Ray (unit direction) vs segment: distance t along the ray, or Infinity. Endpoints inclusive (±1e-9). */
@@ -257,7 +306,7 @@ function rayHit(ox: number, oy: number, dx: number, dy: number, ax: number, ay: 
  * obstacle footprint intervals before it. `inside` = local obstacles whose footprint contains the origin.
  */
 export function castRay(g: LevelGeom, ox: number, oy: number, dx: number, dy: number, maxR: number, inside: readonly number[]): RayStatic {
-  const res: RayStatic = { R: 0, face: -1, doorT: [], doorI: [], obIn: [], obOut: [], obI: [] };
+  const res: RayStatic = { R: 0, face: -1, doorT: [], doorI: [], obIn: [], obOut: [], obI: [], cxR: [], cxR1: [], cxK: [], cxI: [], cxU: [] };
   let ci = Math.floor((ox - g.gx0) / g.gc), cj = Math.floor((oy - g.gy0) / g.gc);
   if (ci < 0 || cj < 0 || ci >= g.gnx || cj >= g.gny) return res;
   const stamp = ++g.stampN;
@@ -268,7 +317,7 @@ export function castRay(g: LevelGeom, ox: number, oy: number, dx: number, dy: nu
   const tdx = dx !== 0 ? g.gc / Math.abs(dx) : Infinity, tdy = dy !== 0 ? g.gc / Math.abs(dy) : Infinity;
   let best = Infinity;
   const faceCand: number[] = [], faceT: number[] = [];
-  const obT: number[] = [], obK: number[] = [];
+  const obT: number[] = [], obK: number[] = [], sgT: number[] = [], sgI: number[] = [], sgU: number[] = [];
   let end = maxR, exited = false;
   for (;;) {
     const c = cj * g.gnx + ci;
@@ -276,9 +325,14 @@ export function castRay(g: LevelGeom, ox: number, oy: number, dx: number, dy: nu
       const p = g.cItems[k];
       if (g.stamp[p] === stamp) continue;
       g.stamp[p] = stamp;
+      const ty = g.ptype[p];
+      if (ty === P_SEG) {
+        const hit = rayHitU(ox, oy, dx, dy, g.pax[p], g.pay[p], g.pbx[p], g.pby[p]);
+        if (hit) { sgT.push(hit.t); sgI.push(g.pref[p]); sgU.push(hit.u); }
+        continue;
+      }
       const t = rayHit(ox, oy, dx, dy, g.pax[p], g.pay[p], g.pbx[p], g.pby[p]);
       if (t === Infinity) continue;
-      const ty = g.ptype[p];
       if (ty === P_FACE) { faceCand.push(g.pref[p]); faceT.push(t); if (t < best) best = t; }
       else if (ty === P_DOOR) { res.doorT.push(t); res.doorI.push(g.pref[p]); }
       else { obT.push(t); obK.push(g.pref[p]); }
@@ -305,10 +359,17 @@ export function castRay(g: LevelGeom, ox: number, oy: number, dx: number, dy: nu
     const ord = res.doorT.map((t, i) => i).filter((i) => res.doorT[i] < R).sort((a, b) => res.doorT[a] - res.doorT[b] || res.doorI[a] - res.doorI[b]);
     res.doorI = ord.map((i) => res.doorI[i]); res.doorT = ord.map((i) => res.doorT[i]);
   }
-  // Obstacle intervals: crossings + origin containment, split at the crossings, inside parts by midpoint test.
+  // Obstacle intervals: crossings + origin containment, split at the crossings, inside parts by midpoint test. Legacy
+  // (simple) boxes go to obIn / obOut / obI exactly as before elements; other polygon elements become crossings.
+  const cx: [number, number, number, number, number][] = [];
+  for (let i = 0; i < sgT.length; i++) if (sgT[i] < R) cx.push([sgT[i], sgT[i], 0, sgI[i], sgU[i]]);
   if (obT.length || inside.length) {
     const ids = [...new Set([...obK, ...inside])].sort((a, b) => a - b);
     for (const oi of ids) {
+      if (!g.obstacles[oi].simple) {
+        for (const [r0, r1] of footprintParts(g, oi, ox, oy, dx, dy, obT.filter((t, i) => obK[i] === oi && t < R), R)) cx.push([r0, r1, 1, oi, 0]);
+        continue;
+      }
       const ts = [0];
       const own = obT.filter((t, i) => obK[i] === oi && t < R).sort((a, b) => a - b);
       for (const t of own) if (t - ts[ts.length - 1] > 1e-12) ts.push(t);
@@ -324,20 +385,55 @@ export function castRay(g: LevelGeom, ox: number, oy: number, dx: number, dy: nu
       if (open >= 0) { res.obIn.push(open); res.obOut.push(R); res.obI.push(oi); }
     }
   }
+  if (cx.length) {
+    cx.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[3] - b[3]);
+    for (const c of cx) { res.cxR.push(c[0]); res.cxR1.push(c[1]); res.cxK.push(c[2]); res.cxI.push(c[3]); res.cxU.push(c[4]); }
+  }
   return res;
 }
 
+/** Footprint parts [r_in, r_out] of polygon `oi` along the ray up to R (its boundary crossings `ts0` + midpoint tests). */
+function footprintParts(g: LevelGeom, oi: number, ox: number, oy: number, dx: number, dy: number, ts0: number[], R: number): [number, number][] {
+  const ts = [0];
+  for (const t of [...ts0].sort((a, b) => a - b)) if (t - ts[ts.length - 1] > 1e-12) ts.push(t);
+  if (R - ts[ts.length - 1] > 1e-12) ts.push(R); else ts[ts.length - 1] = R;
+  const poly = g.obstacles[oi].poly, out: [number, number][] = [];
+  let open = -1;
+  for (let i = 0; i + 1 < ts.length; i++) {
+    const m = (ts[i] + ts[i + 1]) / 2;
+    const inP = pointInPolygon([ox + dx * m, oy + dy * m], poly);
+    if (inP && open < 0) open = ts[i];
+    if (!inP && open >= 0) { out.push([open, ts[i]]); open = -1; }
+  }
+  if (open >= 0) out.push([open, R]);
+  return out;
+}
+
+/** Ray o + t·d (unit d) vs segment a–b: {t, u} (t > 1e-9; u ∈ [0, 1] ± 1e-9, clamped to [0, 1]) or null. */
+export function rayHitU(ox: number, oy: number, dx: number, dy: number, ax: number, ay: number, bx: number, by: number): { t: number; u: number } | null {
+  const sx = bx - ax, sy = by - ay, den = dx * sy - dy * sx;
+  if (Math.abs(den) < 1e-12) return null;
+  const qx = ax - ox, qy = ay - oy;
+  const t = (qx * sy - qy * sx) / den, u = (qx * dy - qy * dx) / den;
+  return t > 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 ? { t, u: Math.min(1, Math.max(0, u)) } : null;
+}
+
 /**
- * E line of sight (§11.1): eye (ax, ay, za) to target (bx, by, zb). Blocked by any wall face crossing (doors are gaps;
- * the §7 `lineOfSight` predicate, endpoints inclusive) and by any obstacle whose `height_m` ≥ the line's height where it
- * crosses the footprint; bodies do not block (A).
+ * E line of sight (§11.1) from eye (ax, ay, za) to target (bx, by, zb), as a transmission in [0, 1]: 0 at any wall
+ * face crossing (doors are gaps; the §7 `lineOfSight` predicate, endpoints inclusive); each element the 3D line crosses
+ * multiplies it by τ at the crossing height (owner 2026-10-20, elements) — a segment at the height where the line meets
+ * its plane; a polygon prism over the heights the line spans inside its footprint (solid: 0 when they meet
+ * [bottom_m, height_m], the legacy "height_m ≥ the line's height" rule when bottom is 0; frosted: 0 when they meet the
+ * band; perforated: t per footprint part, A). Bodies do not block (A).
  */
-export function sightLine(g: LevelGeom, ax: number, ay: number, za: number, bx: number, by: number, zb: number): boolean {
+export function sightLine(g: LevelGeom, ax: number, ay: number, za: number, bx: number, by: number, zb: number): number {
   const D = Math.hypot(bx - ax, by - ay);
-  if (D === 0) return true;
+  if (D === 0) return 1;
   const dx = (bx - ax) / D, dy = (by - ay) / D;
+  const zLo = Math.min(za, zb), zHi = Math.max(za, zb);
+  let T = 1;
   let ci = Math.floor((ax - g.gx0) / g.gc), cj = Math.floor((ay - g.gy0) / g.gc);
-  if (ci < 0 || cj < 0 || ci >= g.gnx || cj >= g.gny) return false;
+  if (ci < 0 || cj < 0 || ci >= g.gnx || cj >= g.gny) return 0;
   const stamp = ++g.stampN;
   if (stamp > 2e9) { g.stamp.fill(0); g.stampN = 1; }
   const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
@@ -355,17 +451,25 @@ export function sightLine(g: LevelGeom, ax: number, ay: number, za: number, bx: 
       const ty = g.ptype[p];
       if (ty === P_DOOR) continue;
       if (ty === P_FACE) {
-        if (segIntersect([A, B], [[g.pax[p], g.pay[p]], [g.pbx[p], g.pby[p]]])) return false;
-      } else if (g.obstacles[g.pref[p]].H >= Math.min(za, zb)) (obs ??= []).push(g.pref[p]);
+        if (segIntersect([A, B], [[g.pax[p], g.pay[p]], [g.pbx[p], g.pby[p]]])) return 0;
+      } else if (ty === P_SEG) {
+        const hit = rayHitU(ax, ay, dx, dy, g.pax[p], g.pay[p], g.pbx[p], g.pby[p]);
+        if (hit && hit.t <= D) T *= tauAt(g.segs[g.pref[p]].el, za + ((zb - za) * hit.t) / D);
+      } else {
+        const el = g.obstacles[g.pref[p]].el;
+        if (el.height_m >= zLo && el.bottom_m <= zHi) (obs ??= []).push(g.pref[p]);
+      }
     }
     const tExit = Math.min(tmx, tmy);
     if (tExit >= D) break;
     if (tmx < tmy) { ci += sx; tmx += tdx; } else { cj += sy; tmy += tdy; }
     if (ci < 0 || cj < 0 || ci >= g.gnx || cj >= g.gny) break;
   }
-  // Obstacles tall enough to matter somewhere: their footprint part of the line, by crossings + midpoint tests.
-  const extra = [...obstaclesAt(g, ax, ay), ...obstaclesAt(g, bx, by)].filter((o) => g.obstacles[o].H >= Math.min(za, zb));
-  if (!obs && !extra.length) return true;
+  if (T === 0) return 0;
+  // Obstacles whose height range meets the line's somewhere: their footprint part of the line, by crossings + midpoint tests.
+  const meets = (o: number) => g.obstacles[o].el.height_m >= zLo && g.obstacles[o].el.bottom_m <= zHi;
+  const extra = [...obstaclesAt(g, ax, ay), ...obstaclesAt(g, bx, by)].filter(meets);
+  if (!obs && !extra.length) return T;
   const ids = [...new Set([...(obs ?? []), ...extra])].sort((a, b) => a - b);
   for (const oi of ids) {
     const o = g.obstacles[oi];
@@ -380,8 +484,9 @@ export function sightLine(g: LevelGeom, ax: number, ay: number, za: number, bx: 
       const m = (ts[i] + ts[i + 1]) / 2;
       if (!pointInPolygon([ax + dx * m, ay + dy * m], o.poly)) continue;
       const z0 = za + ((zb - za) * ts[i]) / D, z1 = za + ((zb - za) * ts[i + 1]) / D;
-      if (Math.min(z0, z1) <= o.H) return false;
+      T *= minTau(o.el, Math.min(z0, z1), Math.max(z0, z1));
+      if (T === 0) return 0;
     }
   }
-  return true;
+  return T;
 }

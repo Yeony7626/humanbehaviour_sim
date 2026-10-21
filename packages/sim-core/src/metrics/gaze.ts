@@ -23,6 +23,7 @@ import { remaining, walkAlong } from '../movement/steering';
 import { liftStopKeys } from './residential';
 import { fan, seekU, truncCdf, type TruncCdf } from './gazeMath';
 import { buildLevelGeom, castRay, obstaclesAt, roomAt, sightLine, type LevelGeom, type RayStatic } from './gazeGeom';
+import { resolveElement, tauAt, tauBreaks } from '../plan/elements';
 
 // ---------- public types ----------
 
@@ -308,16 +309,20 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     const stated = !t.auto_generated && ri >= 0 && t.heading_deg !== defaultHeading(t.point, ri);
     if (!stated && ri >= 0) {
       const [x, y] = t.point, poly = plan.rooms[ri].polygon;
+      // Nearest edge point of a blocking element within 1.0 m in the same room (owner 2026-10-20, elements): polygon
+      // edges, then blocking segments; passable elements (a canopy, a hung screen) do not turn a seat.
       let bd = 1.0, bp: Pt | null = null;
+      const consider = ([[ax, ay], [bx, by]]: [Pt, Pt]) => {
+        const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+        const s = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
+        const px = ax + s * dx, py = ay + s * dy, d = Math.hypot(px - x, py - y);
+        if (d < bd && d > 0.05 && pointInPolygon([px - ((px - x) * 0.05) / d, py - ((py - y) * 0.05) / d], poly)) { bd = d; bp = [px, py]; }
+      };
       for (const o of ls.geom.obstacles) {
-        if (o.x0 > x + 1 || o.x1 < x - 1 || o.y0 > y + 1 || o.y1 < y - 1) continue;
-        for (const [[ax, ay], [bx, by]] of edges(o.poly)) {
-          const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
-          const s = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
-          const px = ax + s * dx, py = ay + s * dy, d = Math.hypot(px - x, py - y);
-          if (d < bd && d > 0.05 && pointInPolygon([px - ((px - x) * 0.05) / d, py - ((py - y) * 0.05) / d], poly)) { bd = d; bp = [px, py]; }
-        }
+        if (!o.blocks || o.x0 > x + 1 || o.x1 < x - 1 || o.y0 > y + 1 || o.y1 < y - 1) continue;
+        for (const e of edges(o.poly)) consider(e);
       }
+      for (const sg of ls.geom.segs) if (sg.blocks) consider([sg.a, sg.b]);
       if (bp) h = Math.atan2(bp[1] - y, bp[0] - x);
     }
     seatDir.set(ti, h);
@@ -437,10 +442,90 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     else if (G < h) low(Math.atan2(G - h, rb) * R2D, iC[gi], iA[gi]);
     if (!done) high(Math.atan2(C - h, rb) * R2D, room);
   }
-  function sweep(ls: LevelState, ox: number, oy: number, dx: number, dy: number, ray: RayStatic, bod: number[] | null, K: Kernel, h: number, seat: boolean, wk: number, room0: number, out: number[]) {
+  /**
+   * Element crossing c of the ray at distance r (owner 2026-10-20, elements; §11.1 "First hit"): the still-free mass
+   * (FL, FH) meets the element with transmission tau (constant over the elevation piece being swept): (1 − tau) of it
+   * ends there — a polygon on its obstacle record (furniture), a segment on the viewer-side face's height bins (and
+   * along bin) — and tau of it passes on, keeping its elevation interval.
+   */
+  function crossing(ls: LevelState, ray: RayStatic, c: number, tau: number, ox: number, oy: number, dx: number, dy: number, h: number) {
+    if (FH > FL && tau < 1) {
+      const g = ls.geom, dep = 1 - tau, i = ray.cxI[c];
+      if (ray.cxK[c] === 1) push(C_OBST, i, 0, (FH - FL) * dep);
+      else {
+        const s = g.segs[i], t = ray.cxR[c], u = ray.cxU[c];
+        const side = (s.b[0] - s.a[0]) * (oy - s.a[1]) - (s.b[1] - s.a[1]) * (ox - s.a[0]) >= 0 ? 0 : 1; // viewer left of a→b: side a
+        const chunk = Math.min(s.n - 1, Math.max(0, Math.floor(u * s.n))), fi = s.base + side * s.n + chunk, f = g.faces[fi];
+        const ub = Math.min(ls.nU[fi] - 1, Math.max(0, Math.floor((u * s.len - chunk * f.len) / gc.u_bin_m)));
+        let cum = FL;
+        for (let k = 1; k < nZ; k++) {
+          let v = FS(Math.atan2(k * gc.z_bin_m - h, t) * R2D);
+          if (v < cum) v = cum;
+          if (v > FH) v = FH;
+          push(C_FACE, fi, k - 1 + nZ * ub, (v - cum) * dep);
+          cum = v;
+        }
+        push(C_FACE, fi, nZ - 1 + nZ * ub, (FH - cum) * dep);
+      }
+    }
+    wkS *= tau;
+    if (tau === 0) done = true;
+  }
+  /**
+   * τ of crossing c for the elevation line e (degrees) — constant over a piece between the breakpoints of `sweepRay`.
+   * A segment at the height where e meets its plane; a polygon prism at the height where e enters it (side, top or
+   * underside); 1 when e passes it by.
+   */
+  function crossingTau(ls: LevelState, ray: RayStatic, c: number, e: number, h: number): number {
+    const tm = Math.tan(e * D2R), i = ray.cxI[c];
+    if (ray.cxK[c] === 0) return tauAt(ls.geom.segs[i].el, h + ray.cxR[c] * tm);
+    const el = ls.geom.obstacles[i].el, z0 = h + ray.cxR[c] * tm, z1 = h + ray.cxR1[c] * tm;
+    if (z0 >= el.bottom_m && z0 <= el.height_m) return tauAt(el, z0);
+    if (z0 > el.height_m && z1 <= el.height_m) return tauAt(el, el.height_m);
+    if (z0 < el.bottom_m && z1 >= el.bottom_m) return tauAt(el, el.bottom_m);
+    return 1;
+  }
+  /**
+   * One ray's capture list. With no element crossing, the single sweep over the kernel's elevation window (the pass as
+   * before elements). With crossings, the window is split where a crossing's τ can change (each of its τ heights —
+   * bottom, top, band ends — at its entry and exit distances), so τ is constant on each piece; consecutive pieces with
+   * the same τ list are merged and each piece is swept with its crossings as distance-ordered events (D: exact, closed
+   * form; mass conserved per piece).
+   */
+  function sweepRay(ls: LevelState, ox: number, oy: number, dx: number, dy: number, ray: RayStatic, bod: number[] | null, K: Kernel, h: number, seat: boolean, wk: number, room0: number, out: number[]) {
+    const nC = ray.cxR.length;
+    if (!nC) { sweep(ls, ox, oy, dx, dy, ray, bod, K, h, seat, wk, room0, out, K.lo, K.hi, 0, 1, null); return; }
+    const g = ls.geom, bps: number[] = [];
+    for (let c = 0; c < nC; c++) {
+      const el = ray.cxK[c] === 0 ? g.segs[ray.cxI[c]].el : g.obstacles[ray.cxI[c]].el;
+      for (const z of tauBreaks(el))
+        for (const r of ray.cxK[c] === 0 ? [ray.cxR[c]] : [ray.cxR[c], ray.cxR1[c]]) {
+          const e = Math.atan2(z - h, r) * R2D;
+          if (e > K.lo && e < K.hi) bps.push(e);
+        }
+    }
+    bps.sort((a, b) => a - b);
+    const cuts = [K.lo];
+    for (const e of bps) if (e > cuts[cuts.length - 1]) cuts.push(e);
+    cuts.push(K.hi);
+    let pa = cuts[0], prev: Float64Array | null = null;
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const em = (cuts[i] + cuts[i + 1]) / 2, taus = new Float64Array(nC);
+      for (let c = 0; c < nC; c++) taus[c] = crossingTau(ls, ray, c, em, h);
+      if (prev && !taus.every((v, c) => v === prev![c])) {
+        sweep(ls, ox, oy, dx, dy, ray, bod, K, h, seat, wk, room0, out, pa, cuts[i], pa === K.lo ? 0 : K.F.F(pa), K.F.F(cuts[i]), prev);
+        pa = cuts[i];
+      }
+      prev = taus;
+    }
+    sweep(ls, ox, oy, dx, dy, ray, bod, K, h, seat, wk, room0, out, pa, K.hi, pa === K.lo ? 0 : K.F.F(pa), 1, prev);
+  }
+  function sweep(ls: LevelState, ox: number, oy: number, dx: number, dy: number, ray: RayStatic, bod: number[] | null, K: Kernel, h: number, seat: boolean, wk: number, room0: number, out: number[],
+    ea: number, eb: number, fa: number, fb: number, taus: Float64Array | null) {
+    if (!(fb > fa)) return;
     const g = ls.geom;
     gS = g; FS = K.F.F; outS = out; wkS = wk;
-    FL = 0; FH = 1; elo = K.lo; ehi = K.hi; done = false;
+    FL = fa; FH = fb; elo = ea; ehi = eb; done = false;
     if (seat) low(0, C_WORK, 0); // seated look-up mass with e < 0 ends on the worksurface, never the floor
     // Interval events: obstacles (static) and bodies.
     iR.length = 0; iO.length = 0; iH.length = 0; iC.length = 0; iA.length = 0;
@@ -450,6 +535,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     evR.length = 0; evT.length = 0; evI.length = 0; ord.length = 0; active.length = 0;
     for (let k = 0; k < iR.length; k++) { evR.push(iR[k], iO[k]); evT.push(2, 0); evI.push(k, k); }
     for (let k = 0; k < ray.doorT.length; k++) { evR.push(ray.doorT[k]); evT.push(1); evI.push(ray.doorI[k]); }
+    if (taus) for (let c = 0; c < taus.length; c++) if (taus[c] < 1) { evR.push(ray.cxR[c]); evT.push(3); evI.push(c); }
     for (let i = 0; i < evR.length; i++) {
       if (!(evR[i] < ray.R)) continue;
       let j = ord.length;
@@ -476,7 +562,8 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
         if (room === d.a) room = d.b;
         else if (room === d.b) room = d.a;
         else room = roomAt(g, plan, ox + dx * (r + 0.05), oy + dy * (r + 0.05));
-      } else { active.push(k); low(Math.atan2(iH[k] - h, r) * R2D, iC[k], iA[k]); }
+      } else if (ty === 3) crossing(ls, ray, k, taus![k], ox, oy, dx, dy, h);
+      else { active.push(k); low(Math.atan2(iH[k] - h, r) * R2D, iC[k], iA[k]); }
     }
     if (!done) segment(ls, ox, oy, dx, dy, h, rPrev, ray.R, room);
     if (done || !(FH > FL)) return;
@@ -568,13 +655,15 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
         let o = (Math.atan2(vy, vx) - theta) * R2D;
         o = ((o % 360) + 540) % 360 - 180;
         if (Math.abs(o) > gc.in_view_deg) continue;
-        if (!sightLine(ls.geom, s.x, s.y, h, t.x, t.y, zt)) continue;
+        // Line of sight × Π τ of the elements it crosses (owner 2026-10-20, elements): in view and looked toward are each × T.
+        const T = sightLine(ls.geom, s.x, s.y, h, t.x, t.y, zt);
+        if (!(T > 0)) continue;
         let look = 0;
         if (K.share > 0 && Math.abs(o) <= K.cut) {
           const e = Math.atan2(zt - h, D) * R2D;
           if (e >= K.lo && e <= K.hi) look = Math.exp(-(o * o) / (2 * K.sh * K.sh)) * Math.exp(-((e - K.mu) * (e - K.mu)) / (2 * K.sv * K.sv)) * K.share;
         }
-        out.push(k, look);
+        out.push(k, T, look * T);
       }
     }
   }
@@ -598,7 +687,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     }
     if (en.ePend > 0) {
       const e = en.e, w = en.ePend;
-      for (let i = 0; i < e.length; i += 2) { const p = e[i] * 4 + en.eGroup; ls.eAcc[p] += w; ls.eAcc[p + 1] += e[i + 1] * w; }
+      for (let i = 0; i < e.length; i += 3) { const p = e[i] * 4 + en.eGroup; ls.eAcc[p] += e[i + 1] * w; ls.eAcc[p + 1] += e[i + 2] * w; }
       en.ePend = 0;
     }
   }
@@ -683,14 +772,14 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
           let list = !bod ? entry.lists[k] : null;
           if (!list) {
             list = [];
-            sweep(ls, s.x, s.y, rc[k], rsn[k], rays[k], bod, K, h, kind === K_SEAT, K.fanW[k], room, list);
+            sweepRay(ls, s.x, s.y, rc[k], rsn[k], rays[k], bod, K, h, kind === K_SEAT, K.fanW[k], room, list);
             if (!bod) { entry.lists[k] = list; cacheNumbers += list.length; }
           }
           entry.cur[k] = list; entry.curBod[k] = bod; entry.pend[k] = scale;
           continue;
         }
         scratch.length = 0;
-        sweep(ls, s.x, s.y, rc[k], rsn[k], rays[k], bod, K, h, kind === K_SEAT, K.fanW[k], room, scratch);
+        sweepRay(ls, s.x, s.y, rc[k], rsn[k], rays[k], bod, K, h, kind === K_SEAT, K.fanW[k], room, scratch);
         apply(ls, scratch, scale, kind, mover, sampleAcc);
       }
     }
@@ -711,7 +800,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     } else {
       scratch.length = 0;
       exposure(ls, s, theta, K, h, room, walker, scratch);
-      for (let i = 0; i < scratch.length; i += 2) { const p = scratch[i] * 4 + eGroup; ls.eAcc[p] += sample_s; ls.eAcc[p + 1] += scratch[i + 1] * sample_s; }
+      for (let i = 0; i < scratch.length; i += 3) { const p = scratch[i] * 4 + eGroup; ls.eAcc[p] += scratch[i + 1] * sample_s; ls.eAcc[p + 1] += scratch[i + 2] * sample_s; }
     }
     // Displayed checks: walker look mass by walkway LOS at the viewer (§7 ρ rule), floor + furniture share.
     if (kind === K_WALK && ls.density && ls.dcount) {
@@ -804,7 +893,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
         n_u: ls.nU[i], u_bins: ls.faceU.slice(ls.uOff[i] * nZ, ls.uOff[i + 1] * nZ), peak_band: gazePeakBand(zm, gc.z_bin_m),
       };
     });
-    const signage = gazeSignage(faces, gc.ceiling_m);
+    const signage = gazeSignage(faces, gc.ceiling_m, 5, (f) => gazeFaceArea(plan, f, gc.ceiling_m, gc.furniture_top_m));
     const ceiling: Record<string, number> = {};
     g.rooms.forEach((ri, k) => { ceiling[plan.rooms[ri].id] = ls.ceil[k]; });
     const obstacles: Record<string, number> = {};
@@ -861,14 +950,40 @@ export function gazePeakBand(z: Float64Array, zBin: number): [number, number] | 
   return [0, z.length * zBin];
 }
 
-/** §11.1 signage ranking: non-facade faces ≥ 0.5 m long by mover look-s per m² (ties: face id), the top `n`. */
-export function gazeSignage(faces: readonly Pick<GazeFace, 'id' | 'facade' | 'len' | 'z_bins_movers' | 'peak_band'>[], ceiling_m: number, n = 5): GazeG['signage'] {
+/**
+ * §11.1 signage ranking: non-facade faces ≥ 0.5 m long by mover look-s per m² (ties: face id), the top `n`. A face's
+ * area is length × ceiling_m, or `areaOf(face)` (a segment element's face spans [bottom_m, min(height_m, ceiling_m)]).
+ */
+export function gazeSignage(faces: readonly Pick<GazeFace, 'id' | 'facade' | 'len' | 'z_bins_movers' | 'peak_band'>[], ceiling_m: number, n = 5,
+  areaOf: (f: Pick<GazeFace, 'id' | 'len'>) => number = (f) => f.len * ceiling_m): GazeG['signage'] {
   return faces
     .filter((f) => !f.facade && f.len >= 0.5)
-    .map((f) => ({ face: f.id, look_s_per_m2: f.z_bins_movers.reduce((a, b) => a + b, 0) / (f.len * ceiling_m), peak_band: f.peak_band }))
+    .map((f) => ({ face: f.id, look_s_per_m2: f.z_bins_movers.reduce((a, b) => a + b, 0) / areaOf(f), peak_band: f.peak_band }))
     .filter((x) => x.look_s_per_m2 > 0)
     .sort((a, b) => b.look_s_per_m2 - a.look_s_per_m2 || (a.face < b.face ? -1 : a.face > b.face ? 1 : 0))
     .slice(0, n);
+}
+
+/** Element id of a segment-element face id `el:{id}:{a|b}:{chunk}` (§11.1 "Faces"); null for a room wall face. */
+export function gazeFaceElement(faceId: string): string | null {
+  const m = /^el:(.*):[ab]:\d+$/.exec(faceId);
+  return m ? m[1] : null;
+}
+/**
+ * Height span [z0, z1] of a face: [0, ceiling_m] for a room wall, [bottom_m, min(height_m, ceiling_m)] for an element
+ * face. Element faces keep the wall's absolute height bins (bin b = [b·z_bin_m, (b + 1)·z_bin_m]); bins outside the
+ * span hold 0 (A).
+ */
+export function gazeFaceSpan(plan: Plan, faceId: string, ceiling_m: number, furnitureTop = 0.75): [number, number] {
+  const id = gazeFaceElement(faceId), o = id === null ? undefined : plan.obstacles.find((x) => x.id === id);
+  if (!o) return [0, ceiling_m];
+  const e = resolveElement(o, furnitureTop);
+  return [Math.min(e.bottom_m, ceiling_m), Math.min(e.height_m, ceiling_m)];
+}
+/** Face area [m²] behind look-s per m²: length × height span (§11.1). */
+export function gazeFaceArea(plan: Plan, f: Pick<GazeFace, 'id' | 'len'>, ceiling_m: number, furnitureTop = 0.75): number {
+  const [z0, z1] = gazeFaceSpan(plan, f.id, ceiling_m, furnitureTop);
+  return f.len * Math.max(1e-9, z1 - z0);
 }
 
 /** The typed-array buffers of a gaze output, for a transfer list (§3 `gaze` message: buffers transferred). */

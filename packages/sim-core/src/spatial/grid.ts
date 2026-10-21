@@ -1,6 +1,10 @@
 // Walk grid v1 (spec §7): square cells, 8-connected, boundaries passable only at doors; A* + string pulling.
+// Elements (owner 2026-10-20, elements): only blocking elements (walk = "blocks", §1.2) are read — a blocking polygon removes
+// the cells whose centres it contains (the legacy rule), a blocking segment removes every grid edge that meets it; passable
+// elements are invisible here, to the perch lattice and to VGA.
 import { distPointSeg, edges, pointInPolygon, segIntersect, subtractSegs, dist, type Pt, type Seg } from '../geom';
 import type { Plan } from '../plan/schema';
+import { isBlocking } from '../plan/elements';
 
 export interface WalkGrid {
   level: string; x0: number; y0: number; cell: number; nx: number; ny: number;
@@ -9,7 +13,7 @@ export interface WalkGrid {
   room: Int32Array;
   /** Bit d set ⇔ the move in DIRS[d] from this cell is legal. */
   nbr: Uint8Array;
-  /** Room boundaries minus door segments, plus obstacle edges: what a straight line may not cross. */
+  /** Room boundaries minus door segments, plus blocking polygon edges and blocking segments: what a straight line may not cross. */
   walls: Seg[];
   /** Door segments on this level (what a boundary crossing must pass through). */
   doors: Seg[];
@@ -20,21 +24,23 @@ export const DIRS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -
 export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
   const eps = plan.epsilon_m;
   const rooms = plan.rooms.map((r, i) => [r, i] as const).filter(([r]) => r.level === level);
-  const obstacles = plan.obstacles.filter((o) => o.level === level);
+  const blocking = plan.obstacles.filter((o) => o.level === level && isBlocking(o));
+  const polys = blocking.flatMap((o) => (o.polygon ? [o.polygon] : []));
+  const segs = blocking.flatMap((o) => (o.segment ? [o.segment] : []));
   const doors = plan.doors.filter((d) => d.level === level).map((d) => d.segment);
   const xs = rooms.flatMap(([r]) => r.polygon.map((p) => p[0])), ys = rooms.flatMap(([r]) => r.polygon.map((p) => p[1]));
   const x0 = xs.length ? Math.min(...xs) : 0, y0 = ys.length ? Math.min(...ys) : 0;
   const nx = xs.length ? Math.ceil((Math.max(...xs) - x0) / cell) : 0, ny = ys.length ? Math.ceil((Math.max(...ys) - y0) / cell) : 0;
   const walkable = new Uint8Array(nx * ny), room = new Int32Array(nx * ny).fill(-1), nbr = new Uint8Array(nx * ny);
   const boundary = rooms.flatMap(([r]) => edges(r.polygon));
-  const walls = [...boundary.flatMap((e) => subtractSegs(e, doors, eps)), ...obstacles.flatMap((o) => edges(o.polygon))];
+  const walls = [...boundary.flatMap((e) => subtractSegs(e, doors, eps)), ...polys.flatMap((p) => edges(p)), ...segs];
   const g: WalkGrid = { level, x0, y0, cell, nx, ny, walkable, room, nbr, walls, doors };
 
   for (let iy = 0; iy < ny; iy++)
     for (let ix = 0; ix < nx; ix++) {
       const c = centre(g, iy * nx + ix);
       const hit = rooms.find(([r]) => pointInPolygon(c, r.polygon));
-      if (hit && !obstacles.some((o) => pointInPolygon(c, o.polygon))) { walkable[iy * nx + ix] = 1; room[iy * nx + ix] = hit[1]; }
+      if (hit && !polys.some((p) => pointInPolygon(c, p))) { walkable[iy * nx + ix] = 1; room[iy * nx + ix] = hit[1]; }
     }
 
   // Rule 2 (§7; owner decision 2026-10-20): a move from a cell of room R1 to a cell of room R2 ≠ R1 may cross room
@@ -74,10 +80,25 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
         if (!ok(ix + dx, iy + dy)) continue;
         if (dx && dy && (!ok(ix + dx, iy) || !ok(ix, iy + dy))) continue;
         const j = (iy + dy) * nx + ix + dx;
-        if (legalCrossing([centre(g, i), centre(g, j)], room[i], room[j])) nbr[i] |= 1 << d;
+        const move: Seg = [centre(g, i), centre(g, j)];
+        // A blocking segment is a boundary no door opens, inside one room or across rooms (§7).
+        if (legalCrossing(move, room[i], room[j]) && !segs.some((s) => meets(move, s))) nbr[i] |= 1 << d;
       }
     }
   return g;
+}
+
+/** Segments meet (endpoints inclusive), collinear overlap included: a move along a blocking segment's line meets it. */
+function meets(p: Seg, q: Seg): boolean {
+  if (segIntersect(p, q)) return true;
+  const [a, b] = p, [c, d] = q;
+  const rx = b[0] - a[0], ry = b[1] - a[1];
+  const cross = (x: number, y: number) => rx * (y - a[1]) - ry * (x - a[0]);
+  const L = Math.hypot(rx, ry);
+  if (Math.abs(cross(c[0], c[1])) > 1e-9 * L || Math.abs(cross(d[0], d[1])) > 1e-9 * L) return false;
+  const t = (x: number, y: number) => ((x - a[0]) * rx + (y - a[1]) * ry) / (L * L);
+  const t0 = t(c[0], c[1]), t1 = t(d[0], d[1]);
+  return Math.max(t0, t1) >= -1e-12 && Math.min(t0, t1) <= 1 + 1e-12;
 }
 
 export function centre(g: WalkGrid, i: number): Pt {
