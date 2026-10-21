@@ -15,6 +15,9 @@
 //   visibility       the violet visibility ramp (VGA)
 //   selection        the selected finding / highlighted room
 //   chartSeries      line-chart series: inks told apart by dash, no categorical hue
+//   gazeHeat         G map (owner 2026-10-20, gaze): look-s per m², one green sequential ramp, floor and wall bands
+//   exposure         E map (owner 2026-10-20, gaze): passer exposure per desk / room / zone cell, one rose ramp
+//   gazeRef          gaze reference marks: sign-height lines, the 50 % peak band box, the gaze-cone outline
 
 export const COLOUR_ROLES = {
   neutral: {
@@ -41,6 +44,9 @@ export const COLOUR_ROLES = {
   visibility: ['#e3e0fa', '#c4bdf3', '#a297ea', '#8070e0', '#6250d6', '#4a3aa7', '#312577'],
   selection: '#c2185b',
   chartSeries: ['#262522', '#6b6862', '#9e9b93', '#45403a', '#857e74'],
+  gazeHeat: ['#f1f6ec', '#d7ead0', '#b3d8a6', '#86bf78', '#5ca151', '#3a8236', '#1f5e22'],
+  exposure: ['#f9ecf1', '#f0cddc', '#e3a6c1', '#d17ba1', '#b9527f', '#93335f', '#621a3d'],
+  gazeRef: { line: '#2f5d8a', band: '#11120f', cone: '#d44a1c' },
 } as const;
 export type ColourRole = keyof typeof COLOUR_ROLES;
 
@@ -90,6 +96,8 @@ export const FLOW_INK = DOOR_ARROW;
 
 /** Sequential ramps by meaning (light → dark). */
 export const RAMPS = {
+  gaze: [...COLOUR_ROLES.gazeHeat],
+  exposure: [...COLOUR_ROLES.exposure],
   presence: [...COLOUR_ROLES.presenceHeat],
   walking: [...COLOUR_ROLES.flowLine.ramp],
   encounters: [...COLOUR_ROLES.encounters],
@@ -109,6 +117,8 @@ export const DESCRIPTIVE_DELTA = [...COLOUR_ROLES.descriptiveDelta];
 export const DELTA_BETTER = COLOUR_ROLES.delta[0];
 export const DELTA_WORSE = COLOUR_ROLES.delta[9];
 export const SELECTION = COLOUR_ROLES.selection;
+/** Gaze reference marks (sign-height lines, peak band, gaze cone). */
+export const GAZE_REF = COLOUR_ROLES.gazeRef;
 /** Line-chart series inks and their dash patterns (SVG stroke-dasharray). */
 export const CHART_SERIES = [...COLOUR_ROLES.chartSeries];
 export const CHART_DASH = ['', '6 3', '2 2', '8 3 2 3', '1 3'];

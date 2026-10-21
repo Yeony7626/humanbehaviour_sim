@@ -49,6 +49,7 @@ import { rowConfidence } from '../app/design/confidence';
 import { RobustnessPanel, RobustBadge } from './RobustnessPanel';
 import { RobustnessCheck } from './robustnessRun';
 import { robustSentence, type RowRobustness } from './robustness';
+import { GazeAb } from '../gaze/GazeAb';
 
 /** Plan key (PLANS) of a scene's plan, and its A/B partner (R2F8c). */
 export function planPair(sceneId: string): { a: string; b: string } | null {
@@ -172,6 +173,8 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, o
       {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={tierAB === 'quick'} robust={tierAB === 'full' ? robust ?? undefined : undefined} />}
       {res && sets && flowsIn && <AbFlow key={tierAB ?? ''} a={sets[0]} b={sets[1]} start_s={res.scenario.window.start_s} arrived={[qa?.people.arrived_distinct ?? [], qb?.people.arrived_distinct ?? []]} />}
       {res && qa && qb && sets && <DeltaMaps key={tierAB ?? ''} a={qa} b={qb} runsA={sets[0].runs} runsB={sets[1].runs} />}
+      {/* Gaze A/B (owner 2026-10-20, gaze; spec §11.1): on demand, one shared scale, per 100 person-h. */}
+      {res && sets && sets[0].plan && sets[1].plan && <GazeAb a={sets[0]} b={sets[1]} env={env} />}
     </div>
   );
 }

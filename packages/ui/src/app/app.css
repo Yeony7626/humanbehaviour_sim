@@ -363,3 +363,28 @@ tr.conf-grey td { color: #8a8984; }
 .robustness .rbar > i { display: block; height: 100%; background: #2a78d6; }
 .robustness table { font-size: 12px; }
 .robustness .vlist { font-size: 12px; margin: 4px 0; padding-left: 18px; }
+
+/* Gaze tab (owner 2026-10-20, gaze; spec §11.1): G and E maps, wall elevations, first-person view, checks. */
+.gazemain { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gazecanvas canvas { display: block; border: 1px solid var(--ring); border-radius: 8px; background: var(--surface); }
+.gazeprogress { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.gazeprogress progress { width: 220px; }
+.elevations .elev-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.elevations figure { margin: 0; padding: 4px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.elevations figure.on { border-color: var(--ring); background: #f6f5f1; }
+.elevations figcaption { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.gazerail { display: flex; flex-direction: column; gap: 12px; }
+.panel h3.mt { margin-top: 10px; }
+td.inband { color: #24543a; font-weight: 600; }
+td.outband { color: #8e2a20; font-weight: 600; }
+.firstperson { display: flex; flex-direction: column; gap: 6px; }
+.firstperson canvas[data-testid="gaze-first-person"] { display: block; border: 1px solid var(--ring); border-radius: 8px; }
+.firstperson .fp-inset { border-radius: 6px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15); }
+.gazeab .ab-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.gazeab figure { margin: 0; }
+.gazeab figcaption { font-size: 13px; margin-bottom: 4px; }
+.gazeab canvas { border: 1px solid var(--ring); border-radius: 8px; }
+.layerbar .badge { margin-left: 6px; font-size: 10px; background: #e6effb; color: #184f95; border-radius: 8px; padding: 0 6px; font-weight: 600; }
+.gazemain .plans.n2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1500px) { .gazemain .plans.n2 { grid-template-columns: minmax(0, 1fr); } }
+.gazecanvas { min-width: 0; overflow: hidden; }

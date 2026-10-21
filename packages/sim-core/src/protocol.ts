@@ -5,6 +5,7 @@ import type { RunRecord } from './record/runRecord';
 import type { MovementRecord } from './metrics/flow';
 import type { TrajectoryStore } from './record/trajectory';
 import type { HeldRecord } from './metrics/held';
+import type { GazeOutput } from './metrics/gaze';
 
 export type AccumulatorName = 'dwell' | 'flow' | 'density' | 'occupancy';
 
@@ -34,6 +35,8 @@ export type FromWorker =
   | { type: 'progress'; runId: string; t_s: number; steps_per_wall_s: number }
   | { type: 'seeked'; runId: string; t_s: number }
   | { type: 'done'; runId: string; runRecord: RunRecord; movement?: MovementRecord; trajectories?: TrajectoryStore; held?: HeldRecord }
+  /** §3, §11.1 (owner 2026-10-20, gaze): posted once after `done` when `config.gaze.enabled`, headless runs too. */
+  | { type: 'gaze'; runId: string; output: GazeOutput }
   | { type: 'error'; runId: string; code: string; message: string };
 
 /** §3.1: frame = [t_s, active_count, actor_0 … actor_{M−1}], actor = [x, y, level_index, speed, heading, state]. */

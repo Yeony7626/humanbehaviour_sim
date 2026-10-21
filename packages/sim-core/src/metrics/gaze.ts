@@ -14,7 +14,7 @@
 import { configHash, type RunConfig } from '../config';
 import { centroid, edges, pointInPolygon, type Pt } from '../geom';
 import { hashOf } from '../hash';
-import type { Plan } from '../plan/schema';
+import type { Plan, Room } from '../plan/schema';
 import type { EventRecord } from '../record/events';
 import type { Sim } from '../sim';
 import { buildGrid } from '../spatial/grid';
@@ -130,7 +130,19 @@ const B = { floor: 0, wall: 1, facade: 2, ceiling: 3, furniture: 4, worksurface:
 const NB = GAZE_BUCKETS.length;
 // Deposit codes of a ray's capture list (stride 4: code, a, b, unit mass).
 const C_FLOOR = 0, C_FACE = 1, C_CEIL = 2, C_OBST = 3, C_NEAR = 4, C_FAR = 5, C_VOID = 6, C_WORK = 7;
-const MOVER_TAGS = new Set(['cafe-kitchen', 'print-aux']);
+/**
+ * §11.1 "movers" — the viewers behind the mover face bins, along bins, peak band and top-5 signage ranking. Owner decision
+ * 2026-10-20, verbatim: "Signage ranking: exclude staff; count only walkers and visitors (and standing/queuing people who
+ * are not staff)." So: walking / seeking viewers (states 1–2) anywhere and standing / queuing viewers (states 3, 7) in a
+ * room this rule names, role 'staff' never (`staff: false`). Staff still count in every all-viewer G value and in E.
+ * ONE switch: change a field here to change the rule everywhere.
+ */
+export const GAZE_MOVERS = { staff: false, circulation: true, public: true, tags: ['cafe-kitchen', 'print-aux'] as readonly string[] } as const;
+/** A viewer of this role can be a mover (GAZE_MOVERS.staff). */
+export const isMoverRole = (role: string) => GAZE_MOVERS.staff || role !== 'staff';
+/** Standing viewers in this room count as movers (GAZE_MOVERS). */
+export const isMoverRoom = (r: Pick<Room, 'is_circulation' | 'access' | 'tag'>) =>
+  (GAZE_MOVERS.circulation && r.is_circulation) || (GAZE_MOVERS.public && r.access === 'public') || GAZE_MOVERS.tags.includes(r.tag);
 const CACHE_CAP = 6_000_000; // A: numbers held by the stationary-viewer cache before it is cleared (deterministic)
 
 interface Kernel { fanO: Float64Array; fanW: Float64Array; F: TruncCdf; mu: number; sv: number; sh: number; cut: number; lo: number; hi: number; share: number }
@@ -143,6 +155,10 @@ interface ETarget { x: number; y: number; room: number; outsideOnly: boolean; wa
  */
 interface CacheEntry {
   ls: LevelState; kind: number; mover: boolean; eGroup: number;
+  /** Viewer identity (position, azimuth centre, kind, room) and the fan's unit directions. */
+  x: number; y: number; theta: number; room: number; rc: Float64Array; rsn: Float64Array; key: string;
+  /** Per-ray body lists of the level tick `bodTick` (reused while no body near the viewer moved). */
+  bodLast: (number[] | null)[] | null; bodTick: number;
   rays: RayStatic[]; lists: (number[] | null)[]; rmax: number;
   cur: (number[] | null)[]; curBod: (number[] | null)[]; pend: Float64Array;
   e: number[]; ePend: number;
@@ -160,6 +176,10 @@ interface LevelState {
   density: DensityGrid | null; dcount: Int32Array | null; dtouched: number[];
   chk: Float64Array; // [walk AB total, AB people, walk EF total, EF people, visitor seek, visitor walk+seek]
   cache: Map<string, CacheEntry>;
+  /** Fast path: the entry each actor used at its last stationary sample (checked by identity before the string key). */
+  last: Map<number, CacheEntry>;
+  /** Observe ticks on this level; bodies of the previous tick; points (x, y pairs) where a body moved, appeared or left. */
+  tick: number; prevBodies: Map<number, Body>; moved: number[];
 }
 
 interface SeekState {
@@ -194,7 +214,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   const inRun = new Set(config.scenario.levels_in_run);
   const levelIds = plan.levels.map((l) => l.id).filter((id) => !inRun.size || inRun.has(id));
   const roomIdx = new Map(plan.rooms.map((r, i) => [r.id, i]));
-  const moverRoom = plan.rooms.map((r) => r.is_circulation || r.access === 'public' || MOVER_TAGS.has(r.tag));
+  const moverRoom = plan.rooms.map(isMoverRoom);
   // Room-graph degree (doors + link stops) for the branch trigger.
   const degree = new Map<string, number>();
   for (const d of plan.doors) for (const r of new Set(d.rooms)) degree.set(r, (degree.get(r) ?? 0) + 1);
@@ -269,7 +289,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       targets, deskOf, eAcc: new Float64Array(targets.length * 4),
       tb: { x0: tbx0, y0: tby0, c: tbC, nx: tnx, ny: tny, start: tStart, items: tItems }, ptb,
       bodies: [], bodyCells: new Map(), density, dcount: density ? new Int32Array(density.nx * density.ny) : null, dtouched: [],
-      chk: new Float64Array(6), cache: new Map(),
+      chk: new Float64Array(6), cache: new Map(), last: new Map(), tick: 0, prevBodies: new Map(), moved: [],
     });
   }
   let cacheNumbers = 0;
@@ -502,26 +522,30 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   const sampleAcc = new Float64Array(2); // floor + furniture, people of the current sample
   const scratch: number[] = [];
 
-  function bodiesOnRays(ls: LevelState, s: GazeSample, theta: number, K: Kernel, rc: Float64Array, rsn: Float64Array, rmax: number): (number[] | null)[] {
+  function bodiesOnRays(ls: LevelState, s: GazeSample, theta: number, K: Kernel, rc: Float64Array, rsn: Float64Array, rmax: number, rays: readonly RayStatic[]): (number[] | null)[] {
     const n = K.fanO.length, out: (number[] | null)[] = new Array(n).fill(null);
     const rb = gc.body.r_m, reach = rmax + rb, step = gc.az_step_deg, reach2 = reach * reach;
     const bodies = ls.bodies; // in sample order (deterministic)
+    const cT = Math.cos(theta), sT = Math.sin(theta);
+    // Cheap reject before any trig: beyond ±(cut + 14.5°) of the centre a body ≥ 1 m away meets no fan ray (asin(r / 1 m)).
+    const cosLim = Math.cos(Math.min(Math.PI, (K.cut + Math.asin(Math.min(1, rb)) * R2D + 0.5) * D2R));
     for (let bi = 0; bi < bodies.length; bi++) {
       const b = bodies[bi];
       if (b.id === s.id) continue;
       const vx = b.x - s.x, vy = b.y - s.y, d2 = vx * vx + vy * vy;
       if (d2 >= reach2 || d2 <= rb * rb) continue;
+      const dot = vx * cT + vy * sT;
+      if (d2 >= 1 && dot < Math.sqrt(d2) * cosLim) continue;
       const d = Math.sqrt(d2);
       const half = Math.asin(rb / d) * R2D;
-      let off = (Math.atan2(vy, vx) - theta) * R2D;
-      off = ((off % 360) + 540) % 360 - 180;
+      const off = Math.atan2(cT * vy - sT * vx, dot) * R2D; // offset from the azimuth centre, (−180°, 180°]
       const k0 = Math.max(0, Math.ceil((off - half - K.fanO[0]) / step - 1e-9)), k1 = Math.min(n - 1, Math.floor((off + half - K.fanO[0]) / step + 1e-9));
       for (let k = k0; k <= k1; k++) {
         const dx = rc[k], dy = rsn[k];
         const proj = vx * dx + vy * dy, perp2 = d2 - proj * proj;
         if (proj <= 0 || perp2 >= rb * rb) continue;
         const q = Math.sqrt(rb * rb - perp2), rin = proj - q;
-        if (!(rin > 0)) continue;
+        if (!(rin > 0) || rin >= rays[k].R) continue; // beyond the ray's wall hit it changes nothing (same result, fewer re-sweeps)
         (out[k] ??= []).push(rin, proj + q, b.H, rin < gc.near_m ? C_NEAR : C_FAR);
       }
     }
@@ -556,8 +580,8 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   }
 
   const noAcc = new Float64Array(2);
-  const newEntry = (ls: LevelState, rays: RayStatic[], rmax: number, kind: number, mover: boolean, nR: number): CacheEntry => ({
-    ls, kind, mover, eGroup: 0, rays, lists: new Array(nR).fill(null), rmax,
+  const newEntry = (ls: LevelState, rays: RayStatic[], rmax: number, kind: number, mover: boolean, nR: number, v: { x: number; y: number; theta: number; room: number; rc: Float64Array; rsn: Float64Array }): CacheEntry => ({
+    ls, kind, mover, eGroup: 0, ...v, key: '', bodLast: null, bodTick: -2, rays, lists: new Array(nR).fill(null), rmax,
     cur: new Array(nR).fill(null), curBod: new Array(nR).fill(null), pend: new Float64Array(nR), e: [], ePend: 0,
   });
   function sameBodies(a: number[] | null, b: number[] | null): boolean {
@@ -583,21 +607,24 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     for (const id of levelIds) {
       const l = levels.get(id)!;
       for (const en of l.cache.values()) flushEntry(en);
-      if (clear) l.cache.clear();
+      if (clear) { l.cache.clear(); l.last.clear(); }
     }
   }
 
   function view(ls: LevelState, s: GazeSample, seek: boolean) {
     const g = ls.geom, sample_s = gc.sample_s;
-    const room = roomAt(g, plan, s.x, s.y);
+    // An unmoved stationary viewer keeps its room and seat facing (both depend on the position only).
+    const prev = s.state === 3 || s.state === 6 || s.state === 7 ? ls.last.get(s.id) : undefined;
+    const unmoved = !!prev && prev.x === s.x && prev.y === s.y && (s.state === 6) === (prev.kind === K_SEAT || prev.kind === K_MEET);
+    const room = unmoved ? prev!.room : roomAt(g, plan, s.x, s.y);
     let kind: number, theta = s.heading_rad;
     if (s.state === 1 || s.state === 2) {
       kind = seek ? K_SEEK : K_WALK;
       if (s.lead_xy && Math.hypot(s.lead_xy[0] - s.x, s.lead_xy[1] - s.y) > 0.15) theta = Math.atan2(s.lead_xy[1] - s.y, s.lead_xy[0] - s.x);
     } else if (s.state === 6) {
       kind = room >= 0 && plan.rooms[room].tag === 'meeting' ? K_MEET : K_SEAT;
-      const ti = targetNear(ls, s.x, s.y);
-      if (ti >= 0) theta = seatHeading(ls, ti);
+      if (unmoved) theta = prev!.theta;
+      else { const ti = targetNear(ls, s.x, s.y); if (ti >= 0) theta = seatHeading(ls, ti); }
     } else kind = K_STAND;
     const tot = ls.totals, o = kind * NB;
     ls.personS[kind] += sample_s;
@@ -607,8 +634,13 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     const h = seated ? eyeSeat : eyeStand;
     const eGroup = seated ? 2 : 0;
     const stationary = kind === K_STAND || kind === K_SEAT || kind === K_MEET;
-    const key = stationary ? `${s.x},${s.y},${theta},${kind},${room}` : '';
-    let entry = stationary ? ls.cache.get(key) : undefined;
+    // Stationary viewers: the actor's last entry when it still matches (no string building), else the keyed cache.
+    const lastE = stationary ? ls.last.get(s.id) : undefined;
+    // Movers (GAZE_MOVERS; owner 2026-10-20: never staff): part of a stationary viewer's cache identity.
+    const mover = isMoverRole(s.role) && (walker || (kind === K_STAND && room >= 0 && moverRoom[room]));
+    const same = !!lastE && lastE.x === s.x && lastE.y === s.y && lastE.theta === theta && lastE.kind === kind && lastE.room === room && lastE.mover === mover && ls.cache.get(lastE.key) === lastE;
+    const key = stationary ? (same ? lastE!.key : `${s.x},${s.y},${theta},${kind},${room},${mover ? 1 : 0}`) : '';
+    let entry = same ? lastE : stationary ? ls.cache.get(key) : undefined;
     const fresh = stationary && !entry;
     sampleAcc[0] = 0; sampleAcc[1] = 0;
     if (kind === K_MEET) tot[o + B.meeting] += sample_s;
@@ -616,10 +648,13 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       if (kind === K_STAND) tot[o + B.phone] += sample_s * gc.stand.phone_down;
       if (kind === K_SEAT) tot[o + B.task] += sample_s * gc.seat.p_task;
       const scale = sample_s * K.share;
-      const mover = walker || (kind === K_STAND && room >= 0 && moverRoom[room]);
       const nR = K.fanO.length;
-      const rc = new Float64Array(nR), rsn = new Float64Array(nR);
-      for (let k = 0; k < nR; k++) { const a = theta + K.fanO[k] * D2R; rc[k] = Math.cos(a); rsn[k] = Math.sin(a); }
+      let rc: Float64Array, rsn: Float64Array;
+      if (entry && entry.rc.length === nR) { rc = entry.rc; rsn = entry.rsn; }
+      else {
+        rc = new Float64Array(nR); rsn = new Float64Array(nR);
+        for (let k = 0; k < nR; k++) { const a = theta + K.fanO[k] * D2R; rc[k] = Math.cos(a); rsn[k] = Math.sin(a); }
+      }
       let rays: RayStatic[], rmax = 0;
       if (entry) { rays = entry.rays; rmax = entry.rmax; }
       else {
@@ -629,9 +664,15 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
           rays[k] = castRay(g, s.x, s.y, rc[k], rsn[k], gc.max_m, inside);
           if (rays[k].R > rmax) rmax = rays[k].R;
         }
-        if (fresh) entry = newEntry(ls, rays, rmax, kind, mover, nR);
+        if (fresh) entry = newEntry(ls, rays, rmax, kind, mover, nR, { x: s.x, y: s.y, theta, room, rc, rsn });
       }
-      const bodies = ls.bodies.length > 1 ? bodiesOnRays(ls, s, theta, K, rc, rsn, rmax) : null;
+      let bodies: (number[] | null)[] | null;
+      const reach = rmax + gc.body.r_m, reach2 = reach * reach;
+      let near = false;
+      if (entry && entry.bodTick === ls.tick - 1) for (let i = 0; i < ls.moved.length && !near; i += 2) { const dx = ls.moved[i] - s.x, dy = ls.moved[i + 1] - s.y; near = dx * dx + dy * dy < reach2; }
+      if (entry && entry.bodTick === ls.tick - 1 && !near) bodies = entry.bodLast; // no body near moved: the same lists
+      else bodies = ls.bodies.length > 1 ? bodiesOnRays(ls, s, theta, K, rc, rsn, rmax, rays) : null;
+      if (entry) { entry.bodLast = bodies; entry.bodTick = ls.tick; }
       for (let k = 0; k < nR; k++) {
         const bod = bodies ? bodies[k] : null;
         if (entry) {
@@ -657,7 +698,8 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
     // cached and its person-s accumulated (applied at a cache clear / result()).
     if (stationary) {
       if (fresh) {
-        entry ??= newEntry(ls, [], 0, kind, false, 0);
+        entry ??= newEntry(ls, [], 0, kind, false, 0, { x: s.x, y: s.y, theta, room, rc: new Float64Array(0), rsn: new Float64Array(0) });
+        entry.key = key;
         entry.eGroup = eGroup;
         exposure(ls, s, theta, K, h, room, walker, entry.e);
         cacheNumbers += entry.e.length;
@@ -665,6 +707,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
         ls.cache.set(key, entry);
       }
       entry!.ePend += sample_s;
+      ls.last.set(s.id, entry!);
     } else {
       scratch.length = 0;
       exposure(ls, s, theta, K, h, room, walker, scratch);
@@ -707,6 +750,16 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
             if (ix >= 0 && iy >= 0 && ix < d.nx && iy < d.ny) { ls.dcount[iy * d.nx + ix]++; ls.dtouched.push(iy * d.nx + ix); }
           }
         }
+        // Bodies that moved, appeared or left since this level's last tick (their old and new positions).
+        ls.tick++; ls.moved.length = 0;
+        const now = new Map<number, Body>();
+        for (const b of ls.bodies) {
+          now.set(b.id, b);
+          const p = ls.prevBodies.get(b.id);
+          if (!p || p.x !== b.x || p.y !== b.y || p.H !== b.H) { ls.moved.push(b.x, b.y); if (p) ls.moved.push(p.x, p.y); }
+        }
+        for (const [id, p] of ls.prevBodies) if (!now.has(id)) ls.moved.push(p.x, p.y);
+        ls.prevBodies = now;
         for (const s of list) {
           const seek = seekStep(s, t_s);
           if (s.state === 1 || s.state === 2 || s.state === 3 || s.state === 6 || s.state === 7) view(ls, s, seek);
@@ -748,15 +801,10 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       return {
         id: f.id, room: f.roomId, a: f.a, b: f.b, len: f.len, facade: f.facade,
         z_bins: ls.faceZ.slice(i * nZ, (i + 1) * nZ), z_bins_movers: zm,
-        n_u: ls.nU[i], u_bins: ls.faceU.slice(ls.uOff[i] * nZ, ls.uOff[i + 1] * nZ), peak_band: peakBand(zm, gc.z_bin_m),
+        n_u: ls.nU[i], u_bins: ls.faceU.slice(ls.uOff[i] * nZ, ls.uOff[i + 1] * nZ), peak_band: gazePeakBand(zm, gc.z_bin_m),
       };
     });
-    const signage = faces
-      .filter((f) => !f.facade && f.len >= 0.5)
-      .map((f) => ({ face: f.id, look_s_per_m2: f.z_bins_movers.reduce((a, b) => a + b, 0) / (f.len * gc.ceiling_m), peak_band: f.peak_band }))
-      .filter((x) => x.look_s_per_m2 > 0)
-      .sort((a, b) => b.look_s_per_m2 - a.look_s_per_m2 || (a.face < b.face ? -1 : a.face > b.face ? 1 : 0))
-      .slice(0, 5);
+    const signage = gazeSignage(faces, gc.ceiling_m);
     const ceiling: Record<string, number> = {};
     g.rooms.forEach((ri, k) => { ceiling[plan.rooms[ri].id] = ls.ceil[k]; });
     const obstacles: Record<string, number> = {};
@@ -797,8 +845,8 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   }
 }
 
-/** Shortest run of contiguous bins holding ≥ 50 % of the mass (ties: lowest) as [z0, z1] m; null with no mass. */
-function peakBand(z: Float64Array, zBin: number): [number, number] | null {
+/** Shortest run of contiguous bins holding ≥ 50 % of the mass (ties: lowest) as [z0, z1] m; null with no mass (§11.1). */
+export function gazePeakBand(z: Float64Array, zBin: number): [number, number] | null {
   const total = z.reduce((a, b) => a + b, 0);
   if (!(total > 0)) return null;
   for (let len = 1; len <= z.length; len++) {
@@ -811,6 +859,24 @@ function peakBand(z: Float64Array, zBin: number): [number, number] | null {
     }
   }
   return [0, z.length * zBin];
+}
+
+/** §11.1 signage ranking: non-facade faces ≥ 0.5 m long by mover look-s per m² (ties: face id), the top `n`. */
+export function gazeSignage(faces: readonly Pick<GazeFace, 'id' | 'facade' | 'len' | 'z_bins_movers' | 'peak_band'>[], ceiling_m: number, n = 5): GazeG['signage'] {
+  return faces
+    .filter((f) => !f.facade && f.len >= 0.5)
+    .map((f) => ({ face: f.id, look_s_per_m2: f.z_bins_movers.reduce((a, b) => a + b, 0) / (f.len * ceiling_m), peak_band: f.peak_band }))
+    .filter((x) => x.look_s_per_m2 > 0)
+    .sort((a, b) => b.look_s_per_m2 - a.look_s_per_m2 || (a.face < b.face ? -1 : a.face > b.face ? 1 : 0))
+    .slice(0, n);
+}
+
+/** The typed-array buffers of a gaze output, for a transfer list (§3 `gaze` message: buffers transferred). */
+export function gazeBuffers(out: GazeOutput): ArrayBuffer[] {
+  const bufs = new Set<ArrayBuffer>();
+  const add = (a: Float64Array) => { if (a.buffer instanceof ArrayBuffer) bufs.add(a.buffer); };
+  for (const l of out.levels) { add(l.G.floor.look_s); for (const f of l.G.faces) { add(f.z_bins); add(f.z_bins_movers); add(f.u_bins); } }
+  return [...bufs];
 }
 
 // ---------- canonical bytes ----------

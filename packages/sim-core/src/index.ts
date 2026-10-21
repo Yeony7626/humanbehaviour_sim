@@ -54,5 +54,5 @@ export { MovementRecorder, movementBuffers, binsOf, peakWindow, sectorCounts, se
 export { HeldRecorder, heldBuffers, heldByRoom, HELD_BIN_S, type HeldRecord, type HeldLevel, type HeldRun } from './metrics/held';
 export { TrajectoryRecorder, trajectoryBuffers, sampleAt, rowOf, frameAt, purposeAt, trailsAt, presenceGrids, TRAJ_SAMPLE_S, type TrajectoryStore, type Trail, type PresenceGrid } from './record/trajectory';
 // Phase 6 gaze scope addition (owner 2026-10-20; spec §2.7, §6, §11.1): G / E maps, read-only pass.
-export { createGaze, gazeSamples, encodeGaze, GAZE_KINDS, GAZE_BUCKETS, type Gaze, type GazeSample, type GazeOutput, type GazeLevel, type GazeG, type GazeE, type GazeFace, type GazeCheck, type GazeKind, type GazeBucket, type ExposurePair, type ExposureEntry } from './metrics/gaze';
+export { createGaze, gazeSamples, encodeGaze, gazeBuffers, gazePeakBand, gazeSignage, isMoverRoom, isMoverRole, GAZE_MOVERS, GAZE_KINDS, GAZE_BUCKETS, type Gaze, type GazeSample, type GazeOutput, type GazeLevel, type GazeG, type GazeE, type GazeFace, type GazeCheck, type GazeKind, type GazeBucket, type ExposurePair, type ExposureEntry } from './metrics/gaze';
 export { defaultGaze, type GazeConfig, type GazeKernel } from './metrics/gazeConfig';

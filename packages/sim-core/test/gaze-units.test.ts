@@ -1,7 +1,7 @@
 // Gaze pass unit checks (coding agent; not a gate file): seeking hash and triggers, occluders, conservation, E kernel,
 // config validation. Spec §2.7, §5 (seek hash), §11.1.
 import { describe, expect, it } from 'vitest';
-import { configHash, createGaze, encodeGaze, loadPlan, resolveConfig, splitmix32, type GazeOutput, type GazeSample, type Plan } from '../src/index';
+import { configHash, createGaze, encodeGaze, GAZE_MOVERS, isMoverRole, isMoverRoom, loadPlan, resolveConfig, splitmix32, type GazeOutput, type GazeSample, type Plan } from '../src/index';
 import { Phi, seekU, truncCdf } from '../src/metrics/gazeMath';
 
 const plan = (extra: Record<string, unknown> = {}): Plan => {
@@ -105,6 +105,35 @@ describe('gaze units', () => {
     const t1 = one.result().levels[0].G.totals.stand, t2 = two.result().levels[0].G.totals.stand;
     for (const b of Object.keys(t1) as (keyof typeof t1)[]) expect(Math.abs(t2[b] - 2 * t1[b])).toBeLessThan(1e-12);
     expect(encodeGaze(two.result()).length).toBe(encodeGaze(one.result()).length);
+  });
+
+  it('movers never include staff (owner 2026-10-20: signage ranking counts walkers, visitors, non-staff standers)', () => {
+    const p = plan({ targets: [{ id: 't1', level: 'L00', point: [12, 5], type: 'desk', assignment: 'assigned', heading_deg: 180 }] });
+    const room = p.rooms.find((r) => r.id === 'H')!;
+    expect(isMoverRoom(room)).toBe(true); // lobby: a public / circulation room
+    expect(GAZE_MOVERS.staff).toBe(false);
+    expect(isMoverRole('staff')).toBe(false); expect(isMoverRole('visitor')).toBe(true); expect(isMoverRole('occupant')).toBe(true);
+    const run = (role: GazeSample['role'], state: number) => {
+      const g = createGaze(p, cfg({ seek: { p_regular: 0 } }));
+      const s: GazeSample = state === 2 ? walker(0, 5, 5, 0, { role }) : { id: 0, x: 5, y: 5, level: 'L00', heading_rad: 0, state, role };
+      g.observe(0, [s]); g.observe(0.5, [s]);
+      return g.result().levels[0];
+    };
+    const sum = (a: ArrayLike<number>) => Array.from(a).reduce((x, y) => x + y, 0);
+    for (const state of [2, 3, 7]) {
+      const staff = run('staff', state), occ = run('occupant', state), vis = run('visitor', state);
+      // Staff: no mover look anywhere, no signage ranking; still in the all-viewer wall bins and in E.
+      expect(staff.G.faces.reduce((t, f) => t + sum(f.z_bins_movers) + sum(f.u_bins), 0), `staff state ${state}`).toBe(0);
+      expect(staff.G.signage).toEqual([]);
+      expect(staff.G.faces.reduce((t, f) => t + sum(f.z_bins), 0)).toBeGreaterThan(0);
+      expect(staff.E.desks.t1.passers.in_view).toBeGreaterThan(0);
+      for (const l of [occ, vis]) {
+        expect(l.G.faces.reduce((t, f) => t + sum(f.z_bins_movers), 0), `non-staff state ${state}`).toBeGreaterThan(0);
+        expect(l.G.signage.length).toBeGreaterThan(0);
+      }
+      // All-viewer values do not depend on the role.
+      expect(staff.G.faces.map((f) => sum(f.z_bins))).toEqual(occ.G.faces.map((f) => sum(f.z_bins)));
+    }
   });
 
   it('config: the gaze block stays out of config.hash and is validated only when enabled', () => {

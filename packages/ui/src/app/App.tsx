@@ -52,6 +52,8 @@ import { Toasts, toast } from './toast';
 import { cacheKey, loadCached, saveCached } from '../runset/cache';
 import { DeskPolicySelect, withDeskPolicy, type DeskPolicy } from '../runset/deskPolicy';
 import { GEOMETRY_LABEL, QUICK_LABEL, fullLabel, updatedToast, waitingText, type Tier } from './design/stage';
+import { GazeMain, GazeRail, useGaze } from '../gaze/GazePanels';
+import { cancelRunningGaze, gazeRunFor } from '../gaze/store';
 import './app.css';
 
 // Quick-look schedule (owner decision 2026-10-20; default 'parallel', see seedSet.ts): `?quick=alone` runs seed 1 alone first.
@@ -76,7 +78,7 @@ const CALLOUT_GUTTER_PX = 270;
 const READY_RUNSET = 'available when the run set finishes';
 const sceneShort = (id: string) => { const n = SCENES.find((s) => s.id === id)?.name ?? id; return sceneNameParts(n).option || n; };
 
-type Tab = Question | 'flow' | 'replay';
+type Tab = Question | 'flow' | 'replay' | 'gaze';
 const NO_FINDINGS: Finding[] = [];
 
 export function App() {
@@ -126,7 +128,7 @@ export function App() {
   (window as unknown as { __renderers?: Map<number, PlanRenderer> }).__renderers = renderers.current; // console inspection
 
   const start = (id: string) => {
-    session?.dispose(); set?.cancel();
+    session?.dispose(); set?.cancel(); cancelRunningGaze(); // finished gaze runs stay cached (same plan, config, build)
     const sc = SCENES.find((s) => s.id === id)!, scene = { ...sc, config: withDeskPolicy(sc.config, deskPolicy) }; // run, set and cache key
     const s = browserSession(`app-${id}-${Date.now()}`, ENV);
     const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
@@ -154,6 +156,10 @@ export function App() {
   // Animated flow (P6 legibility fix): one controller per run; run-set flows when the set is done, the replay seed's
   // cumulative flows, trajectory store and time-lapse clock when the replay run is done.
   const flowCtl = useMemo(() => (session ? new FlowController() : null), [session]);
+  // Gaze (owner 2026-10-20; spec §2.7, §11.1): off by default; opening the Gaze tab runs the quick-look seed (the run
+  // set's first) once, headless with the gaze pass on; more seeds only on request (GazeRail). Kept across tab switches.
+  const gazeRun = useMemo(() => (set ? gazeRunFor(set.rawPlan, set.config, ENV) : null), [set]);
+  const gazeOut = useGaze(gazeRun);
   useFlowState(flowCtl);
   useEffect(() => { (window as unknown as { __flow?: FlowController | null }).__flow = flowCtl; if (flowCtl) flowCtl.stampScale = true; }, [flowCtl]);
   const setDone = set?.state.phase === 'done';
@@ -214,7 +220,8 @@ export function App() {
     const kindOf = (id: string) => (plan.doors.some((d) => d.id === id) ? "door" : plan.service_points.some((p) => p.id === id) ? "service" : id.includes(":") ? "lift" : "stair");
     return { queues: named(queueSeries(ev, duration, 300), kindOf), doors: named(doorSeries(ev, duration, 1800), () => "door"), enc: encountersPerHour(ev, duration, ['planned', 'chance', 'copresence']), dwell: dwellByTag(ev, plan) };
   }, [session, done, plan, duration]);
-  const q = view === 'replay' || view === 'flow' ? null : view;
+  const q = view === 'replay' || view === 'flow' || view === 'gaze' ? null : view;
+  useEffect(() => { if (view === 'gaze' && gazeRun && set) gazeRun.request([set.seeds[0]]); }, [view, gazeRun, set]);
   // Chart click (R2F7e; R4-FIX1d): seek the Replay clock only and say where it went; the people stay as the box says.
   const seek = (ts: number) => {
     if (!session) return;
@@ -360,8 +367,10 @@ export function App() {
   // The full progress card covers the plan only until there is something to show: the geometry for a question tab, the
   // first simulated day for Flow; after that progress sits in the tier strip above the plan.
   const needCard = q !== null ? !model && set?.state.phase !== 'error' : view === 'flow' ? !simulated && set?.state.phase !== 'error' : view === 'replay' && !done && st?.phase !== 'error';
-  const pngReady = q !== null ? !!model : view === 'flow' ? simulated : done;
-  const caption = captionOf(view, flowCtl, t, start_s, cfg?.run.seed, shownN || (set?.seeds.length ?? nSeeds), layers, { dim3d: dim === '3d', encKinds, showWc });
+  const pngReady = view === 'gaze' ? false : q !== null ? !!model : view === 'flow' ? simulated : done;
+  const caption = view === 'gaze'
+    ? (dim === '3d' ? 'Gaze, first person: the camera at a chosen person\'s eye at the Replay clock; walls shaded by where eyes land at each height.' : 'Gaze: where eyes land (G, floor and walls with their heights) and who is seen by passers (E). Two separate maps, per 100 person-h on the floor.')
+    : captionOf(view, flowCtl, t, start_s, cfg?.run.seed, shownN || (set?.seeds.length ?? nSeeds), layers, { dim3d: dim === '3d', encKinds, showWc });
   const est = Math.max(1, Math.round(estMin));
   const runLabel = `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} seeds` : ''} (≈ ${est} min)`;
   const go = () => { if (busy && !window.confirm('Discard the run in progress and start this one?')) return; start(sceneId); };
@@ -431,6 +440,7 @@ export function App() {
                 })}
                 <button className={view === 'flow' ? 'on' : ''} title="Where and which way people walk: flow lines, door counts, walker trails, destination ribbons, day time-lapse" onClick={() => goTab('flow')}>Flow</button>
                 <button className={view === 'replay' ? 'on' : ''} onClick={() => goTab('replay')}>Replay</button>
+                <button className={view === 'gaze' ? 'on' : ''} title="Where eyes land (G: floor and walls with heights) and who is seen (E: desks, offices, meeting rooms); computed on demand for the quick-look seed" onClick={() => goTab('gaze')}>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</button>
               </div>
               <div className="seg small" aria-label="2D or 3D">
                 <button className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')}>2D plan</button>
@@ -474,15 +484,16 @@ export function App() {
               </div>
             )}
             {/* Tier strip (owner decision 2026-10-20): where the numbers come from and how far the simulation is. */}
-            {model && set && view !== 'replay' && <TierStrip set={set} tier={tier} text={tierText} />}
+            {model && set && view !== 'replay' && view !== 'gaze' && <TierStrip set={set} tier={tier} text={tierText} />}
             {q !== null ? <AnswerShows answer={answer} confidence={answerConf} dim3d={dim === '3d'} caption={`${caption}${seeking ? ' · seeking…' : ''}`} tierNote={tierNote} pending={geoOnly && behaviourQ ? `Q${q} ${QUESTIONS[q].title.toLowerCase()} needs the simulated day — ${waiting}.` : undefined} />
               : <p className="caption">{caption}{seeking && <span className="muted"> · seeking…</span>}</p>}
             <div className="planwrap">
             {geoOnly && behaviourQ && <div className="planhint static waitingsim" role="status">{q === 2 ? 'Queues and crowds' : 'Encounters'}: {waiting}. Walk to core, egress and amenity walks are on tabs 1 and 3 already.</div>}
             {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
             {/* The focus chip on every tab whenever the 2D view is not at fit (R4-FIX1b). */}
-            {dim === '2d' && (!atFit || (spotLabel && view === 'flow')) && <div className="focuschip" role="status">{chipText} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
-            {dim === '3d' ? (
+            {dim === '2d' && view !== 'gaze' && (!atFit || (spotLabel && view === 'flow')) && <div className="focuschip" role="status">{chipText} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
+            {view === 'gaze' && gazeRun ? <GazeMain run={gazeRun} out={gazeOut} plan={plan} levels={levels} dim={dim} session={session} height={620} />
+            : dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
                 <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'}
                   tabKey={String(view)} cutaway={view !== 'replay'}
@@ -511,9 +522,9 @@ export function App() {
               people={showPeople ? `people at ${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (seed ${cfg?.run.seed ?? 1}), drawn as small dark ticks` : undefined} />}
             {view === 'flow' && flowCtl && <FlowLegend c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
             {view === 'replay' && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} pins={showPins && dim === '2d'} trailSpan={trailSpan} />}
-            {dim === '3d' ? <p className="sub navhint">3D: orbit / pan / zoom; click in 2D for numbers</p>
+            {dim === '3d' ? <p className="sub navhint">{view === 'gaze' ? 'First person: pick a person from the list or click one in the plan inset; the Replay clock below sets the moment' : '3D: orbit / pan / zoom; click in 2D for numbers'}</p>
               : <p className="sub navhint">plan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or <button className="ghost inline" onClick={wholePlan}>Fit plan</button> = fit · click a pin, door, circle or room for details</p>}
-            {(view === 'replay' || (q !== null && showPeople)) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
+            {(view === 'replay' || (q !== null && showPeople) || (view === 'gaze' && dim === '3d')) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
             <div className="exports">
               <span className="muted">Export</span>
               <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && downloadText(`${plan.id}-runset-${set.seeds.length}seeds.csv`, runSetCsv(set.summary))}>run-set aggregate CSV</button>
@@ -529,6 +540,7 @@ export function App() {
             {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} byQuestion total={findings.length} model={model ?? undefined} /></ol></div>}
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} start_s={start_s} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
+            {view === 'gaze' && gazeRun && <GazeRail run={gazeRun} out={gazeOut} plan={plan} levels={levels} runSetSeeds={set?.seeds ?? []} />}
             {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
             {model && q !== null && <QuestionPanel model={model} q={q} tier={tier} waiting={waiting} />}
             {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds}-seed run set follow.`}</p>}
