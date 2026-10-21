@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "id": "whatif-ab-corridor",
+  "source": {"kind":"fixture"},
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "ab.variant_vs_base_shared_scale (spec §13 P6 Elements and what-if; §11.1 Normalisation and A/B; §11.2 Compare, UI contract)",
+    "note": "fixtures/gaze/office-corridor.json (not edited) plus one blocking glazed partition inside the cellular room K, segment (9, 4.2)-(15, 4.2), full height; K stays walkable around both ends (x 8-9 and 15-16). Walks: fixtures/gaze/office-corridor.samples.json (passers in corridor C). Variant (meta.variant_edits): the partition becomes solid. Walk projection unchanged (same blocking entry {level, segment}), use none, no warning changes => sim_tier 1, tier 1, badge \"sight only — instant re-gaze\". Glazed deposits nothing and has tau 1, so the base equals office-corridor in G and E. Lines from the corridor through door dCK (x 11.5-12.5 at y = 3) to desks at y >= 5 cross y = 4.2 within x 10.3-13.7, so the solid partition hides k2, k3, k5, k6 (in view on the base); k8 (15.4, 3.6) lies in front of it and stays in view. Both sides are gazed on the same walks, as tier-1 re-gaze does.",
+    "samples": "gaze/office-corridor.samples.json",
+    "level": "L00",
+    "variant_edits": [
+      {
+        "op": "modify",
+        "id": "partition",
+        "set": {
+          "see_through": "solid"
+        }
+      }
+    ],
+    "expect": {
+      "tier": 1,
+      "sim_tier": 1,
+      "hidden_desks": [
+        "k2",
+        "k3",
+        "k5",
+        "k6"
+      ],
+      "still_in_view": [
+        "k8"
+      ]
+    },
+    "badges": {
+      "0": "same as base",
+      "1": "sight only — instant re-gaze",
+      "2": "re-run needed",
+      "3": "use not simulated yet"
+    }
+  },
+  "levels": [
+    {"id":"L00","elevation_m":0,"floor_to_floor_m":3.5,"kind":"ground"}
+  ],
+  "rooms": [
+    {"id":"C","level":"L00","tag":"corridor","polygon":[[0,0],[30,0],[30,3],[0,3]]},
+    {"id":"K","level":"L00","tag":"cellular","polygon":[[8,3],[16,3],[16,9],[8,9]]}
+  ],
+  "zones": [],
+  "targets": [
+    {"id":"k1","level":"L00","point":[9.5,7.5],"type":"desk","assignment":"assigned","heading_deg":90},
+    {"id":"k2","level":"L00","point":[12,7.5],"type":"desk","assignment":"assigned","heading_deg":90},
+    {"id":"k3","level":"L00","point":[14.5,7.5],"type":"desk","assignment":"assigned","heading_deg":90},
+    {"id":"k4","level":"L00","point":[9.5,5],"type":"desk","assignment":"assigned","heading_deg":90},
+    {"id":"k5","level":"L00","point":[12,5],"type":"desk","assignment":"assigned","heading_deg":90},
+    {"id":"k6","level":"L00","point":[14.5,5],"type":"desk","assignment":"assigned","heading_deg":90},
+    {"id":"k7","level":"L00","point":[8.6,3.6],"type":"desk","assignment":"assigned","heading_deg":0},
+    {"id":"k8","level":"L00","point":[15.4,3.6],"type":"desk","assignment":"assigned","heading_deg":180}
+  ],
+  "obstacles": [
+    {"id":"partition","level":"L00","segment":[[9,4.2],[15,4.2]],"height_m":2.7,"see_through":"glazed","name":"Glazed partition","category":"glazed partition"}
+  ],
+  "doors": [
+    {"id":"dC0","level":"L00","segment":[[0,1],[0,2]]},
+    {"id":"dK0","level":"L00","segment":[[11.5,9],[12.5,9]]},
+    {"id":"dCK","level":"L00","segment":[[11.5,3],[12.5,3]]}
+  ],
+  "entrances": [
+    {"id":"e0","level":"L00","door":"dC0","kind":"street","arrival_share":1}
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "id": "elements-frosted",
+  "source": {"kind":"fixture"},
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "gaze.frosted_band_blocks_exactly_band (spec §13 P6 Elements and what-if; §1.2 see_through; §11.1 first hit; tol §12 <= 1e-4 absolute share of sample mass)",
+    "note": "The flat-wall geometry (fixtures/gaze/flat-wall.json, not edited): one 40 x 12 m lobby, north wall y = 12. Added: a frosted segment \"fr\" across the whole room at y = 10 (x 0..40, ends on the side walls), bottom 0, height_m 2.7 (= ceiling_m), band_m [0.9, 1.8]. Walker (frosted.samples.json): one occupant, state 2, at (20, 8) heading +y, lead_xy 1.34 m ahead, remaining_m 20, two ticks (1.0 person-s), run with gaze.seek.p_regular 0. So d = 4 m to the wall and d/2 = 2 m to the segment. The widest fan ray (60 deg) crosses y = 10 at x = 20 +- 3.46 (inside 0..40): every ray meets the segment.",
+    "geometry": "Along a ray at azimuth a (c = cos a) the plane is at r1 = 2/c and the wall at r2 = 4/c, so z_wall - 1.6 = 2 (z_plane - 1.6): the band [0.9, 1.8] at the plane shadows wall heights [0.2, 2.0] for every ray. Floor hits beyond the plane pass it at z <= 1.6 (1 - r1/r2) = 0.8 < 0.9 and ceiling hits beyond it at z >= 1.6 + 1.1 r1/r2 = 2.15 > 1.8, so neither is shadowed.",
+    "formula": "faces of fr (both sides together) = sum_k w_k [F(atan((1.8 - 1.6) c_k / 2)) - F(atan((0.9 - 1.6) c_k / 2))]; wall bin [z0, z1] = flat-wall d = 4 value minus sum_k w_k F-mass of its elevation range inside the band shadow; floor, ceiling = flat-wall d = 4 values minus their shadowed parts (0 here). a_k, w_k the §2.7 walk fan (2 deg, +-60 deg, sigma_h 15 deg); F the N(-10 deg, 8 deg) CDF truncated to [-40, +35] deg.",
+    "hand_calc_method": "Composite Simpson integration of the normal pdf (20 000 panels; the normaliser 200 000), independent of the erfc routine in the test; 6 decimals. Unshadowed bins equal fixtures/gaze/flat-wall.json meta.expected[\"4\"].",
+    "expected": {
+      "faces": 0.833572,
+      "floor": 0.083586,
+      "ceiling": 0.000983,
+      "bins": [
+        0.025427,
+        0.03115,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.00879,
+        0.006107,
+        0.00413,
+        0.002722,
+        0.001752,
+        0.001102,
+        0.000678
+      ],
+      "shadowed_bins": [
+        2,
+        19
+      ]
+    }
+  },
+  "levels": [
+    {"id":"L00","elevation_m":0,"floor_to_floor_m":3.5,"kind":"ground"}
+  ],
+  "rooms": [
+    {"id":"hall","level":"L00","tag":"lobby","polygon":[[0,0],[40,0],[40,12],[0,12]]}
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [
+    {"id":"fr","level":"L00","segment":[[0,10],[40,10]],"height_m":2.7,"see_through":"frosted","band_m":[0.9,1.8],"name":"Frosted partition","category":"frosted partition"}
+  ],
+  "doors": [
+    {"id":"d0","level":"L00","segment":[[1,0],[2,0]]}
+  ],
+  "entrances": [
+    {"id":"e0","level":"L00","door":"d0","kind":"street","arrival_share":1}
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

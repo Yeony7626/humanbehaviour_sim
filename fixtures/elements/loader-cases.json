@@ -1,0 +1,60 @@
+{
+  "gate": "elements.loader_rules (spec §13 P6 Elements and what-if; §1.2 obstacles[]; §1.3 rules 10-11)",
+  "note": "The test loads `base` with each case element as its only obstacle. expect.error: the LoaderError[] result contains that code. expect.rejected: the result is a LoaderError[] with a code starting with that prefix (the §13 line says only \"rejected\" for frosted without band_m, perforated without transmission, seat without capacity; §1.2 \"req iff\"). expect.warning: the plan loads and a plan.warnings entry starts with that code and names the element id. \"ok\": the plan loads, no W_PASSABLE_LOW warning, and the loaded obstacle equals the stated one (rule 10). Base: one 10 x 6 m lobby A, street door on its west wall; P = the 1 m square [2..3] x [2..3], S = the segment (4, 1)-(4, 5), both inside A.",
+  "base": {
+    "schema_version": "1.0",
+    "id": "element-loader-cases",
+    "source": {"kind":"fixture"},
+    "units": "m",
+    "frame": "rhino-world-xy-zup",
+    "levels": [
+      {"id":"L00","elevation_m":0,"floor_to_floor_m":3.5,"kind":"ground"}
+    ],
+    "rooms": [
+      {"id":"A","level":"L00","tag":"lobby","polygon":[[0,0],[10,0],[10,6],[0,6]]}
+    ],
+    "zones": [],
+    "targets": [],
+    "obstacles": [],
+    "doors": [
+      {"id":"d0","level":"L00","segment":[[0,2.5],[0,3.5]]}
+    ],
+    "entrances": [
+      {"id":"e0","level":"L00","door":"d0","kind":"street","arrival_share":1}
+    ],
+    "service_points": [],
+    "vertical_links": []
+  },
+  "cases": [
+    {"name":"geometry: polygon + segment","element":{"id":"e1","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"segment":[[4,1],[4,5]]},"expect":{"error":"E_ELEMENT_GEOMETRY"}},
+    {"name":"geometry: neither","element":{"id":"e2","level":"L00","height_m":1},"expect":{"error":"E_ELEMENT_GEOMETRY"}},
+    {"name":"outside: segment end outside its room","element":{"id":"e3","level":"L00","segment":[[4,1],[4,7]]},"expect":{"error":"E_ELEMENT_OUTSIDE"}},
+    {"name":"field: band_m without frosted (solid default)","element":{"id":"e4","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"band_m":[0.9,1.8]},"expect":{"error":"E_ELEMENT_FIELD"}},
+    {"name":"field: band_m with glazed","element":{"id":"e5","level":"L00","segment":[[4,1],[4,5]],"see_through":"glazed","band_m":[0.9,1.8],"height_m":2.7},"expect":{"error":"E_ELEMENT_FIELD"}},
+    {"name":"field: transmission without perforated","element":{"id":"e6","level":"L00","segment":[[4,1],[4,5]],"transmission":0.5},"expect":{"error":"E_ELEMENT_FIELD"}},
+    {"name":"field: capacity without use","element":{"id":"e7","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"capacity":4},"expect":{"error":"E_ELEMENT_FIELD"}},
+    {"name":"field: frosted without band_m","element":{"id":"e8","level":"L00","segment":[[4,1],[4,5]],"see_through":"frosted","height_m":2.7},"expect":{"rejected":"E_ELEMENT_"}},
+    {"name":"field: perforated without transmission","element":{"id":"e9","level":"L00","segment":[[4,1],[4,5]],"see_through":"perforated","height_m":2.7},"expect":{"rejected":"E_ELEMENT_"}},
+    {"name":"field: seat without capacity","element":{"id":"e10","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"use":"seat"},"expect":{"rejected":"E_ELEMENT_"}},
+    {"name":"ok: legacy polygon","element":{"id":"k1","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]]},"expect":"ok"},
+    {"name":"ok: legacy polygon + height_m","element":{"id":"k2","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"height_m":1.2},"expect":"ok"},
+    {"name":"ok: segment only","element":{"id":"k3","level":"L00","segment":[[4,1],[4,5]]},"expect":"ok"},
+    {"name":"ok: segment ends on the room boundary","element":{"id":"k4","level":"L00","segment":[[4,0],[4,6]],"height_m":2.7,"thickness_m":0.12},"expect":"ok"},
+    {"name":"ok: frosted with band_m","element":{"id":"k5","level":"L00","segment":[[4,1],[4,5]],"see_through":"frosted","band_m":[0.9,1.8],"height_m":2.7},"expect":"ok"},
+    {"name":"ok: perforated with transmission","element":{"id":"k6","level":"L00","segment":[[4,1],[4,5]],"see_through":"perforated","transmission":0.4,"height_m":2.7},"expect":"ok"},
+    {"name":"ok: seat with capacity","element":{"id":"k7","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"use":"seat","capacity":3},"expect":"ok"},
+    {"name":"ok: gathering without capacity","element":{"id":"k8","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"use":"gathering"},"expect":"ok"},
+    {"name":"ok: gathering with capacity","element":{"id":"k9","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"use":"gathering","capacity":6},"expect":"ok"},
+    {"name":"ok: counter, named","element":{"id":"k10","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"use":"counter","name":"Kitchen island","category":"kitchen island","height_m":0.9},"expect":"ok"},
+    {"name":"warn: passable solid from the floor","element":{"id":"w1","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"walk":"passable"},"expect":{"warning":"W_PASSABLE_LOW"}},
+    {"name":"warn: passable frosted, band below 2.0 m","element":{"id":"w2","level":"L00","segment":[[4,1],[4,5]],"walk":"passable","see_through":"frosted","band_m":[0.9,1.8],"height_m":2.7},"expect":{"warning":"W_PASSABLE_LOW"}},
+    {"name":"warn: passable perforated 0.5","element":{"id":"w3","level":"L00","segment":[[4,1],[4,5]],"walk":"passable","see_through":"perforated","transmission":0.5,"height_m":2},"expect":{"warning":"W_PASSABLE_LOW"}},
+    {"name":"warn: passable solid, bottom 1.5 m (tau 0 on 1.5-2.0 m)","element":{"id":"w4","level":"L00","segment":[[4,1],[4,5]],"walk":"passable","bottom_m":1.5,"height_m":2.7},"expect":{"warning":"W_PASSABLE_LOW"}},
+    {"name":"no warning: passable glazed (tau 1 everywhere)","element":{"id":"n1","level":"L00","segment":[[4,1],[4,5]],"walk":"passable","see_through":"glazed","height_m":2.7},"expect":"ok"},
+    {"name":"no warning: passable solid raised, bottom 2.1 m","element":{"id":"n2","level":"L00","segment":[[4,1],[4,5]],"walk":"passable","bottom_m":2.1,"height_m":2.7},"expect":"ok"},
+    {"name":"no warning: passable solid, bottom exactly 2.0 m","element":{"id":"n3","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"walk":"passable","bottom_m":2,"height_m":2.4},"expect":"ok"},
+    {"name":"no warning: passable frosted, band above 2.0 m","element":{"id":"n4","level":"L00","segment":[[4,1],[4,5]],"walk":"passable","see_through":"frosted","band_m":[2.1,2.5],"height_m":2.7},"expect":"ok"},
+    {"name":"no warning: passable perforated, transmission 1","element":{"id":"n5","level":"L00","segment":[[4,1],[4,5]],"walk":"passable","see_through":"perforated","transmission":1,"height_m":2.7},"expect":"ok"},
+    {"name":"no warning: blocking solid (not walked through)","element":{"id":"n6","level":"L00","polygon":[[2,2],[3,2],[3,3],[2,3]],"height_m":1.1},"expect":"ok"}
+  ]
+}

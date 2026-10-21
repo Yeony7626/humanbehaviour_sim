@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "id": "office-floor-legacy",
+  "name": "Office floor with legacy obstacles",
+  "source": {"kind":"fixture"},
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "elements.legacy_obstacles_unchanged (spec §13 P6 Elements and what-if; §1.3 rule 10; §11.1 Legacy equivalence)",
+    "note": "fixtures/plans/office-floor.json verbatim (levels, rooms, zones, targets, doors, entrances, service points, links; the test checks it) plus six LEGACY obstacles: polygon (+ optional height_m) only, as every plan before the element library. office-floor itself has no obstacles, so its restatement is empty (the test runs it too); this copy makes the restatement bite: a planter on each corridor spine (routes detour), a café table between the café seat rows, a lobby screen 0.25 m thick, a long table between the open-plan desk rows and a full-height column. No obstacle contains a target or closes a door. Heights: two use the default (gaze.furniture_top_m 0.75), four are stated.",
+    "restated_fields": {
+      "see_through": "solid",
+      "walk": "blocks",
+      "use": "none",
+      "bottom_m": 0
+    },
+    "p3": {
+      "note": "Spec §8 with k_meas = 1 and k_user L01-work 1.5 / L01-office 8/3 so every hourly count is an integer: P = ⌊160/20 × 1.5⌋ + ⌊60/20 × 8/3⌋ = 12 + 8 = 20; present(h) = 20 × NECB-A(h) × (1 − 0.90 × 0.25 × F_out(h:00)) (spec §8 as amended 2026-10-18: noon dip removed, NECB-A hours 12–13 → 0.9, out-of-building lunchers subtracted). Default k_meas 0.41 would floor 3.28 → 3 and 1.23 → 1 (P = 4, 11 % under the continuous 4.51).",
+      "k_meas": 1,
+      "k_user": {
+        "L01-work": 1.5,
+        "L01-office": 2.6666666666666665
+      },
+      "population": 20,
+      "necb_a_weekday": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.1,
+        0.7,
+        0.9,
+        0.9,
+        0.9,
+        0.9,
+        0.9,
+        0.9,
+        0.9,
+        0.9,
+        0.7,
+        0.3,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0
+      ],
+      "lunch_f_out_note": "Test-agent hand calc (2026-10-19), spec §2.1 lunch + §8: F_out(t) = P(start ≤ t < start + duration), start N(12:15, 25 min) truncated 11:30–13:30, duration N(28, 10 min) truncated ± 2 sd = 8–48 min (truncation A, config default duration_clip_s). Simpson over the start density split at the duration kinks (20 000 and 2 000 panels agree to 1e-12); 4e6-draw Monte Carlo 0.22398 / 0.23368 / 0.00098; ∫F_out dt = 28.000000 min. Zero at every other on-the-hour sample 07–19. present = 18 × (1 − 0.225 × F_out): 17.092179 / 17.054029 / 17.996169 at 12 / 13 / 14 h. Untruncated duration: 0.2209 / 0.2368 / 0.00128.",
+      "lunch_f_out_hours": [
+        12,
+        13,
+        14
+      ],
+      "lunch_f_out": [
+        0.224153403671,
+        0.233573089484,
+        0.000945928403
+      ],
+      "present_07_to_19": [
+        2,
+        14,
+        18,
+        18,
+        18,
+        17.092179,
+        17.054029,
+        17.996169,
+        18,
+        18,
+        14,
+        6,
+        2
+      ],
+      "meeting_graph_cost_s": {
+        "note": "§7 room-graph cost from L01-work = Σ centroid distances over door edges / 1.34: work(5,8) → corr(20,8) = 15; corr → meet(15,3) = 7.071; corr → wc(27.5,3) = 9.014",
+        "L01-meet": 16.471,
+        "L01-wc_as_meeting_room_2": 17.921
+      },
+      "stair_vs_elevator_cost_s": {
+        "note": "corr(20,8) → stair room(28,13) = 9.434 m / 1.34 + 6.4 m / 0.48 = 20.37 s; corr → elevator lobby(23,13) = 5.831 / 1.34 + 0.55 × 25 + 2 + 3 + 1.5 = 24.60 s ⇒ an unimpaired actor takes the stair, a wheelchair user the elevator",
+        "stair": 20.37,
+        "elevator": 24.6
+      }
+    }
+  },
+  "levels": [
+    {"id":"L00","name":"Ground","elevation_m":0,"floor_to_floor_m":4,"kind":"ground"},
+    {"id":"L01","name":"Level 1","elevation_m":4,"floor_to_floor_m":4,"kind":"typical"}
+  ],
+  "rooms": [
+    {"id":"L00-lobby","level":"L00","label":"Lobby","polygon":[[0,0],[10,0],[10,16],[0,16]]},
+    {"id":"L00-corr","level":"L00","label":"Corridor","polygon":[[10,6],[30,6],[30,10],[10,10]]},
+    {"id":"L00-cafe","level":"L00","label":"Café","polygon":[[10,0],[20,0],[20,6],[10,6]]},
+    {"id":"L00-reception","level":"L00","label":"Reception","polygon":[[10,10],[20,10],[20,16],[10,16]]},
+    {"id":"L00-wc","level":"L00","label":"WC","polygon":[[20,0],[30,0],[30,6],[20,6]]},
+    {"id":"L00-elev","level":"L00","label":"Elevator Lobby","polygon":[[20,10],[26,10],[26,16],[20,16]]},
+    {"id":"L00-stair","level":"L00","label":"Stair","polygon":[[26,10],[30,10],[30,16],[26,16]]},
+    {"id":"L01-work","level":"L01","label":"Workstations","polygon":[[0,0],[10,0],[10,16],[0,16]]},
+    {"id":"L01-corr","level":"L01","label":"Corridor","polygon":[[10,6],[30,6],[30,10],[10,10]]},
+    {"id":"L01-meet","level":"L01","label":"Meeting Room 1","polygon":[[10,0],[20,0],[20,6],[10,6]]},
+    {"id":"L01-office","level":"L01","label":"Private Office","polygon":[[10,10],[20,10],[20,16],[10,16]]},
+    {"id":"L01-print","level":"L01","label":"Print","polygon":[[20,0],[25,0],[25,6],[20,6]]},
+    {"id":"L01-wc","level":"L01","label":"Washroom","polygon":[[25,0],[30,0],[30,6],[25,6]]},
+    {"id":"L01-elev","level":"L01","label":"Elevator Lobby","polygon":[[20,10],[26,10],[26,16],[20,16]]},
+    {"id":"L01-stair","level":"L01","label":"Stair","polygon":[[26,10],[30,10],[30,16],[26,16]]}
+  ],
+  "zones": [],
+  "targets": [
+    {"id":"L00-counter","level":"L00","point":[15,14],"type":"counter","assignment":"shared"}
+  ],
+  "obstacles": [
+    {"id":"L00-planter","level":"L00","polygon":[[17,7.5],[18,7.5],[18,8.5],[17,8.5]],"height_m":1.2},
+    {"id":"L00-cafe-table","level":"L00","polygon":[[13,1.7],[17,1.7],[17,2.5],[13,2.5]]},
+    {"id":"L00-screen","level":"L00","polygon":[[3,11],[7,11],[7,11.25],[3,11.25]],"height_m":1.5},
+    {"id":"L01-planter","level":"L01","polygon":[[16,7.6],[16.8,7.6],[16.8,8.4],[16,8.4]],"height_m":1.2},
+    {"id":"L01-work-table","level":"L01","polygon":[[1.5,6.4],[8.5,6.4],[8.5,7.2],[1.5,7.2]]},
+    {"id":"L01-column","level":"L01","polygon":[[4.6,10.8],[5.2,10.8],[5.2,11.4],[4.6,11.4]],"height_m":2.7}
+  ],
+  "doors": [
+    {"id":"L00-d-street","level":"L00","segment":[[0,7],[0,9]]},
+    {"id":"L00-d-lobby","level":"L00","segment":[[10,7],[10,9]]},
+    {"id":"L00-d-cafe","level":"L00","segment":[[14,6],[15,6]]},
+    {"id":"L00-d-reception","level":"L00","segment":[[14,10],[15,10]]},
+    {"id":"L00-d-wc","level":"L00","segment":[[24,6],[25,6]]},
+    {"id":"L00-d-elev","level":"L00","segment":[[22,10],[24,10]]},
+    {"id":"L00-d-stair","level":"L00","segment":[[27.5,10],[28.5,10]]},
+    {"id":"L01-d-work","level":"L01","segment":[[10,7],[10,9]]},
+    {"id":"L01-d-meet","level":"L01","segment":[[14,6],[15,6]]},
+    {"id":"L01-d-office","level":"L01","segment":[[14,10],[15,10]]},
+    {"id":"L01-d-print","level":"L01","segment":[[22,6],[23,6]]},
+    {"id":"L01-d-wc","level":"L01","segment":[[27,6],[28,6]]},
+    {"id":"L01-d-elev","level":"L01","segment":[[22,10],[24,10]]},
+    {"id":"L01-d-stair","level":"L01","segment":[[27.5,10],[28.5,10]]}
+  ],
+  "entrances": [
+    {"id":"e-street","level":"L00","door":"L00-d-street","kind":"street","arrival_share":1}
+  ],
+  "service_points": [
+    {"id":"sp-reception","level":"L00","target":"L00-counter","servers":1,"service_time":{"dist":"exp","mean_s":45}}
+  ],
+  "vertical_links": [
+    {"id":"el1","level":"L00","type":"elevator","stops":[{"level":"L00","point":[21.5,14]},{"level":"L01","point":[21.5,14]}],"elevator":{"interval_s":25,"car_capacity":13}},
+    {"id":"el2","level":"L00","type":"elevator","stops":[{"level":"L00","point":[24.5,14]},{"level":"L01","point":[24.5,14]}],"elevator":{"interval_s":25,"car_capacity":13}},
+    {"id":"s1","level":"L00","type":"stair","stops":[{"level":"L00","point":[28,13]},{"level":"L01","point":[28,13]}],"stair":{"width_m":1.2}}
+  ]
+}

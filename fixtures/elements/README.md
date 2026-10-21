@@ -1,0 +1,13 @@
+# Element fixtures (Phase 6, elements gate)
+
+Plans and `GazeSample` batches for `packages/sim-core/test/p6-elements.test.ts` (spec §13 P6 "Elements and what-if"; §1.2 `obstacles[]`, §1.3 rules 10–11, §7, §11.1; tolerances §12). Gate-author files (test agent, 2026-10-20): the coding agent builds against them and does not edit them. Each plan carries `meta` with the hand-computed expected values. The frozen `fixtures/gaze/*` are not edited; `frosted.json` and `screen.json` copy the flat-wall room.
+
+- `office-floor-legacy.json` — `elements.legacy_obstacles_unchanged`: `fixtures/plans/office-floor.json` verbatim plus six **legacy** obstacles (polygon + optional `height_m` only). office-floor itself has no obstacles, so its restatement as solid / blocks / none / bottom 0 is the identity; the test runs both. `meta.restated_fields` = the restatement; `meta.p3` = office-floor's (the 1 h run uses `k_user`).
+- `loader-cases.json` — `elements.loader_rules`: a one-room `base` plan and 30 single-element cases. `expect.error` = code the `LoaderError[]` must contain; `expect.rejected` = a code prefix (`E_ELEMENT_`) for the three "req iff" cases the §13 line only calls "rejected"; `expect.warning` = a `plan.warnings` entry starting with `W_PASSABLE_LOW` and naming the id; `"ok"` = loads, no `W_PASSABLE_LOW`, obstacle kept as stated.
+- `elements-grid.json` — `elements.walk_grid_blocks_only_blocking`: a 12 × 6 m room with a west street door; `meta.elements` holds the passable pair, two wall-to-wall blocking segments (axis, slanted), two segments with a 1 m gap at the north wall, and one blocking polygon. Walk grids at 0.25 and 0.5 m (origin (0, 0)).
+- `frosted.json` + `frosted.samples.json` — `gaze.frosted_band_blocks_exactly_band`: flat-wall room and walker at d = 4 m, frosted segment `fr` at y = 10 (d/2), band [0.9, 1.8], height 2.7. Hand calc (Simpson, independent of the test's erfc): segment faces 0.833572; wall bins 0.2–2.0 m wholly shadowed (the band maps to wall heights [0.2, 2.0] on every ray); floor 0.083586 and ceiling 0.000983 unchanged (= flat-wall d = 4).
+- `screen.json` + `screen.samples.json` — `gaze.perforated_transmits_fraction`: the same room tagged open-plan, stated desk `k1` at (20, 11) behind a full-height screen `scr` at y = 10 (stated perforated t = 0.25; the test also runs t = 0, t = 1, glazed and no element). Hand calc: mass reaching the plane 0.999701; E with no element: in view 1.0 person-s, looked toward 0.955805 person-s (ε = −7.5946°).
+
+Sample batch format as `fixtures/gaze/README.md`: `{ note, ticks: [{ t_s, samples: GazeSample[] }] }`.
+
+Element faces are read as `G.faces` entries with id `el:{element id}:{a|b}:{chunk}` (§11.1 "Faces"); every other face is a room wall.

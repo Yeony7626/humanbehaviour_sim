@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "id": "elements-screen",
+  "source": {"kind":"fixture"},
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "gaze.perforated_transmits_fraction (spec §13 P6 Elements and what-if; §1.2 see_through; §11.1 first hit and E; tol §12 <= 1e-9 relative)",
+    "note": "The frosted fixture room (flat-wall geometry, 40 x 12 m) tagged open-plan, with one stated desk target k1 at (20, 11) behind a full-height screen \"scr\" across the room at y = 10 (x 0..40, bottom 0, height_m 2.7 = ceiling_m). The fixture states scr as perforated t = 0.25; the test also runs it as perforated t = 0 and t = 1, as glazed, and with scr removed (the no-element reference). Walker as frosted.samples.json: (20, 8) heading +y, so the plane is 2 m ahead and k1 3 m ahead, straight on (offset 0 deg).",
+    "formula": "Mass reaching the plane = sum_k w_k [F(atan((2.7 - 1.6) c_k / 2)) - F(atan(-1.6 c_k / 2))] (rays that meet neither floor nor ceiling before r1 = 2/c_k). E, no element: in view = 2 ticks x 0.5 = 1.0 person-s; looked toward = 1.0 x exp(-(eps - (-10))^2 / (2 x 8^2)) with eps = atan((1.2 - 1.6) / 3) = -7.5946 deg (walk kernel share 1, offset 0). The 3D line eye (20, 8, 1.6) -> k1 (20, 11, 1.2) crosses y = 10 at z = 1.333 (inside 0..2.7), so E is x tau = t.",
+    "hand_calc_method": "Composite Simpson integration of the normal pdf, independent of the erfc routine in the test; 6 decimals.",
+    "expected": {
+      "plane": 0.999701,
+      "floor_front": 0.000297,
+      "ceiling_front": 0.000002,
+      "e_in_view_none": 1,
+      "e_looked_toward_none": 0.955805,
+      "eps_deg": -7.594643
+    },
+    "transmissions": [
+      0,
+      0.25,
+      1
+    ]
+  },
+  "levels": [
+    {"id":"L00","elevation_m":0,"floor_to_floor_m":3.5,"kind":"ground"}
+  ],
+  "rooms": [
+    {"id":"hall","level":"L00","tag":"open-plan","polygon":[[0,0],[40,0],[40,12],[0,12]]}
+  ],
+  "zones": [],
+  "targets": [
+    {"id":"k1","level":"L00","point":[20,11],"type":"desk","assignment":"assigned","heading_deg":-90}
+  ],
+  "obstacles": [
+    {"id":"scr","level":"L00","segment":[[0,10],[40,10]],"height_m":2.7,"see_through":"perforated","transmission":0.25,"name":"Perforated screen","category":"screen"}
+  ],
+  "doors": [
+    {"id":"d0","level":"L00","segment":[[1,0],[2,0]]}
+  ],
+  "entrances": [
+    {"id":"e0","level":"L00","door":"d0","kind":"street","arrival_share":1}
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

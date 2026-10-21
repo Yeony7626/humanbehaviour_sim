@@ -1,0 +1,11 @@
+{
+  "note": "GazeSample batch for gaze.perforated_transmits_fraction: the frosted fixture walker (occupant, state 2, (20, 8), heading +y, lead_xy 1.34 m ahead, remaining_m 20); two ticks (1.0 person-s).",
+  "ticks": [
+    { "t_s": 0, "samples": [
+      {"id":0,"x":20,"y":8,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,9.34],"remaining_m":20}
+    ] },
+    { "t_s": 0.5, "samples": [
+      {"id":0,"x":20,"y":8,"level":"L00","heading_rad":1.5707963267948966,"state":2,"speed_mps":1.34,"role":"occupant","lead_xy":[20,9.34],"remaining_m":20}
+    ] }
+  ]
+}
