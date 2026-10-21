@@ -1,7 +1,7 @@
 // Gaze maps for the designer (spec §11.1; owner 2026-10-20, gaze): pure derivations from GazeOutput — per-m² values per
 // 100 person-h, wall names, the top-5 signage walls with their peak band, exposure rows, "Found → Change" findings, the
 // displayed validation checks and the run-set average. No DOM; unit-tested in Node.
-import { gazePeakBand, gazeSignage, type GazeFace, type GazeLevel, type GazeOutput, type Plan } from '@behavior-sim/sim-core';
+import { gazeFaceArea, gazeFaceElement, gazePeakBand, gazeSignage, type GazeFace, type GazeLevel, type GazeOutput, type Plan } from '@behavior-sim/sim-core';
 import { displayName, planSide } from '../app/names';
 import { fmt } from '../charts/core';
 
@@ -28,9 +28,22 @@ export function floorPerM2(l: GazeLevel): Float64Array {
 export const ceilingOf = (l: GazeLevel) => l.G.n_z * l.G.z_bin_m;
 const sum = (a: ArrayLike<number>) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s; };
 
-/** Wall look-s per m² of the face area (length × ceiling) per 100 person-h; `movers` = walkers, visitors and non-staff standers in public rooms (no staff; core GAZE_MOVERS). */
-export function facePerM2(l: GazeLevel, f: GazeFace, which: 'all' | 'movers' = 'all'): number {
-  return (sum(which === 'movers' ? f.z_bins_movers : f.z_bins) / (f.len * ceilingOf(l))) * perHundred(l);
+/**
+ * Wall look-s per m² of the face area per 100 person-h; `movers` = walkers, visitors and non-staff standers in public rooms
+ * (no staff; core GAZE_MOVERS). The area is length × ceiling for a wall; with the plan, an element face (a partition,
+ * half wall or screen: id `el:…`) uses its own height span [bottom, min(top, ceiling)] (owner 2026-10-20, elements).
+ */
+export function facePerM2(l: GazeLevel, f: GazeFace, which: 'all' | 'movers' = 'all', plan?: Plan): number {
+  const area = plan ? gazeFaceArea(plan, f, ceilingOf(l)) : f.len * ceilingOf(l);
+  return (sum(which === 'movers' ? f.z_bins_movers : f.z_bins) / area) * perHundred(l);
+}
+
+/** "Glazed partition · side a" for an element face (§11.1 id `el:{id}:{a|b}:{chunk}`), else null. */
+export function elementFaceName(plan: Plan, id: string): string | null {
+  const el = gazeFaceElement(id);
+  if (el === null) return null;
+  const o = plan.obstacles.find((x) => x.id === el), side = /:([ab]):d+$/.exec(id)?.[1] ?? 'a';
+  return `${o?.name ?? o?.category ?? el} · side ${side}`;
 }
 
 /** Which wall of its room a face is ("south wall"): the side opposite its inward normal, plan frame (+y = north). */
@@ -54,6 +67,8 @@ export function wallRun(l: GazeLevel, f: Pick<GazeFace, 'id'>): GazeFace[] {
 
 /** "Reception · east wall" for a face; "(part 2 of 3)" when its wall run is cut into chunks. */
 export function faceName(plan: Plan, f: Pick<GazeFace, 'a' | 'b' | 'room'> & { id?: string }, l?: GazeLevel): string {
+  const el = f.id ? elementFaceName(plan, f.id) : null;
+  if (el) return el;
   const r = plan.rooms.find((x) => x.id === f.room);
   const base = `${displayName(r, f.room)} · ${faceSide(f, plan, f.room)}`;
   if (!l || !f.id) return base;
@@ -178,7 +193,7 @@ export function checkRows(l: GazeLevel): CheckRow[] {
 }
 
 /** Element-wise mean of gaze outputs of one plan, config and gaze block over seeds (§11.1 run set). Refuses a mix. */
-export function averageGaze(outs: readonly GazeOutput[]): GazeOutput {
+export function averageGaze(outs: readonly GazeOutput[], plan?: Plan): GazeOutput {
   if (!outs.length) throw new Error('no gaze outputs');
   if (outs.length === 1) return outs[0];
   const o0 = outs[0], n = outs.length;
@@ -212,7 +227,7 @@ export function averageGaze(outs: readonly GazeOutput[]): GazeOutput {
           ...l0.G, floor: { ...l0.G.floor, look_s: mean((o) => L(o).G.floor.look_s) }, faces,
           ceiling: meanRec((o) => L(o).G.ceiling), obstacles: meanRec((o) => L(o).G.obstacles),
           totals: Object.fromEntries(Object.keys(l0.G.totals).map((k) => [k, meanRec((o) => L(o).G.totals[k as keyof GazeLevel['G']['totals']])])) as GazeLevel['G']['totals'],
-          signage: gazeSignage(faces, ceiling),
+          signage: gazeSignage(faces, ceiling, 5, plan ? (f) => gazeFaceArea(plan, f, ceiling) : undefined),
         },
         E: {
           ...l0.E,

@@ -1,6 +1,6 @@
 // Worker adapter (spec §3, §6): owns the wall clock, speed, batching and transfer. Transport is injected, so the same
 // code runs under the browser Worker (simWorker.entry.ts) and under Node worker_threads (test/simWorkerNode.ts).
-import { createSim, loadPlan, batchFrames, stepsOf, MovementRecorder, TrajectoryRecorder, HeldRecorder, movementBuffers, trajectoryBuffers, heldBuffers, createGaze, gazeSamples, gazeBuffers, type FromWorker, type Gaze, type RunRecord, type Sim, type ToWorker } from '@behavior-sim/sim-core';
+import { createSim, loadPlan, batchFrames, stepsOf, MovementRecorder, TrajectoryRecorder, HeldRecorder, movementBuffers, trajectoryBuffers, heldBuffers, createGaze, gazeSamples, gazeBuffers, createSampleStoreWriter, walkHash, configHash, type SampleStoreWriter, type FromWorker, type Gaze, type RunRecord, type Sim, type ToWorker } from '@behavior-sim/sim-core';
 
 export interface WorkerIO {
   post(msg: FromWorker, transfer?: ArrayBuffer[]): void;
@@ -27,12 +27,19 @@ export function attachSim(io: WorkerIO) {
   // Gaze pass (spec §3 `gaze`, §11.1; owner 2026-10-20): when `config.gaze.enabled`, a read-only observer of the first
   // forward pass at every gaze.sample_s tick (events up to the tick fed first), never of a seek's re-simulation; its
   // output is posted once after a completed `done` (headless runs too), buffers transferred.
-  let gz: Gaze | null = null, gzTo = -1, gzEv = 0, gzEvery = 1, gzSent = false;
+  // The same ticks and records also go to the run's sample store (§3 `gaze_samples`, §11.2; owner 2026-10-20, elements),
+  // posted after `gaze`, so a tier-1 what-if re-gazes these walks in the analysis worker, never in the sim worker.
+  let gz: Gaze | null = null, gzTo = -1, gzEv = 0, gzEvery = 1, gzSent = false, gzStore: SampleStoreWriter | null = null;
   function postGaze() {
     if (!gz || gzSent) return;
     gzSent = true;
     const output = gz.result();
     io.post({ type: 'gaze', runId, output }, gazeBuffers(output));
+    if (gzStore) {
+      const bytes = gzStore.finish(), store = bytes.buffer as ArrayBuffer;
+      gzStore = null;
+      io.post({ type: 'gaze_samples', runId, store }, [store]);
+    }
   }
 
   const fail = (code: string, message: string) => io.post({ type: 'error', runId, code, message });
@@ -74,8 +81,10 @@ export function attachSim(io: WorkerIO) {
     s.step();
     if (gz && n > gzTo && n % gzEvery === 0) {
       gzTo = n;
-      for (; gzEv < s.events.length; gzEv++) gz.event(s.events[gzEv]);
-      gz.observe(s.t, gazeSamples(s));
+      for (; gzEv < s.events.length; gzEv++) { gz.event(s.events[gzEv]); gzStore?.event(s.events[gzEv]); }
+      const samples = gazeSamples(s);
+      gz.observe(s.t, samples);
+      gzStore?.tick(s.t, samples);
     }
     if ((mvRec || trRec || hdRec) && n > observedTo && n % s.config.run.record_every_steps === 0) {
       observedTo = n;
@@ -131,6 +140,10 @@ export function attachSim(io: WorkerIO) {
           observedTo = -1; purp = new Uint8Array(sim.max_actors); movementSent = false;
           gz = sim.config.gaze.enabled ? createGaze(plan, sim.config, { build_hash: msg.env?.build_hash }) : null;
           gzTo = -1; gzEv = 0; gzSent = false; gzEvery = Math.max(1, Math.round(sim.config.gaze.sample_s / sim.dt));
+          gzStore = gz ? createSampleStoreWriter({
+            store_version: '1.0', run_id: runId, plan_hash: sim.runRecord().plan.hash, walk_hash: walkHash(plan), config_hash: configHash(sim.config),
+            seed: sim.config.run.seed, build_hash: msg.env?.build_hash ?? 'dev', sample_s: sim.config.gaze.sample_s, roles: ['occupant', 'visitor', 'staff'],
+          }) : null;
           io.post({ type: 'ready', runId, levels: sim.levels, max_actors: sim.max_actors, frame_stride: sim.frame_stride, dt_s: sim.dt, duration_s: sim.config.run.duration_s! });
           return;
         }

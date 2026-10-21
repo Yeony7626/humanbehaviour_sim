@@ -47,9 +47,9 @@ export function GazeAb({ a, b, env }: { a: SeedSet; b: SeedSet; env: { build_has
   const la = useMemo(() => pick(oa, pa), [oa, pa]), lb = useMemo(() => pick(ob, pb), [ob, pb]);
   const scale = useMemo(() => {
     if (!la || !lb) return null;
-    const floor = (l: GazeLevel) => p98(floorPerM2(l)), wall = (l: GazeLevel) => p98(Float64Array.from(l.G.faces.map((f) => facePerM2(l, f))));
+    const floor = (l: GazeLevel) => p98(floorPerM2(l)), wall = (l: GazeLevel, p: Plan) => p98(Float64Array.from(l.G.faces.map((f) => facePerM2(l, f, 'all', p))));
     const e = (l: GazeLevel, p: Plan) => Math.max(0, ...exposureRows(l, p).map((r) => r.passersInView)), z = (l: GazeLevel) => Math.max(0, ...zoneRows(l).map((r) => r.inView));
-    return { floor: sharedMax(floor(la), floor(lb)), wall: sharedMax(wall(la), wall(lb)), e: sharedMax(e(la, pa!), e(lb, pb!)), z: sharedMax(z(la), z(lb)) };
+    return { floor: sharedMax(floor(la), floor(lb)), wall: sharedMax(wall(la, pa!), wall(lb, pb!)), e: sharedMax(e(la, pa!), e(lb, pb!)), z: sharedMax(z(la), z(lb)) };
   }, [la, lb, pa, pb]);
   const busy = runs?.some((r) => r.state.phase === 'running');
   const nameA = planShort(a.plan?.id ?? ''), nameB = planShort(b.plan?.id ?? '');

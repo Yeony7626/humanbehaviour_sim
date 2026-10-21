@@ -9,7 +9,7 @@ import {
   AmbientLight, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute,
   Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Scene, Shape, ShapeGeometry, SRGBColorSpace, WebGLRenderer,
 } from 'three';
-import { defaultGaze, type GazeLevel, type Plan } from '@behavior-sim/sim-core';
+import { defaultGaze, gazeFaceSpan, type GazeLevel, type Plan } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
 import { hhmm } from '../charts/core';
 import { fmt } from '../charts/format';
@@ -72,10 +72,13 @@ export default function FirstPerson({ session, plan, levels, height }: { session
     const wMax = p98(Float64Array.from(binVals));
     const pos: number[] = [], cols: number[] = [];
     for (const f of level.G.faces) {
+      // An element face (half wall, partition, screen) is drawn over its own height span only (owner 2026-10-20, elements).
+      const [s0, s1] = gazeFaceSpan(plan, f.id, ceil);
       const [nx, ny] = faceNormal(plan, f), e = 0.01;
       const ax = f.a[0] + nx * e, ay = f.a[1] + ny * e, bx = f.b[0] + nx * e, by = f.b[1] + ny * e;
       for (let b = 0; b < level.G.n_z; b++) {
-        const c = col((f.z_bins[b] / (f.len * zb)) * k, wMax), zl = z0 + b * zb, zh = z0 + (b + 1) * zb;
+        if ((b + 1) * zb <= s0 + 1e-9 || b * zb >= s1 - 1e-9) continue;
+        const c = col((f.z_bins[b] / (f.len * zb)) * k, wMax), zl = z0 + Math.max(b * zb, s0), zh = z0 + Math.min((b + 1) * zb, s1);
         pos.push(ax, ay, zl, bx, by, zl, bx, by, zh, ax, ay, zl, bx, by, zh, ax, ay, zh);
         for (let i = 0; i < 6; i++) cols.push(c.r, c.g, c.b);
       }

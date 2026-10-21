@@ -3,7 +3,7 @@
 // and meeting rooms by passer exposure, café / lounge cells seen from routes, the five most exposed ringed. Wall
 // elevations: along × height cells at true scale, the 50 % peak band boxed, reference lines 1.5 / 2.1 / 2.3 m.
 // Colours from the theme roles only (gazeHeat, exposure, gazeRef, neutral, selection).
-import type { GazeFace, GazeLevel, Plan } from '@behavior-sim/sim-core';
+import { gazeFaceElement, type GazeFace, type GazeLevel, type Plan } from '@behavior-sim/sim-core';
 import { FONT } from '../charts/core';
 import { fmt } from '../charts/format';
 import { GAZE_REF, HALO, INK, PLAN, RAMPS, SELECTION, rampAt, rgb } from '../view/theme';
@@ -15,8 +15,13 @@ import { bandText, ceilingOf, facePerM2, floorPerM2, REF_LINES, signWalls, type 
 /** Colour of a value on a ramp against a shared maximum (0 → transparent). */
 export const heat = (ramp: readonly string[], v: number, max: number) => rgb(rampAt(ramp, max > 0 ? Math.sqrt(Math.min(1, v / max)) : 0));
 
-/** Inward unit normal of a face (into its room), from the room polygon's orientation. */
-export function faceNormal(plan: Plan, f: Pick<GazeFace, 'a' | 'b' | 'room'>): [number, number] {
+/** Inward unit normal of a face (into its room), from the room polygon's orientation; an element face (`el:{id}:{a|b}:…`)
+ *  faces its side: a = left of a → b, b = right (sim-core gazeGeom). */
+export function faceNormal(plan: Plan, f: Pick<GazeFace, 'a' | 'b' | 'room'> & { id?: string }): [number, number] {
+  if (f.id && gazeFaceElement(f.id) !== null) {
+    const dx = f.b[0] - f.a[0], dy = f.b[1] - f.a[1], L = Math.hypot(dx, dy) || 1;
+    return /:a:d+$/.test(f.id) ? [-dy / L, dx / L] : [dy / L, -dx / L];
+  }
   const p = plan.rooms.find((r) => r.id === f.room)?.polygon ?? [];
   let area = 0;
   for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; area += x1 * y2 - x2 * y1; }
@@ -74,7 +79,7 @@ export function drawGazeG(ctx: CanvasRenderingContext2D, v: View, width: number,
   const bw = Math.max(3, Math.min(7, 0.25 * v.scale));
   ctx.lineCap = 'butt';
   for (const face of l.G.faces) {
-    const val = facePerM2(l, face);
+    const val = facePerM2(l, face, 'all', plan);
     if (!(val > 0)) continue;
     const [nx, ny] = faceNormal(plan, face), off = bw / 2 + 1;
     const [ax, ay] = toScreen(v, face.a[0], face.a[1]), [bx, by] = toScreen(v, face.b[0], face.b[1]);

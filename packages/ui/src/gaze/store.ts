@@ -4,7 +4,8 @@
 // background, one at a time (B full day ≈ 4 min per seed in Node), and the maps then show their element mean.
 // The store lives outside the views (module cache keyed by plan, config, seed and build), so a tab switch never
 // recomputes; cancel() stops its worker (a new scene or Re-run).
-import type { FromWorker, GazeOutput, PartialRunConfig } from '@behavior-sim/sim-core';
+import { loadPlan, type FromWorker, type GazeOutput, type PartialRunConfig, type Plan } from '@behavior-sim/sim-core';
+import { WHATIF_STORE_MB } from '../whatif/limits';
 import { createClient, type ClientPort } from '../worker/workerClient';
 import { averageGaze } from './derive';
 
@@ -20,6 +21,11 @@ export const browserPortFactory: PortFactory = () => {
 
 /** One headless day with `gaze.enabled`; resolves with the worker's `gaze` message. Progress = sim time / duration. */
 export async function runGazeSeed(rawPlan: unknown, config: PartialRunConfig, seed: number, env: { build_hash?: string; engine?: string }, onProgress: (f: number) => void, signal: AbortSignal, ports: PortFactory = browserPortFactory): Promise<GazeOutput> {
+  return (await runGazeSeedWithStore(rawPlan, config, seed, env, onProgress, signal, ports)).output;
+}
+
+/** As runGazeSeed, also keeping the run's `gaze_samples` store (§3, §11.2; owner 2026-10-20, elements) for tier-1 re-gaze. */
+export async function runGazeSeedWithStore(rawPlan: unknown, config: PartialRunConfig, seed: number, env: { build_hash?: string; engine?: string }, onProgress: (f: number) => void, signal: AbortSignal, ports: PortFactory = browserPortFactory): Promise<{ output: GazeOutput; store: ArrayBuffer | null }> {
   if (signal.aborted) throw new Error('cancelled');
   const { port, terminate } = ports();
   const runId = `gaze-${seed}-${Math.random().toString(36).slice(2, 8)}`;
@@ -30,10 +36,13 @@ export async function runGazeSeed(rawPlan: unknown, config: PartialRunConfig, se
   try {
     const cfg: PartialRunConfig = { ...config, run: { ...config.run!, seed, headless: true }, gaze: { ...(config.gaze ?? {}), enabled: true } };
     const ready = await race(client.init(rawPlan, cfg, env, { flow: false, held: false }));
-    let output: GazeOutput | null = null, done = false;
+    let output: GazeOutput | null = null, store: ArrayBuffer | null = null, done = false;
+    let storeResolve: (s: ArrayBuffer) => void = () => {};
+    const storeIn = new Promise<ArrayBuffer>((resolve) => { storeResolve = resolve; });
     const gazeIn = new Promise<GazeOutput>((resolve) => client.on((m: FromWorker) => {
       if (m.type === 'done') done = true;
       if (m.type === 'gaze') { output = m.output; resolve(m.output); }
+      if (m.type === 'gaze_samples') { store = m.store; storeResolve(m.store); }
     }));
     while (!done) {
       const ack = client.waitFor('accumulators');
@@ -42,7 +51,10 @@ export async function runGazeSeed(rawPlan: unknown, config: PartialRunConfig, se
       const m = await race(ack);
       onProgress(Math.min(1, m.t_s / Math.max(1, ready.duration_s)));
     }
-    return output ?? (await race(gazeIn));
+    const out = output ?? (await race(gazeIn));
+    // The store is posted right after `gaze` (same worker turn); a worker without it (older build) gives none.
+    const st = store ?? (await race(Promise.race([storeIn, new Promise<null>((r) => setTimeout(() => r(null), 2000))])));
+    return { output: out, store: st };
   } finally { terminate(); }
 }
 
@@ -52,6 +64,12 @@ export interface GazeState { phase: GazePhase; progress: number; message: string
 /** Gaze of one plan + config: seeds computed so far and their mean. */
 export class GazeRun {
   readonly outputs = new Map<number, GazeOutput>();
+  /**
+   * Gaze sample stores per seed (§11.2), for tier-1 what-if re-gaze; capped at WHATIF_STORE_MB per open plan, the oldest
+   * seed's store dropped first (a dropped seed is re-gazed by a headless re-run of the variant, labelled so).
+   */
+  readonly stores = new Map<number, ArrayBuffer>();
+  private loaded: Plan | null | undefined;
   state: GazeState = { phase: 'idle', progress: 0, message: '', seeds: [] };
   private listeners = new Set<() => void>();
   private abort = new AbortController();
@@ -82,8 +100,9 @@ export class GazeRun {
         const t0 = this.clock();
         this.set({ phase: 'running', running: seed, progress: 0, message: `gaze, seed ${seed}` });
         try {
-          const out = await runGazeSeed(this.rawPlan, this.config, seed, this.env, (f) => this.set({ progress: f }), this.abort.signal, this.ports);
+          const { output: out, store } = await runGazeSeedWithStore(this.rawPlan, this.config, seed, this.env, (f) => this.set({ progress: f }), this.abort.signal, this.ports);
           this.outputs.set(seed, out);
+          if (store) this.keepStore(seed, store);
           if (this.firstWall_s === null) this.firstWall_s = (this.clock() - t0) / 1000;
           this.mean = null;
           this.set({ seeds: [...this.outputs.keys()].sort((a, b) => a - b), running: undefined });
@@ -97,12 +116,27 @@ export class GazeRun {
     } finally { this.busy = false; }
   }
 
+  private keepStore(seed: number, store: ArrayBuffer) {
+    this.stores.set(seed, store);
+    const cap = WHATIF_STORE_MB * 1048576;
+    let total = [...this.stores.values()].reduce((s, b) => s + b.byteLength, 0);
+    for (const k of [...this.stores.keys()]) { if (total <= cap || k === seed) continue; total -= this.stores.get(k)!.byteLength; this.stores.delete(k); }
+    if (total > cap) this.stores.delete(seed); // a single store above the cap is not kept (re-gaze by re-run)
+  }
+  /** Megabytes of sample stores held for this plan. */
+  storeMB(): number { return [...this.stores.values()].reduce((s, b) => s + b.byteLength, 0) / 1048576; }
+  /** The loaded plan (element face areas); null when it does not load. */
+  plan(): Plan | null {
+    if (this.loaded === undefined) { const p = loadPlan(this.rawPlan); this.loaded = Array.isArray(p) ? null : p; }
+    return this.loaded;
+  }
+
   /** The mean over the computed seeds (one seed: itself); null before the first. */
   shown(): GazeOutput | null {
     const seeds = [...this.outputs.keys()].sort((a, b) => a - b);
     if (!seeds.length) return null;
     const key = seeds.join(',');
-    if (this.mean?.key !== key) this.mean = { key, out: averageGaze(seeds.map((s) => this.outputs.get(s)!)) };
+    if (this.mean?.key !== key) this.mean = { key, out: averageGaze(seeds.map((s) => this.outputs.get(s)!), this.plan() ?? undefined) };
     return this.mean.out;
   }
 

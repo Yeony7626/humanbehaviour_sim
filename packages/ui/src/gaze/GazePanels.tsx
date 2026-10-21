@@ -54,7 +54,7 @@ export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2
   const st = run.state;
   const scale = useMemo(() => {
     const floor = p98(Float64Array.from(shown.flatMap((l) => Array.from(floorPerM2(l)))));
-    const wall = p98(Float64Array.from(shown.flatMap((l) => l.G.faces.map((f) => facePerM2(l, f)))));
+    const wall = p98(Float64Array.from(shown.flatMap((l) => l.G.faces.map((f) => facePerM2(l, f, 'all', plan)))));
     const rows = shown.flatMap((l) => exposureRows(l, plan));
     const zones = shown.flatMap((l) => zoneRows(l));
     return { floorMax: floor, wallMax: wall, eMax: Math.max(1e-9, ...rows.map((r) => r.passersInView)), zMax: Math.max(1e-9, ...zones.map((z) => z.inView)) };

@@ -29,7 +29,9 @@ export interface LevelModel {
   bbox: { x0: number; y0: number; x1: number; y1: number };
 }
 
-type RawObstacle = { id?: string; label?: string; name?: string; kind?: string; type?: string; height_m?: number; glass?: boolean; level?: string; polygon?: Pt[] };
+type RawObstacle = { id?: string; label?: string; name?: string; kind?: string; type?: string; height_m?: number; glass?: boolean; level?: string; polygon?: Pt[];
+  /** Elements (owner 2026-10-20, elements): a thin vertical plane, a raised underside, sight kind. */
+  segment?: [Pt, Pt]; thickness_m?: number; bottom_m?: number; see_through?: string; category?: string };
 
 /**
  * Furniture height by keyword over the raw obstacle's id / label / name / kind / type (explicit `height_m` wins).
@@ -203,9 +205,18 @@ export function buildLevelModel(plan: Plan, raw: unknown, index: number): LevelM
   const walls = wallSegments(plan, lv.id, glassRooms(raw));
   const furniture: Prism[] = [];
   for (const o of plan.obstacles as RawObstacle[]) {
-    if (o.level !== lv.id || !Array.isArray(o.polygon) || o.polygon.length < 3) continue;
-    const { h, kind } = obstacleHeight(o, ftf);
-    furniture.push({ id: o.id ?? '', polygon: o.polygon, z0: 0, z1: h, kind });
+    if (o.level !== lv.id) continue;
+    const glazed = o.see_through === 'glazed';
+    // A segment element is drawn as a thin slab of its drawing thickness (default 0.1 m); the model reads it as a plane.
+    let poly = o.polygon;
+    if (!poly && Array.isArray(o.segment)) {
+      const [a, b] = o.segment, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = (o.thickness_m ?? 0.1) / 2;
+      const nx = (-(b[1] - a[1]) / L) * t, ny = ((b[0] - a[0]) / L) * t;
+      poly = [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]];
+    }
+    if (!Array.isArray(poly) || poly.length < 3) continue;
+    const { h, kind } = obstacleHeight({ ...o, kind: o.kind ?? o.category }, ftf);
+    furniture.push({ id: o.id ?? '', polygon: poly, z0: Math.max(0, Math.min(o.bottom_m ?? 0, h)), z1: h, kind: glazed ? 'glass' : kind });
   }
   const chairs = plan.targets.filter((t) => t.level === lv.id && (t.type === 'desk' || t.type === 'seat')).map((t) => t.point);
   const cores = coreBlocks(plan, lv.id, ftf);
