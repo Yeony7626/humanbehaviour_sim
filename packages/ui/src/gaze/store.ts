@@ -19,6 +19,9 @@ export const browserPortFactory: PortFactory = () => {
   return { port: { post: (m) => w.postMessage(m), onMessage: (cb) => w.addEventListener('message', (e) => cb(e.data)) }, terminate: () => w.terminate() };
 };
 
+/** The config a gaze run uses: the seed, headless, gaze on (its config.hash is what a sample store records). */
+export const gazeRunConfig = (config: PartialRunConfig, seed: number): PartialRunConfig => ({ ...config, run: { ...config.run!, seed, headless: true }, gaze: { ...(config.gaze ?? {}), enabled: true } });
+
 /** One headless day with `gaze.enabled`; resolves with the worker's `gaze` message. Progress = sim time / duration. */
 export async function runGazeSeed(rawPlan: unknown, config: PartialRunConfig, seed: number, env: { build_hash?: string; engine?: string }, onProgress: (f: number) => void, signal: AbortSignal, ports: PortFactory = browserPortFactory): Promise<GazeOutput> {
   return (await runGazeSeedWithStore(rawPlan, config, seed, env, onProgress, signal, ports)).output;
@@ -34,7 +37,7 @@ export async function runGazeSeedWithStore(rawPlan: unknown, config: PartialRunC
   aborted.catch(() => {});
   const race = <T,>(p: Promise<T>) => Promise.race([p, aborted]);
   try {
-    const cfg: PartialRunConfig = { ...config, run: { ...config.run!, seed, headless: true }, gaze: { ...(config.gaze ?? {}), enabled: true } };
+    const cfg = gazeRunConfig(config, seed);
     const ready = await race(client.init(rawPlan, cfg, env, { flow: false, held: false }));
     let output: GazeOutput | null = null, store: ArrayBuffer | null = null, done = false;
     let storeResolve: (s: ArrayBuffer) => void = () => {};

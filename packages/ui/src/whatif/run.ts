@@ -5,7 +5,7 @@
 // for a re-run (headless, the quick-look seed, labelled — its walks differ from the base's). The base run, its record and
 // its store are only read. No DOM (Node-testable with injected ports).
 import { averageGaze } from '../gaze/derive';
-import { browserPortFactory, runGazeSeed, type GazeRun, type PortFactory } from '../gaze/store';
+import { browserPortFactory, gazeRunConfig, runGazeSeed, type GazeRun, type PortFactory } from '../gaze/store';
 import type { FromGazeAnalysis, ToGazeAnalysis } from '../analysis/gazeWorker';
 import type { GazeOutput, PartialRunConfig, Plan, Variant, VariantEdit } from '@behavior-sim/sim-core';
 import { appliedPlanJson, emptyVariant, evaluate, undoEdit, withEdit, type Evaluated } from './model';
@@ -14,7 +14,15 @@ import { appliedPlanJson, emptyVariant, evaluate, undoEdit, withEdit, type Evalu
 export type GazePortFactory = () => { post: (m: ToGazeAnalysis) => void; onMessage: (cb: (m: FromGazeAnalysis) => void) => void; terminate: () => void };
 export const browserGazePort: GazePortFactory = () => {
   const w = new Worker(new URL('../analysis/gazeWorker.entry.ts', import.meta.url), { type: 'module' });
-  return { post: (m) => w.postMessage(m), onMessage: (cb) => w.addEventListener('message', (e) => cb(e.data)), terminate: () => w.terminate() };
+  return {
+    post: (m) => w.postMessage(m),
+    onMessage: (cb) => {
+      w.addEventListener('message', (e) => cb(e.data));
+      // A worker that fails to load or throws outside the handler answers with an error, never silence.
+      w.addEventListener('error', (e) => { e.preventDefault(); cb({ type: 'error', runId: '', code: 'E_WORKER', message: e.message || 'gaze analysis worker failed' }); });
+    },
+    terminate: () => w.terminate(),
+  };
 };
 
 /** How a variant seed's gaze was obtained (shown next to it). */
@@ -122,7 +130,8 @@ export class WhatIfCtl {
         const store = this.gazeRun.stores.get(seed);
         if (kind === 'sight' && store) {
           r.message = `re-gaze on the recorded walks, seed ${seed}…`; this.emit();
-          const g = await regazeSeed(store, applied, this.config, variant, this.gazePorts, abort.signal, this.clock);
+          // The base run's own config (headless, gaze on, this seed): the worker checks its hash against the store's.
+          const g = await regazeSeed(store, applied, gazeRunConfig(this.config, seed), variant, this.gazePorts, abort.signal, this.clock);
           r.seeds.set(seed, { ...g, seed });
         } else {
           const t0 = this.clock();

@@ -54,7 +54,10 @@ for (const v of variants) {
   }, v);
   const tier = await page.evaluate(() => window.__whatIf.ev.cls && window.__whatIf.ev.cls.sim_tier);
   if (tier === 2 && v.rerun) await page.evaluate(() => window.__whatIf.rerun());
-  await page.waitForFunction(() => { const r = window.__whatIf.result(); return r && r.phase === 'done' && r.seeds.size > 0; }, null, { timeout: WAIT_MS, polling: 1000 });
+  console.log(v.name, 'applied, tier', tier);
+  await page.waitForFunction(() => { const r = window.__whatIf.result(); return r && ((r.phase === 'done' && r.seeds.size > 0) || r.phase === 'error'); }, null, { timeout: WAIT_MS, polling: 1000 });
+  const err = await page.evaluate(() => { const r = window.__whatIf.result(); return r.phase === 'error' ? r.message : null; });
+  if (err) { console.error('variant gaze error:', err); continue; }
   const info = await page.evaluate(() => { const c = window.__whatIf, r = c.result(); return { cls: c.ev.cls, seeds: [...r.seeds.values()].map((s) => ({ seed: s.seed, method: s.method, wall_s: s.wall_ms / 1000 })) }; });
   console.log(v.name, JSON.stringify(info), 'after', Math.round((Date.now() - t1) / 1000), 's');
   const slug = v.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');

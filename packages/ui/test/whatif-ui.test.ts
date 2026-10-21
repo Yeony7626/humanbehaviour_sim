@@ -14,12 +14,12 @@ import { attachGazeAnalysis, regaze, type FromGazeAnalysis, type ToGazeAnalysis 
 import { WhatIfCtl, type GazePortFactory } from '../src/whatif/run';
 import { appliedPlanJson, evaluate, emptyVariant, parseVariantFile, placePolygon, placeSegment, variantFileText, withEdit } from '../src/whatif/model';
 import { presetOf } from '../src/whatif/presets';
-import { GazeRun } from '../src/gaze/store';
+import { GazeRun, gazeRunConfig } from '../src/gaze/store';
 
 const raw = JSON.parse(readFileSync(new URL('../../../fixtures/whatif/office-floor-furnished.json', import.meta.url), 'utf8'));
 const base = loadPlan(raw) as Plan;
 const cfg: PartialRunConfig = {
-  preset: 'office', run: { seed: 1, walk_cell_m: 0.25, record_every_steps: 5, headless: true },
+  preset: 'office', run: { seed: 1, walk_cell_m: 0.25, record_every_steps: 5 },
   scenario: { window: { start_s: 9 * 3600, end_s: 9 * 3600 + 600 } }, occupancy: { k_meas: { default: 1, peak: 1 }, k_user: raw.meta.p3.k_user }, gaze: { enabled: true },
 };
 const ENV = { build_hash: 'whatif-test', engine: 'node' };
@@ -30,7 +30,7 @@ async function workerRun(rawPlan: unknown): Promise<{ gaze: GazeOutput; store: A
   const w = new Worker(new URL('./simWorkerNode.ts', import.meta.url), { execArgv: ['--import', new URL('./ts-register.mjs', import.meta.url).href] });
   try {
     const client = createClient({ post: (m) => w.postMessage(m), onMessage: (cb: (m: FromWorker) => void) => w.on('message', cb) }, 'w1');
-    await client.init(rawPlan, cfg, ENV, { flow: false, held: false });
+    await client.init(rawPlan, gazeRunConfig(cfg, 1), ENV, { flow: false, held: false });
     let gaze: GazeOutput | null = null, store: ArrayBuffer | null = null;
     const order: string[] = [];
     const got = new Promise<void>((resolve) => client.on((m) => {
@@ -51,19 +51,19 @@ describe('what-if UI (coding agent)', () => {
     expect(b.store.byteLength).toBeGreaterThan(0);
     const v = applyVariant(base, tier1) as Plan;
     // Fresh: gaze alongside a fresh run of the variant (direct method of the gates).
-    const sim = createSim(v, cfg, { build_hash: ENV.build_hash }), g = createGaze(v, sim.config, { build_hash: ENV.build_hash });
+    const sim = createSim(v, gazeRunConfig(cfg, 1), { build_hash: ENV.build_hash }), g = createGaze(v, sim.config, { build_hash: ENV.build_hash });
     let seen = 0, frames = sim.log.count;
     while (!sim.done) { sim.step(); for (; seen < sim.events.length; seen++) g.event(sim.events[seen]); if (sim.log.count === frames) continue; frames = sim.log.count; g.observe(sim.t, gazeSamples(sim)); }
     const fresh = encodeGaze(g.result());
     const copy = b.store.slice(0);
-    const re = regaze(b.store, v, cfg);
+    const re = regaze(b.store, v, gazeRunConfig(cfg, 1));
     expect(Buffer.compare(Buffer.from(encodeGaze(re.output)), Buffer.from(fresh))).toBe(0);
     expect(Buffer.compare(Buffer.from(b.store), Buffer.from(copy))).toBe(0);
     // Through the worker IO, with the variant identity.
     const posted: FromGazeAnalysis[] = [];
     let handler: (m: ToGazeAnalysis) => void = () => {};
     attachGazeAnalysis({ post: (m) => posted.push(m), onMessage: (cb) => { handler = cb; } });
-    handler({ type: 'regaze', runId: 'r', base_store: b.store, variant_plan: v, config: cfg, variant: tier1 });
+    handler({ type: 'regaze', runId: 'r', base_store: b.store, variant_plan: v, config: gazeRunConfig(cfg, 1), variant: tier1 });
     const m = posted[0];
     expect(m.type).toBe('gaze');
     if (m.type === 'gaze') { expect(m.variant.base_plan_hash).toBe(hashOf(base)); expect(Buffer.compare(Buffer.from(encodeGaze(m.output)), Buffer.from(fresh))).toBe(0); }
