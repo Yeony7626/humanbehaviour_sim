@@ -17,6 +17,8 @@ export interface WalkGrid {
   walls: Seg[];
   /** Door segments on this level (what a boundary crossing must pass through). */
   doors: Seg[];
+  /** Grid-build warnings (§7): `W_ELEMENT_NO_CELL` for a blocking polygon that contains no walk-cell centre. */
+  warnings: string[];
 }
 
 export const DIRS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
@@ -25,7 +27,7 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
   const eps = plan.epsilon_m;
   const rooms = plan.rooms.map((r, i) => [r, i] as const).filter(([r]) => r.level === level);
   const blocking = plan.obstacles.filter((o) => o.level === level && isBlocking(o));
-  const polys = blocking.flatMap((o) => (o.polygon ? [o.polygon] : []));
+  const polyEls = blocking.filter((o) => o.polygon), polys = polyEls.map((o) => o.polygon!);
   const segs = blocking.flatMap((o) => (o.segment ? [o.segment] : []));
   const doors = plan.doors.filter((d) => d.level === level).map((d) => d.segment);
   const xs = rooms.flatMap(([r]) => r.polygon.map((p) => p[0])), ys = rooms.flatMap(([r]) => r.polygon.map((p) => p[1]));
@@ -34,14 +36,19 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
   const walkable = new Uint8Array(nx * ny), room = new Int32Array(nx * ny).fill(-1), nbr = new Uint8Array(nx * ny);
   const boundary = rooms.flatMap(([r]) => edges(r.polygon));
   const walls = [...boundary.flatMap((e) => subtractSegs(e, doors, eps)), ...polys.flatMap((p) => edges(p)), ...segs];
-  const g: WalkGrid = { level, x0, y0, cell, nx, ny, walkable, room, nbr, walls, doors };
+  const g: WalkGrid = { level, x0, y0, cell, nx, ny, walkable, room, nbr, walls, doors, warnings: [] };
 
+  const holds = new Uint8Array(polys.length);
   for (let iy = 0; iy < ny; iy++)
     for (let ix = 0; ix < nx; ix++) {
       const c = centre(g, iy * nx + ix);
       const hit = rooms.find(([r]) => pointInPolygon(c, r.polygon));
-      if (hit && !polys.some((p) => pointInPolygon(c, p))) { walkable[iy * nx + ix] = 1; room[iy * nx + ix] = hit[1]; }
+      let inside = false;
+      for (let k = 0; k < polys.length; k++) if (pointInPolygon(c, polys[k])) { inside = true; holds[k] = 1; }
+      if (hit && !inside) { walkable[iy * nx + ix] = 1; room[iy * nx + ix] = hit[1]; }
     }
+  // §7 (owner 2026-10-20, elements): a blocking footprint too thin for the grid removes no cell; say so.
+  polyEls.forEach((o, k) => { if (!holds[k]) g.warnings.push(`W_ELEMENT_NO_CELL obstacles/${o.id}: blocking footprint holds no ${cell} m walk-cell centre on ${level}, so it blocks no walking; draw it as a segment`); });
 
   // Rule 2 (§7; owner decision 2026-10-20): a move from a cell of room R1 to a cell of room R2 ≠ R1 may cross room
   // boundaries only within eps + cell/2 of a door whose two rooms are {R1, R2} (loader-derived `door.rooms`), so a

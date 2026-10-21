@@ -79,7 +79,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   const dt = config.run.dt_s;
   const streams = createStreams(config.run.seed);
   const router = new Router({ plan, grids, graph }, config.parameters.speed.free_mean_mps, config.parameters.stair.free_mps);
-  const events: EventRecord[] = [], warnings: string[] = [], snapshots: Snapshot[] = [];
+  const events: EventRecord[] = [], warnings: string[] = grids.flatMap((g) => g.warnings), snapshots: Snapshot[] = [];
   /** Room index per actor at each snapshot (parallel to `snapshots`, same room rule as `per_space`) for co-presence (§11). */
   const snapRooms: Int32Array[] = [];
   const world: World = {

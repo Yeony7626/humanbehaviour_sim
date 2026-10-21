@@ -105,3 +105,18 @@ describe('variants (coding agent)', () => {
     expect(classifyVariant(base, low).sim_tier).toBe(1);
   });
 });
+
+describe('walk grid warnings (coding agent)', () => {
+  it('W_ELEMENT_NO_CELL names a blocking footprint too thin for the grid; the sim carries it; the fixture plans have none at 0.25 m', async () => {
+    const { buildGrid, createSim } = await import('../src/index');
+    const raw = fx('elements/elements-grid.json');
+    const thin = load({ ...structuredClone(raw), obstacles: [{ id: 'sliver', level: 'L00', polygon: [[6.01, 1], [6.09, 1], [6.09, 5], [6.01, 5]] }] });
+    expect(buildGrid(thin, 'L00', 0.25).warnings.some((w) => w.startsWith('W_ELEMENT_NO_CELL') && w.includes('sliver'))).toBe(true);
+    const sim = createSim(thin, { run: { seed: 1, duration_s: 1, walk_cell_m: 0.25 }, population: { actors: [] } });
+    expect(sim.warnings.some((w) => w.startsWith('W_ELEMENT_NO_CELL'))).toBe(true);
+    for (const f of ['plans/arch540-a-private-offices.json', 'plans/arch540-b-open-benching.json', 'elements/office-floor-legacy.json', 'whatif/office-floor-furnished.json']) {
+      const p = load(fx(f));
+      expect(p.levels.flatMap((l) => buildGrid(p, l.id, 0.25).warnings), f).toEqual([]);
+    }
+  });
+});

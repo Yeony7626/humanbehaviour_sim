@@ -11,6 +11,11 @@
 // mass of each captured interval goes to its surface (CDF differences, telescoping, so a sample's buckets sum to its
 // person-s). Numerical guard (builder, not a model change): a floor split ends at r < r_hit, and a floor piece shorter
 // than 1e-9 m is folded into the previous cell, so no float sliver lands beyond the wall that ends the ray.
+//
+// Elements (owner 2026-10-20, elements; §1.2, §11.1): legacy solid grounded polygons stay on that fast path (byte-
+// identical). A ray that crosses any other element — a segment plane, a raised or non-solid prism — is swept piecewise:
+// its elevation window is split where a crossing's τ can change, so τ is constant per piece, and each crossing is a
+// distance-ordered event that ends (1 − τ) of the still-free mass on the element and passes τ on (`sweepRay`).
 import { configHash, type RunConfig } from '../config';
 import { centroid, edges, pointInPolygon, type Pt } from '../geom';
 import { hashOf } from '../hash';

@@ -4,12 +4,13 @@
 // palette and property panel make) and saves A | B for G, E and (tier 1) the Δ map.
 //   npx vite --port 5233 --strictPort   (in packages/ui, another shell)
 //   node scripts/whatif-shots.mjs <outDir> <variants.json> [scene]
-// variants.json: [{ "name": "...", "edits": [Edit, …], "select"?: id, "rerun"?: true }] — edits per spec §11.2.
-import { mkdirSync, readFileSync } from 'node:fs';
+// variants.json: [{ "name": "...", "edits": [Edit, …], "select"?: id, "rerun"?: true }] — edits per spec §11.2. The file
+// may be written after the base gaze is shown: the script writes <outDir>/base-info.json (most exposed desks and rooms
+// with their points) and waits for the variants file.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const [outDir = 'whatif-shots', variantsFile, scene = 'arch540-b'] = process.argv.slice(2);
-const variants = JSON.parse(readFileSync(variantsFile, 'utf8'));
 const BASE = process.env.GAZE_BASE ?? 'http://localhost:5233';
 const WAIT_MS = Number(process.env.GAZE_WAIT_MS ?? 40 * 60_000);
 mkdirSync(outDir, { recursive: true });
@@ -29,6 +30,20 @@ console.log(scene, 'base gaze after', Math.round((Date.now() - t0) / 1000), 's')
 const main = page.locator('main.run');
 await page.waitForTimeout(800);
 await shot(`${scene}-base-G`, main);
+const info = await page.evaluate(() => {
+  const c = window.__whatIf, out = c.baseOut(), p = c.base;
+  return out.levels.map((l) => ({
+    level: l.id,
+    desks: Object.entries(l.E.desks).map(([id, e]) => ({ id, in_view_min_per_100ph: (e.passers.in_view * l.per_100_person_h) / 60, point: p.targets.find((t) => t.id === id)?.point, room: p.targets.find((t) => t.id === id)?.room }))
+      .sort((a, b) => b.in_view_min_per_100ph - a.in_view_min_per_100ph).slice(0, 25),
+    rooms: Object.entries(l.E.rooms).map(([id, e]) => ({ id, tag: e.tag, in_view_min_per_100ph: (e.passers.in_view * l.per_100_person_h) / 60 })),
+  }));
+});
+writeFileSync(`${outDir}/base-info.json`, JSON.stringify(info, null, 1));
+console.log('wrote base-info.json; waiting for', variantsFile);
+while (!existsSync(variantsFile)) await page.waitForTimeout(5000);
+await page.waitForTimeout(1000);
+const variants = JSON.parse(readFileSync(variantsFile, 'utf8'));
 
 for (const v of variants) {
   const t1 = Date.now();
