@@ -82,14 +82,18 @@ export function drawGazeG(ctx: CanvasRenderingContext2D, v: View, width: number,
     ctx.beginPath(); ctx.moveTo(ax + nx * off, ay - ny * off); ctx.lineTo(bx + nx * off, by - ny * off); ctx.stroke();
   }
   // Top-5 signage walls (badges kept clear of each other).
-  const placed: Rect[] = [];
-  for (const s of signWalls(l, plan)) {
-    const [nx, ny] = faceNormal(plan, s.face), [mx, my] = toScreen(v, s.mid[0], s.mid[1]);
-    const ring = opts.selected === s.rank ? SELECTION : INK.primary;
-    ctx.strokeStyle = ring; ctx.lineWidth = 2.5;
-    const [ax, ay] = toScreen(v, s.face.a[0], s.face.a[1]), [bx, by] = toScreen(v, s.face.b[0], s.face.b[1]), off = bw + 3;
+  const placed: Rect[] = [], walls = signWalls(l, plan), off = bw + 3;
+  const ringOf = (rank: number) => (opts.selected === rank ? SELECTION : INK.primary);
+  // All wall outlines first, then the badges, so no outline runs through a badge.
+  for (const s of walls) {
+    const [nx, ny] = faceNormal(plan, s.face);
+    const [ax, ay] = toScreen(v, s.face.a[0], s.face.a[1]), [bx, by] = toScreen(v, s.face.b[0], s.face.b[1]);
+    ctx.strokeStyle = ringOf(s.rank); ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(ax + nx * off, ay - ny * off); ctx.lineTo(bx + nx * off, by - ny * off); ctx.stroke();
-    placeBadge(ctx, placed, mx + nx * off, my - ny * off, nx, -ny, 22, `${s.rank} · peak ${bandText(s.band)}`, ring);
+  }
+  for (const s of walls) {
+    const [nx, ny] = faceNormal(plan, s.face), [mx, my] = toScreen(v, s.mid[0], s.mid[1]);
+    placeBadge(ctx, placed, mx + nx * off, my - ny * off, nx, -ny, 22, `${s.rank} · peak ${bandText(s.band)}`, ringOf(s.rank));
   }
   drawScaleBar(ctx, v, width, height);
 }

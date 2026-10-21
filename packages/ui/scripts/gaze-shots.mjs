@@ -21,13 +21,13 @@ for (const scene of scenes.length ? scenes : ['arch540-a', 'arch540-b']) {
     // The review tab loads the tiny "three" scene so it does not simulate ARCH540 alongside; A and B are picked in the form.
     await page.goto(`${BASE}/?scene=three&seeds=1`);
     await page.getByRole('button', { name: 'A/B compare' }).click();
-    await page.getByLabel('Plan A').selectOption('arch540-a-private-offices');
-    await page.getByLabel('Plan B').selectOption('arch540-b-open-benching');
-    await page.getByLabel('Seeds (paired)').fill('1');
+    await page.locator('.ab-form label').nth(0).locator('select').selectOption('arch540-a-private-offices');
+    await page.locator('.ab-form label').nth(1).locator('select').selectOption('arch540-b-open-benching');
+    await page.locator('.ab-form input[type=number]').fill('1');
     await page.getByRole('button', { name: 'Run A/B' }).click();
     const btn = page.getByRole('button', { name: /Compute gaze for A and B/ });
     await btn.waitFor({ timeout: 60 * 60_000 });
-    await btn.click();
+    await btn.evaluate((b) => b.click()); // the page reflows while the A/B progress updates
     await page.locator('canvas[data-testid^="gaze-ab-G-"]').first().waitFor({ timeout: GAZE_WAIT_MS });
     await page.waitForTimeout(800);
     const sec = page.locator('section.gazeab');
