@@ -8,7 +8,8 @@ describe('config hash', () => {
     expect(configHash(a)).toBe(configHash(b));
     expect(configHash(a)).not.toBe(configHash(resolveConfig({ run: { seed: 1, dt_s: 0.05 } })));
     const { seed: _s, ...run } = a.run;
-    expect(configHash(a)).toBe(hashOf({ ...a, run }));
+    const { gaze: _g, ...rest } = a; // §2.6 (owner 2026-10-20, gaze): the gaze block is left out too
+    expect(configHash(a)).toBe(hashOf({ ...rest, run }));
     expect(a.run.seed).toBe(1); // the config itself is not mutated
   });
 });

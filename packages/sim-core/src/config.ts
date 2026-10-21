@@ -4,6 +4,7 @@ import type { PlannedEvent } from './events/types';
 import { hashOf } from './hash';
 import { DT_DEFAULT_S } from './clock';
 import { PRESET_PROFILES } from './population/presets';
+import { checkGaze, defaultGaze, type GazeConfig } from './metrics/gazeConfig';
 
 export type Preset = 'office' | 'residential' | 'mixed-use';
 export type Posture = 'sitting' | 'standing';
@@ -116,6 +117,8 @@ export interface RunConfig {
     keyframe_every_s: number; snapshot_every_s: number; snapshot_offset_s: number; event_manager: 'v1' | 'v2';
     headless: boolean; density_cell_m: number; walk_cell_m: number; vga_cell_m: number;
   };
+  /** §2.7 gaze pass (owner 2026-10-20, gaze): read only by metrics/gaze.ts; left out of config.hash (§2.6). */
+  gaze: GazeConfig;
 }
 
 type Deep<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? Deep<T[K]> : T[K] };
@@ -172,6 +175,7 @@ export function defaultConfig(preset: Preset = 'office'): RunConfig {
       seed: 0, dt_s: DT_DEFAULT_S, record_every_steps: 5, batch_frames: 20, keyframe_every_s: 60, snapshot_every_s: 3600,
       snapshot_offset_s: 450, event_manager: 'v1', headless: false, density_cell_m: 1.0, walk_cell_m: 0.5, vga_cell_m: 1.0,
     },
+    gaze: defaultGaze(), // §2.7
   };
 }
 
@@ -197,6 +201,7 @@ export function resolveConfig(partial: PartialRunConfig): RunConfig {
   if (!(c.run.dt_s > 0)) throw new RangeError('run.dt_s must be > 0');
   if (c.run.walk_cell_m < 0.25 || c.run.walk_cell_m > 0.5) throw new RangeError(`run.walk_cell_m ${c.run.walk_cell_m} outside [0.25, 0.5]`);
   if (!Number.isInteger(c.run.record_every_steps) || c.run.record_every_steps < 1) throw new RangeError('run.record_every_steps must be an integer ≥ 1');
+  checkGaze(c.gaze, c.run.dt_s, c.run.record_every_steps);
   c.run.duration_s ??= c.scenario.window.end_s - c.scenario.window.start_s;
   return c;
 }
@@ -204,9 +209,10 @@ export function resolveConfig(partial: PartialRunConfig): RunConfig {
 /**
  * SHA-256 of the canonical JSON (sorted keys, no whitespace) of the resolved config with `run.seed` left out — spec §2.6
  * (owner 2026-10-18, question (j) option 1): runs of one config over N seeds share a hash; the run record keeps the seed
- * in its own field (§4).
+ * in its own field (§4). The `gaze` block is also left out (§2.6, owner 2026-10-20, gaze).
  */
 export function configHash(c: RunConfig): string {
   const { seed: _seed, ...run } = c.run;
-  return hashOf({ ...c, run });
+  const { gaze: _gaze, ...rest } = c; // §2.6 (owner 2026-10-20, gaze): the gaze block has its own gaze_hash
+  return hashOf({ ...rest, run });
 }

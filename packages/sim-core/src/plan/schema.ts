@@ -70,7 +70,8 @@ export interface Target {
   assignment: 'assigned' | 'shared'; heading_deg: number; auto_generated?: boolean;
 }
 
-export interface Obstacle { id: string; level: string; polygon: Pt[] }
+/** `height_m` (opt, > 0; owner 2026-10-20, gaze): read only by the gaze pass (§1.2, §11.1); the walk grid ignores it. */
+export interface Obstacle { id: string; level: string; polygon: Pt[]; height_m?: number }
 
 export interface Door {
   id: string; level: string; segment: Seg; rooms: [string, string]; width_m: number;
