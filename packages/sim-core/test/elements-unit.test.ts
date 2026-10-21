@@ -120,3 +120,34 @@ describe('walk grid warnings (coding agent)', () => {
     }
   });
 });
+
+describe('lift-lobby seeking from samples (coding agent; owner 2026-10-21, option d)', () => {
+  it('a run with lift waits: lift_wait samples fire the lobby trigger; gaze alongside ≡ re-gaze from the store', { timeout: 600_000 }, async () => {
+    const { createSim, gazeSamples, encodeGaze, walkHash } = await import('../src/index');
+    const plan = load(fx('plans/typical-floor-single.json'));
+    const cfg = { preset: 'office' as const, run: { seed: 1, walk_cell_m: 0.25, record_every_steps: 5 }, scenario: { window: { start_s: 16.5 * 3600, end_s: 17.5 * 3600 } }, occupancy: { k_meas: { default: 1, peak: 1 } }, gaze: { enabled: true, seek: { p_regular: 1 } } };
+    const sim = createSim(plan, cfg), g = createGaze(plan, sim.config);
+    const w = createSampleStoreWriter({ store_version: '1.0', run_id: 'lift', plan_hash: hashOf(plan), walk_hash: walkHash(plan), config_hash: 'c', seed: 1, build_hash: 'dev', sample_s: 0.5, roles: ['occupant', 'visitor', 'staff'] });
+    let seen = 0, frames = sim.log.count, lifts = 0;
+    while (!sim.done) {
+      sim.step();
+      for (; seen < sim.events.length; seen++) { g.event(sim.events[seen]); w.event(sim.events[seen]); }
+      if (sim.log.count === frames) continue;
+      frames = sim.log.count;
+      const s = gazeSamples(sim);
+      lifts += s.filter((x) => x.lift_wait).length;
+      g.observe(sim.t, s); w.tick(sim.t, s);
+    }
+    expect(sim.events.some((e) => e.kind === 'queue' && e.queue.includes(':'))).toBe(true); // elevator queue records exist
+    expect(lifts).toBeGreaterThan(0);
+    const alongside = encodeGaze(g.result());
+    const d = decodeSampleStore(w.finish());
+    expect(d.ticks.flatMap((t) => t.samples).filter((x) => x.lift_wait).length).toBe(lifts);
+    const g2 = createGaze(plan, sim.config);
+    for (const e of d.events) g2.event(e);
+    for (const t of d.ticks) g2.observe(t.t_s, t.samples);
+    expect(Buffer.compare(Buffer.from(encodeGaze(g2.result())), Buffer.from(alongside))).toBe(0);
+    // Seeking happened (lobby wait start or exit or other triggers with p_regular 1).
+    expect(g2.result().levels[0].person_s.seek).toBeGreaterThan(0);
+  });
+});

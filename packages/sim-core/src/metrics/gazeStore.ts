@@ -8,7 +8,7 @@
 // Layout (little-endian): "BSGS" · u32 header byte length · header (UTF-8 JSON) · u32 tick count · ticks · u32 event
 // byte length · events (UTF-8 JSON array). Tick: f64 t_s · u32 n · u8 same-ids flag · [n × u32 id unless same] ·
 // changed bitmap (⌈n / 8⌉ bytes) · one record per changed sample. Record: u8 state · u16 role index · u16 level index ·
-// u8 field flags (1 lead_xy, 2 remaining_m, 4 speed_mps) · f64 x, y, heading_rad · [f64 lead x, lead y] ·
+// u8 field flags (1 lead_xy, 2 remaining_m, 4 speed_mps, 8 lift_wait true) · f64 x, y, heading_rad · [f64 lead x, lead y] ·
 // [f64 remaining_m] · [f64 speed_mps].
 import type { EventRecord } from '../record/events';
 import type { GazeSample } from './gaze';
@@ -28,7 +28,7 @@ export interface SampleStore { header: SampleStoreHeader; ticks: SampleTick[]; e
 /** The records the gaze pass consumes (§11.1): door crossings and queue records (it keeps the lift ones). */
 export const storedEvent = (e: EventRecord) => e.kind === 'door_crossing' || e.kind === 'queue';
 
-const F_LEAD = 1, F_REM = 2, F_SPEED = 4;
+const F_LEAD = 1, F_REM = 2, F_SPEED = 4, F_LIFT = 8;
 const MAGIC = [0x42, 0x53, 0x47, 0x53]; // "BSGS"
 
 /** Growable little-endian byte writer. */
@@ -59,6 +59,7 @@ function same(a: GazeSample, b: GazeSample): boolean {
   if (!Object.is(a.x, b.x) || !Object.is(a.y, b.y) || !Object.is(a.heading_rad, b.heading_rad) || a.state !== b.state || a.level !== b.level || a.role !== b.role) return false;
   if (('speed_mps' in a) !== ('speed_mps' in b) || !Object.is(a.speed_mps, b.speed_mps)) return false;
   if (('remaining_m' in a) !== ('remaining_m' in b) || !Object.is(a.remaining_m, b.remaining_m)) return false;
+  if (('lift_wait' in a) !== ('lift_wait' in b) || a.lift_wait !== b.lift_wait) return false;
   if (('lead_xy' in a) !== ('lead_xy' in b)) return false;
   if (a.lead_xy || b.lead_xy) {
     if (!a.lead_xy || !b.lead_xy || !Object.is(a.lead_xy[0], b.lead_xy[0]) || !Object.is(a.lead_xy[1], b.lead_xy[1])) return false;
@@ -90,7 +91,7 @@ export function createSampleStoreWriter(header: SampleStoreHeaderIn) {
         const p = prev.get(s.id);
         if (p && same(p, s)) return;
         body.buf[bm + (i >> 3)] |= 1 << (i & 7);
-        const flags = (s.lead_xy ? F_LEAD : 0) | ('remaining_m' in s && s.remaining_m !== undefined ? F_REM : 0) | ('speed_mps' in s && s.speed_mps !== undefined ? F_SPEED : 0);
+        const flags = (s.lead_xy ? F_LEAD : 0) | ('remaining_m' in s && s.remaining_m !== undefined ? F_REM : 0) | ('speed_mps' in s && s.speed_mps !== undefined ? F_SPEED : 0) | (s.lift_wait === true ? F_LIFT : 0);
         body.u8(s.state); body.u16(index(roleIx, roles, s.role)); body.u16(index(levelIx, levels, s.level)); body.u8(flags);
         body.f64(s.x); body.f64(s.y); body.f64(s.heading_rad);
         if (s.lead_xy) { body.f64(s.lead_xy[0]); body.f64(s.lead_xy[1]); }
@@ -156,6 +157,7 @@ export function decodeSampleStore(buf: Uint8Array): SampleStore {
         if (flags & F_LEAD) { const lx = f64(), ly = f64(); s.lead_xy = [lx, ly]; }
         if (flags & F_REM) s.remaining_m = f64();
         if (flags & F_SPEED) s.speed_mps = f64();
+        if (flags & F_LIFT) s.lift_wait = true;
         prev.set(id, s);
         samples[i] = s;
       } else {

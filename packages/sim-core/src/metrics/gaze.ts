@@ -25,7 +25,7 @@ import type { Sim } from '../sim';
 import { buildGrid } from '../spatial/grid';
 import { buildDensity, losClass, type DensityGrid } from '../movement/density';
 import { remaining, walkAlong } from '../movement/steering';
-import { liftStopKeys } from './residential';
+import { Q } from '../movement/queue';
 import { fan, seekU, truncCdf, type TruncCdf } from './gazeMath';
 import { buildLevelGeom, castRay, obstaclesAt, roomAt, sightLine, type LevelGeom, type RayStatic } from './gazeGeom';
 import { resolveElement, tauAt, tauBreaks } from '../plan/elements';
@@ -42,6 +42,11 @@ export interface GazeSample {
   remaining_m?: number;
   /** Frame speed (carried from the §3.1 record; not read by the pass). */
   speed_mps?: number;
+  /**
+   * Held in an elevator's queue (the hold that later yields its elevator `queue` record), wherever it stands; absent =
+   * false (§11.1 (iii)(a); owner 2026-10-21, gaze: lift-lobby trigger option d).
+   */
+  lift_wait?: boolean;
 }
 
 export const GAZE_KINDS = ['walk', 'seek', 'stand', 'seat', 'meeting'] as const;
@@ -112,6 +117,7 @@ export function gazeSamples(sim: Sim): GazeSample[] {
       id: a.id, x: Math.fround(a.x), y: Math.fround(a.y), level, heading_rad: Math.fround(a.heading), state: a.state,
       speed_mps: Math.fround(a.speed), role: a.script.role ?? 'occupant',
     };
+    if (a.state === 3 && a.q_kind === Q.elevator) s.lift_wait = true;
     if ((a.state === 1 || a.state === 2) && a.route) {
       const legs = a.route.legs, leg = legs[a.leg_i];
       let rest = 0;
@@ -189,7 +195,7 @@ interface LevelState {
 }
 
 interface SeekState {
-  seen: boolean; prevState: number; px: number; py: number; plevel: string;
+  seen: boolean; prevState: number; prevLift: boolean; px: number; py: number; plevel: string;
   entry: { t0: number; n: number; walked: number } | null;
   win: number[]; // triples t0, t1, n
   lastRem: number; walkRem: boolean; armed: boolean;
@@ -225,7 +231,6 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   const degree = new Map<string, number>();
   for (const d of plan.doors) for (const r of new Set(d.rooms)) degree.set(r, (degree.get(r) ?? 0) + 1);
   for (const v of plan.vertical_links) for (const s of v.stops) degree.set(s.room, (degree.get(s.room) ?? 0) + 1);
-  const liftKeys = liftStopKeys(plan);
   // Entrance points (door midpoints, link stops) per level for the entry trigger.
   const entryPts = new Map<string, Pt[]>();
   for (const e of plan.entrances) {
@@ -349,7 +354,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   const seekers = new Map<number, SeekState>();
   const seekOf = (id: number): SeekState => {
     let s = seekers.get(id);
-    if (!s) { s = { seen: false, prevState: 0, px: 0, py: 0, plevel: '', entry: null, win: [], lastRem: 0, walkRem: false, armed: false }; seekers.set(id, s); }
+    if (!s) { s = { seen: false, prevState: 0, prevLift: false, px: 0, py: 0, plevel: '', entry: null, win: [], lastRem: 0, walkRem: false, armed: false }; seekers.set(id, s); }
     return s;
   };
   const decide = (role: string, id: number, n: number) => role === 'visitor' || (gc.seek.p_regular > 0 && seekU(seed, id, n) < gc.seek.p_regular);
@@ -360,6 +365,11 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       st.seen = true;
       for (const p of entryPts.get(s.level) ?? []) if (Math.hypot(p[0] - s.x, p[1] - s.y) <= entryR) { st.entry = { t0: t, n, walked: 0 }; break; }
     } else if (st.entry && st.plevel === s.level) st.entry.walked += Math.hypot(s.x - st.px, s.y - st.py);
+    // (iii) lift (owner 2026-10-21, option d), both from samples, so none fires before its sample (§5): (a) lobby — the
+    // first sample of each lift wait (state 3 with lift_wait, the previous sample lacking either, or the first sample);
+    // (b) exit — the first sample after the actor leaves state 4.
+    const lift = s.state === 3 && s.lift_wait === true;
+    if (lift && !(st.seen && st.prevLift)) st.win.push(t, t + dur, n);
     if (st.prevState === 4 && s.state !== 4) st.win.push(t, t + dur, n);
     const walking = s.state === 1 || s.state === 2;
     // Final approach: once per route goal; a new goal shows as the remaining route jumping up (> 0.5 m, A), so a wait
@@ -381,7 +391,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
       for (let i = 0; i < st.win.length; i += 3) if (st.win[i + 1] - 1e-9 > t) keep.push(st.win[i], st.win[i + 1], st.win[i + 2]);
       st.win = keep;
     }
-    st.prevState = s.state; st.px = s.x; st.py = s.y; st.plevel = s.level;
+    st.prevState = s.state; st.prevLift = lift; st.px = s.x; st.py = s.y; st.plevel = s.level;
     return seek;
   }
 
@@ -869,9 +879,8 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
         const into = rec.dir === 'ab' ? d.rooms[1] : d.rooms[0];
         if (into === 'outside' || (degree.get(into) ?? 0) < gc.seek.branch_degree) return;
         seekOf(rec.actor).win.push(rec.t, rec.t + dur, Math.round(rec.t / dt));
-      } else if (rec.kind === 'queue' && liftKeys.has(rec.queue)) {
-        seekOf(rec.actor).win.push(rec.t_join, rec.t_join + dur, Math.round(rec.t_join / dt));
       }
+      // Elevator `queue` records fire no trigger (§11.1 (iii); owner 2026-10-21): the lift-lobby trigger is sample-based.
     },
     result() {
       flushAll(false);
