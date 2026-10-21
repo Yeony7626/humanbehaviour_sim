@@ -117,7 +117,7 @@ export function gazeSamples(sim: Sim): GazeSample[] {
       id: a.id, x: Math.fround(a.x), y: Math.fround(a.y), level, heading_rad: Math.fround(a.heading), state: a.state,
       speed_mps: Math.fround(a.speed), role: a.script.role ?? 'occupant',
     };
-    if (a.state === 3 && a.q_kind === Q.elevator) s.lift_wait = true;
+    if (a.q_kind === Q.elevator) s.lift_wait = true; // held in an elevator queue, wherever it stands (§11.1 (iii)(a))
     if ((a.state === 1 || a.state === 2) && a.route) {
       const legs = a.route.legs, leg = legs[a.leg_i];
       let rest = 0;
