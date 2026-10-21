@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "id": "gaze-seated-D1.5-d8",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "gate": "gaze.seated_downward_hits_desk_only_over_footprint (spec §13 P6 Gaze; §11.1 first hit, seated geometric; §2.7 gaze.seat; tol §12 <= 1e-4 absolute share of sample mass, task and sum of buckets <= 1e-9 relative)",
+    "note": "One 32 x 10 m open-plan room W (x -16..16, y -2..8); the flat north wall y = d = 8 m. One desk target t0 at the origin, heading_deg 90 (+y, stated). One solid blocking desk element \"desk\" (bottom_m 0, height_m 0.75) spanning wall to wall in x over y in [s, s + D] = [0.3, 1.8]. Door d0 on the back wall y = -2, behind the viewer. Samples: seated.samples.json (one state-6 occupant at the origin, heading +y), run with gaze.seek.p_regular 0. The widest fan ray (60 deg) meets y = d at |x| = 13.86 < 16 and travels 16.0 m <= max_m 30: every ray meets the desk, then the north wall. The desk's nearest footprint point (0, 0.3) is 0.3 m from the viewer (< 1.0 m): own desk -> worksurface.",
+    "s": 0.3,
+    "D": 1.5,
+    "d": 8,
+    "eye_m": 1.2,
+    "desk_top_m": 0.75,
+    "ceiling_m": 2.7,
+    "formula": "L = sum sample person-s x (1 - p_task); a_k, w_k the §2.7 seat fan (2 deg, +-60 deg, sigma_h 30 deg), c_k = cos a_k; F0 = CDF of N(0 deg, 8 deg) truncated to [-40, +35] deg; e_S = atan(-1.2 c_k / s), e_D = atan(-0.45 c_k / (s + D)), e_F = atan(-1.2 c_k / d). worksurface / L = sum_k w_k [F0(e_D) - F0(e_S)]; floor / L = sum_k w_k [F0(e_S) + max(0, F0(e_F) - F0(e_D))]; wall bin [z0, z1] / L = sum_k w_k max(0, F0(atan((z1 - 1.2) c_k / d)) - F0(max(atan((z0 - 1.2) c_k / d), e_D))); ceiling / L = sum_k w_k [1 - F0(atan(1.5 c_k / d))].",
+    "hand_calc_method": "Composite Simpson integration of the N(0, 8 deg) pdf (normaliser 200 000 panels on [-40, 35], each F0 20 000 panels), independent of the erfc routine in the test; 6 decimals. e_S <= atan(-4 cos 60 deg) = -63.4 deg < -40 deg on every ray, so F0(e_S) = 0.",
+    "expected": {
+      "worksurface": 0.061281,
+      "floor": 0.109764,
+      "ceiling": 0.119356,
+      "bins": [
+        0.020333,
+        0.021898,
+        0.023436,
+        0.024923,
+        0.026331,
+        0.027635,
+        0.02881,
+        0.02983,
+        0.030675,
+        0.031326,
+        0.031768,
+        0.031992,
+        0.031992,
+        0.031768,
+        0.031326,
+        0.030675,
+        0.02983,
+        0.02881,
+        0.027635,
+        0.026331,
+        0.024923,
+        0.023436,
+        0.021898,
+        0.020333,
+        0.018765,
+        0.017215,
+        0.015703
+      ],
+      "sum_check": 1
+    }
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "elevation_m": 0,
+      "floor_to_floor_m": 3.5,
+      "kind": "ground"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "W",
+      "level": "L00",
+      "tag": "open-plan",
+      "polygon": [
+        [
+          -16,
+          -2
+        ],
+        [
+          16,
+          -2
+        ],
+        [
+          16,
+          8
+        ],
+        [
+          -16,
+          8
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "targets": [
+    {
+      "id": "t0",
+      "level": "L00",
+      "point": [
+        0,
+        0
+      ],
+      "type": "desk",
+      "assignment": "assigned",
+      "heading_deg": 90
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "desk",
+      "level": "L00",
+      "polygon": [
+        [
+          -16,
+          0.3
+        ],
+        [
+          16,
+          0.3
+        ],
+        [
+          16,
+          1.8
+        ],
+        [
+          -16,
+          1.8
+        ]
+      ],
+      "height_m": 0.75,
+      "bottom_m": 0,
+      "see_through": "solid",
+      "walk": "blocks",
+      "name": "Desk",
+      "category": "desk"
+    }
+  ],
+  "doors": [
+    {
+      "id": "d0",
+      "level": "L00",
+      "segment": [
+        [
+          -1,
+          -2
+        ],
+        [
+          1,
+          -2
+        ]
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e0",
+      "level": "L00",
+      "door": "d0",
+      "kind": "street",
+      "arrival_share": 1
+    }
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

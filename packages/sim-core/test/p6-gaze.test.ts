@@ -347,26 +347,96 @@ describe('P6 gaze (spec §13 P6 Gaze)', () => {
     for (const t of desks) if (!expected.includes(t.id)) expect(E1.desks[t.id].passers.looked_toward, `looked toward at ${t.id}`).toBe(0);
   });
 
-  it('gaze.seated_looks_never_reach_floor', () => {
-    const raw = fx('gaze/seated.json'), plan = load(raw);
+  it('gaze.seated_downward_hits_desk_only_over_footprint', () => {
+    // Owner 2026-10-21 (gaze; seated geometric), replaces gaze.seated_looks_never_reach_floor: seated look-up mass is
+    // ray-cast; below horizontal it ends on the own desk (→ worksurface) only where it crosses the desk footprint at
+    // heights ≤ height_m, else it continues to the floor / wall. Four geometries D ∈ {0.75, 1.5} × d ∈ {4, 8}.
     const ticks: Tick[] = fx('gaze/seated.samples.json').ticks;
     const all = ticks.flatMap((t) => t.samples);
-    for (const s of all) { expect(s.state).toBe(6); expect(s.role).toBe('occupant'); }
-    expect(raw.rooms.every((r: any) => r.tag !== 'meeting')).toBe(true);
-    const personS = all.length * SAMPLE_S;
-    expect(personS).toBe(raw.meta.person_s);
+    // The batch is what the line describes: one state-6 occupant at the origin, heading +y, no other actor.
+    expect(new Set(all.map((s) => s.id)).size).toBe(1);
+    for (const s of all) {
+      expect(s.state).toBe(6); expect(s.role).toBe('occupant');
+      expect(s.x).toBe(0); expect(s.y).toBe(0); expect(s.heading_rad).toBeCloseTo(Math.PI / 2, 15);
+    }
+    const personS = all.length * SAMPLE_S, L = personS * (1 - P_TASK);
+    const F0 = truncCdf(0, 8, -40, 35); // seat look-up: elevation 0° (head_pitch applies to walk / stand only), σ_v 8°
+    const { a, w } = fan(2, 60, 30); // seat: az_step 2°, cut ±60°, σ_h 30°
+    expect(a.length).toBe(61);
+    const eye = 1.2, top = 0.75, ceiling = 2.7, zBin = 0.1, nBins = Math.round(ceiling / zBin), s0 = 0.3;
+    const at = (x: number) => Math.atan(x) / D2R;
+    const cases = [[0.75, 4], [0.75, 8], [1.5, 4], [1.5, 8]] as const;
+    for (const [D, d] of cases) {
+      const tag = `D=${D} m, d=${d} m`;
+      const raw = fx(`gaze/seated-D${D}-d${d}.json`), plan = load(raw);
+      // Fixture geometry = the line: room W (not a meeting room) with its north wall at y = d, wide enough for the fan;
+      // target at the origin with heading_deg 90 stated; one solid blocking desk, bottom 0, height 0.75, wall to wall
+      // in x over y ∈ [s, s + D]; the only door is behind the viewer.
+      expect(raw.rooms.length).toBe(1);
+      const W = raw.rooms[0];
+      expect(W.tag).not.toBe('meeting');
+      const xs: number[] = W.polygon.map((p: number[]) => p[0]), ys: number[] = W.polygon.map((p: number[]) => p[1]);
+      expect(Math.max(...ys)).toBe(d); expect(Math.min(...ys)).toBeLessThan(0);
+      expect(Math.min(...xs)).toBeLessThan(-d * Math.tan(60 * D2R)); expect(Math.max(...xs)).toBeGreaterThan(d * Math.tan(60 * D2R));
+      expect(raw.targets).toEqual([{ id: 't0', level: 'L00', point: [0, 0], type: 'desk', assignment: 'assigned', heading_deg: 90 }]);
+      expect(raw.obstacles.length).toBe(1);
+      const desk = raw.obstacles[0];
+      expect([desk.height_m, desk.bottom_m ?? 0, desk.see_through ?? 'solid', desk.walk ?? 'blocks']).toEqual([top, 0, 'solid', 'blocks']);
+      expect(desk.polygon).toEqual([[Math.min(...xs), s0], [Math.max(...xs), s0], [Math.max(...xs), s0 + D], [Math.min(...xs), s0 + D]]);
+      for (const door of raw.doors) for (const p of door.segment) expect(p[1]).toBeLessThan(0);
 
-    const L = levelOf(runTicks(plan, gazeConfig({ seek: { p_regular: 0 } }), ticks), 'L00');
-    const G = L.G;
-    // Floor look-s = 0 exactly: every floor cell and the floor bucket of every viewer kind.
-    for (let i = 0; i < G.floor.look_s.length; i++) expect(G.floor.look_s[i], `floor cell ${i}`).toBe(0);
-    for (const k of KINDS) expect(G.totals[k].floor, `totals.${k}.floor`).toBe(0);
-    // worksurface = Σ sample person-s × (1 − p_task) × F₀(0°), F₀ = N(0°, 8°) truncated to [−40°, +35°]; ≤ 1e-9 relative.
-    const F0 = truncCdf(0, 8, -40, 35)(0);
-    expect(Math.abs(F0 / raw.meta.F0_at_0_deg - 1)).toBeLessThan(1e-12); // oracle = fixture hand calc
-    const want = personS * (1 - P_TASK) * F0;
-    const got = KINDS.reduce((s, k) => s + G.totals[k].worksurface, 0);
-    expect(Math.abs(got - want) / want, `worksurface ${got} vs ${want}`).toBeLessThanOrEqual(1e-9);
+      // Expected shares of L from the §13 closed form.
+      let ws = 0, fl = 0, ce = 0;
+      const bins = new Array<number>(nBins).fill(0);
+      a.forEach((ak, k) => {
+        const c = Math.cos(ak * D2R);
+        const eS = at((-eye * c) / s0), eD = at((-(eye - top) * c) / (s0 + D)), eF = at((-eye * c) / d);
+        ws += w[k] * (F0(eD) - F0(eS));
+        fl += w[k] * (F0(eS) + Math.max(0, F0(eF) - F0(eD)));
+        ce += w[k] * (1 - F0(at(((ceiling - eye) * c) / d)));
+        for (let b = 0; b < nBins; b++) {
+          const z0 = b * zBin, z1 = (b + 1) * zBin;
+          bins[b] += w[k] * Math.max(0, F0(at(((z1 - eye) * c) / d)) - F0(Math.max(at(((z0 - eye) * c) / d), eD)));
+        }
+      });
+      // The in-test oracle agrees with the fixture's independent hand calc (Simpson, 6 decimals); the shares cover L.
+      const hand = raw.meta.expected;
+      expect(Math.abs(ws - hand.worksurface), `${tag} hand worksurface`).toBeLessThan(1e-6);
+      expect(Math.abs(fl - hand.floor), `${tag} hand floor`).toBeLessThan(1e-6);
+      expect(Math.abs(ce - hand.ceiling), `${tag} hand ceiling`).toBeLessThan(1e-6);
+      bins.forEach((x, b) => expect(Math.abs(x - hand.bins[b]), `${tag} hand bin ${b}`).toBeLessThan(1e-6));
+      expect(Math.abs(ws + fl + ce + bins.reduce((t, x) => t + x, 0) - 1)).toBeLessThan(1e-12);
+      expect(ws).toBeGreaterThan(1e-3); // the desk takes a real share in every case, so the check is not vacuous
+
+      const G = levelOf(runTicks(plan, gazeConfig({ seek: { p_regular: 0 } }), ticks), 'L00').G;
+      const tot = (b: (typeof BUCKETS)[number]) => KINDS.reduce((t, k) => t + G.totals[k][b], 0);
+      // worksurface, floor, each wall bin (all faces summed per bin; the fan only reaches the north wall), ceiling: ≤ 1e-4.
+      const gotWs = tot('worksurface') / L;
+      expect(Math.abs(gotWs - ws), `${tag} worksurface share ${gotWs} vs ${ws}`).toBeLessThanOrEqual(1e-4);
+      const gotFl = sum(G.floor.look_s) / L;
+      expect(Math.abs(gotFl - fl), `${tag} floor share ${gotFl} vs ${fl}`).toBeLessThanOrEqual(1e-4);
+      const wall = new Float64Array(nBins);
+      for (const f of G.faces) {
+        expect(f.z_bins.length, `face ${f.id} bins`).toBe(nBins);
+        for (let b = 0; b < nBins; b++) wall[b] += f.z_bins[b];
+      }
+      for (let b = 0; b < nBins; b++) {
+        expect(Math.abs(wall[b] / L - bins[b]), `${tag} bin [${(b * zBin).toFixed(1)}, ${((b + 1) * zBin).toFixed(1)}] m: share ${wall[b] / L} vs ${bins[b]}`).toBeLessThanOrEqual(1e-4);
+      }
+      const gotCe = sumValues(G.ceiling) / L;
+      expect(Math.abs(gotCe - ce), `${tag} ceiling share ${gotCe} vs ${ce}`).toBeLessThanOrEqual(1e-4);
+      // Implied by the closed forms summing to L: own-desk mass is not also on the desk's obstacle entry (§11.1).
+      expect(Math.abs(G.obstacles[desk.id] ?? 0) / L, `${tag} desk obstacle entry`).toBeLessThanOrEqual(1e-4);
+
+      // task = Σ person-s × p_task; Σ buckets = sample_s per sample (whole batch and one sample alone): ≤ 1e-9 relative.
+      const task = tot('task'), wantTask = personS * P_TASK;
+      expect(Math.abs(task - wantTask) / wantTask, `${tag} task ${task} vs ${wantTask}`).toBeLessThanOrEqual(1e-9);
+      const allB = BUCKETS.reduce((t, b) => t + tot(b), 0);
+      expect(Math.abs(allB - personS) / personS, `${tag} Σ buckets ${allB} vs ${personS}`).toBeLessThanOrEqual(1e-9);
+      const one = levelOf(runTicks(plan, gazeConfig({ seek: { p_regular: 0 } }), ticks.slice(0, 1)), 'L00').G;
+      const oneB = KINDS.reduce((t, k) => t + BUCKETS.reduce((u, b) => u + one.totals[k][b], 0), 0);
+      expect(Math.abs(oneB - SAMPLE_S) / SAMPLE_S, `${tag} one sample: Σ buckets ${oneB} vs ${SAMPLE_S}`).toBeLessThanOrEqual(1e-9);
+    }
   });
 
   it('gaze.mass_conserved', { timeout: 900_000 }, () => {
