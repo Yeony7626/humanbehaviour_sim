@@ -138,7 +138,11 @@ export function checkElements(obstacles: readonly Obstacle[], rooms: readonly { 
     // "Below 2.0 m" is half-open: a frosted band starting exactly at 2.0 m does not count.
     const lowTau = e.see_through === 'frosted' ? (e.band_m && e.band_m[0] < PASSABLE_CLEAR_M ? 0 : 1) : minTau(e, e.bottom_m, Math.min(e.height_m, PASSABLE_CLEAR_M));
     if (e.walk === 'passable' && e.bottom_m < PASSABLE_CLEAR_M && lowTau < 1)
-      warnings.push(`W_PASSABLE_LOW ${at}: walk-through, but blocks sight between ${e.bottom_m} m and ${PASSABLE_CLEAR_M} m (head clearance)`);
+    {
+      const lo = e.see_through === 'frosted' && e.band_m ? Math.max(e.bottom_m, e.band_m[0]) : e.bottom_m;
+      const hi = Math.min(PASSABLE_CLEAR_M, e.height_m, e.see_through === 'frosted' && e.band_m ? e.band_m[1] : Infinity);
+      warnings.push(`W_PASSABLE_LOW ${at}: walk-through, but ${e.see_through === 'perforated' ? 'screens' : 'blocks'} sight between ${lo} m and ${hi} m, below the ${PASSABLE_CLEAR_M} m head clearance`);
+    }
   }
   return { errors, warnings };
 }

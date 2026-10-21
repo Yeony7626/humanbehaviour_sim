@@ -176,7 +176,7 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
       <div className="legendbar">
         {m === 'G' && scale && <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.gaze) }} /><span>floor ≥ {fmt(scale.G.floor[1], 1)} · walls ≥ {fmt(scale.G.wall[1], 1)} look-s per m² per 100 person-h</span><b>one scale for A and B</b></span>}
         {m === 'E' && scale && <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.exposure) }} /><span>≥ {fmt(scale.E.places[1] / 60, 1)} min in passers' view per 100 person-h</span><b>one scale for A and B</b></span>}
-        {m === 'dG' && delta && <span className="lg"><span>less in B</span><i className="ramp" style={{ background: ramp(DESCRIPTIVE_DELTA) }} /><span>more in B · ±{fmt(delta.m, 2)} look-s per m² per 100 person-h (same walks: the element's effect alone)</span></span>}
+        {m === 'dG' && delta && <span className="lg"><span>less in B</span><i className="ramp" style={{ background: ramp(DESCRIPTIVE_DELTA) }} /><span>more in B · ±{delta.m.toPrecision(2)} look-s per m² per 100 person-h (same walks: the element's effect alone)</span></span>}
         {!scale && <span className="lg muted">Edit on B now; the maps appear when the base gaze (A) is computed.</span>}
         <span className="lg">{m === 'E' ? <><ConfidenceChip c={GAZE_CONFIDENCE.inView} /><ConfidenceChip c={GAZE_CONFIDENCE.seatedLooked} /></> : <><ConfidenceChip c={GAZE_CONFIDENCE.bandWalking} /><ConfidenceChip c={GAZE_CONFIDENCE.bandSeeking} /><ConfidenceChip c={GAZE_CONFIDENCE.standSeat} /></>}<ConfidenceChip c={ELEMENT_CONF} /></span>
       </div>
@@ -188,6 +188,7 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
             <tr><td>walker look on walls · floor + furniture · people</td><td>{pc(split(a).walls)} · {pc(split(a).floor)} · {pc(split(a).people)}</td><td>{pc(split(b).walls)} · {pc(split(b).floor)} · {pc(split(b).people)}</td></tr>
             {changes.map((c) => <tr key={c.id}><td>{c.name} · minutes in passers' view</td><td>{fmt(c.a / 60, 1)}</td><td>{fmt(c.b / 60, 1)} <span className="muted">({c.b >= c.a ? '+' : '−'}{fmt(Math.abs(c.b - c.a) / 60, 1)})</span></td></tr>)}
             {tier1 && <tr><td>movement (walk times, queues, encounters)</td><td colSpan={2} className="muted">unchanged (same walks)</td></tr>}
+            {methods.includes('re-run') && <tr><td colSpan={3} className="muted">B was re-run: its walks differ from A's, so these differences include seed-to-seed noise as well as the change (average more seeds before reading small ones).</td></tr>}
           </tbody>
         </table></div>
       )}
