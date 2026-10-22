@@ -340,7 +340,10 @@ export function largestText(m: { value: number; name: string } | null, ext: numb
 function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; runsA: Parameters<typeof presenceField>[0]; runsB: Parameters<typeof presenceField>[0] }) {
   const levels = [...new Set([...a.plan.levels, ...b.plan.levels].map((l) => l.id))];
   const [level, setLevel] = useState(() => levels.find((l) => a.static.core.rows.some((r) => r.level === l)) ?? levels[0]);
-  const [field, setField] = useState<FieldId>('core');
+  const [field, setFieldRaw] = useState<FieldId>('core');
+  // Presence needs each day's accumulators; a side restored from an earlier run keeps only its model (UX loop 1, R3e).
+  const noAcc = runsA.length === 0 || runsB.length === 0;
+  const setField = (f: FieldId) => setFieldRaw(f === 'presence' && noAcc ? 'core' : f);
   const [showWc, setShowWc] = useState(false);
   const [relBins, setRelBins] = useState(false);
   const [per, setPer] = useState<'total' | 'per100'>('per100');
@@ -518,7 +521,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
         <div><h3>Delta maps · B − A</h3><p className="sub">One 1 m grid per level over both plates, the same extent and scale on every panel; B − A per named room of B (desk zones of {fmt(T, 0)} m where no room applies). Average over {n} paired simulated day{n > 1 ? 's' : ''}, {perR}{per100 ? ', per 100 people who arrived' : ''}.</p></div>
       </header>
       <div className="layerbar">
-        <div className="seg small">{(['core', 'presence', 'encounters'] as FieldId[]).map((f) => <button key={f} className={field === f ? 'on' : ''} onClick={() => setField(f)}>{f === 'core' ? 'walk to core (desks)' : f === 'presence' ? 'presence (person-h/m²)' : 'encounters (planned + chance)'}</button>)}</div>
+        <div className="seg small">{(['core', 'presence', 'encounters'] as FieldId[]).map((f) => <button key={f} aria-pressed={field === f} disabled={f === 'presence' && noAcc} title={f === 'presence' && noAcc ? 'presence needs the per-day accumulators; a plan restored from an earlier run does not keep them: run the comparison again to see it' : undefined} className={field === f ? 'on' : ''} onClick={() => setField(f)}>{f === 'core' ? 'walk to core (desks)' : f === 'presence' ? 'presence (person-h/m²)' : 'encounters (planned + chance)'}{f === 'presence' && noAcc && <span className="why"> (not kept for a restored plan)</span>}</button>)}</div>
         {field !== 'core' && <span className="seg small" aria-label="scale" title={canNorm ? 'per 100 people who arrived compares the plans like with like; total shows the raw numbers' : 'per 100 needs the people-who-arrived count of both run sets'}>
           <button className={!per100 ? 'on' : ''} onClick={() => setPer('total')}>scale: total</button>
           <button className={per100 ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 people who arrived</button>

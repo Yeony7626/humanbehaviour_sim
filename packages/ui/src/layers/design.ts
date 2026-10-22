@@ -658,7 +658,7 @@ export function standardScale(pxPerM: number): string {
 /** Scale bar (R4-FIX8b): a 0–L/2–L bar in whole metres (0–5–10 m at the usual zoom), alternate black / white segments,
  *  bottom-left; no "1 : n at 96 dpi" on screen (the PNG gets the nearest standard scale). True north is not set, so no
  *  arrow: a small grey "N not set" chip beside the bar. `bottom` lifts it over a title strip. */
-export function drawScaleBar(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, bottom = 0) {
+export function drawScaleBar(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, bottom = 0, northChip = false) {
   const target = width / 4.5 / v.scale, steps = [2, 4, 10, 20, 40, 100, 200];
   const L = steps.reduce((b, s) => (s <= target ? s : b), steps[0]), px = L * v.scale, x = 14, y = height - 14 - bottom;
   ctx.font = `600 10px ${FONT}`;
@@ -671,7 +671,9 @@ export function drawScaleBar(ctx: CanvasRenderingContext2D, v: View, width: numb
   ctx.fillStyle = INK.primary; ctx.textAlign = 'center';
   for (const [t, at] of [['0', 0], [String(L / 2), px / 2], [`${L} m`, px]] as const) ctx.fillText(t, x + at, y - 8);
   ctx.textAlign = 'left';
-  // "N not set" chip (R4-FIX8b): outside the drawing, grey, until the owner sets true north.
+  // "N not set" chip (R4-FIX8b): off by default since UX loop 1 (R10a: hide it while north is not set, so every PNG
+  // stops carrying it); `northChip` brings it back.
+  if (!northChip) return;
   const cx = x + px + tw / 2 + 14;
   ctx.font = `10px ${FONT}`;
   const cw = ctx.measureText('N not set').width + 10;
