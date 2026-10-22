@@ -52,7 +52,7 @@ export function ChartFrame(props: {
         </div>
       </header>
       {props.legend && props.legend.length > 1 && (
-        <div className="legend">{props.legend.map((l) => <span key={l.name}><i style={{ background: l.colour }} />{l.name}</span>)}</div>
+        <div className="legend">{props.legend.map((l, i) => <span key={`${l.name}-${i}`}><i style={{ background: l.colour }} />{l.name}</span>)}</div>
       )}
       {showTable ? (
         <div className="table-wrap"><table><thead><tr>{props.table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>

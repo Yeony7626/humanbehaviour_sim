@@ -12,7 +12,7 @@ import type { Plan } from '@behavior-sim/sim-core';
 import type { SeedSet } from '../app/design/seedSet';
 import { FlowController } from '../app/flow/controller';
 import { busyText } from '../app/flow/links';
-import { AnimClock } from '../app/flow/clock';
+import { AnimClock, holdVisible } from '../app/flow/clock';
 import { buildFlowSet, type FlowSet } from '../app/flow/model';
 import { peakWindow } from '@behavior-sim/sim-core';
 import { FlowBar, FlowClock, FlowLegend, FlowStrip, useFlowState } from '../app/flow/FlowControls';
@@ -23,6 +23,7 @@ import { drawScaleBar, type Hit } from '../layers/design';
 import { fitView, type Box, type View } from '../view/transform';
 import { PLAN as PLAN_INK } from '../view/theme';
 import { fmt } from '../charts/format';
+import { hhmm } from '../charts/core';
 import { dispatchClick, hitAt } from '../view/interact';
 import { attachPlanPointer } from '../view/pointer';
 import { PlanTips, usePlanTips } from '../view/PlanTips';
@@ -69,7 +70,7 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
     const mk = (s: SeedSet) => { const c = new FlowController(clock); c.update({ set: setOf(s), clockFlow: s.clockFlow, store: s.store, plan: s.plan }); return c; };
     const A = mk(a), B = mk(b);
     clock.set({ duration: Math.max(a.duration, b.duration), t: ((a.flow ?? a.quick?.flow)?.peak.t0 ?? 0) + 1800 }); // the quick look's 1-day flows before the full set (owner 2026-10-20)
-    return { A, B };
+    return { A, B, pk };
   }, [a, b]);
   // Scale switch (R3-FIX10): per 100 people who arrived by default, so a plan with three times the people does not
   // read three times as busy; totals one click away.
@@ -99,12 +100,14 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
   const short = (p: Plan) => planShort(p.id);
   return (
     <section className="panel">
-      <header className="row"><div><h3>Flow · A | B</h3><p className="sub">Same window, same width scale{perOn ? ' (per 100 people who arrived)' : ''}, one extent and one clock: equal widths mean equal numbers of people.{lapse ? ` Time-lapse and trails: seed ${a.seeds[0]} of each option.` : ''}</p></div></header>
+      <header className="row"><div><h3>Flow · A | B</h3><p className="sub">Same window, same width scale{perOn ? ' (per 100 people who arrived)' : ''}, one extent and one clock: equal widths mean equal numbers of people.{lapse ? ` Time-lapse and trails: simulated day ${a.seeds[0]} of each plan.` : ''}</p></div></header>
       <div className="abflow-bar"><FlowBar c={ctl.A} start_s={start_s} scope=".abflow" title={`A: ${short(a.plan)} | B: ${short(b.plan)}`} /><FlowClock c={ctl.A} start_s={start_s} inline />
         <span className="seg small" aria-label="flow scale" title={canNorm ? 'per 100 people who arrived compares the plans like with like; total shows the raw people' : 'per 100 needs the people-who-arrived count of both run sets'}>
           <button className={!perOn ? 'on' : ''} onClick={() => setPer('total')}>scale: total</button>
           <button className={perOn ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 arrived{!canNorm ? ' (needs both counts)' : ''}</button>
         </span></div>
+      {/* Every flow block names its time window (UX loop 1, R5c), so door numbers of two windows are never read as one. */}
+      <h4 className="flowwindow" data-testid="ab-flow-window">{ctl.A.mode === 'peak' && ctl.pk ? `Peak hour ${hhmm(start_s + ctl.pk.t0)}–${hhmm(start_s + ctl.pk.t1)} (the busiest 60 min of walking, both plans)` : ctl.A.mode === 'clock' ? `Time-lapse: so far, up to ${hhmm(start_s + ctl.A.clock.t)}` : 'Whole day, average per hour'}</h4>
       <FlowStrip c={ctl.A} start_s={start_s} />
       {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
       <div className="abflow planwrap">
@@ -115,7 +118,7 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
       <p className="sub">drag = pan · Ctrl + wheel = zoom · double-click = fit (both panes together) · click a door for its numbers</p>
       <FlowLegend c={ctl.A} start_s={start_s} other={ctl.B} names={[`A: ${short(a.plan)}`, `B: ${short(b.plan)}`]} />
       <details className="how"><summary>how computed (A | B panes)</summary>
-        <p>One peak hour for both: the busiest 60 min of walking over all runs of A and B; run-set windows over the {a.seeds.length} paired seeds; width scale = the larger of A's and B's own tops. Door rates (people/min per metre of door) always from all people, never per 100.</p>
+        <p>One peak hour for both: the busiest 60 min of walking over all runs of A and B; peak and whole-day windows over the {a.seeds.length} paired simulated days; width scale = the larger of A's and B's own tops. Door rates (people/min per metre of door) always from all people, never per 100.</p>
         {(['A', 'B'] as const).map((s) => notes[s] && <p key={s}><b>{s}:</b> {notes[s]}</p>)}
       </details>
     </section>
@@ -164,7 +167,7 @@ function FlowPane({ title, side, c, plan, level, box, shared, onNote }: { title:
         // Chevrons only when zoomed in past 1.5 × the fit (R4-FIX10a), as on the single-plan Flow.
         const fitS = fitView(box, Math.max(160, w - AB_GUTTER_PX), h - 30, 1).scale;
         const ov = { ...c.overlay(), doorLabels: AB_DOOR_LABELS, chevrons: v.scale >= 1.5 * fitS };
-        drawPlan(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
+        drawPlan(ctx, v, plan, level, { labels: false, targets: true, conventions: true }); // desks and benching drawn as on the plans (UX loop 1, R5b)
         if (ov.show.heat) drawPresence(ctx, v, level, ov);
         drawWalls(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
         drawMovement(ctx, v, plan, li, ov);
@@ -183,7 +186,7 @@ function FlowPane({ title, side, c, plan, level, box, shared, onNote }: { title:
     };
     paint();
     const ro = new ResizeObserver(paint); ro.observe(wrap);
-    const off = c.onTick(paint), release = c.clock.hold(), offV = shared.on(paint);
+    const off = c.onTick(paint), release = holdVisible(c.clock, el.current), offV = shared.on(paint);
     const offP = attachPlanPointer(canvas, {
       view: () => view.current,
       setView: (v) => shared.set(v),

@@ -11,19 +11,23 @@ import { ConfidenceChip } from '../app/ConfidenceChip';
 import type { Confidence } from '../app/design/confidence';
 import { downloadText } from '../export/download';
 import { drawGazeE, drawGazeG } from '../layers/gaze';
-import { drawPlan, drawWalls } from '../layers/plan';
+import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
+import { drawFocusRing, rowLink, usePlanFocus } from '../view/focusStore';
 import { drawScaleBar } from '../layers/design';
 import { drawElements } from '../layers/elements';
 import { DESCRIPTIVE_DELTA, PLAN, RAMPS, rampAt, rgb } from '../view/theme';
 import { fitView, levelBox, toScreen, toWorld, type View } from '../view/transform';
 import { GAZE_CONFIDENCE } from '../gaze/confidence';
-import { exposureRows, zoneCell, zoneRows } from '../gaze/derive';
+import { exposureRows, personHours, zoneCell, zoneRows } from '../gaze/derive';
+import { beforeLookup, editText, headlineOf, overlapWarnings } from './describe';
+import { minText } from '../app/jobs';
 import { deltaDomain, exposureChanges, floorDelta, variantScale, type GazeSide, type VariantScale } from './compare';
 import { ELEMENT_PRESETS, presetOf } from './presets';
 import { anchorOf, appliedPlanJson, deleteVariant, elementAt, listVariants, nextElementId, parseVariantFile, placePolygon, placeSegment, saveVariant, variantFileText, type SavedVariant } from './model';
 import { TierBadge, tierText } from './TierBadge';
 import type { WhatIfCtl } from './run';
 import { WHATIF_STORE_MB } from './limits';
+import { TypedPlace } from './TypedPlace';
 
 /** Subscribe to the controller. */
 export function useWhatIf(ctl: WhatIfCtl | null): number {
@@ -64,6 +68,7 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
   const [drag, setDrag] = useState<Drag | Draw | null>(null);
   const view = useMemo(() => fitView(levelBox(plan, levelId), w, h - 24, 1.5), [plan, levelId, w, h]);
   const changed = useMemo(() => (editable ? ctl.changedIds() : new Set<string>()), [ctl, editable, plan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { focus, pulse } = usePlanFocus();
   useLayoutEffect(() => {
     const c = cv.current;
     if (!c) return;
@@ -86,6 +91,9 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
       shown = { ...plan, obstacles: plan.obstacles.map((o) => (o.id !== drag.id ? o : o.polygon ? { ...o, polygon: o.polygon.map((p) => [p[0] + dx, p[1] + dy] as [number, number]) } : { ...o, segment: [[o.segment![0][0] + dx, o.segment![0][1] + dy], [o.segment![1][0] + dx, o.segment![1][1] + dy]] })) };
     }
     drawElements(ctx, view, shown, levelId, { selected: editable ? ctl.selected : null, changed, labels: editable, ghost: drag?.kind === 'segment' ? { a: drag.a, b: drag.b } : null });
+    // Room names on both maps (R7c) and the ring of a table row (R7b).
+    drawPlanLabels(ctx, view, plan, levelId, { halo: true });
+    drawFocusRing(ctx, view, levelId, focus, pulse);
   });
   const at = (e: React.PointerEvent): [number, number] => { const r = cv.current!.getBoundingClientRect(); const p = toWorld(view, e.clientX - r.left, e.clientY - r.top); return [p[0], p[1]]; };
   const snap = (x: number) => Math.round(x / 0.05) * 0.05;
@@ -131,7 +139,7 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
     const step = e.shiftKey ? 0.5 : 0.05, arrows: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
     if (arrows[e.key]) { ctl.edit({ op: 'move', id, translate: arrows[e.key] }); e.preventDefault(); }
   };
-  return <canvas ref={cv} data-testid={testId} tabIndex={editable ? 0 : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key}
+  return <canvas ref={cv} data-testid={testId} tabIndex={editable ? 0 : undefined} role="img" aria-label={editable ? 'Variant plan: select an element with a click or Tab, move it with the arrow keys, or place one from typed coordinates in the panel' : 'Base plan drawing; the table below lists the desks that change'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key}
     style={{ cursor: editable ? (ctl.tool.kind === 'place' ? 'crosshair' : drag ? 'grabbing' : 'default') : 'default', touchAction: 'none' }} />;
 }
 
@@ -147,48 +155,62 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
   const scale = useMemo(() => (a && b ? variantScale(a, b) : a ? variantScale(a, a) : null), [lA, lB]); // eslint-disable-line react-hooks/exhaustive-deps
   const tier1 = ctl.ev.cls?.sim_tier === 1;
   const delta = useMemo(() => { if (!a || !b || !tier1) return null; const d = floorDelta(a, b); return d ? { d, m: deltaDomain(d)[1] } : null; }, [lA, lB, tier1]); // eslint-disable-line react-hooks/exhaustive-deps
+  // After an edit, the difference map is the default view when it exists (R8c); the user's own pick wins afterwards.
+  const [picked, setPicked] = useState(false);
+  const editsN = ctl.variant.edits.length;
+  useEffect(() => { if (!picked && delta) setMap('dG'); }, [delta, editsN, picked]);
   const m = map === 'dG' && !delta ? 'G' : map;
+  const flat = !!delta && delta.m < 1e-6;
   const w = Math.max(320, Math.floor((width - 16) / 2)), h = height;
   const st = ctl.gazeRun.state, r = ctl.result();
   const changes = a && b ? exposureChanges(a, b).filter((x) => Math.abs(x.b - x.a) > 1e-9).slice(0, 8) : [];
   const split = (s: GazeSide) => { const t = s.level.G.totals.walk, wk = Math.max(1e-9, s.level.person_s.walk); return { walls: (t.wall + t.facade) / wk, floor: (t.floor + t.furniture) / wk, people: (t.people_near + t.people_far) / wk }; };
   const pc = (v: number) => `${Math.round(100 * v)} %`;
   const methods = r ? [...new Set([...r.seeds.values()].map((s) => s.method))] : [];
+  // The headline sentence of the result (R8b), on the full list of exposure changes.
+  const headline = useMemo(() => {
+    if (!a || !b || !editsN) return '';
+    const all = exposureChanges(a, b), ph = personHours(a.level);
+    const last = ctl.variant.edits[editsN - 1], what = editText(last, beforeLookup(ctl.base, ctl.variant.edits, editsN - 1)).split(':')[0];
+    return headlineOf(all, tier1, editsN > 1 ? `These ${editsN} edits` : what.replace(/^Added /, 'The added '), (v) => (v * ph) / 100);
+  }, [lA, lB, editsN, tier1]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="whatifmain">
       <div className="layerbar">
         <div className="seg small" role="radiogroup" aria-label="what-if map">
-          <button className={m === 'G' ? 'on' : ''} onClick={() => setMap('G')} title="where eyes land: floor and walls with heights">G · where eyes land</button>
-          <button className={m === 'E' ? 'on' : ''} onClick={() => setMap('E')} title="who is seen by passers: desks, offices, meeting rooms, lounge cells">E · who is seen</button>
-          <button className={m === 'dG' ? 'on' : ''} disabled={!delta} onClick={() => setMap('dG')} title={delta ? 'B − A on the floor: the element\'s effect alone (same walks)' : 'Δ map for "sight only" (tier 1) changes, once both sides are computed'}>Δ G floor (tier 1)</button>
+          <button role="radio" aria-checked={m === 'G'} className={m === 'G' ? 'on' : ''} onClick={() => { setPicked(true); setMap('G'); }} title="where eyes land: floor and walls with heights">G · where eyes land</button>
+          <button role="radio" aria-checked={m === 'E'} className={m === 'E' ? 'on' : ''} onClick={() => { setPicked(true); setMap('E'); }} title="who is seen by passers: desks, offices, meeting rooms, lounge cells">E · who is seen</button>
+          <button role="radio" aria-checked={m === 'dG'} className={m === 'dG' ? 'on' : ''} disabled={!delta} onClick={() => { setPicked(true); setMap('dG'); }} title={delta ? 'Variant − Base on the floor: the element\'s effect alone (same walks)' : undefined}>Difference (Variant − Base){!delta && <span className="why"> ({!ctl.variant.edits.length ? 'make an edit first' : tier1 ? 'when both sides are computed' : 'only for sight-only changes: this one moves people'})</span>}</button>
         </div>
         <span className="muted">{ctl.ev.cls ? tierText(ctl.ev.cls) : 'variant does not apply'} · level {levelId}</span>
       </div>
-      {st.phase === 'running' && <div className="gazeprogress" role="status"><span>base gaze (A), seed {st.running}: {Math.round(100 * st.progress)} %</span><progress max={100} value={Math.round(100 * st.progress)} /></div>}
-      {r?.phase === 'running' && <div className="gazeprogress" role="status"><span>variant (B): {r.message}</span></div>}
+      {st.phase === 'running' && <div className="gazeprogress" role="status"><span>Base: where people look, simulated day {st.running}: {Math.round(100 * st.progress)} %</span><progress max={100} value={Math.round(100 * st.progress)} /></div>}
+      {r?.phase === 'running' && <div className="gazeprogress" role="status"><span>Variant: {r.message}</span></div>}
+      {headline && <p className="whatif-headline" data-testid="whatif-headline"><b>{headline}</b>{tier1 && <span className="muted"> Not re-evaluated: queues, walking (the walks are the same).</span>}</p>}
+      {m === 'dG' && flat && <p className="sub" role="status">No visible change on the floor; see the table below.</p>}
       {r?.phase === 'error' && <div className="error"><b>Variant gaze:</b> {r.message}</div>}
       <div ref={box} className="whatif-pair">
-        <figure><figcaption><b>A</b> · base{outA ? ` · seeds ${ctl.pairedSeeds().join(', ')}` : ' · gaze not computed yet'}</figcaption>
+        <figure><figcaption><b>Base</b> · the plan as drawn{outA ? ` · simulated day${ctl.pairedSeeds().length > 1 ? 's' : ''} ${ctl.pairedSeeds().join(', ')}` : ' · not computed yet'}</figcaption>
           <SideCanvas plan={ctl.base} levelId={levelId} l={lA} map={m} scale={scale} delta={null} w={w} h={h} ctl={ctl} editable={false} testId="whatif-a" /></figure>
-        <figure><figcaption><b>B</b> · {ctl.variant.name ?? ctl.variant.id} ({ctl.variant.edits.length} edit{ctl.variant.edits.length === 1 ? '' : 's'}){lB ? ` · ${methods.join(', ') || 'same as base'}` : ctl.ev.cls?.sim_tier === 2 ? ' · re-run needed' : ''}</figcaption>
+        <figure><figcaption><b>{variantName(ctl.variant.name)}</b> · your edited copy ({ctl.variant.edits.length} edit{ctl.variant.edits.length === 1 ? '' : 's'}){lB ? (r?.phase === 'done' ? ' · ✓ up to date' : ` · ${methods.join(', ') || 'same as base'}`) : ctl.ev.cls?.sim_tier === 2 ? ' · needs simulating' : ''}</figcaption>
           <SideCanvas plan={ctl.shown} levelId={levelId} l={m === 'dG' ? lB ?? lA : lB} map={m} scale={scale} delta={m === 'dG' ? delta : null} w={w} h={h} ctl={ctl} editable testId="whatif-b" /></figure>
       </div>
       <div className="legendbar">
-        {m === 'G' && scale && <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.gaze) }} /><span>floor ≥ {fmt(scale.G.floor[1], 1)} · walls ≥ {fmt(scale.G.wall[1], 1)} look-s per m² per 100 person-h</span><b>one scale for A and B</b></span>}
-        {m === 'E' && scale && <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.exposure) }} /><span>≥ {fmt(scale.E.places[1] / 60, 1)} min in passers' view per 100 person-h</span><b>one scale for A and B</b></span>}
-        {m === 'dG' && delta && <span className="lg"><span>less in B</span><i className="ramp" style={{ background: ramp(DESCRIPTIVE_DELTA) }} /><span>more in B · ±{delta.m.toPrecision(2)} look-s per m² per 100 person-h (same walks: the element's effect alone)</span></span>}
-        {!scale && <span className="lg muted">Edit on B now; the maps appear when the base gaze (A) is computed.</span>}
+        {m === 'G' && scale && <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.gaze) }} /><span>floor ≥ {fmt(scale.G.floor[1], 1)} · walls ≥ {fmt(scale.G.wall[1], 1)} seconds looked at per m², per 100 hours of people</span><b>one scale for Base and Variant</b></span>}
+        {m === 'E' && scale && <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.exposure) }} /><span>≥ {fmt(scale.E.places[1] / 60, 1)} min in passers' view per 100 hours of people</span><b>one scale for Base and Variant</b></span>}
+        {m === 'dG' && delta && <span className="lg"><span>less in the Variant</span><i className="ramp" style={{ background: ramp(DESCRIPTIVE_DELTA) }} /><span>more in the Variant · ±{delta.m.toPrecision(2)} seconds looked at per m², per 100 hours of people (same walks: the element's effect alone)</span></span>}
+        {!scale && <span className="lg muted">Edit the Variant now; the maps appear when where people look in the Base is computed.</span>}
         <span className="lg">{m === 'E' ? <><ConfidenceChip c={GAZE_CONFIDENCE.inView} /><ConfidenceChip c={GAZE_CONFIDENCE.seatedLooked} /></> : <><ConfidenceChip c={GAZE_CONFIDENCE.bandWalking} /><ConfidenceChip c={GAZE_CONFIDENCE.bandSeeking} /><ConfidenceChip c={GAZE_CONFIDENCE.standSeat} /></>}<ConfidenceChip c={ELEMENT_CONF} /></span>
       </div>
-      <p className="sub navhint">B: pick an element in the palette, then click (furniture) or drag (walls, partitions, screens) on B · click an element to select, drag to move · arrows nudge 5 cm (Shift 0.5 m) · R rotates 15° · Delete removes · Esc</p>
+      <p className="sub navhint">Variant: pick an element in the palette, then click (furniture) or drag (walls, partitions, screens) on the Variant · click an element to select, drag to move · arrows nudge 5 cm (Shift 0.5 m) · R rotates 15° · Delete removes · Esc</p>
       {a && b && (
         <div className="table-wrap"><table>
-          <thead><tr><th>per 100 person-h</th><th>A · base</th><th>B · variant</th></tr></thead>
+          <thead><tr><th>per 100 hours of people</th><th>Base</th><th>{variantName(ctl.variant.name)}</th></tr></thead>
           <tbody>
             <tr><td>walker look on walls · floor + furniture · people</td><td>{pc(split(a).walls)} · {pc(split(a).floor)} · {pc(split(a).people)}</td><td>{pc(split(b).walls)} · {pc(split(b).floor)} · {pc(split(b).people)}</td></tr>
-            {changes.map((c) => <tr key={c.id}><td>{c.name} · minutes in passers' view</td><td>{fmt(c.a / 60, 1)}</td><td>{fmt(c.b / 60, 1)} <span className="muted">({c.b >= c.a ? '+' : '−'}{fmt(Math.abs(c.b - c.a) / 60, 1)})</span></td></tr>)}
+            {changes.map((c) => <tr key={c.id} {...rowLink(levelId, c.point, c.name)} title={c.id}><td>{c.name} · minutes in passers' view</td><td>{fmt(c.a / 60, 1)}</td><td>{fmt(c.b / 60, 1)} <span className="muted">({c.b >= c.a ? '+' : '−'}{fmt(Math.abs(c.b - c.a) / 60, 1)})</span></td></tr>)}
             {tier1 && <tr><td>movement (walk times, queues, encounters)</td><td colSpan={2} className="muted">unchanged (same walks)</td></tr>}
-            {methods.includes('re-run') && <tr><td colSpan={3} className="muted">B was re-run: its walks differ from A's, so these differences include seed-to-seed noise as well as the change (average more seeds before reading small ones).</td></tr>}
+            {methods.includes('re-run') && <tr><td colSpan={3} className="muted">The Variant was simulated again: its walks differ from the Base's, so these differences include seed-to-seed noise as well as the change (average more seeds before reading small ones).</td></tr>}
           </tbody>
         </table></div>
       )}
@@ -220,7 +242,7 @@ function Properties({ ctl, o }: { ctl: WhatIfCtl; o: Obstacle }) {
           <input type="number" step={0.05} defaultValue={e.band_m?.[1]} key={`z1-${id}-${e.band_m?.[1]}`} onBlur={(ev) => { const v = num(ev.target.value); if (v !== undefined && e.band_m && v !== e.band_m[1]) set({ band_m: [e.band_m[0], v] }); }} /></span></label>}
         {e.see_through === 'perforated' && <label>transmission (0–1) <input type="number" step={0.05} min={0} max={1} defaultValue={e.transmission} key={`t-${id}-${e.transmission}`} onBlur={(ev) => { const v = num(ev.target.value); if (v !== undefined && v !== e.transmission) set({ transmission: v }); }} /></label>}
         <label>walk-through <select value={e.walk} onChange={(ev) => set({ walk: ev.target.value as ElementWalk })}><option value="blocks">blocks walking</option><option value="passable">people walk through / under</option></select></label>
-        <label>use <select value={e.use} onChange={(ev) => setUse(ev.target.value as ElementUse)}><option value="none">none</option><option value="seat">seat · Layer 1, not simulated yet</option><option value="counter">counter · Layer 1, not simulated yet</option><option value="gathering">gathering · Layer 1, not simulated yet</option></select></label>
+        <label>use <select value={e.use} onChange={(ev) => setUse(ev.target.value as ElementUse)}><option value="none">none</option><option value="seat">seat · seating behaviour comes later</option><option value="counter">counter · seating behaviour comes later</option><option value="gathering">gathering · seating behaviour comes later</option></select></label>
         {(e.use === 'seat' || e.use === 'gathering') && <label>capacity <input type="number" step={1} min={1} defaultValue={e.capacity} key={`k-${id}-${e.capacity}`} onBlur={(ev) => { const v = num(ev.target.value); if (v !== undefined && Number.isInteger(v) && v >= 1 && v !== e.capacity) set({ capacity: v }); }} /></label>}
       </div>
       <div className="row gap">
@@ -234,7 +256,7 @@ function Properties({ ctl, o }: { ctl: WhatIfCtl; o: Obstacle }) {
 }
 
 /** Right column of the What-if tab: tier badge, palette, properties, edits, gaze status, save / load / export. */
-export function WhatIfRail({ ctl, runSetSeeds }: { ctl: WhatIfCtl; runSetSeeds: number[] }) {
+export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate }: { ctl: WhatIfCtl; runSetSeeds: number[]; /** Compute the Base's gaze (opening the tab no longer starts it, UX loop 1 R3c). */ onComputeBase?: () => void; estimate?: string }) {
   useWhatIf(ctl);
   const [saved, setSaved] = useState<SavedVariant[]>([]);
   const [msg, setMsg] = useState('');
@@ -250,34 +272,43 @@ export function WhatIfRail({ ctl, runSetSeeds }: { ctl: WhatIfCtl; runSetSeeds: 
   const presetBtn = (p: (typeof ELEMENT_PRESETS)[number]) => <button key={p.key} className={tool.kind === 'place' && tool.preset === p.key ? 'on' : ''} title={p.hint} onClick={() => pick(p.key)}>{p.label}</button>;
   const save = async () => { const ok = await saveVariant(ctl.variant, new Date().toISOString()); setMsg(ok ? 'saved in this browser' : 'could not save (no IndexedDB here): export the file instead'); setSaved(await listVariants(planHash)); };
   const load = async (f: File) => { const v = parseVariantFile(await f.text(), ctl.base); if ('error' in v) setMsg(v.error); else { ctl.setVariant(v); setMsg(`loaded ${v.name ?? v.id}`); } };
-  const timing = r ? [...r.seeds.values()].map((s) => `seed ${s.seed}: ${s.method} ${fmt(s.wall_ms / 1000, 1)} s`).join(' · ') : '';
+  const timing = r ? [...r.seeds.values()].map((s) => `day ${s.seed}: ${s.method} ${fmt(s.wall_ms / 1000, 1)} s`).join(' · ') : '';
+  const upToDate = !!cls && cls.sim_tier > 0 && r?.phase === 'done' && r.seeds.size > 0;
+  const pending = upToDate ? [] : ctl.variant.edits.map((e, i) => editText(e, beforeLookup(ctl.base, ctl.variant.edits, i)));
+  const warnings = useMemo(() => (ctl.ev.applied ? overlapWarnings(ctl.base, ctl.ev.applied, ctl.variant.edits) : []), [ctl.ev.applied, ctl.variant.edits]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="whatifrail">
       <section className="panel" aria-label="what-if tier">
         <header className="row"><h3>What-if · elements</h3><input className="vname" value={ctl.variant.name ?? ''} onChange={(e) => ctl.rename(e.target.value)} aria-label="variant name" /></header>
         {cls ? <TierBadge cls={cls} reasons /> : <p className="error">The variant does not apply: {ctl.ev.errors.map((e) => `${e.code} ${e.message}`).join('; ')}</p>}
         {ctl.ev.applied?.warnings.filter((w) => w.startsWith('W_PASSABLE_LOW')).map((w) => <p key={w} className="sub flag">{w.replace(/^W_PASSABLE_LOW obstacles\//, 'walk-through element ')}</p>)}
-        {cls?.sim_tier === 1 && <p className="sub">Same walks as the base: gaze is recomputed on the recorded walks of {baseSeeds.length ? `seed${baseSeeds.length > 1 ? 's' : ''} ${baseSeeds.join(', ')}` : 'the base (compute it first)'}; exact, no seed noise.</p>}
-        {cls?.sim_tier === 2 && <>
-          <p className="sub">This change moves people (walk grid, routes or where they stand): the plan must be simulated again, so B uses new walks.</p>
-          <button disabled={r?.phase === 'running' || !ctl.ev.applied} onClick={() => ctl.rerun()}>Re-run B (headless, seed {baseSeeds[0] ?? runSetSeeds[0] ?? 1}; ≈ {ctl.gazeRun.firstWall_s ? Math.max(1, Math.round(ctl.gazeRun.firstWall_s / 60)) : 4} min)</button>
+        {cls?.sim_tier === 1 && <p className="sub">Same walks as the Base: where people look is recomputed on the recorded walks of {baseSeeds.length ? `simulated day${baseSeeds.length > 1 ? 's' : ''} ${baseSeeds.join(', ')}` : 'the Base (compute it first)'}; exact, no day-to-day noise.</p>}
+        {/* Status (R8a): up to date once the Variant of this edit set is simulated; otherwise what is not simulated yet. */}
+        {upToDate ? <p className="status ok" data-testid="whatif-status">✓ up to date</p> : ctl.variant.edits.length > 0 && cls && cls.sim_tier > 0 && <p className="sub" data-testid="whatif-status">{pending.length} edit{pending.length === 1 ? '' : 's'} not simulated yet: {pending.join('; ')}</p>}
+        {warnings.length > 0 && <div className="warnbox" role="alert"><b>Check before simulating:</b><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
+        {cls?.sim_tier === 2 && !upToDate && <>
+          <p className="sub">This change moves people (walk grid, routes or where they stand): the Variant must be simulated again, with new walks.</p>
+          <button className="primary" disabled={r?.phase === 'running' || !ctl.ev.applied} onClick={() => ctl.rerun()}>Simulate variant (simulated day {baseSeeds[0] ?? runSetSeeds[0] ?? 1}; ≈ {ctl.gazeRun.firstWall_s ? Math.max(1, Math.round(ctl.gazeRun.firstWall_s / 60)) : 4} min)</button>
         </>}
         {(r?.phase === 'running' || timing) && <p className="sub">{r?.phase === 'running' ? r.message : timing}</p>}
-        {!baseSeeds.length && <p className="sub">{st.phase === 'running' ? `Computing the base gaze (A), seed ${st.running}: ${Math.round(100 * st.progress)} %` : 'The base gaze (A) starts when this tab opens.'}</p>}
-        {more.length > 0 && baseSeeds.length > 0 && <button disabled={st.phase === 'running'} onClick={() => ctl.gazeRun.request(runSetSeeds)}>Base gaze over all {runSetSeeds.length} run-set seeds (keeps their walks for re-gaze, up to {WHATIF_STORE_MB} MB; held {fmt(ctl.gazeRun.storeMB(), 0)} MB)</button>}
+        {!baseSeeds.length && (st.phase === 'running' ? <p className="sub">Computing where people look in the Base, simulated day {st.running}: {Math.round(100 * st.progress)} %</p>
+          : <p className="sub">What-if compares where people look before and after your edits; the Base needs computing once. <button className="primary" onClick={onComputeBase} disabled={!onComputeBase}>Compute where people look ({estimate ?? minText(NaN)})</button></p>)}
+        {more.length > 0 && baseSeeds.length > 0 && <button disabled={st.phase === 'running'} onClick={() => ctl.gazeRun.request(runSetSeeds)}>Base over all {runSetSeeds.length} simulated days (keeps their walks for re-gaze, up to {WHATIF_STORE_MB} MB; held {fmt(ctl.gazeRun.storeMB(), 0)} MB)</button>}
       </section>
       <section className="panel" aria-label="element palette">
         <h3>Add an element</h3>
-        <p className="sub">Lines (drag on B): {tool.kind === 'place' ? `placing ${presetOf(tool.preset)?.label}: ${presetOf(tool.preset)?.shape === 'segment' ? 'drag from one end to the other' : 'click where it goes'} · Esc cancels` : 'walls, partitions, screens'}</p>
+        <p className="sub">Lines (drag on the Variant): {tool.kind === 'place' ? `placing ${presetOf(tool.preset)?.label}: ${presetOf(tool.preset)?.shape === 'segment' ? 'drag from one end to the other' : 'click where it goes'} · Esc cancels` : 'walls, partitions, screens'}</p>
         <div className="palette">{segs.map(presetBtn)}</div>
-        <p className="sub">Footprints (click on B): furniture and objects</p>
+        <p className="sub">Footprints (click on the Variant): furniture and objects</p>
         <div className="palette">{polys.map(presetBtn)}</div>
-        <p className="sub">Preset values are assumptions; every field can be changed. Seat, counter and gathering uses are stored and shown only (Layer 1, not simulated yet).</p>
+        <TypedPlace ctl={ctl} />
+        <p className="sub">Preset values are assumptions; every field can be changed. Seat, counter and gathering uses are stored and shown only (seating behaviour comes later).</p>
       </section>
-      {sel ? <Properties ctl={ctl} o={sel} /> : <section className="panel"><p className="sub">Select an element on B (click it) to see and change its height, bottom, see-through, walk-through and use. Existing furniture of the plan can be changed too.</p></section>}
+      {sel ? <Properties ctl={ctl} o={sel} /> : <section className="panel"><p className="sub">Select an element on the Variant (click it) to see and change its height, bottom, see-through, walk-through and use. Existing furniture of the plan can be changed too.</p></section>}
       <section className="panel" aria-label="edits">
         <header className="row"><h3>Edits ({ctl.variant.edits.length})</h3><span className="row gap"><button disabled={!ctl.variant.edits.length} onClick={() => ctl.undo()}>undo</button><button disabled={!ctl.variant.edits.length} onClick={() => ctl.reset()}>clear</button></span></header>
-        <ol className="edits">{ctl.variant.edits.map((e, i) => <li key={i}>{e.op === 'add' ? `add ${e.element.name ?? e.element.category ?? ''} ${e.element.id}` : e.op === 'remove' ? `remove ${e.id}` : e.op === 'move' ? `move ${e.id} ${e.rotate_deg ? `rotate ${e.rotate_deg}°` : `by ${fmt(e.translate[0], 2)}, ${fmt(e.translate[1], 2)} m`}` : `set ${Object.keys(e.set).concat((e.unset ?? []).map((k) => `−${k}`)).join(', ')} on ${e.id}`}</li>)}</ol>
+        {/* The edit log in plain words (R8e): "Meeting table: height 0.75 m → 1.8 m", "frosted glass → clear glass". */}
+        <ol className="edits">{ctl.variant.edits.map((e, i) => <li key={i} title={e.op === 'add' ? e.element.id : e.id}>{editText(e, beforeLookup(ctl.base, ctl.variant.edits, i))}</li>)}</ol>
       </section>
       <section className="panel" aria-label="save and load">
         <h3>Save · load · export</h3>
@@ -296,3 +327,9 @@ export function WhatIfRail({ ctl, runSetSeeds }: { ctl: WhatIfCtl; runSetSeeds: 
   );
 }
 
+
+/** "What-if 1" (the old default name) reads "Variant 1" (R6b): A / B words stay for plan comparison only. */
+export function variantName(name: string | undefined): string {
+  if (!name) return 'Variant';
+  return name.replace(/^What-if\b/, 'Variant');
+}

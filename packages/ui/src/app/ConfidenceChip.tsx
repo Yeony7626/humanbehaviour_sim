@@ -12,7 +12,11 @@ export function chipText(c: Confidence): string {
   return `${c.label} · ${shortName(c.assumptions[0])}${c.assumptions.length > 1 ? ` +${c.assumptions.length - 1}` : ''}`;
 }
 
+/** The compact pill (UX loop 1, R6f): a mark and one word; the full provenance is the hover legend (title). */
+export const CHIP_SHORT: Record<Confidence['cls'], string> = { geometry: '◆ exact', sourced: '● measured', assumption: '○ assumed', artefact: '△ model note' };
+
 export function ConfidenceChip({ c }: { c: Confidence | null | undefined }) {
   if (!c) return null;
-  return <i className={`conf conf-${c.cls}`} data-confidence={c.cls} title={c.tip}>{chipText(c)}</i>;
+  return <i className={`conf conf-${c.cls}`} data-confidence={c.cls} title={`${chipText(c)}
+${c.tip}`} aria-label={chipText(c)}>{CHIP_SHORT[c.cls]}</i>;
 }

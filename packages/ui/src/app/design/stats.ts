@@ -54,5 +54,5 @@ export function fmtMeanCi(mean: number, ci: number, digits = 1): [string, string
   return [m === '-0' || /^-0\.0*$/.test(m) ? m.slice(1) : m, r(ci)];
 }
 
-/** "48.3 ± 3.1 s" · "16.3 s" (geometry) · "5 s (1 seed)": the one rounding rule of charts/format.ts (R4-FIX6c). */
+/** "48.3 ± 3.1 s" · "16.3 s" (geometry) · "5 s (1 day)": the one rounding rule of charts/format.ts (R4-FIX6c). */
 export const fmtStat = (s: Stat, unit: string, digits = 1, scale = 1, kind?: NumKind): string => fmtStatRule(s, unit, digits, scale, kind);

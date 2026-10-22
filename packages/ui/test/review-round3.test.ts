@@ -131,19 +131,19 @@ describe('R3-FIX4 / R3-FIX5 flow stamp, busiest link, captions', () => {
     expect(pv.hourShare).toBeCloseTo(1 / 12, 9);
     expect(toggleChip(c, 'peak', 'day')).toBe(`busiest link 30 → 20 /h (−33 %) · peak hour carries ${Math.round((100 * 50) / 144)} % of the day vs 8.3 % for an average hour`);
     expect(toggleChip(c, 'peak', 'clock')).toBe('');
-    expect(soFarToast(c)).toBe('Now showing seed 1 counts so far, not the 5-seed mean');
+    expect(soFarToast(c)).toBe('Now showing day 1 counts so far, not the 5-day average'); // UX loop 1 (R6a): days, not seeds
   });
 
   it('caption.describes_what_is_drawn', () => {
-    expect(captionOf('replay', null, 9900, 25200, 1, 5, { field: 'dwell', window: 'run', excludeDesks: true })).toBe('Dwell: hours spent per m² over the whole run (seed 1), own desks left out; darker = people linger.');
-    expect(captionOf('replay', null, 10080, 25200, 1, 5, { field: 'los', window: 'run' })).toBe('How crowded it is around each standing person at 09:48 (seed 1): A = free … F = jammed.'); // plain wording (R4-FIX2d)
-    expect(captionOf('flow', null, 0, 25200, 1, 5)).toBe('Flow appears when the run set finishes.');
+    expect(captionOf('replay', null, 9900, 25200, 1, 5, { field: 'dwell', window: 'run', excludeDesks: true })).toBe('Dwell: hours spent per m² over the whole run (day 1), own desks left out; darker = people linger.');
+    expect(captionOf('replay', null, 10080, 25200, 1, 5, { field: 'los', window: 'run' })).toBe('How crowded it is around each standing person at 09:48 (day 1): A = free … F = jammed.'); // plain wording (R4-FIX2d)
+    expect(captionOf('flow', null, 0, 25200, 1, 5)).toBe('Flow appears when the simulation finishes.'); // UX loop 1 (R6a)
     const c = new FlowController();
     c.update({ set });
     c.setShow({ lines: false, doors: false, ribbons: true });
     // Round 4 (R4-FIX4c): with ribbons only, caption and badge read "trips/day from desk zones · 5-seed mean".
-    expect(captionOf('flow', c, 0, 25200, 1, 5)).toBe('Ribbons: trips/day from desk zones · 5-seed mean.');
-    expect(c.windowBadge()).toBe('trips/day from desk zones · 5-seed mean');
+    expect(captionOf('flow', c, 0, 25200, 1, 5)).toBe('Ribbons: trips/day from desk zones · 5-day average.'); // UX loop 1 (R6a)
+    expect(c.windowBadge()).toBe('trips/day from desk zones · 5-day average'); // UX loop 1 (R6a)
   });
 
   it('flow.per_100_arrived_scale', () => {

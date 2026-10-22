@@ -37,27 +37,27 @@ export function captionOf(view: Question | 'flow' | 'replay', c: FlowController 
   if (view === 'replay') {
     const f: FieldLayer = layers?.field ?? 'none', win = layers?.window === 'hour' ? `over the hour around ${at}` : 'over the whole run';
     const doors = layers?.doorCounts && !x.dim3d ? ` Numbers on doors: door totals, ${layers.window === 'hour' ? `the hour around ${at}` : 'whole run'}.` : '';
-    if (f === 'dwell') return `Dwell: hours spent per m² ${win} (seed ${sd}), own desks ${layers?.excludeDesks === false ? 'included' : 'left out'}; darker = people linger.${doors}`;
-    if (f === 'density') return `Density: people per m² on average ${win} (seed ${sd}); darker = more crowded.${doors}`;
-    if (f === 'flow') return `Walking: people passing each cell ${win} (seed ${sd}); darker = more people walk through.${doors}`;
-    if (f === 'los') return `How crowded it is around each standing person at ${at} (seed ${sd}): A = free … F = jammed.${doors}`;
+    if (f === 'dwell') return `Dwell: hours spent per m² ${win} (day ${sd}), own desks ${layers?.excludeDesks === false ? 'included' : 'left out'}; darker = people linger.${doors}`;
+    if (f === 'density') return `Density: people per m² on average ${win} (day ${sd}); darker = more crowded.${doors}`;
+    if (f === 'flow') return `Walking: people passing each cell ${win} (day ${sd}); darker = more people walk through.${doors}`;
+    if (f === 'los') return `How crowded it is around each standing person at ${at} (day ${sd}): A = free … F = jammed.${doors}`;
     if (f === 'vga') return `Visibility: how much of the floor can be seen from each spot (sightlines, plan geometry); darker = more visible.${doors}`;
-    return `Where everyone is at ${at} (one simulated day, seed ${sd}); press ▶ play to watch it move.${doors}`;
+    return `Where everyone is at ${at} (one simulated day, day ${sd}); press ▶ play to watch it move.${doors}`;
   }
   if (view === 'flow') {
     const v = c?.view();
-    if (!c || !v) return 'Flow appears when the run set finishes.';
+    if (!c || !v) return 'Flow appears when the simulation finishes.';
     const m = c.mode, S = c.show, pk = c.set?.peak;
-    const when = m === 'peak' ? `busiest hour ${pk ? `${hhmm(start_s + pk.t0)}–${hhmm(start_s + pk.t1)}` : ''}, ${nSeeds}-seed mean`
-      : m === 'day' ? `whole day as an average hour, ${nSeeds}-seed mean` : `so far up to ${hhmm(start_s + c.clock.t)}, seed ${c.clockFlow?.seed ?? 1}`;
+    const when = m === 'peak' ? `busiest hour ${pk ? `${hhmm(start_s + pk.t0)}–${hhmm(start_s + pk.t1)}` : ''}, ${nSeeds}-day average`
+      : m === 'day' ? `whole day as an average hour, ${nSeeds}-day average` : `so far up to ${hhmm(start_s + c.clock.t)}, day ${c.clockFlow?.seed ?? 1}`;
     const per = c.normLabel;
-    if (!S.lines && !S.doors && S.ribbons && !c.trailsShown() && !(S.heat && m === 'clock')) return `Ribbons: trips/day${per} from desk zones · ${m === 'clock' ? `so far, seed ${c.clockFlow?.seed ?? 1}` : `${nSeeds}-seed mean`}.`;
+    if (!S.lines && !S.doors && S.ribbons && !c.trailsShown() && !(S.heat && m === 'clock')) return `Ribbons: trips/day${per} from desk zones · ${m === 'clock' ? `so far, day ${c.clockFlow?.seed ?? 1}` : `${nSeeds}-day average`}.`;
     const parts: string[] = [];
     if (S.lines) parts.push(`Lines: people walking each route per ${m === 'clock' ? 'day so far (last 30 min in full)' : 'hour'}${per}, ${when}`);
     if (S.doors) parts.push(`${S.lines ? 'arrows' : 'Door arrows'}: crossings into and out of each door${S.lines ? '' : `, ${when}`}`);
-    if (S.ribbons) parts.push(`ribbons: trips per day${per} from desk zones to each destination, ${m === 'clock' ? `so far, seed ${c.clockFlow?.seed ?? 1}` : `whole day, ${nSeeds}-seed mean`}`);
-    if (c.trailsShown()) parts.push(`trails: each person's last ${durText(c.trailS())} of walking (seed ${c.clockFlow?.seed ?? 1})`);
-    if (S.heat && m === 'clock') parts.push(`heat: time spent per m² so far (seed ${c.clockFlow?.seed ?? 1})`);
+    if (S.ribbons) parts.push(`ribbons: trips per day${per} from desk zones to each destination, ${m === 'clock' ? `so far, day ${c.clockFlow?.seed ?? 1}` : `whole day, ${nSeeds}-day average`}`);
+    if (c.trailsShown()) parts.push(`trails: each person's last ${durText(c.trailS())} of walking (day ${c.clockFlow?.seed ?? 1})`);
+    if (S.heat && m === 'clock') parts.push(`heat: time spent per m² so far (day ${c.clockFlow?.seed ?? 1})`);
     if (x.dim3d && parts.length) parts.push('3D: lines as floor ribbons, the busiest only; door arrows raised');
     return parts.length ? `${parts.join('; ')}.` : 'No flow layer is switched on: tick flow lines, doors or ribbons.';
   }
@@ -135,7 +135,7 @@ export function flowAnswer(c: FlowController, plan: Plan, cfg: RunConfig, start_
   const n = busyText(b.n), geo = doorGeom(plan), g = b.door ? geo.get(b.door) : undefined;
   const what = b.kind === 'door' ? 'door' : 'corridor';
   if (c.mode === 'clock') {
-    return { found: `the busiest ${what} so far (seed ${c.clockFlow?.seed ?? 1}, to ${hhmm(start_s + c.clock.t)}) is ${b.name}, ${n} people so far${c.normLabel}`, change: 'Change: none flagged (crowding is graded in the peak-hour and whole-day windows)', ribbonsOnly: false, headline: n };
+    return { found: `the busiest ${what} so far (day ${c.clockFlow?.seed ?? 1}, to ${hhmm(start_s + c.clock.t)}) is ${b.name}, ${n} people so far${c.normLabel}`, change: 'Change: none flagged (crowding is graded in the peak-hour and whole-day windows)', ribbonsOnly: false, headline: n };
   }
   const spots = busiestSpots(plan, v, cfg, 5, c.norm), worst = spots.reduce<string>((w, s) => (s.los > w ? s.los : w), 'A');
   const rate = b.kind === 'door' && g && !g.open && g.width > 0 ? ((b.inn ?? 0) + (b.out ?? 0)) / (c.norm || 1) / 60 / g.width : NaN;
@@ -148,7 +148,7 @@ export function flowAnswer(c: FlowController, plan: Plan, cfg: RunConfig, start_
 
 export function FlowShows({ c, plan, cfg, onShow, start_s = 0 }: { c: FlowController; plan: Plan; cfg: RunConfig; onShow: (s: Spot) => void; start_s?: number }) {
   const v = c.view();
-  if (!v) return <section className="panel shows"><h3>What this view shows</h3><p className="muted">Flow appears when the run set finishes.</p></section>;
+  if (!v) return <section className="panel shows"><h3>What this view shows</h3><p className="muted">Flow appears when the simulation finishes.</p></section>;
   const ans = flowAnswer(c, plan, cfg, start_s);
   const spots = busiestSpots(plan, v, cfg, 5, c.norm);
   // One ranked list on one measure (R5-FIX5): the busiest is its first item; the top three below come from the same list.
@@ -211,7 +211,7 @@ export function ReplayShows({ session, start_s }: { session: RunSession; start_s
       <h3>What this view shows</h3>
       {busiest && <p className="answerline"><b>Busiest moment:</b> {busiest}.</p>}
       <ul className="shows-l">
-        <li>Playhead: <b>{Number.isFinite(t) ? hhmm(start_s + t) : '--:--'}</b> (seed {session.resolved?.run.seed ?? 1})</li>
+        <li>Playhead: <b>{Number.isFinite(t) ? hhmm(start_s + t) : '--:--'}</b> (day {session.resolved?.run.seed ?? 1})</li>
         <li>People in the building: <b>{f.length ? n : '–'}</b></li>
         <li>Longest queue now: <b>{ql ? `${ql} at the ${qName}` : 'nobody queueing'}</b></li>
       </ul>

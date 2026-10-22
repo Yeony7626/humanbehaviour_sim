@@ -8,7 +8,10 @@
 // ▲ / ▼ in the B − A pair (R4-FIX6); plan display names (R4-FIX6f). Delta maps per 100 people who arrived by default,
 // the largest difference ringed and printed from the drawn aggregate, a fixed walk domain, labels that never print a
 // zero and stay readable on dark fills (R4-FIX7), and a room click giving A · B · B − A (R4-FIX1e).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { abStore, deskCount, durationOf, scenarioLabel, shortPlan, type AbStore } from './abStore';
+import { jobs, minText, workOf } from '../app/jobs';
+import { VIEW_ANSWERS } from '../app/viewAnswers';
 import type { PartialRunConfig, Plan } from '@behavior-sim/sim-core';
 import { abCompare, type AbResult } from './compare';
 import { withDeskPolicy, type DeskPolicy } from '../runset/deskPolicy';
@@ -17,6 +20,7 @@ import { fmt } from '../charts/core';
 import { kindOfUnit, meanCiParts, type NumKind } from '../charts/format';
 import { downloadText } from '../export/download';
 import { toCsv } from '../export/csv';
+import { exportSummaryPng, textsOf, visibleCanvases } from '../export/summary';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from '../app/design/seedSet';
 import { PER_PERSON_HOUR_HOW, PER_PH, QUESTIONS, type DesignModel, type Question } from '../app/design/model';
 import { deltaUnit, questionSentence, questionTally, rowVerdict, sameMark, scorecardRows, showRel, shownVerdict, summaryLines, type Row } from './scorecard';
@@ -47,150 +51,145 @@ import { perRun } from '../app/design/findings';
 import { ConfidenceChip } from '../app/ConfidenceChip';
 import { rowConfidence } from '../app/design/confidence';
 import { RobustnessPanel, RobustBadge } from './RobustnessPanel';
-import { RobustnessCheck } from './robustnessRun';
+import type { RobustnessCheck } from './robustnessRun';
 import { robustSentence, type RowRobustness } from './robustness';
 import { GazeAb } from '../gaze/GazeAb';
 
-/** Plan key (PLANS) of a scene's plan, and its A/B partner (R2F8c). */
-export function planPair(sceneId: string): { a: string; b: string } | null {
-  const sc = SCENES.find((s) => s.id === sceneId);
-  const a = sc && Object.entries(PLANS).find(([, p]) => p.json === sc.plan)?.[0];
-  return a && sc?.abPartner ? { a, b: sc.abPartner } : null;
-}
+export { planPair, scenarioLabel } from './abStore';
 
-/** Scenario label of a scene (R4-FIX6f): the scenario part of its name ("office day"), never the plan option. */
-export const scenarioLabel = (name: string) => sceneNameParts(name).scenario || name;
 /** Scenes that differ only by plan collapse into one scenario entry (the first). */
 function scenarioOptions() {
   const seen = new Map<string, string>();
   for (const s of SCENES.filter((x) => !x.config.population)) { const k = `${scenarioLabel(s.name)}|${JSON.stringify(s.config)}`; if (!seen.has(k)) seen.set(k, s.id); }
   return [...seen.values()].map((id) => ({ id, label: scenarioLabel(SCENES.find((s) => s.id === id)!.name) }));
 }
-const canonicalScenario = (id: string) => { const s = SCENES.find((x) => x.id === id); if (!s) return id; const k = `${scenarioLabel(s.name)}|${JSON.stringify(s.config)}`; return SCENES.find((x) => !x.config.population && `${scenarioLabel(x.name)}|${JSON.stringify(x.config)}` === k)?.id ?? id; };
 
-/** A/B view. Stays mounted while another tab shows (App hides it), so a running or finished comparison survives a tab
- *  switch (R2F8b); plans and scenario start from the review scene and its A/B partner (R2F8c). */
-export function AbView({ env, reviewScene, deskPolicy = 'assigned', onRunning, onFlowTops }: { env: { build_hash: string; engine: string }; reviewScene?: string; /** Desk policy set beside the review's Run (owner 2026-10-20); both sides run with it. */ deskPolicy?: DeskPolicy; onRunning?: (on: boolean) => void; /** Peak-hour flow tops per plan id, for the single-plan ghost reference (R3-FIX10). */ onFlowTops?: (t: Record<string, number>) => void }) {
-  const init = (reviewScene && planPair(reviewScene)) || { a: 'office-floor', b: 'office-floor-cafe-moved' };
-  const scenarioOf = (id?: string) => canonicalScenario(id && SCENES.some((s) => s.id === id && !s.config.population) ? id : 'office-day');
-  const [planA, setPlanA] = useState(init.a);
-  const [planB, setPlanB] = useState(init.b);
-  const [sceneId, setSceneId] = useState(() => scenarioOf(reviewScene));
-  const [nSeeds, setNSeeds] = useState(DEFAULT_SEEDS);
-  const [sets, setSets] = useState<[SeedSet, SeedSet] | null>(null);
-  const [result, setResult] = useState<AbResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [, setTick] = useState(0);
-  const scene = SCENES.find((s) => s.id === sceneId)!;
-  // Robustness check (owner decision 2026-10-20): one per finished A/B; a new A/B run drops it.
-  const [check, setCheck] = useState<RobustnessCheck | null>(null);
-  // Only finished variants re-render the view (the panel follows the progress itself).
-  useEffect(() => (check ? check.onResult(() => setTick((n) => n + 1)) : undefined), [check]);
-  const checkRef = useRef(check); checkRef.current = check;
-  useEffect(() => () => { checkRef.current?.cancel(); }, []);
+/**
+ * A fold that mounts its content only while open (UX loop 1, R1a): the A/B page renders the verdict card and the headline
+ * rows first; each question's table, the flow panes, the delta maps and gaze mount when the user opens them, so the page
+ * is never built at 30 000+ px in one go and only the open folds hold canvases.
+ */
+export function Fold({ summary, children, defaultOpen = false, className, testId }: { summary: ReactNode; children: () => ReactNode; defaultOpen?: boolean; className?: string; testId?: string }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <details className={`fold ${className ?? ''}`} open={open} data-testid={testId} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>{summary}</summary>
+      {open && children()}
+    </details>
+  );
+}
 
-  useEffect(() => { if (!sets) return; const a = sets[0].onChange(() => setTick((n) => n + 1)), b = sets[1].onChange(() => setTick((n) => n + 1)); return () => { a(); b(); }; }, [sets]);
-  // Cancel only when the view really goes away (page unload / a new run), never on a tab switch (the view stays mounted).
-  const setsRef = useRef(sets); setsRef.current = sets;
-  useEffect(() => () => { setsRef.current?.[0].cancel(); setsRef.current?.[1].cancel(); }, []);
-  // Follow the review scene until a comparison has been run (R2F8c).
+function useStore(st: AbStore) {
+  const [, tick] = useState(0);
   useEffect(() => {
-    if (sets || !reviewScene) return;
-    const pp = planPair(reviewScene);
-    if (pp) { setPlanA(pp.a); setPlanB(pp.b); }
-    setSceneId(scenarioOf(reviewScene));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reviewScene]);
+    // Progress ticks arrive many times a second while both sets run: one re-render per animation frame at most.
+    let raf = 0;
+    const off = st.onChange(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick((n) => n + 1); }); });
+    return () => { off(); cancelAnimationFrame(raf); };
+  }, [st]);
+}
 
-  const run = async () => {
-    sets?.[0].cancel(); sets?.[1].cancel();
-    check?.cancel(); setCheck(null);
-    setError(null); setResult(null);
-    const seeds = seedsFrom(1, nSeeds);
-    const config: PartialRunConfig = withDeskPolicy({ ...scene.config, run: { ...scene.config.run!, seed: seeds[0] } }, deskPolicy);
-    const a = new SeedSet(PLANS[planA].json, config, seeds, env, 'ab-A'), b = new SeedSet(PLANS[planB].json, config, seeds, env, 'ab-B');
-    a.trajectoriesFirst = b.trajectoriesFirst = true; // time-lapse and trails of seed 1 in the flow panes
-    setSets([a, b]);
-    await Promise.all([a.run(), b.run()]);
-    const err = a.state.phase === 'error' ? a.state.message : b.state.phase === 'error' ? b.state.message : null;
-    if (err) { setError(err); return; }
-    try { setResult(abCompare({ config, records: a.runs.map((r) => r.record) }, { config, records: b.runs.map((r) => r.record) })); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-  };
-
-  const running = !!sets && sets.some((s) => s.state.phase === 'running' || s.state.phase === 'analysing');
-  const startCheck = () => {
-    if (!sets || !sets[0].model || !sets[1].model) return;
-    check?.cancel();
-    const wall = Math.max(sets[0].timings.full_s ?? 0, sets[1].timings.full_s ?? 0) || undefined;
-    const c = new RobustnessCheck(sets[0].rawPlan, sets[1].rawPlan, sets[0].config, sets[0].model, sets[1].model, env, wall);
-    setCheck(c);
-    (globalThis as { __abRobust?: RobustnessCheck }).__abRobust = c; // console / scripted runs
-    void c.run();
-  };
-  useEffect(() => { onRunning?.(running); }, [running, onRunning]);
+/** A/B view. Mounted only while its tab shows (R1b); the comparison lives in the A/B store (abStore.ts), so a running or
+ *  finished comparison survives a tab switch (R2F8b); plans and scenario start from the review scene and its partner. */
+export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }: { env: { build_hash: string; engine: string }; reviewScene?: string; /** Desk policy set beside the review's Run ; both sides run with it. */ deskPolicy?: DeskPolicy; /** The Design review's run set, reused for a side with the same plan, config, days and build (R3e). */ reviewSet?: SeedSet | null }) {
+  const st = abStore(env);
+  useStore(st);
+  useEffect(() => { if (reviewScene) st.followReview(reviewScene, deskPolicy); }, [st, reviewScene, deskPolicy]);
+  useEffect(() => { st.reviewSet = reviewSet ?? null; st.emit(); }, [st, reviewSet]);
+  const { form: f, sets, result, check, error } = st;
+  const running = st.running;
   const ma = sets?.[0].model, mb = sets?.[1].model;
   const baseRows = useMemo(() => (ma && mb ? scorecardRows(ma, mb) : null), [ma, mb]);
   const robust = useMemo(() => (check && baseRows ? check.result(baseRows) : null), [check, baseRows, check?.version]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Quick look (owner decision 2026-10-20): the first paired day of A and B is compared as soon as both are in; the N
-  // paired seeds replace it in place when they finish (a small toast says so).
-  const [quickRes, setQuickRes] = useState<{ sets: [SeedSet, SeedSet]; r: AbResult } | null>(null);
-  useEffect(() => {
-    if (!sets || result || (quickRes && quickRes.sets === sets)) return;
-    const [a, b] = sets;
-    if (!a.quick || !b.quick) return;
-    try { setQuickRes({ sets, r: abCompare({ config: a.config, records: a.quick.model.records }, { config: b.config, records: b.quick.model.records }) }); }
-    catch { /* the full compare reports a refusal */ }
-  });
+  const quickRes = st.quickRes;
   const tierAB: 'quick' | 'full' | null = result && ma && mb ? 'full' : quickRes && sets && quickRes.sets === sets && sets[0].quick && sets[1].quick ? 'quick' : null;
   const prevAB = useRef(tierAB);
-  useEffect(() => { if (prevAB.current === 'quick' && tierAB === 'full' && sets) toast(`A/B ${updatedToast(sets[0].seeds.length).replace('days', 'paired days')}`, 5000); prevAB.current = tierAB; }, [tierAB, sets]);
+  useEffect(() => { if (prevAB.current === 'quick' && tierAB === 'full' && sets) toast(`A/B updated with ${sets[0].seeds.length} simulated days per plan`, 5000); prevAB.current = tierAB; }, [tierAB, sets]);
   const qa = tierAB === 'full' ? ma : sets?.[0].quick?.model, qb = tierAB === 'full' ? mb : sets?.[1].quick?.model;
   const res = tierAB === 'full' ? result : quickRes?.r ?? null;
   const flowsIn = !!sets && (tierAB === 'full' ? !!(sets[0].flow && sets[1].flow) : tierAB === 'quick' ? !!(sets[0].quick?.flow && sets[1].quick?.flow) : false);
   const restPct = sets ? Math.round(100 * (sets[0].state.progress + sets[1].state.progress) / 2) : 0;
-  useEffect(() => {
-    if (!result || !sets) return;
-    const t: Record<string, number> = {};
-    for (const s of sets) if (s.plan && s.flow) t[s.plan.id] = s.flow.views.peak.flowMax;
-    onFlowTops?.(t);
-  }, [result, sets, onFlowTops]);
+  const est = st.estimateMin(f);
+  const days = f.nSeeds;
+  const dur = durationOf(SCENES.find((s) => s.id === f.sceneId)?.config ?? {});
+  const gazeMin = jobs.estimateMin(workOf(deskCount(PLANS[f.planA].json) + deskCount(PLANS[f.planB].json), dur, 1)) - jobs.estimateMin(0);
+  const formChanged = !!st.ranForm && JSON.stringify({ ...st.ranForm, includeGaze: false }) !== JSON.stringify({ ...f, includeGaze: false });
+  const clickRun = () => {
+    if (st.request(f) === 'queued') toast(`${shortPlan(f.planA)} vs ${shortPlan(f.planB)} queued: starts when the current comparison finishes`, 5000);
+  };
+  const lastAt = st.last ? new Date(st.last.at) : null;
   return (
     <div className="ab">
+      <p className="viewanswers" data-testid="view-answers"><b>This view answers:</b> {VIEW_ANSWERS.ab}</p>
       <div className="ab-form">
-        <label>Plan A <select value={planA} onChange={(e) => setPlanA(e.target.value)}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
-        <label>Plan B <select value={planB} onChange={(e) => setPlanB(e.target.value)}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
-        <label>Scenario &amp; population <select value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{scenarioOptions().map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
-        <label>Seeds (paired) <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} style={{ width: 60 }} /></label>
-        <span className="muted" title="Set beside the Design review's Run">desks: {deskPolicy}</span>
-        <button className="primary" disabled={running} onClick={run}>{running ? 'running…' : 'Run A/B'}</button>
+        <label>Plan A <select value={f.planA} onChange={(e) => st.setForm({ planA: e.target.value })}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
+        <label>Plan B <select value={f.planB} onChange={(e) => st.setForm({ planB: e.target.value })}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
+        <label>Scenario &amp; population <select value={f.sceneId} onChange={(e) => st.setForm({ sceneId: e.target.value })}>{scenarioOptions().map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
+        <label className="checks" title="Where eyes land and who is seen, for both plans on one shared scale (one simulated day each)"><input type="checkbox" checked={f.includeGaze} onChange={(e) => st.setForm({ includeGaze: e.target.checked })} />include where people look (+ {minText(gazeMin)})</label>
+        <span className="muted" title="Set beside the Design review's Run">desks: {f.deskPolicy}</span>
+        <button className="primary" onClick={clickRun} title={running ? 'a comparison is running: this one is queued and starts when it finishes' : undefined}>{running ? 'Queue this comparison' : `Run A/B (${minText(est)})`}</button>
+        <details className="advanced"><summary>Advanced: number of simulated days</summary>
+          <label>simulated days <input type="number" min={1} max={20} value={f.nSeeds} onChange={(e) => st.setForm({ nSeeds: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })} style={{ width: 60 }} /></label>
+          <span className="muted"> Both plans see the same {days} days (same people, same arrivals), so differences come from the plan alone.</span>
+        </details>
       </div>
-      {running && sets && !tierAB && <RunProgress title={`Simulating plan A and plan B, ${sets[0].seeds.length} seeds each × ${fmt(sets[0].duration / 3600 || 12, 0)} h${sets[0].quickLook ? ' (quick look: seed 1 of each first)' : ''}`} sets={sets} labels={['A', 'B']} />}
+      {st.queued && (
+        <div className="queuebar" role="status">
+          <b>{shortPlan(st.queued.planA)} vs {shortPlan(st.queued.planB)} queued:</b> starts when the current comparison finishes ({minText((jobs.jobs.find((j) => j.id === 'ab')?.eta ?? NaN) / 60)}).{' '}
+          <button onClick={() => st.stopAndRunQueued()}>Stop the current one and run this now</button>{' '}
+          <button className="ghost" onClick={() => st.dropQueued()}>Drop</button>
+        </div>
+      )}
+      {!sets && !error && (
+        <div className="emptystate" data-testid="ab-empty">
+          <h3>Compare two plans</h3>
+          <p>The same scenario is simulated on both plans over {days} paired days: the same people arrive at the same times, so any difference comes from the plan. Out comes a recommendation, a scorecard per design question and both plans side by side (flows, walk-time and presence differences{f.includeGaze ? ', where people look' : ''}).</p>
+          <p>Estimated time: <b>{minText(est)}</b> on this computer. The first simulated day of both plans gives a provisional answer sooner. Design review stays usable while it runs, and a plan already simulated there is reused.</p>
+          {st.last && lastAt && <p>Last comparison: {lastAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {shortPlan(st.last.form.planA)} vs {shortPlan(st.last.form.planB)} · <button onClick={() => void st.run(st.last!.form)}>open</button> <span className="muted">(restored from the saved results when nothing changed; otherwise simulated again)</span></p>}
+        </div>
+      )}
+      {sets && (st.origin[0] !== 'run' || st.origin[1] !== 'run') && <p className="sub">{st.origin.map((o, i) => (o === 'review' ? `plan ${i ? 'B' : 'A'}: reused from Design review` : o === 'cache' ? `plan ${i ? 'B' : 'A'}: restored from an earlier run` : '')).filter(Boolean).join(' · ')}</p>}
+      {formChanged && !running && <p className="banner">The settings above changed since this comparison ran: press Run A/B to compare them.</p>}
+      {running && sets && !tierAB && <RunProgress jobId="ab" title={`Simulating plan A and plan B, ${sets[0].seeds.length} days each × ${fmt(sets[0].duration / 3600 || 12, 0)} h (the first day of each first)`} sets={sets} labels={['A', 'B']} />}
       {error && <div className="error"><b>Refused:</b> {error}</div>}
-      {tierAB === 'quick' && sets && <div className="quickbanner" data-tier="quick" role="status"><b>{QUICK_LABEL}</b> per plan (seed {sets[0].seeds[0]}, paired) — verdicts that need the ± are marked provisional. The {sets[0].seeds.length} paired seeds replace these numbers when they finish: {restPct} %{running ? '' : ' · analysing'}.</div>}
-      {tierAB === 'full' && sets && <p className="sub tierline t-full" data-tier="full">{fullLabel(sets[0].seeds.length)} (paired)</p>}
-      {tierAB === 'full' && ma && mb && <RobustnessPanel check={check} rows={baseRows ?? []} a={ma} onStart={startCheck} disabled={running} />}
-      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={tierAB === 'quick'} robust={tierAB === 'full' ? robust ?? undefined : undefined} />}
-      {res && sets && flowsIn && <AbFlow key={tierAB ?? ''} a={sets[0]} b={sets[1]} start_s={res.scenario.window.start_s} arrived={[qa?.people.arrived_distinct ?? [], qb?.people.arrived_distinct ?? []]} />}
-      {res && qa && qb && sets && <DeltaMaps key={tierAB ?? ''} a={qa} b={qb} runsA={sets[0].runs} runsB={sets[1].runs} />}
-      {/* Gaze A/B (owner 2026-10-20, gaze; spec §11.1): on demand, one shared scale, per 100 person-h. */}
-      {res && sets && sets[0].plan && sets[1].plan && <GazeAb a={sets[0]} b={sets[1]} env={env} />}
+      {tierAB === 'quick' && sets && <div className="quickbanner" data-tier="quick" role="status"><b>Provisional answer · 1 simulated day of each plan</b> — verdicts that need the range are marked provisional. The {sets[0].seeds.length} days replace these numbers when they finish: {restPct} %{running ? '' : ' · analysing'}.</div>}
+      {tierAB === 'full' && sets && <p className="sub tierline t-full" data-tier="full">{sets[0].seeds.length} simulated days per plan · average and range</p>}
+      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={tierAB === 'quick'} robust={tierAB === 'full' ? robust ?? undefined : undefined} fold />}
+      {tierAB === 'full' && ma && mb && <Fold summary={<b>Robustness of the verdicts{check ? ` · ${robustSummary(check)}` : ''}</b>} testId="fold-robust">{() => <RobustnessPanel check={check} rows={baseRows ?? []} a={ma} onStart={() => st.startCheck()} disabled={running} />}</Fold>}
+      {res && sets && flowsIn && <Fold summary={<b>Flow · plans A and B side by side</b>} testId="fold-flow">{() => <AbFlow key={tierAB ?? ''} a={sets[0]} b={sets[1]} start_s={res.scenario.window.start_s} arrived={[qa?.people.arrived_distinct ?? [], qb?.people.arrived_distinct ?? []]} />}</Fold>}
+      {res && qa && qb && sets && <Fold summary={<b>Difference maps · walk to core, presence, encounters (B − A)</b>} testId="fold-delta">{() => <DeltaMaps key={tierAB ?? ''} a={qa} b={qb} runsA={sets[0].runs} runsB={sets[1].runs} />}</Fold>}
+      {/* Gaze A/B (, gaze; spec §11.1): opt-in with the run (R5d) or on demand, one shared scale. */}
+      {res && sets && sets[0].plan && sets[1].plan && <Fold summary={<b>Where people look · plans A and B{st.ranForm?.includeGaze ? ' (included in this comparison)' : ''}</b>} testId="fold-gaze">{() => <GazeAb a={sets[0]} b={sets[1]} env={env} auto={!!st.ranForm?.includeGaze} />}</Fold>}
     </div>
   );
 }
 
+/** The robustness fold's summary (R5e): never "holds so far (0 of 9)" after a cancel. */
+function robustSummary(c: RobustnessCheck): string {
+  const tested = c.variants.filter((v) => v.phase === 'done' || v.phase === 'cached').length, n = c.variants.length;
+  if (c.state.phase === 'cancelled') return `cancelled · ${tested} of ${n} tested`;
+  if (c.state.phase === 'running') return `${Math.round(100 * c.state.progress)} % · ${tested} of ${n} tested`;
+  if (c.state.phase === 'done') return 'done';
+  return '';
+}
+
 const BETTER_GLYPH = { lower: ['↓', 'lower is better'], higher: ['↑', 'higher is better'] } as const;
 
-export function Scorecard({ r, a, b, provisional = false, robust }: { r: AbResult; a: DesignModel; b: DesignModel;
+export function Scorecard({ r, a, b, provisional = false, robust, fold = false }: { r: AbResult; a: DesignModel; b: DesignModel; /** Each question's table in a closed fold that mounts on open (UX loop 1, R1a). */ fold?: boolean;
   /** Quick look (owner decision 2026-10-20): one paired day; a row without a CI shows its direction as provisional. */ provisional?: boolean;
   /** Robustness check result per row key (owner decision 2026-10-20): a "robust?" badge in the verdict cell. */ robust?: Map<string, RowRobustness> }) {
   const hours = (a.config.run.duration_s ?? 0) / 3600;
-  const rows = scorecardRows(a, b), summary = summaryLines(rows, 3, provisional);
+  const rows = useMemo(() => scorecardRows(a, b), [a, b]), summary = useMemo(() => summaryLines(rows, 3, provisional), [rows, provisional]);
   /** A verdict that only the quick look's one paired day gives (no CI yet). */
   const prov = (x: Row) => provisional && rowVerdict(x) === 'none' && shownVerdict(x, true) !== 'none';
   const verdictText = (x: Row) => { const v = shownVerdict(x, provisional), pv = prov(x) ? ' (provisional, 1 day)' : ''; if (pv) return `${v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : 'same'}${pv}`; return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? (x.d.material === false ? 'same (within the materiality band)' : 'same') : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
-  const csv = () => downloadText('ab-scorecard.csv', toCsv(['question', 'metric', 'kind', 'a_mean', 'a_ci', 'b_mean', 'b_ci', 'delta', 'delta_ci', 'delta_rel', 'verdict', 'seeds', 'a_display', 'b_display', 'delta_display', 'confidence', 'confidence_assumptions', 'robustness'],
-    rows.map((x) => [x.def.q, x.key, x.def.kind, x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.d.rel, x.na ?? verdictText(x), r.seeds.join(' '), x.na ? '' : String(cell(x, x.sa)), x.na ? '' : String(cell(x, x.sb)), x.na ? '' : delta(x), rowConfidence(x, a, b)?.label ?? '', rowConfidence(x, a, b)?.assumptions.join('; ') ?? '', robust?.get(x.key) ? robustSentence(robust.get(x.key)!) : ''])));
+  // The CSV is built after the click has painted (R1d: a click never blocks), with readable column names and the values
+  // as printed first, the exact numbers after (R10c); a toast names the file (R10d).
+  const csv = () => {
+    toast('Preparing the scorecard CSV…', 1500);
+    setTimeout(() => downloadText('ab-scorecard.csv', toCsv(['Question', 'Metric', 'Unit', `Plan A (${planShort(a.plan.id)})`, `Plan B (${planShort(b.plan.id)})`, 'Difference (B − A)', 'Difference %', 'Verdict', 'Confidence', 'Assumptions behind the confidence', 'Holds under other assumptions?', 'Simulated days', 'A average (exact)', 'A range ± (exact)', 'B average (exact)', 'B range ± (exact)', 'Difference (exact)', 'Difference range ± (exact)', 'metric key'],
+      rows.map((x) => { const c = rowConfidence(x, a, b); return [`Q${x.def.q} ${QUESTIONS[x.def.q as Question].title}`, x.label, x.unit, x.na ? '' : String(cell(x, x.sa)), x.na ? '' : String(cell(x, x.sb)), x.na ? '' : delta(x), showRel(x.def) && Number.isFinite(x.d.rel) ? `${x.d.rel >= 0 ? '+' : ''}${fmt(100 * x.d.rel, 0)} %` : '', x.na ?? verdictText(x), c?.label ?? '', c?.assumptions.join('; ') ?? '', robust?.get(x.key) ? robustSentence(robust.get(x.key)!) : '', String(r.seeds.length), x.sa?.mean ?? NaN, x.sa?.ci ?? NaN, x.sb?.mean ?? NaN, x.sb?.ci ?? NaN, x.d.mean, x.d.ci, x.key]; }))), 0);
+  };
   const kindOf = (x: Row): NumKind => (x.def.unit === '%' ? 'pct' : x.perPerson ? 'sig' : kindOfUnit(x.def.unit));
   const cell = (x: Row, s?: Stat) => (x.perPerson ? (s ? fmtStat(s, '', 2, x.def.scale ?? 1, 'sig') : '—') : metricText(x.def, s));
   /** Decimals of the A and B values as printed (R5-FIX8: the Δ is printed at that place). */
@@ -205,11 +204,11 @@ export function Scorecard({ r, a, b, provisional = false, robust }: { r: AbResul
     const sign = m.startsWith('-') ? `−${m.slice(1)}` : `+${m}`;
     return `${sign}${hasCi ? ` ± ${c}` : ''}${deltaUnit(x.def)}`;
   };
-  const verdictTitle = (x: Row) => { const v = rowVerdict(x); if (prov(x)) return `one paired day only (quick look): the direction is provisional until the ${a.seeds.length > 1 ? a.seeds.length : 'N'} paired seeds give the 95 % CI; materiality band applied`; return v === 'secondary' ? 'secondary row: per mean person present (concurrent), no verdict'
+  const verdictTitle = (x: Row) => { const v = rowVerdict(x); if (prov(x)) return `one paired day only (quick look): the direction is provisional until the ${a.seeds.length > 1 ? a.seeds.length : 'N'} paired days give the range; materiality band applied`; return v === 'secondary' ? 'secondary row: per mean person present (concurrent), no verdict'
     : v === 'descriptive' ? (x.descriptive ? 'a total that scales with headcount: descriptive, no better / worse; read the per-person row below' : x.def.key.startsWith('utilisation') ? 'desk utilisation follows the scenario (people per desk), not the plan: descriptive' : 'no better direction: descriptive')
-    : v === 'better' || v === 'worse' ? (x.d.verdict === 'geometry: exact' ? 'plan geometry: no seed variance, the difference is exact' : `the ${r.seeds.length} paired runs agree: the 95 % CI of B − A excludes 0`)
-    : v === 'same' ? (x.d.material === false ? 'the difference is under 1 s or 5 % (shares: 2 percentage points): ≈ same in practice (materiality band, owner 2026-10-20)' : 'the paired runs do not show a difference: the 95 % CI of B − A includes 0, or the geometry is equal')
-    : v === 'none' ? 'one seed or no data: no CI, no verdict' : 'n/a'; };
+    : v === 'better' || v === 'worse' ? (x.d.verdict === 'geometry: exact' ? 'plan geometry: the same every day, so the difference is exact' : `the ${r.seeds.length} paired days agree: the range of B − A does not include 0`)
+    : v === 'same' ? (x.d.material === false ? 'the difference is under 1 s or 5 % (shares: 2 percentage points): ≈ same in practice (materiality band)' : 'the paired runs do not show a difference: the 95 % CI of B − A includes 0, or the geometry is equal')
+    : v === 'none' ? 'one simulated day or no data: no range, no verdict' : 'n/a'; };
   const nameA = planShort(a.plan.id), nameB = planShort(b.plan.id);
   const totals = ([1, 2, 3, 4] as Question[]).reduce((t, q) => { const x = questionTally(rows, q, provisional); return { better: t.better + x.better, worse: t.worse + x.worse, same: t.same + x.same }; }, { better: 0, worse: 0, same: 0 });
   return (
@@ -218,11 +217,22 @@ export function Scorecard({ r, a, b, provisional = false, robust }: { r: AbResul
         <div>
           <h3>Scorecard · A: {nameA} vs B: {nameB}</h3>
           {/* A plain intro (R4-FIX6d); the statistics in "how computed". */}
-          <p className="sub">Same people, same day, only the plan differs; {provisional ? <b className="provisional">quick look: one paired day, so better / worse is provisional until the paired seeds give the ±;</b> : <>better / worse only where the {r.seeds.length} paired runs agree;</>} A seats {a.people.desks}, B {b.people.desks}, so compare the per-person rows. ↓ lower is better, ↑ higher is better (no arrow: descriptive).</p>
+          <p className="sub">Same people, same day, only the plan differs; {provisional ? <b className="provisional">provisional: one simulated day of each plan, so better / worse may change when the other days finish;</b> : <>better / worse only where the {r.seeds.length} simulated days agree;</>} A seats {a.people.desks}, B {b.people.desks}, so compare the per-person rows. ↓ lower is better, ↑ higher is better (no arrow: descriptive).</p>
         </div>
-        <button className="ghost" onClick={csv}>CSV</button>
+        <span className="row gap">
+          <button className="ghost" onClick={csv}>CSV</button>
+          {/* Export summary (R10b): the recommendation card and the plans open below, as one image. */}
+          <button className="ghost" title="the recommendation, the bottom line and the plans currently open below, as one image" onClick={() => {
+            const root = document.querySelector('.ab');
+            exportSummaryPng(`ab-${a.plan.id}-vs-${b.plan.id}-summary.png`, `Plan A: ${nameA} vs plan B: ${nameB}${provisional ? ' · provisional, 1 simulated day' : ` · ${r.seeds.length} simulated days each`}`,
+              [{ heading: 'Recommendation', lines: summary.length ? summary : ['No per-person difference between A and B is large enough to act on.'] },
+               { heading: 'Bottom line', lines: textsOf(root, '.bottomline p', 2) },
+               { heading: 'By question', lines: ([1, 2, 3, 4] as Question[]).map((q) => questionSentence(rows, q, provisional)) }],
+              visibleCanvases(root, 3));
+          }}>Export summary</button>
+        </span>
       </header>
-      {/* The plain summary (owner decision 2026-10-20, item 4): the three largest per-person differences with a verdict. */}
+      {/* The plain summary: the three largest per-person differences with a verdict. */}
       <div className="absummary" data-testid="ab-summary">
         {summary.length ? summary.map((l) => <p key={l}>{l}</p>) : <p>No per-person difference between A and B is large enough to act on (all under 1 s or 5 %, or within the run-to-run spread).</p>}
       </div>
@@ -231,14 +241,15 @@ export function Scorecard({ r, a, b, provisional = false, robust }: { r: AbResul
         <p><b>Bottom line (per person who arrived{provisional ? ', provisional — 1 day' : ''}):</b> B is better on {totals.better} of {totals.better + totals.worse + totals.same} rows with a verdict, worse on {totals.worse}, the same on {totals.same}.</p>
         <p>{([1, 2, 3, 4] as Question[]).map((q) => questionSentence(rows, q, provisional)).filter((x) => /better|worse/.test(x)).join(' ') || 'No question shows a clear difference between A and B.'}</p>
       </div>
-      <PeopleHeader a={a} b={b} r={r} />
+      {fold ? <Fold summary={<b>Who was simulated: desks, people and floor area of A and B</b>} className="table-wrap score people-fold">{() => <PeopleHeader a={a} b={b} r={r} />}</Fold> : <PeopleHeader a={a} b={b} r={r} />}
       {([1, 2, 3, 4] as Question[]).map((q) => {
         const t = questionTally(rows, q, provisional);
-        return (
-          <div key={q} className="table-wrap score">
-            {/* Per-question sentence and strip (R4-FIX6e, R5-FIX8): the same predicate as the cells. */}
+        {/* Per-question sentence and strip (R4-FIX6e, R5-FIX8): the same predicate as the cells. */}
+        const head = <>
             <p className="qsentence">{questionSentence(rows, q, provisional)}</p>
-            <p className="tally"><b>Q{q}:</b> <span style={{ color: DELTA_BETTER }}>▲ B better on {t.better}</span>, <span style={{ color: DELTA_WORSE }}>▼ worse on {t.worse}</span>, = same on {t.same} <span className="muted">(per-person rows; grey rows are descriptive)</span></p>
+            <p className="tally"><b>Q{q}:</b> <span style={{ color: DELTA_BETTER }}>▲ B better on {t.better}</span>, <span style={{ color: DELTA_WORSE }}>▼ worse on {t.worse}</span>, = same on {t.same} <span className="muted">(per-person rows; grey rows are descriptive)</span>{fold && <span className="muted"> · open for the {rows.filter((x) => x.def.q === q).length} rows</span>}</p>
+          </>;
+        const table = () => (
             <table>
               <thead><tr><th>Q{q} · {QUESTIONS[q].title}</th><th>A</th><th>B</th><th>Δ (B − A)</th><th>verdict</th><th>Δ %</th></tr></thead>
               <tbody>{rows.filter((x) => x.def.q === q).map((x) => {
@@ -262,9 +273,10 @@ export function Scorecard({ r, a, b, provisional = false, robust }: { r: AbResul
                   </tr>
                 );
               })}</tbody>
-            </table>
-          </div>
-        );
+            </table>);
+        // Fold mode (R1a): the sentence and tally are the summary; the table mounts when opened.
+        return fold ? <Fold key={q} className="table-wrap score" summary={head} testId={`fold-q${q}`}>{table}</Fold>
+          : <div key={q} className="table-wrap score">{head}{table()}</div>;
       })}
       <details className="how"><summary>how computed</summary>
         <p>Both sides use the same run config, so the same scenario; only the plan differs. {PER_PERSON_HOUR_HOW(Number(fmt(hours, 0)))} Rows in {PER_PH}. Seeds [{r.seeds.join(', ')}] are paired: Δ is computed per seed (B − A) and its 95 % CI is t₀.₉₇₅ × sd(Δ) / √N. A row is ▲ B better or ▼ B worse when that CI excludes 0, otherwise = same; plan-geometry rows (walk times) have no seed variance and are exact. One seed = no CI, labelled. Build {r.build_hash} · day {r.scenario.day_type} · window {fmt(r.scenario.window.start_s / 3600)}–{fmt(r.scenario.window.end_s / 3600)} h · whole run. Numbers: the mean to 3 significant figures and the CI at the mean's decimal place; people to 1 decimal; percentages whole.</p>
@@ -277,7 +289,7 @@ export function Scorecard({ r, a, b, provisional = false, robust }: { r: AbResul
 function PeopleHeader({ a, b }: { a: DesignModel; b: DesignModel; r: AbResult }) {
   const st = (v: number[] | undefined) => statOf(v ?? []);
   // One mean ± CI formatter for this table and the scorecard (R4-FIX6c): people to 1 decimal.
-  const fmtS = (s: Stat) => (Number.isFinite(s.mean) ? fmtStat(s, '', 1, 1, 'people').replace(' (1 seed)', '') : '—');
+  const fmtS = (s: Stat) => (Number.isFinite(s.mean) ? fmtStat(s, '', 1, 1, 'people').replace(' (1 day)', '') : '—');
   const row = (label: string, title: string, fa: string, fb: string) => <tr title={title}><td>{label}</td><td>{fa}</td><td>{fb}</td></tr>;
   return (
     <div className="table-wrap score people">
@@ -285,10 +297,10 @@ function PeopleHeader({ a, b }: { a: DesignModel; b: DesignModel; r: AbResult })
         <thead><tr><th>Denominators</th><th>A: {planShort(a.plan.id)}</th><th>B: {planShort(b.plan.id)}</th></tr></thead>
         <tbody>
           {row('desks', 'anchors (desks) in the plan', String(a.people.desks), String(b.people.desks))}
-          {row('people who arrived (distinct, per day)', 'distinct people in the event log per seed (a lunch re-entry counts once, a no-show not at all), mean ± 95 % CI over the seeds: the denominator of every "per person who arrived" row', fmtS(st(a.people.arrived_distinct)), fmtS(st(b.people.arrived_distinct)))}
-          {row('arrivals including returns from lunch', 'building entries per seed, re-entries after lunch or errands included (run record population.arrived)', fmtS(st(a.people.entries)), fmtS(st(b.people.entries)))}
-          {row('mean people present (concurrent)', 'Σ per-room mean occupancy over the run window, mean ± 95 % CI over the seeds', fmtS(st(a.people.present_mean)), fmtS(st(b.people.present_mean)))}
-          {row('peak people present', 'most people in the rooms at once over the 15-min observer snapshots, mean ± 95 % CI over the seeds', fmtS(st(a.people.present_peak)), fmtS(st(b.people.present_peak)))}
+          {row('people who arrived (distinct, per day)', 'distinct people per simulated day (a lunch re-entry counts once, a no-show not at all), average and range over the days: the denominator of every "per person who arrived" row', fmtS(st(a.people.arrived_distinct)), fmtS(st(b.people.arrived_distinct)))}
+          {row('arrivals including returns from lunch', 'building entries per simulated day, re-entries after lunch or errands included', fmtS(st(a.people.entries)), fmtS(st(b.people.entries)))}
+          {row('mean people present (concurrent)', 'Σ per-room mean occupancy over the day, average and range over the days', fmtS(st(a.people.present_mean)), fmtS(st(b.people.present_mean)))}
+          {row('peak people present', 'most people in the rooms at once over the 15-min snapshots, average and range over the days', fmtS(st(a.people.present_peak)), fmtS(st(b.people.present_peak)))}
           {row('NIA', 'Σ room area of the modelled levels, circulation included (net internal area as drawn)', `${fmt(a.people.nia_m2, 0)} m²`, `${fmt(b.people.nia_m2, 0)} m²`)}
         </tbody>
       </table>
@@ -414,7 +426,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     const m = side === 'a' ? a : b;
     // Value labels go through one collision pass after the room names (R5-FIX10): collected here, placed at the end.
     const values: ValueLabel[] = [];
-    drawPlan(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: false });
+    drawPlan(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: true, conventions: true }); // desks and benching (R5b)
     if (g && data) {
       if (side === 'a') drawField(ctx, v, g, data.fa, data.top, seqRamp(field === 'presence' ? 'presence' : 'encounters'));
       if (side === 'b') drawField(ctx, v, g, data.fb, data.top, seqRamp(field === 'presence' ? 'presence' : 'encounters'));
@@ -438,7 +450,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
       }
     }
     if (side === 'd') drawGhost(ctx, v, a.plan, level);
-    drawWalls(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: false });
+    drawWalls(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: false, conventions: true });
     // Room names on a paper halo, readable on dark fills (R4-FIX7d).
     const dotPts = field === 'core' ? (side === 'd' ? b : m).static.core.rows.filter((r) => r.level === level).map((r) => toScreen(v, r.point[0], r.point[1])) : [];
     // Room names and lift ids win the collision pass (R5-FIX10); the value labels place around them.
@@ -503,7 +515,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   return (
     <section className="panel">
       <header className="row">
-        <div><h3>Delta maps · B − A</h3><p className="sub">One 1 m grid per level over both plates, the same extent and scale on every panel; B − A per named room of B (desk zones of {fmt(T, 0)} m where no room applies). Mean over {n} paired seed{n > 1 ? 's' : ''}, {perR}{per100 ? ', per 100 people who arrived' : ''}.</p></div>
+        <div><h3>Delta maps · B − A</h3><p className="sub">One 1 m grid per level over both plates, the same extent and scale on every panel; B − A per named room of B (desk zones of {fmt(T, 0)} m where no room applies). Average over {n} paired simulated day{n > 1 ? 's' : ''}, {perR}{per100 ? ', per 100 people who arrived' : ''}.</p></div>
       </header>
       <div className="layerbar">
         <div className="seg small">{(['core', 'presence', 'encounters'] as FieldId[]).map((f) => <button key={f} className={field === f ? 'on' : ''} onClick={() => setField(f)}>{f === 'core' ? 'walk to core (desks)' : f === 'presence' ? 'presence (person-h/m²)' : 'encounters (planned + chance)'}</button>)}</div>
@@ -527,7 +539,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
             {ends(`better for B (−${fmt(extOf, 0)} s)`, `(+${fmt(extOf, 0)} s) worse for B`)}
             {!zones && <span className="lg"><i className="xmark">✕</i> desk only in B</span>}
             <span className="lg muted">plan geometry, exact; fixed ±{CORE_DELTA_S} s at {Math.round(CORE_DELTA_ALPHA * 100)} % opacity{zones ? `; each ${fmt(T, 0)} m desk zone with desks in both plans is shaded by mean B − mean A, inside the desk rooms only` : '; desks matched by id or position ≤ 0.5 m'}; dashed grey = A's walls</span></>
-          : data && <><span className="lg">A, B <span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${seqColours.join(',')})` }} /><span>≥ {fmt(data.top, dg)} {cellUnit}</span><span className="muted">mean over {n} seed{n > 1 ? 's' : ''}, {perR}</span></span>
+          : data && <><span className="lg">A, B <span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${seqColours.join(',')})` }} /><span>≥ {fmt(data.top, dg)} {cellUnit}</span><span className="muted">average over {n} simulated day{n > 1 ? 's' : ''}, {perR}</span></span>
             {better ? ends(`better for B (+${fmt(data.ext, dg)})`, `(−${fmt(data.ext, dg)}) worse for B`) : ends(`less in B (−${fmt(data.ext, dg)})`, `(+${fmt(data.ext, dg)}) more in B`)}
             {data.mask && <span className="lg"><i className="sw hatch" />WC (hatched, left out: not modelled reliably)</span>}
             <details className="how"><summary>how computed</summary><p>{unit} · square-root scale for A, B (top = 98th percentile of the cells of both); linear for B − A, colour clipped at the 98th percentile of |room Δ|{data.full > data.ext ? ` (largest ${fmt(data.full, dg)})` : ''} · values printed in rooms of at least {LABEL_MIN_M2} m² and the {LABEL_TOP} largest differences, the rest on hover · {topText('A', data.topA, idx?.a, roomsA, dg, cellUnit, where)}{data.topB.i >= 0 ? ` · ${topText('B', data.topB, idx?.b, roomsB, dg, cellUnit, where)}` : ''} · dashed grey = A's walls{per100 ? ` · per 100 people who arrived: A × 100 / ${fmt(arrA, 1)}, B × 100 / ${fmt(arrB, 1)}` : ''}</p></details></>}

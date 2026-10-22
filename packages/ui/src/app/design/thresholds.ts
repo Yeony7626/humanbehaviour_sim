@@ -38,7 +38,7 @@ export const THRESHOLDS = {
  *  encounter rate divided by people per 100 m² (density-adjusted), the raw per-person-hour headline descriptive; 'raw' =
  *  the verdict on the raw per-person-hour rate. One constant so the owner's answer is a one-line switch. */
 export const Q4_VERDICT_BASIS: 'density' | 'raw' = 'density';
-export const Q4_INTERIM = 'interim — owner to confirm basis';
+export const Q4_INTERIM = 'provisional basis';
 
 /** Materiality (owner decision 2026-10-20, item 2): is a difference `d` against a reference `ref` large enough to call?
  *  Seconds: |d| ≥ 1 s AND |d| ≥ 5 % of |ref|; shares: |d| ≥ 2 percentage points (A); anything else: |d| ≥ 5 % of |ref|. */
@@ -57,7 +57,7 @@ export type ThresholdKey = keyof typeof THRESHOLDS;
 /** A threshold source in plain words for the screen (R5-FIX9): 'A' reads "assumption, for the owner to confirm"; spec
  *  section numbers and source codes are left out (they stay in this table and the docs). */
 export function plainSource(src: string): string {
-  if (src.trim() === 'A') return 'assumption, for the owner to confirm';
+  if (src.trim() === 'A') return 'assumption';
   const s = src
     .replace(/\bspec\s*§\s*[\d.]+(\s*\/\s*§?\s*[\d.]+)*/gi, '')
     .replace(/§\s*[\d.]+/g, '')
@@ -65,6 +65,8 @@ export function plainSource(src: string): string {
     .replace(/\bS\d+\b/g, '')
     .replace(/;\s*restriction to seated rooms A\b/, '; restricted to seated rooms (assumption)')
     .replace(/\bA\b(?=\s*\()/g, 'assumption')
+    // No owner, date or process strings in what the user reads (UX loop 1, R6c).
+    .replace(/\(?(?:A \()?(?:orchestrator proposal|owner(?:-proxy)?(?: decision| note| list)?)[^();]*\)?/gi, '').replace(/\b20\d\d-\d\d-\d\d\b/g, '')
     .replace(/\s{2,}/g, ' ').replace(/\(\s*\)/g, '').replace(/^[\s,;:]+|[\s,;:]+$/g, '');
   return s || 'published benchmark';
 }

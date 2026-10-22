@@ -226,7 +226,7 @@ export function placeCallout(anchor: readonly [number, number], w: number, h: nu
  *  reads "crossings/h (day mean)". */
 export const crossingsUnit = (v: FlowView) => (v.per === 'hour' ? (v.window === 'day' ? 'crossings/h (day mean)' : 'crossings/h') : v.per === 'day' ? 'crossings/day' : 'crossings so far');
 /** "84 ± 6" (N seeds), "84" (one seed / exact count). */
-export const fmtCount = (s: Stat) => formatMeanCI(s, '', 1, 'count').replace(/ \((1 seed|same in every run)\)$/, '');
+export const fmtCount = (s: Stat) => formatMeanCI(s, '', 1, 'count').replace(/ \((1 day|1 seed|same in every run)\)$/, '');
 /** "people/min per metre of door" (R5-FIX9: never "p/min/m" on first read). */
 export const RATE_UNIT = 'people/min per metre of door';
 

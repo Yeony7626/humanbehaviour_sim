@@ -11,9 +11,9 @@ export const WAITING = 'waiting for simulation';
 export const QUICK_LABEL = 'Quick look · 1 simulated day · no ± yet';
 export const PROVISIONAL = 'provisional · 1 day, no ± yet';
 /** "5 days · mean ± 95 % CI"; one day is a single seed with no CI. */
-export const fullLabel = (n: number) => (n > 1 ? `${n} days · mean ± 95 % CI` : '1 simulated day · single seed, no CI');
+export const fullLabel = (n: number) => (n > 1 ? `${n} simulated days · average, range ±` : '1 simulated day · no range yet');
 /** Toast when the N-seed set replaces the quick look. */
-export const updatedToast = (n: number) => `Updated with ${n} days · mean ± 95 % CI`;
+export const updatedToast = (n: number) => `Updated with ${n} simulated days · average and range`;
 
 /** Label of a tier for a set of `n` seeds. */
 export function tierLabel(tier: Tier, n: number): string {

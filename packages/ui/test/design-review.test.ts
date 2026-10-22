@@ -63,7 +63,7 @@ describe('design review', () => {
     expect(pairedDelta([10, 10, 10], [11.9, 12, 12.1]).verdict).toBe('clear difference');
     expect(pairedDelta([10, 12, 11], [11, 11, 11]).verdict).toBe('within noise');
     expect(pairedDelta([1], [2]).verdict).toBe('single seed');
-    expect(fmtStat(statOf([5]), 's')).toBe('5 s (1 seed)');
+    expect(fmtStat(statOf([5]), 's')).toBe('5 s (1 day)'); // UX loop 1 (R6a)
   });
 
   it('worker.headless_posts_events', async () => {

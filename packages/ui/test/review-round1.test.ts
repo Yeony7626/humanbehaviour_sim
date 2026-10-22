@@ -19,7 +19,7 @@ describe('review round 1', () => {
     expect(fmtMeanCi(13.7512, 0.4234)).toEqual(['13.75', '0.42']);
     expect(fmtMeanCi(0.03123, 0.00812)).toEqual(['0.0312', '0.0081']);
     expect(fmtMeanCi(-0.004, 0.5)).toEqual(['0.00', '0.50']);
-    expect(fmtStat(statOf([5]), 's')).toBe('5 s (1 seed)'); // single seed unchanged
+    expect(fmtStat(statOf([5]), 's')).toBe('5 s (1 day)'); // single day unchanged (UX loop 1, R6a: "1 day", not "1 seed")
     expect(fmtStat({ n: 5, mean: 48.26, sd: 2, ci: 3.1, exact: false }, 's')).toBe('48.3 ± 3.1 s');
   });
 

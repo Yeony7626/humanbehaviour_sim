@@ -22,16 +22,16 @@ export function useFlowState(c: FlowController | null) {
 const winLabel = (c: FlowController, start_s: number, m: FlowMode) => {
   if (m === 'peak') return c.set ? `peak hour ${hhmm(start_s + c.set.peak.t0)}–${hhmm(start_s + c.set.peak.t1)}` : 'peak hour';
   if (m === 'day') return 'whole day (per-hour mean)';
-  return `so far (seed ${c.clockFlow?.seed ?? '–'})`;
+  return `so far (day ${c.clockFlow?.seed ?? '–'})`;
 };
 
 /** "7.5 min", "20 s". */
 export const durText = (s: number) => (s >= 90 ? `${fmt(s / 60, s % 60 ? 1 : 0)} min` : `${fmt(s, 0)} s`);
-const READY_RUNSET = 'available when the run set finishes';
-const READY_LAPSE = 'time-lapse ready when the replay seed finishes';
+const READY_RUNSET = 'available when the simulation finishes';
+const READY_LAPSE = 'time-lapse ready when the replay day finishes';
 
 /** Toast text when the window switches to "so far" (R3-FIX1d). */
-export const soFarToast = (c: FlowController, _start_s?: number) => `Now showing seed ${c.clockFlow?.seed ?? 1} counts so far, not the ${c.set?.n ?? 5}-seed mean`;
+export const soFarToast = (c: FlowController, _start_s?: number) => `Now showing day ${c.clockFlow?.seed ?? 1} counts so far, not the ${c.set?.n ?? 5}-day average`;
 
 /** Peak ↔ day toggle chip (R3-FIX5c): "busiest link 41 → 35 /h (−15 %) · peak hour carries 11 % of the day vs 8.3 %
  *  for an average hour". */
@@ -89,9 +89,9 @@ export function flowStripText(c: FlowController, start_s: number): string[] {
   if (v && S.lines && sc.flowMax > 0) out.push(`line width: ${[0.1, 0.5, 1].map((u) => fmt(u * sc.flowMax, 0)).join(' / ')} ${c.unit()} (indigo, ▶ = direction)`);
   if (v && S.doors && (sc.doorMax ?? 0) > 0) out.push(`door arrows (grey triangles): up to ${fmt(sc.doorMax ?? 0, 0)} ${c.unit().replace('people', 'crossings')}`);
   if (S.trails || S.ribbons) out.push(`colour = where people are going: ${PURPOSE_KEYS.map((p) => p.label).join(', ')}`);
-  if (S.heat && c.mode === 'clock' && c.clockFlow) out.push(`heat: hours per m² so far, up to ${fmt(c.clockFlow.presenceMax / 3600, 2)} (seed ${c.clockFlow.seed})`);
+  if (S.heat && c.mode === 'clock' && c.clockFlow) out.push(`heat: hours per m² so far, up to ${fmt(c.clockFlow.presenceMax / 3600, 2)} (day ${c.clockFlow.seed})`);
   // "seed 1 of 5, cumulative 07:00–11:34" in the time-lapse (R5-FIX10), never "5 seeds".
-  out.push(c.mode === 'clock' ? `seed ${c.clockFlow?.seed ?? 1} of ${c.set?.n ?? 1}, cumulative ${hhmm(start_s)}–${hhmm(start_s + c.clock.t)} · people walked so far` : c.windowBadge());
+  out.push(c.mode === 'clock' ? `day ${c.clockFlow?.seed ?? 1} of ${c.set?.n ?? 1}, cumulative ${hhmm(start_s)}–${hhmm(start_s + c.clock.t)} · people walked so far` : c.windowBadge());
   return out;
 }
 
@@ -131,7 +131,7 @@ export function FlowBar({ c, start_s, compact, scope, dim3d, onNeed2d, title }: 
         {modes.map((m) => (
           <button key={m} className={c.mode === m ? 'on' : ''} disabled={m === 'clock' ? !c.clockFlow : !c.set}
             title={(m === 'clock' ? !c.clockFlow : !c.set) ? (m === 'clock' ? READY_LAPSE : READY_RUNSET)
-              : m === 'peak' ? 'busiest 60 min of walking (same clock hour for every seed): people per hour' : m === 'day' ? 'whole run window as the mean people per hour (day ÷ hours), on the same scale as the peak hour' : 'cumulative from the start of the day to the clock (replay seed): builds up as the time-lapse plays'}
+              : m === 'peak' ? 'busiest 60 min of walking (same clock hour on every day): people per hour' : m === 'day' ? 'whole run window as the mean people per hour (day ÷ hours), on the same scale as the peak hour' : 'cumulative from the start of the day to the clock (replay day): builds up as the time-lapse plays'}
             onClick={() => {
               const from = c.mode; c.update({ mode: m }); const t = toggleChip(c, from, m); if (t) c.flashChip(t);
               // Peak with trails on: park the clock 20 min into the peak hour, where the trails show it (R4-FIX4e).
@@ -145,7 +145,7 @@ export function FlowBar({ c, start_s, compact, scope, dim3d, onNeed2d, title }: 
           const notReady = k === 'trails' ? !c.store : !c.set, off = only2d || notReady;
           // An inactive control says why on screen (R3-FIX1b); a click on a 2D-only layer in 3D goes to 2D and turns it
           // on, without the label's default click unticking it again (R4-FIX1a).
-          const why = only2d ? ' (2D only)' : notReady ? (k === 'trails' ? ' (after the replay seed)' : ' (after the run set)') : '';
+          const why = only2d ? ' (2D only)' : notReady ? (k === 'trails' ? ' (after the replay day)' : ' (after the simulation)') : '';
           const wake = () => { if (only2d && !notReady && onNeed2d) { onNeed2d(); c.setShow({ [k]: true }); toast('Switched to the 2D plan: walker trails are drawn in 2D only'); } };
           return <WakeLabel key={k} off={off} why={why} title={only2d ? `${ONLY_2D}: click to switch to 2D` : off ? (k === 'trails' ? READY_LAPSE : READY_RUNSET) : undefined}
             checked={S[k] && !only2d} onChange={(on) => c.setShow({ [k]: on })} onWake={wake}>{l}</WakeLabel>;
@@ -153,7 +153,7 @@ export function FlowBar({ c, start_s, compact, scope, dim3d, onNeed2d, title }: 
         {(() => {
           const off = c.mode !== 'clock' || !c.clockFlow, can = !!c.clockFlow && !!c.store;
           // Presence heat lives in the time-lapse only: a click elsewhere switches there and turns it on (R3-FIX1b, R4-FIX1a).
-          const wake = () => { if (off && can) { c.update({ mode: 'clock' }); c.setShow({ heat: true }); toast(`Switched to the time-lapse: presence heat is seed ${c.clockFlow?.seed ?? 1} so far`); } };
+          const wake = () => { if (off && can) { c.update({ mode: 'clock' }); c.setShow({ heat: true }); toast(`Switched to the time-lapse: presence heat is day ${c.clockFlow?.seed ?? 1} so far`); } };
           return <WakeLabel off={off} why=" (time-lapse only)" title={off ? (can ? 'click to switch to the time-lapse and show it' : READY_LAPSE) : 'time spent on each 1 m cell so far (seed 1)'}
             checked={S.heat && !off} onChange={(on) => c.setShow({ heat: on })} onWake={wake}>presence heat</WakeLabel>;
         })()}
@@ -163,7 +163,7 @@ export function FlowBar({ c, start_s, compact, scope, dim3d, onNeed2d, title }: 
       </div>
       <div className="lapse">
         <button className="primary" disabled={!c.store} title={!c.store ? READY_LAPSE : undefined}
-          onClick={() => { if (!c.store) return; if (c.play(!ck.playing)) toast(soFarToast(c, start_s)); }}>{ck.playing ? '❚❚ pause' : `▶ Play time-lapse (seed ${c.clockFlow?.seed ?? 1}, cumulative)`}</button>
+          onClick={() => { if (!c.store) return; if (c.play(!ck.playing)) toast(soFarToast(c, start_s)); }}>{ck.playing ? '❚❚ pause' : `▶ Play time-lapse (day ${c.clockFlow?.seed ?? 1}, cumulative)`}</button>
         {timeControls ? <>
           <label>speed <select value={ck.speed} onChange={(e) => { ck.set({ speed: Number(e.target.value) }); c.emit(); }}>{LAPSE_SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}</select></label>
           <label><input type="checkbox" checked={ck.loop} onChange={(e) => ck.set({ loop: e.target.checked })} />loop</label>
@@ -221,7 +221,7 @@ export function FlowStrip({ c, start_s, dim3d }: { c: FlowController; start_s: n
       {v && S.doors && (sc.doorMax ?? 0) > 0 && <span className="lg">door arrows, {unit.replace('people', 'crossings')}: {[0.1, 0.5, 1].map(tri)}</span>}
       {(S.ribbons || (S.trails && !dim3d)) && <span className="lg">{PURPOSE_KEYS.map((p) => <span key={p.p}><i className="dot" style={{ background: p.colour }} />{p.label}</span>)}{S.trails && !dim3d && <span><i className="dot" style={{ background: STAYING }} />staying</span>}</span>}
       {S.heat && c.mode === 'clock' && c.clockFlow && <span className="lg">heat <span>0</span><i className="ramp" style={{ background: `linear-gradient(90deg, ${RAMPS.presence.join(',')})` }} /><span>≥ {fmt(c.clockFlow.presenceMax / 3600, 2)} hours per m² so far</span></span>}
-      {walking !== null && <span className="lg muted">showing the {walking} people walking at {hhmm(start_s + c.clock.t)} (seed {c.clockFlow?.seed ?? 1})</span>}
+      {walking !== null && <span className="lg muted">showing the {walking} people walking at {hhmm(start_s + c.clock.t)} (day {c.clockFlow?.seed ?? 1})</span>}
     </div>
   );
 }
@@ -230,10 +230,10 @@ export function FlowLegend({ c, start_s, dim3d, other, names }: { c: FlowControl
   useFlowState(c);
   useFlowState(other ?? null);
   const v = c.view(), sc = c.scale(v), S = c.show;
-  if (!v && !c.store) return <div className="legendbar"><span className="lg muted">Flow appears when the run set is done (peak hour / whole day) and the replay seed is done (time-lapse, trails).</span></div>;
+  if (!v && !c.store) return <div className="legendbar"><span className="lg muted">Flow appears when the simulated days are done (peak hour / whole day) and the replay day is done (time-lapse, trails).</span></div>;
   const ms = minShareOf(v, S);
-  const src = !v ? '' : v.window === 'clock' ? `seed ${c.clockFlow?.seed}, from ${hhmm(start_s)} to the clock (lines: completed 5-min bins; doors and ribbons exact to the second); widths on that seed's whole-day scale, so they grow as the day plays; the last 30 min drawn at full strength over the earlier day at 30 %`
-    : `mean of ${v.n} seed${v.n > 1 ? 's' : ''} [${v.seeds.join(', ')}]${v.n > 1 ? ', door and ribbon numbers mean ± 95 % CI' : ' (single seed, no CI)'}, ${v.window === 'peak' ? `${hhmm(start_s + v.t0)}–${hhmm(start_s + v.t1)}, busiest 60 min of walking` : `${hhmm(start_s + v.t0)}–${hhmm(start_s + v.t1)} as the mean per hour (day ÷ ${fmt((v.t1 - v.t0) / 3600, 0)} h)`}`;
+  const src = !v ? '' : v.window === 'clock' ? `day ${c.clockFlow?.seed}, from ${hhmm(start_s)} to the clock (lines: completed 5-min bins; doors and ribbons exact to the second); widths on that seed's whole-day scale, so they grow as the day plays; the last 30 min drawn at full strength over the earlier day at 30 %`
+    : `average of ${v.n} simulated day${v.n > 1 ? 's' : ''} [${v.seeds.join(', ')}]${v.n > 1 ? ', door and ribbon numbers mean ± 95 % CI' : ' (one day, no range)'}, ${v.window === 'peak' ? `${hhmm(start_s + v.t0)}–${hhmm(start_s + v.t1)}, busiest 60 min of walking` : `${hhmm(start_s + v.t0)}–${hhmm(start_s + v.t1)} as the mean per hour (day ÷ ${fmt((v.t1 - v.t0) / 3600, 0)} h)`}`;
   const pv = c.mode !== 'clock' ? c.peakVsDay() : null;
   const floor = c.floor, thr = floor ?? ms * sc.flowMax;
   // One busiest (R4-FIX4a; R5-FIX5): the footer names the same item as the panel, the stamp, the callout and the ring.
@@ -257,10 +257,10 @@ export function FlowLegend({ c, start_s, dim3d, other, names }: { c: FlowControl
         : b && <span className="lg"><b>{busyLine(c, b)}</b></span>}
       {pv && Number.isFinite(pv.share) && (S.lines || S.doors) && <span className="lg muted">peak hour carries {fmt(100 * pv.share, 0)} % of the day's door crossings (an average hour {fmt(100 * pv.hourShare, 1)} %)</span>}
       {v && S.ribbons && sc.ribbonMax > 0 && <span className="lg"><i className="wline dashed" />desire lines (origin → destination, not the walked route): trips/day{c.normLabel} from desk zones (○) to the room reached, whole day; width ∝ trips; colour = destination; drawn ≥ {fmt(ms * sc.ribbonMax, 1)} trips/day{c.normLabel}</span>}
-      {S.trails && c.store && !dim3d && <span className="lg"><b>trails: seed {c.clockFlow?.seed}, live · lines: {v && v.window !== 'clock' ? `${v.n}-seed mean` : `seed ${c.clockFlow?.seed}, so far`}</b><span className="muted">each coloured line is one person's last {durText(c.trailS())} of walking, coloured by where they are going</span></span>}
+      {S.trails && c.store && !dim3d && <span className="lg"><b>trails: seed {c.clockFlow?.seed}, live · lines: {v && v.window !== 'clock' ? `${v.n}-day average` : `day ${c.clockFlow?.seed}, so far`}</b><span className="muted">each coloured line is one person's last {durText(c.trailS())} of walking, coloured by where they are going</span></span>}
       <details className="how"><summary>how computed</summary>
         {src && <p>{src}.</p>}
-        <p>Lines = people entering each 2 m cell per heading (45° sectors, along the measured mean heading, clipped at walls), smoothed for drawing (Douglas-Peucker {SMOOTH_DP_M} m, then Chaikin twice; never through a wall); width {fmt(lineWidthPx(0), 1)}–{fmt(lineWidthPx(1), 0)} px on a square-root scale of the lines' own top (door arrows have their own); opacity ≤ {LINE_ALPHA_MAX}; dashes move at the walking speed {DASH_MPS} m/s, never slower than 30 px/s on screen. Door arrows: exact door crossings; people/min per metre of door from all people, never per 100, in the per-hour windows; openings over 3 m are open edges (E-). Ribbons: desks grouped in squares of ≈ {c.plan ? fmt(zoneTile(c.plan), 0) : '–'} m, width ∝ trips (top {fmt(sc.ribbonMax, 0)} = {RIBBON_MAX_M} m). Presence heat: fixed top = 98th percentile of the whole day (seed {c.clockFlow?.seed ?? 1}, 1 m cells), square-root scale, drawn at 35 % under the flow lines.</p>
+        <p>Lines = people entering each 2 m cell per heading (45° sectors, along the measured mean heading, clipped at walls), smoothed for drawing (Douglas-Peucker {SMOOTH_DP_M} m, then Chaikin twice; never through a wall); width {fmt(lineWidthPx(0), 1)}–{fmt(lineWidthPx(1), 0)} px on a square-root scale of the lines' own top (door arrows have their own); opacity ≤ {LINE_ALPHA_MAX}; dashes move at the walking speed {DASH_MPS} m/s, never slower than 30 px/s on screen. Door arrows: exact door crossings; people/min per metre of door from all people, never per 100, in the per-hour windows; openings over 3 m are open edges (E-). Ribbons: desks grouped in squares of ≈ {c.plan ? fmt(zoneTile(c.plan), 0) : '–'} m, width ∝ trips (top {fmt(sc.ribbonMax, 0)} = {RIBBON_MAX_M} m). Presence heat: fixed top = 98th percentile of the whole day (day {c.clockFlow?.seed ?? 1}, 1 m cells), square-root scale, drawn at 35 % under the flow lines.</p>
       </details>
     </div>
   );

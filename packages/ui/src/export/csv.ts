@@ -4,6 +4,8 @@ import type { RunRecord } from '@behavior-sim/sim-core';
 import type { RunSetSummary } from '../runset/aggregate';
 import type { DesignModel } from '../app/design/model';
 import { formatMeanCI } from '../charts/format';
+import type { GazeOutput, Plan } from '@behavior-sim/sim-core';
+import { bandText, exposureRows, signWalls } from '../gaze/derive';
 
 /** One RFC 4180 field. */
 export function csvField(v: string): string {
@@ -52,4 +54,27 @@ export function designCsv(m: DesignModel): string {
       const s = m.metrics[d.key];
       return [d.q, d.key, d.label, d.unit, d.kind, s.n, s.mean, s.exact ? 0 : s.ci, (m.values[d.key] ?? []).join(' '), d.kind === 'geometry' ? '' : m.seeds.join(' '), formatMeanCI(s, d.unit, d.scale ?? 1)];
     }));
+}
+
+/**
+ * Design metrics for a report (UX loop 1, R10c): readable column names with units, the value as the app prints it,
+ * the average and range at sensible precision, a note where a number needs one ("vertical trips 0" next to a lift wait),
+ * then the gaze rows when gaze was computed: the top signage walls and the most exposed desks. The exact numbers stay
+ * in `designCsv` ("raw data").
+ */
+export function designReportCsv(m: DesignModel, gaze?: GazeOutput | null, plan?: Plan): string {
+  const r3 = (v: number) => (Number.isFinite(v) ? Number(v.toPrecision(3)) : NaN);
+  const trips = m.metrics.vertical_trips?.mean;
+  const rows: (string | number)[][] = m.defs.filter((d) => m.metrics[d.key]).map((d) => {
+    const s = m.metrics[d.key], sc = d.scale ?? 1;
+    const note = d.key.startsWith('lift_wait') && trips === 0 ? 'No vertical trips were made on this plan (one level), so there is no lift wait to measure.' : d.kind === 'geometry' ? 'From the plan geometry: exact, the same every day.' : '';
+    return [`Q${d.q}`, d.label, d.unit, formatMeanCI(s, d.unit, sc), r3(s.mean * sc), s.exact || !(s.n > 1) ? '' : r3(s.ci * sc), d.kind === 'geometry' ? 'plan geometry' : `${s.n} simulated day${s.n === 1 ? '' : 's'}`, note];
+  });
+  if (gaze && plan) {
+    for (const l of gaze.levels) {
+      for (const w of signWalls(l, plan).slice(0, 5)) rows.push(['Gaze', `Signage wall #${w.rank}: ${w.name}`, 'seconds looked at per m², per 100 hours of people', `${r3(w.perM2)} (best height ${bandText(w.band)})`, r3(w.perM2), '', '1 simulated day', 'Walls ranked by walkers and visitors (staff excluded).']);
+      for (const e of exposureRows(l, plan).slice(0, 10)) rows.push(['Gaze', `Exposure: ${e.name}`, "minutes in passers' view, per 100 hours of people", `${r3(e.passersInView / 60)} min`, r3(e.passersInView / 60), '', '1 simulated day', `Seated neighbours in view: ${r3(e.seatedInView / 60)} min.`]);
+    }
+  }
+  return toCsv(['Question', 'Metric', 'Unit', 'Value (as shown)', 'Average', 'Range ± (95 %)', 'Based on', 'Note'], rows);
 }

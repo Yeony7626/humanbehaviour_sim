@@ -11,8 +11,10 @@ import { RAMPS } from '../view/theme';
 import { drawGazeE, drawGazeG } from '../layers/gaze';
 import { planShort } from '../ab/AbFlow';
 import { bandText, exposureRows, facePerM2, floorPerM2, p98, sharedMax, signWalls, zoneCell, zoneRows } from './derive';
-import { gazeRunFor, type GazeRun } from './store';
+import { gazeRunFor, trackGaze, type GazeRun } from './store';
+import { deskCount } from '../ab/abStore';
 import { useGaze } from './GazePanels';
+import { jobs, minText } from '../app/jobs';
 
 const ramp = (r: readonly string[]) => `linear-gradient(90deg, ${r.join(',')})`;
 
@@ -31,16 +33,24 @@ function Side({ plan, l, map, scale, w }: { plan: Plan; l: GazeLevel; map: 'G' |
   return <canvas ref={cv} data-testid={`gaze-ab-${map}-${plan.id}`} />;
 }
 
-export function GazeAb({ a, b, env }: { a: SeedSet; b: SeedSet; env: { build_hash: string; engine: string } }) {
+export function GazeAb({ a, b, env, auto = false }: { a: SeedSet; b: SeedSet; env: { build_hash: string; engine: string }; /** Started with the A/B run (UX loop 1, R5d: "include where people look"). */ auto?: boolean }) {
   const [runs, setRuns] = useState<[GazeRun, GazeRun] | null>(null);
   const [map, setMap] = useState<'G' | 'E'>('G');
   const oa = useGaze(runs?.[0] ?? null), ob = useGaze(runs?.[1] ?? null);
   const [box, width] = useWidth(1000);
   // A comparison of other plans drops its runs (the module cache keeps finished ones).
-  useEffect(() => { setRuns(null); }, [a, b]);
+  // Runs already computed (or running) for these plans are shown again when the fold reopens (UX loop 1, R1a).
+  useEffect(() => {
+    const ra = gazeRunFor(a.rawPlan, a.config, env), rb = gazeRunFor(b.rawPlan, b.config, env);
+    const known = (r: GazeRun) => r.outputs.has(a.seeds[0]) || r.state.phase === 'running';
+    if (auto || (known(ra) && known(rb))) start(); else setRuns(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a, b, auto]);
   const start = () => {
     const ra = gazeRunFor(a.rawPlan, a.config, env), rb = gazeRunFor(b.rawPlan, b.config, env);
     ra.request([a.seeds[0]]); rb.request([b.seeds[0]]);
+    trackGaze(ra, 'gaze-ab-A', `Where people look · plan A`, deskCount(a.rawPlan) * (a.duration || 43200));
+    trackGaze(rb, 'gaze-ab-B', `Where people look · plan B`, deskCount(b.rawPlan) * (b.duration || 43200));
     setRuns([ra, rb]);
   };
   const pa = a.plan, pb = b.plan;
@@ -57,18 +67,18 @@ export function GazeAb({ a, b, env }: { a: SeedSet; b: SeedSet; env: { build_has
   return (
     <section className="panel gazeab" aria-label="A/B gaze">
       <header className="row"><h3>A/B gaze · where eyes land (G) and who is seen (E)</h3>
-        {!runs && <button onClick={start} disabled={!pa || !pb}>Compute gaze for A and B (paired seed {a.seeds[0]}; ≈ 4–5 min each on ARCH540)</button>}</header>
+        {!runs && <button onClick={start} disabled={!pa || !pb}>Compute where people look in A and B (simulated day {a.seeds[0]} of each; {minText(jobs.estimateMin((deskCount(a.rawPlan) + deskCount(b.rawPlan)) * (a.duration || 43200)))})</button>}</header>
       <p className="sub">Both sides per 100 person-h of sampled presence on one shared colour scale (the max over A and B), so the same colour is the same number. Two separate maps, never merged.</p>
       {runs && busy && <p role="status">Computing gaze: A {Math.round(100 * (runs[0].state.phase === 'done' ? 1 : runs[0].state.progress))} % · B {Math.round(100 * (runs[1].state.phase === 'done' ? 1 : runs[1].state.progress))} %</p>}
       {la && lb && pa && pb && scale && (
         <>
           <div className="layerbar">
             <div className="seg" role="tablist" aria-label="gaze map">
-              <button className={map === 'G' ? 'on' : ''} onClick={() => setMap('G')}>G · gaze heat</button>
-              <button className={map === 'E' ? 'on' : ''} onClick={() => setMap('E')}>E · exposure</button>
+              <button role="tab" aria-selected={map === 'G'} className={map === 'G' ? 'on' : ''} onClick={() => setMap('G')}>G · gaze heat</button>
+              <button role="tab" aria-selected={map === 'E'} className={map === 'E' ? 'on' : ''} onClick={() => setMap('E')}>E · exposure</button>
             </div>
             <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(map === 'G' ? RAMPS.gaze : RAMPS.exposure) }} />
-              <span>{map === 'G' ? `floor ≥ ${fmt(scale.floor, 1)} · walls ≥ ${fmt(scale.wall, 1)} look-s/m² per 100 person-h (A and B)` : `≥ ${fmt(scale.e / 60, 1)} min in passers' view per 100 person-h (A and B)`}</span></span>
+              <span>{map === 'G' ? `floor ≥ ${fmt(scale.floor, 1)} · walls ≥ ${fmt(scale.wall, 1)} seconds looked at per m², per 100 hours of people (A and B)` : `≥ ${fmt(scale.e / 60, 1)} min in passers' view per 100 hours of people (A and B)`}</span></span>
           </div>
           <div ref={box} className="ab-pair">
             <figure><figcaption><b>A</b> · {nameA}</figcaption><Side plan={pa} l={la} map={map} scale={scale} w={w} /></figure>
@@ -99,7 +109,7 @@ function AbGazeTable({ la, lb, pa, pb, nameA, nameB }: { la: GazeLevel; lb: Gaze
   const pc = (v: number) => `${Math.round(100 * v)} %`;
   return (
     <div className="table-wrap"><table>
-      <thead><tr><th>per 100 person-h</th><th>A · {nameA}</th><th>B · {nameB}</th></tr></thead>
+      <thead><tr><th>per 100 hours of people</th><th>A · {nameA}</th><th>B · {nameB}</th></tr></thead>
       <tbody>
         <tr><td>walker look on walls · floor + furniture · people</td><td>{pc(A.walls)} · {pc(A.floor)} · {pc(A.people)}</td><td>{pc(B.walls)} · {pc(B.floor)} · {pc(B.people)}</td></tr>
         <tr><td>best signage wall (peak 50 % band)</td><td>{A.sign}</td><td>{B.sign}</td></tr>

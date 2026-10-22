@@ -7,8 +7,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AmbientLight, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute,
-  Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Scene, Shape, ShapeGeometry, SRGBColorSpace, WebGLRenderer,
+  Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Scene, Shape, ShapeGeometry, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer,
 } from 'three';
+import { exposureRows, signWalls } from '../gaze/derive';
+import { labelAnchor } from '../layers/plan';
+import { deskLabel, displayName } from '../app/names';
 import { defaultGaze, gazeFaceSpan, type GazeLevel, type Plan } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
 import { hhmm } from '../charts/core';
@@ -50,8 +53,16 @@ export default function FirstPerson({ session, plan, levels, height }: { session
   const cur = byLevel.find((x) => x.l.id === lvPick) ?? [...byLevel].sort((a, b) => b.people.filter((p) => p.state <= 2).length - a.people.filter((p) => p.state <= 2).length || b.people.length - a.people.length)[0];
   const level = cur?.l, li = cur?.li ?? -1, people = cur?.people ?? [];
   const walkers = people.filter((p) => p.state === 1 || p.state === 2);
-  const [pick, setPick] = useState<number | null>(null);
-  const me = people.find((p) => p.id === pick) ?? walkers[0] ?? people[0] ?? null;
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [deskQuery, setDeskQuery] = useState('');
+  const [kernelInfo, setKernelInfo] = useState(false);
+  const signs = useMemo(() => (level ? signWalls(level, plan) : []), [level, plan]);
+  const desks = useMemo(() => (level ? plan.targets.filter((t) => t.level === level.id && t.type === 'desk').map((t) => ({ id: t.id, name: deskLabel(plan, t.id), point: t.point as [number, number] })) : []), [level, plan]);
+  const exposed = useMemo(() => (level ? exposureRows(level, plan).find((r) => r.kind === 'desk') : undefined), [level, plan]);
+  const reception = useMemo(() => (level ? plan.rooms.find((r) => r.level === level.id && r.tag === 'reception') : undefined), [level, plan]);
+  /** The default (R13d): in front of the top signage wall, else the first person walking. */
+  const chosen: Pick | null = pick ?? (signs.length ? { kind: 'sign', rank: 1 } : null);
+  const me: View | null = useMemo(() => viewpointOf(chosen, { people, walkers, signs, desks, exposed, reception, plan }), [chosen, people, walkers, signs, desks, exposed, reception, plan]);
   const [w, setW] = useState(900);
   useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(([e]) => setW(Math.max(320, Math.floor(e.contentRect.width)))); ro.observe(el); return () => ro.disconnect(); }, []);
 
@@ -113,6 +124,27 @@ export default function FirstPerson({ session, plan, levels, height }: { session
       if (key !== 'furniture' && key !== 'structure' && key !== 'core') { geometry.dispose(); continue; }
       const m = new Mesh(geometry, key === 'furniture' ? fmat : smat); m.position.z = z0; scene.add(m); disposables.push(geometry);
     }
+    // Floating room labels (R13a): a sprite over each named room, 2.4 m up.
+    for (const r of plan.rooms.filter((x) => x.level === level.id && !x.is_circulation)) {
+      const name = displayName(r, ''); if (!name) continue;
+      const lc = document.createElement('canvas'), lx = lc.getContext('2d')!; lx.font = '600 28px system-ui, sans-serif';
+      const tw = Math.ceil(lx.measureText(name).width) + 20; lc.width = tw; lc.height = 44;
+      lx.font = '600 28px system-ui, sans-serif'; lx.fillStyle = 'rgba(252,252,251,0.92)'; lx.fillRect(0, 0, tw, 44); lx.fillStyle = '#0b0b0b'; lx.fillText(name, 10, 31);
+      const lt = new CanvasTexture(lc); lt.colorSpace = SRGBColorSpace;
+      const sm = new SpriteMaterial({ map: lt, depthTest: false }); const sp = new Sprite(sm);
+      const [ax, ay] = labelAnchor(r.polygon); sp.position.set(ax, ay, z0 + Math.min(ceil - 0.2, 2.4)); sp.scale.set(tw / 44 * 0.35, 0.35, 1); sp.renderOrder = 10;
+      scene.add(sp); disposables.push(lt, sm);
+    }
+    // The recommended signage band on the top signage walls (R13a): a translucent strip at the 50 % peak band.
+    const bandMat = new MeshBasicMaterial({ color: new Color(GAZE_REF.cone), transparent: true, opacity: 0.45, side: DoubleSide, depthTest: true });
+    disposables.push(bandMat);
+    for (const sw of signWalls(level, plan).slice(0, 3)) {
+      if (!sw.band) continue;
+      const [nx, ny] = faceNormal(plan, sw.face), e2 = 0.03;
+      const ax = sw.face.a[0] + nx * e2, ay = sw.face.a[1] + ny * e2, bx = sw.face.b[0] + nx * e2, by = sw.face.b[1] + ny * e2, zl = z0 + sw.band[0], zh = z0 + sw.band[1];
+      const bg = new BufferGeometry(); bg.setAttribute('position', new Float32BufferAttribute([ax, ay, zl, bx, by, zl, bx, by, zh, ax, ay, zl, bx, by, zh, ax, ay, zh], 3));
+      scene.add(new Mesh(bg, bandMat)); disposables.push(bg);
+    }
     const ppl = new Group(); scene.add(ppl);
     sceneRef.current = { scene, people: ppl, dispose: () => { for (const d of disposables) d.dispose(); } };
     return () => { sceneRef.current?.dispose(); sceneRef.current = null; };
@@ -120,7 +152,8 @@ export default function FirstPerson({ session, plan, levels, height }: { session
 
   // Render: people at the Replay clock, the camera at the chosen person's eye.
   const rendererRef = useRef<WebGLRenderer | null>(null);
-  useEffect(() => () => { rendererRef.current?.dispose(); rendererRef.current = null; }, []);
+  // Leaving the view frees the WebGL context and its textures (R1e).
+  useEffect(() => () => { const r = rendererRef.current; if (r) { r.dispose(); r.forceContextLoss(); } rendererRef.current = null; }, []);
   useEffect(() => {
     const c = cv.current, s = sceneRef.current;
     if (!c || !s || !level || !me) return;
@@ -132,7 +165,7 @@ export default function FirstPerson({ session, plan, levels, height }: { session
     for (const ch of [...s.people.children]) { s.people.remove(ch); (ch as Mesh).geometry.dispose(); }
     const pm = new MeshLambertMaterial({ color: 0x5b5a56 });
     for (const p of people) {
-      if (p.id === me.id) continue;
+      if (me.personId !== undefined && p.id === me.personId) continue;
       const hgt = p.state === 6 ? 1.3 : 1.7, g = new CylinderGeometry(0.22, 0.22, hgt, 16);
       const m = new Mesh(g, pm); m.rotation.x = Math.PI / 2; m.position.set(p.x, p.y, z0 + hgt / 2); s.people.add(m);
     }
@@ -158,7 +191,8 @@ export default function FirstPerson({ session, plan, levels, height }: { session
       const [cx, cy] = P(0, kn.mu);
       ctx.beginPath(); ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy); ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy + 8); ctx.stroke();
       ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = GAZE_REF.cone;
-      ctx.fillText(`gaze kernel (${kn.name}): ±${kn.cut_deg}° across, ${fmt(lo, 0)}° to ${fmt(hi, 0)}° up/down (μ ${fmt(kn.mu, 0)}° ± 2σ)`, 12, H - 12);
+      // A plain caption (R13c); the kernel numbers sit behind the "i" toggle.
+      ctx.fillText(kernelInfo ? `gaze kernel (${kn.name}): ±${kn.cut_deg}° across, ${fmt(lo, 0)}° to ${fmt(hi, 0)}° up/down (μ ${fmt(kn.mu, 0)}° ± 2σ)` : 'dashed outline: roughly where this person is looking', 12, H - 12);
     }
     // Plan inset: the level, the person, the 90° view and the kernel's ± cut.
     const ic = inset.current;
@@ -168,7 +202,8 @@ export default function FirstPerson({ session, plan, levels, height }: { session
       ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, iw, ih);
       drawPlan(ctx, v, plan, level.id, { labels: false, targets: false, conventions: true });
       drawWalls(ctx, v, plan, level.id, { labels: false, targets: false, conventions: true });
-      for (const p of people) { const [x, y] = toScreen(v, p.x, p.y); ctx.fillStyle = p.id === me.id ? GAZE_REF.cone : INK.secondary; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
+      for (const d of desks) { const [x, y] = toScreen(v, d.point[0], d.point[1]); ctx.strokeStyle = INK.muted; ctx.strokeRect(x - 1.5, y - 1.5, 3, 3); }
+      for (const p of people) { const [x, y] = toScreen(v, p.x, p.y); ctx.fillStyle = p.id === me.personId ? GAZE_REF.cone : INK.secondary; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
       const [mx, my] = toScreen(v, me.x, me.y), L = 40;
       for (const [d, dash] of [[HFOV / 2, []], [-HFOV / 2, []], [kernelOf(me.state).cut_deg, [3, 3]], [-kernelOf(me.state).cut_deg, [3, 3]]] as [number, number[]][]) {
         const a = me.heading + (d * Math.PI) / 180;
@@ -178,25 +213,40 @@ export default function FirstPerson({ session, plan, levels, height }: { session
       ctx.setLineDash([]); ctx.strokeStyle = INK.primary; ctx.strokeRect(0.5, 0.5, iw - 1, ih - 1);
       ic.onclick = (e) => {
         const rect = ic.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+        // A click on the inset picks the nearest person, else the nearest desk (R13b).
         let best: Person | null = null, bd = 12;
         for (const p of people) { const [x, y] = toScreen(v, p.x, p.y), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = p; } }
-        if (best) setPick(best.id);
+        if (best) { setPick({ kind: 'person', id: best.id }); return; }
+        let bdk: string | null = null, dd = 10;
+        for (const k of desks) { const [x, y] = toScreen(v, k.point[0], k.point[1]), d = Math.hypot(x - px, y - py); if (d < dd) { dd = d; bdk = k.id; } }
+        if (bdk) setPick({ kind: 'desk', id: bdk });
       };
     }
-  }, [w, height, level, me, people, plan, li, session]);
+  }, [w, height, level, me, people, plan, li, session, kernelInfo, desks]);
 
   const start = session.resolved?.scenario.window.start_s ?? 0;
   if (!level) return <p className="muted pad">No gaze data for this level.</p>;
   return (
     <div className="firstperson" ref={box}>
       <div className="layerbar">
-        <label>person at {Number.isFinite(t) ? hhmm(start + t) : '--:--'} (Replay clock):{' '}
-          <select value={me?.id ?? ''} onChange={(e) => setPick(Number(e.target.value))}>
-            {[...walkers, ...people.filter((p) => !walkers.includes(p))].map((p) => <option key={p.id} value={p.id}>#{p.id} · {STATE_NAME[p.state]}</option>)}
+        <label>stand at:{' '}
+          <select aria-label="viewpoint" value={pickKey(chosen)} onChange={(e) => { const k = e.target.value; setPick(k.startsWith('person:') ? { kind: 'person', id: Number(k.slice(7)) } : k.startsWith('sign:') ? { kind: 'sign', rank: Number(k.slice(5)) } : k === 'exposed' ? { kind: 'exposed' } : k === 'reception' ? { kind: 'reception' } : k.startsWith('desk:') ? { kind: 'desk', id: k.slice(5) } : null); }}>
+            <optgroup label="Places">
+              {signs.slice(0, 5).map((sw) => <option key={sw.rank} value={`sign:${sw.rank}`}>Stand at signage wall #{sw.rank} ({sw.name})</option>)}
+              {exposed && <option value="exposed">Most exposed desk ({exposed.name})</option>}
+              {reception && <option value="reception">Visitor arriving at reception</option>}
+              {chosen?.kind === 'desk' && <option value={`desk:${chosen.id}`}>Sit at {deskLabel(plan, chosen.id)}</option>}
+            </optgroup>
+            <optgroup label={`People at ${Number.isFinite(t) ? hhmm(start + t) : '--:--'} (Replay clock)`}>
+              {[...walkers, ...people.filter((p) => !walkers.includes(p))].slice(0, 60).map((p) => <option key={p.id} value={`person:${p.id}`}>Person {p.id} · {STATE_NAME[p.state]}</option>)}
+            </optgroup>
           </select>
         </label>
+        <label>sit at a desk… <input list="fp-desks" value={deskQuery} placeholder="type a room or desk" onChange={(e) => { setDeskQuery(e.target.value); const d = desks.find((x) => x.name === e.target.value); if (d) setPick({ kind: 'desk', id: d.id }); }} /></label>
+        <datalist id="fp-desks">{desks.map((d) => <option key={d.id} value={d.name} />)}</datalist>
+        <button className="ghost inline kernel-i" aria-pressed={kernelInfo} title="show the gaze kernel numbers" onClick={() => setKernelInfo((k) => !k)}>i</button>
         {byLevel.length > 1 && <select value={level?.id ?? ''} onChange={(e) => { setLvPick(e.target.value); setPick(null); }}>{byLevel.map((x) => <option key={x.l.id} value={x.l.id}>{x.l.id} ({x.people.length} people)</option>)}</select>}
-        <span className="muted">{walkers.length} walking, {people.length} on {level.id} · eye {me?.state === 6 ? '1.20' : '1.60'} m, level head, horizontal FOV {HFOV}° · move the Replay clock below to change the moment</span>
+        <span className="muted">{me?.label ?? ''} · eye {me?.state === 6 ? '1.20' : '1.60'} m · {people.length} people on {level.id} at the Replay clock</span>
       </div>
       {!me ? <p className="muted pad">Nobody on {level.id} at this moment: move the Replay clock.</p> : (
         <div className="fp-stage" style={{ position: 'relative' }}>
@@ -205,7 +255,42 @@ export default function FirstPerson({ session, plan, levels, height }: { session
           <canvas ref={inset} className="fp-inset" title="click a person to look through their eyes" style={{ position: 'absolute', right: 8, top: 8, cursor: 'pointer' }} />
         </div>
       )}
-      <p className="sub">Walls shaded by where eyes land at each 0.1 m height (all viewers, look-s per m² per 100 person-h, green ramp; floor and ceilings the same way). Dashed outline = this person's gaze kernel in its current mode.</p>
+      <p className="sub">Walls shaded by where eyes land at each height (green = looked at more); grey blocks = furniture and other people; the blue strips = the recommended signage band on the top signage walls. Pick a place or a person above, or click the small plan.</p>
     </div>
   );
+}
+
+type Pick = { kind: 'person'; id: number } | { kind: 'desk'; id: string } | { kind: 'exposed' } | { kind: 'sign'; rank: number } | { kind: 'reception' };
+/** Where the camera stands (R13b): a point, a heading, an eye height (via the state) and a plain label. */
+interface View { x: number; y: number; heading: number; state: number; label: string; personId?: number }
+const pickKey = (p: Pick | null) => (!p ? '' : p.kind === 'person' ? `person:${p.id}` : p.kind === 'sign' ? `sign:${p.rank}` : p.kind === 'desk' ? `desk:${p.id}` : p.kind);
+
+function viewpointOf(p: Pick | null, c: { people: Person[]; walkers: Person[]; signs: ReturnType<typeof signWalls>; desks: { id: string; name: string; point: [number, number] }[]; exposed?: { id: string; name: string; point: [number, number]; room: string }; reception?: Plan['rooms'][number]; plan: Plan }): View | null {
+  const asPerson = (q: Person | undefined): View | null => (q ? { x: q.x, y: q.y, heading: q.heading, state: q.state, label: `person ${q.id} (${STATE_NAME[q.state]})`, personId: q.id } : null);
+  const centreOf = (poly: readonly (readonly [number, number])[]) => labelAnchor(poly);
+  const seatAt = (pt: [number, number], room: string | undefined, label: string): View => {
+    const r = c.plan.rooms.find((x) => x.id === room) ?? c.plan.rooms.find((x) => inPoly(x.polygon, pt));
+    const [cx, cy] = r ? centreOf(r.polygon) : [pt[0] + 1, pt[1]];
+    const h = Math.hypot(cx - pt[0], cy - pt[1]) > 0.3 ? Math.atan2(cy - pt[1], cx - pt[0]) : 0;
+    return { x: pt[0], y: pt[1], heading: h, state: 6, label };
+  };
+  if (!p) return asPerson(c.walkers[0] ?? c.people[0]);
+  if (p.kind === 'person') return asPerson(c.people.find((q) => q.id === p.id)) ?? asPerson(c.walkers[0] ?? c.people[0]);
+  if (p.kind === 'desk') { const d = c.desks.find((x) => x.id === p.id); return d ? seatAt(d.point, undefined, `sitting at ${d.name}`) : null; }
+  if (p.kind === 'exposed') return c.exposed ? seatAt(c.exposed.point, c.exposed.room, `sitting at the most exposed desk, ${c.exposed.name}`) : null;
+  if (p.kind === 'sign') {
+    const sw = c.signs.find((x) => x.rank === p.rank); if (!sw) return null;
+    const [nx, ny] = faceNormal(c.plan, sw.face), back = 4;
+    return { x: sw.mid[0] + nx * back, y: sw.mid[1] + ny * back, heading: Math.atan2(-ny, -nx), state: 3, label: `standing ${back} m in front of signage wall #${sw.rank} (${sw.name})` };
+  }
+  const r = c.reception; if (!r) return null;
+  const [cx, cy] = centreOf(r.polygon), door = c.plan.doors.find((d) => d.rooms.includes(r.id));
+  if (!door) return { x: cx, y: cy, heading: 0, state: 3, label: 'standing in reception' };
+  const mx = (door.segment[0][0] + door.segment[1][0]) / 2, my = (door.segment[0][1] + door.segment[1][1]) / 2, L = Math.hypot(cx - mx, cy - my) || 1;
+  return { x: mx + ((cx - mx) / L) * 1.5, y: my + ((cy - my) / L) * 1.5, heading: Math.atan2(cy - my, cx - mx), state: 3, label: 'a visitor just through the reception door' };
+}
+function inPoly(p: readonly (readonly [number, number])[], [x, y]: readonly [number, number]): boolean {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
 }

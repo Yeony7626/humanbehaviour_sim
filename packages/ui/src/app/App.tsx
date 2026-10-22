@@ -18,8 +18,9 @@ import { LineChart, topSeries } from '../charts/LineChart';
 import { MetricTiles } from '../charts/MetricTiles';
 import { ObserverChart } from '../charts/ObserverChart';
 import { SpaceChart } from '../charts/SpaceChart';
-import { designCsv, perRoleCsv, perSpaceCsv, runSetCsv, summaryCsv } from '../export/csv';
-import { downloadCanvasPng, downloadText } from '../export/download';
+import { designCsv, designReportCsv, perRoleCsv, perSpaceCsv, runSetCsv, summaryCsv } from '../export/csv';
+import { downloadCanvasPng, downloadText, saveText } from '../export/download';
+import { exportSummaryPng, textsOf, visibleCanvases } from '../export/summary';
 import { computeVga, type VgaResult } from '../layers/syntaxOverlay';
 import { Timeline } from '../replay/Timeline';
 import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, type Legend, type PlanRenderer } from '../view/PlanRenderer';
@@ -44,7 +45,8 @@ import { answerOf, answerText, perRun, pinLabel } from './design/findings';
 import { answerConfidence } from './design/confidence';
 import { flowAnswer, replayAnswer } from './ViewPanels';
 import { amenityLabel, elementName } from './design/model';
-import { deskName, roomName, verticalName } from './names';
+import { deskLabel, deskName, roomName, verticalName } from './names';
+import { rowLink } from '../view/focusStore';
 import { formatMeanCI } from '../charts/format';
 import { warningsLine } from './warnings';
 import { standardScale } from '../layers/design';
@@ -57,6 +59,13 @@ import { cancelRunningGaze, gazeRunFor } from '../gaze/store';
 import { WhatIfCtl } from '../whatif/run';
 import { WhatIfMain, WhatIfRail } from '../whatif/WhatIf';
 import './app.css';
+import { JobsPanel } from './JobsPanel';
+import { jobs, minText, workOf } from './jobs';
+import { abStore, deskCount } from '../ab/abStore';
+import { trackGaze } from '../gaze/store';
+import { VIEW_ANSWERS, viewAnswer } from './viewAnswers';
+import { WelcomeCard, WorkflowStrip } from './Workflow';
+import { GlossaryButton } from './Glossary';
 
 // Quick-look schedule (owner decision 2026-10-20; default 'parallel', see seedSet.ts): `?quick=alone` runs seed 1 alone first.
 { const qs = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('quick') : null; if (qs === 'alone' || qs === 'parallel') SeedSet.schedule = qs; }
@@ -77,7 +86,7 @@ const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
 ];
 /** Width kept free right of the plate for the door callouts on the Flow tab (R3-FIX4d). */
 const CALLOUT_GUTTER_PX = 270;
-const READY_RUNSET = 'available when the run set finishes';
+const READY_RUNSET = 'available when the simulated days finish';
 const sceneShort = (id: string) => { const n = SCENES.find((s) => s.id === id)?.name ?? id; return sceneNameParts(n).option || n; };
 
 type Tab = Question | 'flow' | 'replay' | 'gaze' | 'whatif';
@@ -98,7 +107,11 @@ export function App() {
   const [showPeople, setShowPeople] = useState(false);
   const [showPins, setShowPins] = useState(false);
   const [levelSel, setLevelSel] = useState<'all' | number>('all');
-  const [dim, setDim] = useState<'2d' | '3d'>(() => (new URLSearchParams(window.location.search).get('view') === '3d' ? '3d' : '2d')); // ?view=3d
+  const [dimInit] = useState<'2d' | '3d'>(() => (new URLSearchParams(window.location.search).get('view') === '3d' ? '3d' : '2d')); // ?view=3d
+  // 2D / 3D is remembered per tab (UX loop 1, R8g), so the toggle always matches what the tab draws.
+  const [dimByTab, setDimByTab] = useState<Record<string, '2d' | '3d'>>({});
+  const dim = dimByTab[String(view)] ?? dimInit;
+  const setDim = (d: '2d' | '3d') => setDimByTab((m) => ({ ...m, [String(view)]: d }));
   const [legend, setLegend] = useState<Legend>({ field: 'none' });
   const [hoverRoom, setHoverRoom] = useState<string | null>(null);
   const [vga, setVga] = useState(new Map<string, VgaResult>());
@@ -110,7 +123,13 @@ export function App() {
   // A Q3 tag set by a finding click that has no button (private office, R5-FIX2).
   const [extraTag, setExtraTag] = useState<{ tag: string; label: string } | null>(null);
   const [encKinds, setEncKinds] = useState<'pc' | 'co'>('pc');
+  // A/B lives in its store (R1b): the review only follows whether it runs and its flow tops (state bails out when equal).
+  const ab = abStore(ENV);
   const [abRunning, setAbRunning] = useState(false);
+  useEffect(() => ab.onChange(() => { setAbRunning(ab.running); setAbTops((t) => (t === ab.flowTops ? t : ab.flowTops)); }), [ab]);
+  // A Run clicked while a run set simulates is queued, never ignored (R3d); a run set cancelled from the Jobs panel says so.
+  const [queued, setQueued] = useState<string | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   // Round 3: Q1 highlighted core (R3-FIX1e), Q4 WCs shown (R3-FIX7), relative walk bins (R3-FIX8c), finding focus chip
   // (R3-FIX2c), a pulsing question tab after a pick changed it (R3-FIX2a), the other run set's flow top (R3-FIX10).
   const [hiCore, setHiCore] = useState<string | null>(null);
@@ -130,10 +149,13 @@ export function App() {
   (window as unknown as { __renderers?: Map<number, PlanRenderer> }).__renderers = renderers.current; // console inspection
 
   const start = (id: string) => {
-    session?.dispose(); set?.cancel(); cancelRunningGaze(); // finished gaze runs stay cached (same plan, config, build)
+    // A run set the A/B comparison reuses is left running for it (R3e); finished gaze runs stay cached.
+    session?.dispose(); if (!ab.uses(set)) set?.cancel(); cancelRunningGaze();
+    jobs.remove('review'); jobs.remove('replay'); setCancelled(false); setQueued(null);
     const sc = SCENES.find((s) => s.id === id)!, scene = { ...sc, config: withDeskPolicy(sc.config, deskPolicy) }; // run, set and cache key
     const s = browserSession(`app-${id}-${Date.now()}`, ENV);
     const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
+    ss.trajectoriesFirst = true; // the time-lapse of day 1, so an A/B that reuses this set (R3e) keeps its time-lapse and trails
     // A new run starts with the people off (R4-FIX1d): only the "show people" box turns them on.
     setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setExtraTag(null); setHiCore(null); setFocusOn(null); setShowPeople(false); setSpotLabel(null);
     setRan({ sceneId: id, nSeeds, deskPolicy });
@@ -141,9 +163,20 @@ export function App() {
     (window as unknown as { __set?: SeedSet; __SeedSet?: typeof SeedSet }).__set = ss;
     (window as unknown as { __SeedSet?: typeof SeedSet }).__SeedSet = SeedSet; // schedule switch for measuring
     s.run(scene.plan, scene.config).catch(() => { /* shown via session state */ });
+    // One job manager (R3a): the replay day and the run set, each with a plain name, progress, ETA and Cancel.
+    const people = deskCount(scene.plan), dur = scene.config.run?.duration_s ?? 43200, name = sceneShort(id);
+    jobs.add({ id: 'replay', kind: 'replay', name: `Replay day of ${name}`, work: workOf(people, dur, 1),
+      progress: () => (s.state.phase === 'done' ? 1 : dur ? (s.state.t_s ?? 0) / dur : 0),
+      phase: () => (s.state.phase === 'done' ? 'done' : s.state.phase === 'error' ? 'error' : 'running'), cancel: () => s.dispose() });
     // A finished run set of this plan, config, seeds and build is restored from the cache (R2F8e); else simulated.
     const key = cacheKey(scene.plan, scene.config, ss.seeds, ENV.build_hash);
-    void loadCached(key).then((c) => { if (c) { ss.restore(c); toast('Run set restored from cache (same plan, config, seeds and build)'); } else void ss.run(); });
+    void loadCached(key).then((c) => {
+      if (c) { ss.restore(c); toast('✓ Restored from cache: the same plan, settings and build were simulated before'); return; }
+      jobs.add({ id: 'review', kind: 'review', name: `Simulating ${ss.seeds.length} day${ss.seeds.length > 1 ? 's' : ''} of ${name}${ss.seeds.length > 1 ? ' in parallel' : ''}`, work: workOf(people, dur, ss.seeds.length), parallel: ss.seeds.length,
+        progress: () => ss.state.progress, phase: () => (ss.state.phase === 'done' ? 'done' : ss.state.phase === 'error' ? 'error' : 'running'),
+        cancel: () => { if (!ab.uses(ss)) ss.cancel(); setCancelled(true); } });
+      void ss.run();
+    });
   };
   useEffect(() => { start(sceneId); return () => { session?.dispose(); set?.cancel(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   useEffect(() => {
@@ -165,6 +198,8 @@ export function App() {
   // What-if (owner 2026-10-20, elements; spec §11.2): element edits on the open plan, compared on the base gaze's walks.
   const whatIf = useMemo(() => (set?.plan && gazeRun ? new WhatIfCtl(set.plan, set.rawPlan, set.config, ENV, gazeRun) : null), [set, set?.plan, gazeRun]);
   useEffect(() => () => whatIf?.dispose(), [whatIf]);
+  // The What-if variant being edited is autosaved per plan and comes back after a reload (UX loop 1, R3e).
+  useEffect(() => { const v = whatIf?.autosaved(); if (whatIf && v && v.edits.length) { whatIf.setVariant(v); toast('What-if: your last variant of this plan was restored'); } }, [whatIf]);
   useEffect(() => { (window as unknown as { __whatIf?: WhatIfCtl | null }).__whatIf = whatIf; }, [whatIf]);
   useFlowState(flowCtl);
   useEffect(() => { (window as unknown as { __flow?: FlowController | null }).__flow = flowCtl; if (flowCtl) flowCtl.stampScale = true; }, [flowCtl]);
@@ -227,13 +262,16 @@ export function App() {
     return { queues: named(queueSeries(ev, duration, 300), kindOf), doors: named(doorSeries(ev, duration, 1800), () => "door"), enc: encountersPerHour(ev, duration, ['planned', 'chance', 'copresence']), dwell: dwellByTag(ev, plan) };
   }, [session, done, plan, duration]);
   const q = view === 'replay' || view === 'flow' || view === 'gaze' || view === 'whatif' ? null : view;
-  useEffect(() => { if ((view === 'gaze' || view === 'whatif') && gazeRun && set) gazeRun.request([set.seeds[0]]); }, [view, gazeRun, set]);
+  // Opening Gaze or What-if no longer starts a computation (R3c): the "Compute where people look (≈ N min)" button does.
+  const gazeWork = set ? workOf(deskCount(set.rawPlan), set.config.run?.duration_s ?? 43200, 1) : 1;
+  const gazeEst = minText(jobs.estimateMin(gazeWork));
+  const computeGaze = () => { if (!gazeRun || !set) return; gazeRun.request([set.seeds[0]]); trackGaze(gazeRun, 'gaze', `Where people look · ${sceneShort(ran?.sceneId ?? sceneId)}`, gazeWork); };
   // Chart click (R2F7e; R4-FIX1d): seek the Replay clock only and say where it went; the people stay as the box says.
   const seek = (ts: number) => {
     if (!session) return;
     setSeeking(true);
     void session.replay.seek(ts).finally(() => setSeeking(false));
-    if (q !== null) toast(`Replay clock moved to ${hhmm(start_s + ts)} (seed ${cfg?.run.seed ?? 1})${showPeople ? '' : ': tick "show people" to see them on the plan'}`);
+    if (q !== null) toast(`Replay clock moved to ${hhmm(start_s + ts)}${showPeople ? '' : ': tick "show people" to see them on the plan'}`);
   };
   // A scene change resets the people box (R4-FIX1d).
   useEffect(() => { setShowPeople(false); }, [sceneId]);
@@ -280,7 +318,7 @@ export function App() {
   /** The tier line of the Answer box: where the numbers come from, and what still waits for the simulation. */
   const tierNote = !model ? '' : geoOnly
     ? (behaviourQ ? `Needs the simulated day: ${waiting}.` : `${q === 1 ? 'Walk to core and egress' : q === 3 ? 'Walk times' : 'These numbers'} ${GEOMETRY_LABEL}; ${q === 1 ? 'lift waits' : q === 3 ? 'crowding, café occupancy and utilisation' : 'the rest'}: ${waiting}.`)
-    : tier === 'quick' ? `${QUICK_LABEL}; the ${set?.seeds.length ?? ''}-day run set is still running and replaces these numbers (${Math.round(100 * (set?.state.progress ?? 0))} %).`
+    : tier === 'quick' ? `${QUICK_LABEL}; the other ${(set?.seeds.length ?? 1) - 1} simulated days are still running and replace these numbers (${Math.round(100 * (set?.state.progress ?? 0))} %).`
     : '';
   const labelRooms = useMemo(() => answer?.rooms ?? [], [answer]);
   const overlay: DesignOverlay = useMemo(() => ({ q, model, findings: pinsShown, selected, amenityTag: tag, encKinds, hiCore, showWc, relBins, labelRooms }), [q, model, pinsShown, selected, tag, encKinds, hiCore, showWc, relBins, labelRooms]);
@@ -367,21 +405,27 @@ export function App() {
   const perRunText = model ? perRun(model.config) : '';
   const sel = findings.find((f) => f.id === selected);
   const changed = !!ran && (ran.sceneId !== sceneId || ran.nSeeds !== nSeeds || ran.deskPolicy !== deskPolicy);
-  const busy = st?.phase === 'running' || set?.state.phase === 'running' || set?.state.phase === 'analysing';
+  const busy = !cancelled && (st?.phase === 'running' || set?.state.phase === 'running' || set?.state.phase === 'analysing');
   const failed = st?.phase === 'error' || set?.state.phase === 'error';
   const estMin = lastRunMin && ran ? lastRunMin * (nSeeds / ran.nSeeds) : nSeeds * 1.3;
   // The full progress card covers the plan only until there is something to show: the geometry for a question tab, the
   // first simulated day for Flow; after that progress sits in the tier strip above the plan.
   const needCard = q !== null ? !model && set?.state.phase !== 'error' : view === 'flow' ? !simulated && set?.state.phase !== 'error' : view === 'replay' && !done && st?.phase !== 'error';
   const pngReady = view === 'gaze' || view === 'whatif' ? false : q !== null ? !!model : view === 'flow' ? simulated : done;
+  const summaryReady = view === 'gaze' ? !!gazeOut : view === 'whatif' ? !!whatIf : pngReady;
   const caption = view === 'whatif'
-    ? 'What-if: add or change elements (walls, partitions, screens, furniture) on B and compare where eyes land (G) and who is seen (E) with the base A, on one shared scale.'
+    ? 'What-if: add or change elements (walls, partitions, screens, furniture) on the Variant and compare where eyes land (G) and who is seen (E) with the Base, on one shared scale.'
     : view === 'gaze'
     ? (dim === '3d' ? 'Gaze, first person: the camera at a chosen person\'s eye at the Replay clock; walls shaded by where eyes land at each height.' : 'Gaze: where eyes land (G, floor and walls with their heights) and who is seen by passers (E). Two separate maps, per 100 person-h on the floor.')
     : captionOf(view, flowCtl, t, start_s, cfg?.run.seed, shownN || (set?.seeds.length ?? nSeeds), layers, { dim3d: dim === '3d', encKinds, showWc });
-  const est = Math.max(1, Math.round(estMin));
-  const runLabel = `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} seeds` : ''} (≈ ${est} min)`;
-  const go = () => { if (busy && !window.confirm('Discard the run in progress and start this one?')) return; start(sceneId); };
+  const sc0 = SCENES.find((x) => x.id === sceneId);
+  const estJob = sc0 ? jobs.estimateMin(workOf(deskCount(sc0.plan), sc0.config.run?.duration_s ?? 43200, nSeeds)) : estMin;
+  const est = Math.max(1, Math.round(Number.isFinite(estJob) ? estJob : estMin));
+  const runLabel = `Run ${sceneShort(sceneId)}${nSeeds !== ran?.nSeeds ? ` · ${nSeeds} simulated day${nSeeds > 1 ? 's' : ''}` : ''} (${minText(est)})`;
+  // Run while a run set simulates (R3d): queued with a "stop and run now" option, never a silent no-op.
+  const go = () => { if (busy) { setQueued(sceneId); toast(`${sceneShort(sceneId)} queued: starts when ${sceneShort(ran?.sceneId ?? sceneId)} finishes`, 5000); return; } start(sceneId); };
+  useEffect(() => { if (queued && !busy) start(queued); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [queued, busy]);
+  const reviewEta = jobs.jobs.find((j) => j.id === 'review' && j.state === 'running')?.eta;
   const pngFooter = (li: number): string[] => {
     const key = renderers.current.get(li)?.roomKey ?? [], keyLine = key.length ? [`Rooms: ${key.map((k) => `${k.n} ${k.name}`).join(' · ')}`] : [];
     if (view === 'flow' && flowCtl) { const fa = plan && cfg ? flowAnswer(flowCtl, plan, cfg, start_s) : null; return [...(fa ? [`Found: ${fa.found}. → ${fa.change}.`] : []), ...flowStripText(flowCtl, start_s), ...keyLine]; }
@@ -401,80 +445,96 @@ export function App() {
   const soFar = view === 'flow' && flowCtl?.mode === 'clock';
   // The title strip (canvas, PNG, video) says which tier the numbers are: geometry, quick look (1 day) or N seeds.
   const seedsText = soFar ? `seed ${flowCtl?.clockFlow?.seed ?? 1} of ${nS}, cumulative ${hhmm(start_s)}–${hhmm(start_s + (flowCtl?.clock.t ?? 0))}`
-    : tier === 'geometry' ? 'plan geometry (no simulation)' : tier === 'quick' ? `quick look · 1 day (seed ${set?.seeds[0] ?? 1}) · no ± yet` : `${nS} seed${nS > 1 ? 's' : ''}`;
-  const titleFor = (li: number) => [sceneParts.project, sceneParts.option, plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
+    : tier === 'geometry' ? 'plan geometry (no simulation)' : tier === 'quick' ? 'provisional · 1 simulated day · no range yet' : `${nS} simulated day${nS > 1 ? 's' : ''}`;
+  const titleFor = (li: number) => [sceneParts.project, sceneParts.option, plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, ENV.build_hash === 'dev' ? '' : `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
+  /** Export summary (R10b): the current view as one PNG — title, what it answers, the headline text, the drawings, findings. */
+  const leftCol = useRef<HTMLDivElement>(null);
+  const exportSummary = () => {
+    const left = leftCol.current, right = rail.current;
+    const viewName = q !== null ? `Q${q} ${QUESTIONS[q].title}` : view === 'flow' ? 'Flow' : view === 'replay' ? 'Replay' : view === 'gaze' ? 'Where people look' : 'What-if';
+    const parts = [
+      { lines: textsOf(left, '.viewanswers', 1) },
+      { heading: 'What it shows', lines: [...textsOf(left, '.answer .answerline, .answerbox p, .whatif-headline', 4), ...textsOf(right, '.gazerail .answerline, .shows .answerline', 4)] },
+      { heading: 'Findings', lines: textsOf(right, '.findings ol > li .text', 6).map((t, i) => `${i + 1}. ${t}`) },
+      { heading: 'Checks that pass', lines: textsOf(right, '.passes .passchip', 6) },
+    ];
+    const title = [sceneParts.project, sceneParts.option, viewName, sceneParts.scenario, seedsText].filter(Boolean).join(' · ');
+    exportSummaryPng(`${plan?.id ?? 'plan'}-${q ? `q${q}` : view}-summary.png`, title, parts, visibleCanvases(left?.querySelector('.planwrap') ?? left, view === 'whatif' ? 2 : 3));
+  };
   const chipText = spotLabel && view === 'flow' ? spotLabel : focusOn !== null && sel ? `zoomed to finding ${pinLabel(sel, true)}` : 'not at whole-plan view';
   return (
     <div className="app">
       <header className="top">
         <h1>behavior-sim</h1>
-        <nav className="seg">
-          <button className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>Design review</button>
-          <button className={tab === 'ab' ? 'on' : ''} onClick={() => setTab('ab')}>A/B compare{abRunning && <span className="badge">running</span>}</button>
+        <nav className="seg" role="tablist" aria-label="mode">
+          <button role="tab" aria-selected={tab === 'review'} className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>Design review</button>
+          <button role="tab" aria-selected={tab === 'ab'} className={tab === 'ab' ? 'on' : ''} onClick={() => setTab('ab')}>A/B compare{abRunning && <span className="badge">running</span>}</button>
         </nav>
         {tab === 'review' && (
           <div className="runbar">
-            <select value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-            <label className="seeds" title="Seeds in the run set; 1 = single seed (no CI, labelled)">seeds <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></label>
+            <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <label className="seeds" title="How many different days to simulate (different arrivals and choices each day); 1 = one day, no range">simulated days <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></label>
             <DeskPolicySelect value={deskPolicy} onChange={setDeskPolicy} />
             {/* Never a disabled primary with only a tooltip (R3-FIX1a): a "results current" chip and an enabled Re-run, or
                 the primary Run of what changed. */}
             {changed || failed
               ? <button className="primary" onClick={go}>{changed ? runLabel : `Run ${sceneShort(sceneId)} again (≈ ${est} min)`}</button>
-              : <><span className={`chip ${busy ? 'busy' : 'ok'}`}>{busy ? '… simulating' : '✓ results current'} · {sceneShort(sceneId)} · {ran?.nSeeds ?? nSeeds} seed{(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}</span>
-                <button onClick={go} title={`simulate ${sceneShort(sceneId)} again (≈ ${est} min); results of the same plan, config, seeds and build come back from the cache`}>Re-run</button></>}
-            {changed && ran && <span className="banner">Showing {sceneShort(ran.sceneId)} · {ran.nSeeds} seed{ran.nSeeds > 1 ? 's' : ''}. Press Run to simulate {sceneShort(sceneId)}{nSeeds !== ran.nSeeds ? ` with ${nSeeds} seeds` : ''} (≈ {Math.max(1, Math.round(estMin))} min).</span>}
-            {!changed && <span className={`status ${set?.state.phase ?? ''}`}>
-              {set && (set.state.phase === 'running' || set.state.phase === 'analysing') && <>{tier === 'quick' ? 'quick look shown · ' : tier === 'geometry' ? 'plan geometry shown · ' : ''}run set {Math.round(100 * set.state.progress)} % · {set.state.message}</>}
-              {set?.state.phase === 'done' && <>run set: {set.state.message}</>}
-              {set?.state.phase === 'error' && <>run set error: {set.state.message}</>}
-              {st?.phase === 'done' && cfg && <> · replay seed {cfg.run.seed} · {clock(cfg, 0)}–{clock(cfg, duration)}</>}
-              {st?.phase === 'running' && <> · replay seed {cfg?.run.seed}: {duration ? Math.round((100 * st.t_s) / duration) : 0} %</>}
+              : <><span className={`chip ${set?.restored ? 'ok' : cancelled ? 'warn' : busy ? 'busy' : 'ok'}`} data-testid="run-chip">{set?.restored ? '✓ restored from cache' : cancelled ? 'cancelled' : busy ? `… simulating${reviewEta !== undefined ? ` · ${minText(reviewEta / 60)} left` : ''}` : '✓ results current'} · {sceneShort(sceneId)} · {ran?.nSeeds ?? nSeeds} simulated day{(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}</span>
+                <button onClick={go} title={`simulate ${sceneShort(sceneId)} again (${minText(est)}); results of the same plan, settings, days and build come back from the cache`}>{cancelled ? `Run again (${minText(est)})` : 'Re-run'}</button></>}
+            {queued && <span className="banner" role="status">{sceneShort(queued)} queued: starts when {sceneShort(ran?.sceneId ?? sceneId)} finishes ({minText((reviewEta ?? NaN) / 60)}). <button onClick={() => { const q = queued; setQueued(null); start(q); }}>Stop it and run {sceneShort(queued)} now</button> <button className="ghost inline" onClick={() => setQueued(null)}>Drop</button></span>}
+            {changed && ran && !queued && <span className="banner">Showing {sceneShort(ran.sceneId)} · {ran.nSeeds} simulated day{ran.nSeeds > 1 ? 's' : ''}. Press Run to simulate {sceneShort(sceneId)}{nSeeds !== ran.nSeeds ? ` over ${nSeeds} days` : ''} ({minText(est)}).</span>}
+            {!changed && (set?.state.phase === 'error' || st?.phase === 'error') && <span className="status error">
+              {set?.state.phase === 'error' && <>simulation error: {set.state.message}</>}
               {st?.phase === 'error' && <> · replay error: {st.message}</>}
             </span>}
           </div>
         )}
+        <span className="headtools"><GlossaryButton /><JobsPanel /></span>
       </header>
+      <WorkflowStrip tab={tab} view={view} setTab={setTab} goTab={goTab} model={!!model} simulated={simulated} done={setDone} restored={!!set?.restored} busy={busy} abDone={!!ab.result} />
+      {tab === 'review' && <WelcomeCard restored={!!set?.restored} minutes={est} days={set?.seeds.length ?? nSeeds} />}
 
-      <div style={tab === 'ab' ? undefined : { display: 'none' }}><AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} onRunning={setAbRunning} onFlowTops={setAbTops} /></div>
-      {session && plan && (
-        <main className="run" style={tab === 'review' ? undefined : { display: 'none' }}>
-          <div className="left">
+      {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
+      {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} />}
+      {tab === 'review' && session && plan && (
+        <main className="run">
+          <div className="left" ref={leftCol}>
             <div className="layerbar">
               <div className="seg" role="tablist" aria-label="design question">
                 {([1, 2, 3, 4] as Question[]).map((k) => {
                   const off = k !== 1 && !model;
-                  return <button key={pulseTab?.q === k ? `${k}-${pulseTab.key}` : k} className={`${view === k ? 'on' : ''}${pulseTab?.q === k ? ' pulse' : ''}`} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{k} · {QUESTIONS[k].title}{off && <span className="why"> (after the run set)</span>}</button>;
+                  return <button role="tab" aria-selected={view === k} key={pulseTab?.q === k ? `${k}-${pulseTab.key}` : k} className={`${view === k ? 'on' : ''}${pulseTab?.q === k ? ' pulse' : ''}`} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{k} · {QUESTIONS[k].title}{off && <span className="why"> (after the simulation)</span>}</button>;
                 })}
-                <button className={view === 'flow' ? 'on' : ''} title="Where and which way people walk: flow lines, door counts, walker trails, destination ribbons, day time-lapse" onClick={() => goTab('flow')}>Flow</button>
-                <button className={view === 'replay' ? 'on' : ''} onClick={() => goTab('replay')}>Replay</button>
-                <button className={view === 'gaze' ? 'on' : ''} title="Where eyes land (G: floor and walls with heights) and who is seen (E: desks, offices, meeting rooms); computed on demand for the quick-look seed" onClick={() => goTab('gaze')}>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</button>
-                <button className={view === 'whatif' ? 'on' : ''} disabled={!whatIf} title="What if: add or change a wall, half wall, partition, screen or furniture and see its tier and its effect on gaze" onClick={() => goTab('whatif')}>What-if</button>
+                <button role="tab" aria-selected={view === 'flow'} className={view === 'flow' ? 'on' : ''} title="Where and which way people walk: flow lines, door counts, walker trails, destination ribbons, day time-lapse" onClick={() => goTab('flow')}>Flow</button>
+                <button role="tab" aria-selected={view === 'replay'} className={view === 'replay' ? 'on' : ''} title={VIEW_ANSWERS.replay} onClick={() => goTab('replay')}>Replay</button>
+                <button role="tab" aria-selected={view === 'gaze'} className={view === 'gaze' ? 'on' : ''} title="Where eyes land (G: floor and walls with heights) and who is seen (E: desks, offices, meeting rooms); computed on demand for the quick-look seed" onClick={() => goTab('gaze')}>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</button>
+                <button role="tab" aria-selected={view === 'whatif'} className={view === 'whatif' ? 'on' : ''} disabled={!whatIf} title="What if: add or change a wall, half wall, partition, screen or furniture and see its tier and its effect on gaze" onClick={() => goTab('whatif')}>What-if</button>
               </div>
-              <div className="seg small" aria-label="2D or 3D">
-                <button className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')}>2D plan</button>
-                <button className={dim === '3d' ? 'on' : ''} onClick={() => switchDim('3d')} title="Levels stacked at true scale; the same evidence draped on the floor">3D</button>
+              <div className="seg small" role="tablist" aria-label="2D or 3D">
+                <button role="tab" aria-selected={dim === '2d'} className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')} title={VIEW_ANSWERS['2d']}>2D plan</button>
+                <button role="tab" aria-selected={dim === '3d'} className={dim === '3d' ? 'on' : ''} onClick={() => switchDim('3d')} title="Levels stacked at true scale; the same evidence draped on the floor">3D</button>
               </div>
               {q !== null && model && <QControls model={model} q={q} amenityTag={tag} setAmenityTag={setAmenityTag} encKinds={encKinds} setEncKinds={setEncKinds} extraTag={extraTag} />}
               {plan.levels.length > 1 && (
                 <div className="seg small" aria-label="level">
-                  <button className={levelSel === 'all' ? 'on' : ''} onClick={() => setLevelSel('all')}>all levels</button>
-                  {plan.levels.map((l, i) => <button key={l.id} className={levelSel === i ? 'on' : ''} onClick={() => setLevelSel(i)}>{l.id}</button>)}
+                  <button aria-pressed={levelSel === 'all'} className={levelSel === 'all' ? 'on' : ''} onClick={() => setLevelSel('all')}>all levels</button>
+                  {plan.levels.map((l, i) => <button key={l.id} aria-pressed={levelSel === i} className={levelSel === i ? 'on' : ''} onClick={() => setLevelSel(i)}>{l.id}</button>)}
                 </div>
               )}
-              {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />show people at {Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (Replay clock, seed {cfg?.run.seed ?? 1})</label>}
+              {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />show people at {Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (Replay clock)</label>}
             </div>
+            <p className="viewanswers" data-testid="view-answers"><b>This view answers:</b> {viewAnswer(view)}{dim === '3d' ? <span className="muted"> · 3D: {VIEW_ANSWERS['3d']}</span> : null}</p>
             {view === 'flow' && flowCtl && <FlowBar c={flowCtl} start_s={start_s} dim3d={dim === '3d'} onNeed2d={() => switchDim('2d')} title={titleFor(levels[0] ?? 0).slice(0, 4).join(' · ')} />}
             {view === 'flow' && flowCtl && <FlowStrip c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
             {view === 'replay' && (
               <div className="layerbar">
                 <div className="seg small" role="radiogroup" aria-label="field layer">
-                  {FIELDS.map((f) => <button key={f.id} title={f.hint} className={layers.field === f.id ? 'on' : ''} onClick={() => setL({ field: f.id })}>{f.label}</button>)}
+                  {FIELDS.map((f) => <button key={f.id} title={f.hint} aria-pressed={layers.field === f.id} className={layers.field === f.id ? 'on' : ''} onClick={() => setL({ field: f.id })}>{f.label}</button>)}
                 </div>
                 {(layers.field === 'dwell' || layers.field === 'density' || layers.field === 'flow' || layers.doorCounts || layers.encounters) && (
                   <div className="seg small" aria-label="window">
-                    <button className={layers.window === 'run' ? 'on' : ''} onClick={() => setL({ window: 'run' })}>whole run</button>
-                    <button className={layers.window === 'hour' ? 'on' : ''} onClick={() => setL({ window: 'hour' })}>hour at playhead</button>
+                    <button aria-pressed={layers.window === 'run'} className={layers.window === 'run' ? 'on' : ''} onClick={() => setL({ window: 'run' })}>whole run</button>
+                    <button aria-pressed={layers.window === 'hour'} className={layers.window === 'hour' ? 'on' : ''} onClick={() => setL({ window: 'hour' })}>hour at playhead</button>
                   </div>
                 )}
                 <div className="checks">
@@ -487,7 +547,7 @@ export function App() {
                     return <WakeLabel key={k} off={only2d} why=" (2D only)" title={only2d ? 'shown in 2D only: click to switch to 2D' : undefined} checked={!!layers[k]} onChange={(on) => setL({ [k]: on } as Partial<LayerState>)}
                       onWake={() => { switchDim('2d'); setL({ [k]: true } as Partial<LayerState>); toast(`Switched to the 2D plan: ${label} are drawn in 2D only`); }}>{label}</WakeLabel>;
                   })}
-                  <WakeLabel off={dim === '3d' || !model} why={dim === '3d' ? ' (2D only)' : ' (after the run set)'} title={dim === '3d' ? 'shown in 2D only: click to switch to 2D' : !model ? READY_RUNSET : 'ranked design findings as pins on the plan'} checked={showPins} onChange={setShowPins}
+                  <WakeLabel off={dim === '3d' || !model} why={dim === '3d' ? ' (2D only)' : ' (after the simulation)'} title={dim === '3d' ? 'shown in 2D only: click to switch to 2D' : !model ? READY_RUNSET : 'ranked design findings as pins on the plan'} checked={showPins} onChange={setShowPins}
                     onWake={dim === '3d' && model ? () => { switchDim('2d'); setShowPins(true); toast('Switched to the 2D plan: finding pins are drawn in 2D only'); } : undefined}>finding pins</WakeLabel>
                 </div>
               </div>
@@ -502,7 +562,7 @@ export function App() {
             {/* The focus chip on every tab whenever the 2D view is not at fit (R4-FIX1b). */}
             {dim === '2d' && view !== 'gaze' && view !== 'whatif' && (!atFit || (spotLabel && view === 'flow')) && <div className="focuschip" role="status">{chipText} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
             {view === 'whatif' && whatIf ? <WhatIfMain ctl={whatIf} levels={levels} height={560} />
-            : view === 'gaze' && gazeRun ? <GazeMain run={gazeRun} out={gazeOut} plan={plan} levels={levels} dim={dim} session={session} height={620} />
+            : view === 'gaze' && gazeRun ? <GazeMain run={gazeRun} out={gazeOut} plan={plan} levels={levels} dim={dim} session={session} height={620} onCompute={computeGaze} estimate={gazeEst} />
             : dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
                 <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'}
@@ -519,31 +579,36 @@ export function App() {
               ))}
             </div>}
             {needCard && (set || session) && (
-              <div className="runcard-wrap">
-                {set && <RunProgress title={`Simulating ${set.seeds.length} seed${set.seeds.length > 1 ? 's' : ''} × ${fmt((duration || set.duration) / 3600, 0)} h`} sets={[set]}
-                  extra={[{ label: `replay seed ${cfg?.run.seed ?? 1} (Replay, time-lapse)`, done, progress: duration ? (st?.t_s ?? 0) / duration : 0 }]} />}
-              </div>
+              <details className="runcard-corner" open>
+                <summary>Simulating · {Math.round(100 * (set?.state.progress ?? 0))} %</summary>
+                {set && <RunProgress jobId="review" title={`Simulating ${set.seeds.length} day${set.seeds.length > 1 ? 's' : ''} of ${fmt((duration || set.duration) / 3600, 0)} h${set.seeds.length > 1 ? ' in parallel' : ''}`} sets={[set]}
+                  extra={[{ label: `replay day (Replay, time-lapse)`, done, progress: duration ? (st?.t_s ?? 0) / duration : 0 }]} />}
+              </details>
             )}
             {view === 'replay' && layers.field === 'dwell' && legend.scale?.faint && <div className="planhint static">values too small to see at this scale: try density</div>}
             </div>
             {/* The purpose key and the heat ramp live in the legend strip under the plan, not on the canvas (R3-FIX4c). */}
             {q !== null && model && !(geoOnly && behaviourQ) && <DesignLegend model={model} q={q} amenityTag={tag} encKinds={encKinds} encMax={legend.encMax} clusterHint={legend.clusterHint} onFanOut={legend.clusterKey ? fanOut : undefined} waiting={geoOnly ? waiting : undefined}
               relBins={relBins} setRelBins={setRelBins} hiCore={hiCore} setHiCore={setHiCore} showWc={showWc} setShowWc={setShowWc} dim3d={dim === '3d'}
-              people={showPeople ? `people at ${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (seed ${cfg?.run.seed ?? 1}), drawn as small dark ticks` : undefined} />}
+              people={showPeople ? `people at ${Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (replay day), drawn as small dark ticks` : undefined} />}
             {view === 'flow' && flowCtl && <FlowLegend c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
             {view === 'replay' && <LegendBar legend={legend} layers={layers} vgaBusy={vgaBusy} start_s={start_s} seed={cfg?.run.seed} pins={showPins && dim === '2d'} trailSpan={trailSpan} />}
             {dim === '3d' ? <p className="sub navhint">{view === 'gaze' ? 'First person: pick a person from the list or click one in the plan inset; the Replay clock below sets the moment' : '3D: orbit / pan / zoom; click in 2D for numbers'}</p>
               : <p className="sub navhint">plan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or <button className="ghost inline" onClick={wholePlan}>Fit plan</button> = fit · click a pin, door, circle or room for details</p>}
             {(view === 'replay' || (q !== null && showPeople) || (view === 'gaze' && dim === '3d')) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
-            <div className="exports">
+            <div className="exports" id="exports">
               <span className="muted">Export</span>
-              <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && downloadText(`${plan.id}-runset-${set.seeds.length}seeds.csv`, runSetCsv(set.summary))}>run-set aggregate CSV</button>
-              <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && downloadText(`${plan.id}-design-metrics.csv`, designCsv(model))}>design metrics CSV</button>
-              <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-summary-metrics.csv`, summaryCsv(rec))}>summary metrics CSV</button>
-              <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-space.csv`, perSpaceCsv(rec))}>per-space CSV</button>
-              <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-per-role.csv`, perRoleCsv(rec))}>per-role CSV</button>
-              <button disabled={!rec} onClick={() => rec && downloadText(`${rec.run_id}-run-record.json`, JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
-              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : 'available when the replay seed finishes') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
+              <button disabled={!model} title={!model ? READY_RUNSET : 'every design-question number with readable labels and units, plus gaze rows when computed'} onClick={() => model && saveText(`${plan.id}-design-metrics.csv`, () => designReportCsv(model, gazeOut, plan))}>design metrics CSV</button>
+              <button disabled={!summaryReady} title={!summaryReady ? 'available when the results are in' : 'the current view as one image: the plan, what it shows and the findings'} onClick={() => exportSummary()}>Export summary PNG</button>
+              <details className="rawexports"><summary>raw data (exact numbers)</summary>
+              <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && saveText(`${plan.id}-runset-${set.seeds.length}days.csv`, () => runSetCsv(set.summary!))}>all simulated days, exact CSV</button>
+              <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && saveText(`${plan.id}-design-metrics-exact.csv`, () => designCsv(model))}>design metrics, exact CSV</button>
+              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-summary-metrics.csv`, () => summaryCsv(rec))}>summary metrics CSV</button>
+              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-space.csv`, () => perSpaceCsv(rec))}>per-space CSV</button>
+              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-role.csv`, () => perRoleCsv(rec))}>per-role CSV</button>
+              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-run-record.json`, () => JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
+              </details>
+              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
             </div>
           </div>
           <div className="right" ref={rail}>
@@ -551,10 +616,10 @@ export function App() {
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} start_s={start_s} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
             {view === 'gaze' && gazeRun && <GazeRail run={gazeRun} out={gazeOut} plan={plan} levels={levels} runSetSeeds={set?.seeds ?? []} />}
-            {view === 'whatif' && whatIf && <WhatIfRail ctl={whatIf} runSetSeeds={set?.seeds ?? []} />}
+            {view === 'whatif' && whatIf && <WhatIfRail ctl={whatIf} runSetSeeds={set?.seeds ?? []} onComputeBase={computeGaze} estimate={gazeEst} />}
             {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
             {model && q !== null && <QuestionPanel model={model} q={q} tier={tier} waiting={waiting} />}
-            {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds}-seed run set follow.`}</p>}
+            {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds} simulated days follow.`}</p>}
             <details className="drawer" ref={drawer} onToggle={(e) => {
               const open = (e.target as HTMLDetailsElement).open;
               // A user toggle remembers its tab (R3-FIX2d); a programmatic open (finding pick) does not scroll to the top.
@@ -562,13 +627,13 @@ export function App() {
               drawerUserTab.current = open ? view : null;
               if (open) scrollRailTo(drawer.current);
             }}>
-              <summary>Evidence drawer — detailed charts{done ? ` (replay seed ${cfg?.run.seed} unless marked)` : ''}</summary>
+              <summary>Evidence drawer — detailed charts{done ? ' (the replay day unless marked)' : ''}</summary>
               {done && rec && derived ? (
                 <>
                   <section id="ev-general"><h4>Headline numbers</h4><MetricTiles record={rec} summary={set?.summary} end={cfg ? clock(cfg, duration) : undefined} /><ActivityChart series={session.series} start_s={start_s} playhead={t} onSeek={seek} /></section>
                   <section id="ev-core"><h4>Q1 · core & vertical — walk to the nearest core per desk</h4>
                     {model && <div className="table-wrap"><table><thead><tr><th>desk</th><th>room</th><th>stair</th><th>lift</th><th>nearest core</th></tr></thead><tbody>
-                      {[...model.static.core.rows].sort((a, b) => (b.core?.s ?? 0) - (a.core?.s ?? 0)).map((r) => <tr key={r.anchor}><td>{deskName(model.plan, r.anchor)}</td><td>{roomName(model.plan, r.room)}</td><td>{r.stair ? `${fmt(r.stair.s, 1)} s · ${fmt(r.stair.m, 1)} m` : '—'}</td><td>{r.lift ? `${fmt(r.lift.s, 1)} s · ${fmt(r.lift.m, 1)} m` : '—'}</td><td>{r.core ? `${verticalName(model.plan, r.core.ref, r.level)}${r.crosses_plate ? ' (crosses plate)' : ''}` : '—'}</td></tr>)}
+                      {[...model.static.core.rows].sort((a, b) => (b.core?.s ?? 0) - (a.core?.s ?? 0)).map((r) => <tr key={r.anchor} {...rowLink(r.level, r.point, deskLabel(model.plan, r.anchor))} title={r.anchor}><td>{deskLabel(model.plan, r.anchor)}</td><td>{roomName(model.plan, r.room)}</td><td>{r.stair ? `${fmt(r.stair.s, 1)} s · ${fmt(r.stair.m, 1)} m` : '—'}</td><td>{r.lift ? `${fmt(r.lift.s, 1)} s · ${fmt(r.lift.m, 1)} m` : '—'}</td><td>{r.core ? `${verticalName(model.plan, r.core.ref, r.level)}${r.crosses_plate ? ' (crosses plate)' : ''}` : '—'}</td></tr>)}
                     </tbody></table></div>}
                   </section>
                   <section id="ev-circulation"><h4>Q2 · circulation</h4>
@@ -606,7 +671,7 @@ function LegendBar({ legend, layers, vgaBusy, start_s, seed, pins, trailSpan }: 
     <div className="legendbar">
       {layers.actors && <span className="lg">{STATE_GROUPS.map((g) => <span key={g.name}><i className="dot" style={{ background: g.colour }} />{g.name}</span>)}{layers.field !== 'none' && <span className="muted">(people faded over the field)</span>}</span>}
       {(layers.field === 'dwell' || layers.field === 'density' || layers.field === 'flow') && sc && (
-        <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(sc.ramp) }} /><span>≥ {fmt(sc.max)} {sc.unit}{win} · seed {seed}</span>
+        <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(sc.ramp) }} /><span>≥ {fmt(sc.max)} {sc.unit}{win} · replay day</span>
           {sc.hot && <b>hottest: {fmt(sc.hot.value, sc.hot.value < 0.1 ? 3 : 1)} {layers.field === 'dwell' ? 'h/m²' : sc.unit} in {sc.hot.where}</b>}
           <span className="muted">{layers.field === 'dwell' ? 'read: darker = people spend more time there' : layers.field === 'density' ? 'read: darker = more crowded on average' : 'read: darker = more people walk through'}</span></span>
       )}
@@ -649,7 +714,7 @@ function TierStrip({ set, tier, text }: { set: SeedSet; tier: Tier; text: string
     const rest = set.quickLook ? set.seeds.slice(1) : set.seeds;
     prog = rest.reduce((s, x) => s + (set.seedProgress.get(x) ?? 0), 0) / Math.max(1, rest.length);
     const from = set.quickLook && SeedSet.schedule === 'alone' && set.timings.quick_seed_s !== undefined ? set.startedAt + 1000 * set.timings.quick_seed_s : set.startedAt;
-    next = set.state.phase === 'analysing' ? `${n}-day run set: design analysis…` : `${n}-day run set running in the background: ${Math.round(100 * prog)} %${left(etaMin(now - from, 0.97 * prog))}`;
+    next = set.state.phase === 'analysing' ? `${n} simulated days: design analysis…` : `${n} simulated days running in the background: ${Math.round(100 * prog)} %${left(etaMin(now - from, 0.97 * prog))}`;
   }
   return (
     <div className={`tierstrip t-${tier}`} role="status" aria-live="polite" data-tier={tier}>
@@ -657,7 +722,7 @@ function TierStrip({ set, tier, text }: { set: SeedSet; tier: Tier; text: string
       {next && <span className="muted">{next}</span>}
       {running && <progress max={100} value={Math.round(100 * (set.state.phase === 'analysing' ? 1 : prog))} aria-label="progress of the next tier" />}
       {tier === 'full' && set.restored && <span className="muted">restored from cache</span>}
-      {set.state.phase === 'error' && <span className="flag">run set error: {set.state.message}</span>}
+      {set.state.phase === 'error' && <span className="flag">simulation error: {set.state.message}</span>}
     </div>
   );
 }

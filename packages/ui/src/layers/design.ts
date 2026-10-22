@@ -515,7 +515,7 @@ export function drawEncounters(ctx: CanvasRenderingContext2D, v: View, m: Design
   if (!(top > 0)) return 0;
   for (const c of cells) {
     const val = encVal(c, kinds), u = Math.min(1, val / top);
-    const [x, y] = toScreen(v, c.x0, c.y0 + ENC_CELL_M), s = ENC_CELL_M * v.scale, fill = rgb(rampAt(RAMPS.encounters, 0.15 + 0.85 * Math.sqrt(u)));
+    const [x, y] = toScreen(v, c.x0, c.y0 + ENC_CELL_M), s = ENC_CELL_M * v.scale, fill = rgb(rampAt(RAMPS.encounters, 0.35 + 0.65 * Math.sqrt(u))); // UX loop 1 (R11a): the faintest squares start darker
     ctx.fillStyle = fill; ctx.fillRect(x, y, s, s);
     ctx.strokeStyle = 'rgba(11,11,11,0.25)'; ctx.lineWidth = 0.5; ctx.strokeRect(x, y, s, s);
     if (v.scale >= 22) { ctx.font = `600 10px ${FONT}`; ctx.fillStyle = luminance(fill) < 0.4 ? WHITE : INK.primary; ctx.textAlign = 'center'; ctx.fillText(fmt(val, 1), x + s / 2, y + s / 2 + 3); ctx.textAlign = 'left'; }

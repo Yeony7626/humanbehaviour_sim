@@ -107,7 +107,7 @@ describe('R4-FIX6 scorecard numbers', () => {
     expect(fmtStat(s(263.24, 3.14), 'people')).toBe('263.2 ± 3.1 people');
     expect(fmtStat(s(0.2846, 0.031), '%', 0, 100)).toBe('28 ± 3 %');
     expect(fmtStat({ n: 1, mean: 16.25, ci: 0, sd: 0, exact: true }, 's')).toBe('16.3 s');
-    expect(fmtStat({ n: 1, mean: 5, ci: NaN, sd: 0, exact: false }, 's')).toBe('5 s (1 seed)');
+    expect(fmtStat({ n: 1, mean: 5, ci: NaN, sd: 0, exact: false }, 's')).toBe('5 s (1 day)'); // UX loop 1 (R6a)
   });
 
   it('scorecard.tally_counts_per_person_rows_only', () => {

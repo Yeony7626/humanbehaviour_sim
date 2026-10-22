@@ -11,7 +11,7 @@ import type { ElementPreset } from './presets';
 type Pt = [number, number];
 
 /** A fresh variant of the open plan. */
-export function emptyVariant(base: Plan, id = 'variant-1', name = 'What-if 1'): Variant {
+export function emptyVariant(base: Plan, id = 'variant-1', name = 'Variant 1'): Variant {
   return { variant_version: '1.0', id, name, base: { plan_id: base.id, plan_hash: hashOf(base) }, edits: [] };
 }
 

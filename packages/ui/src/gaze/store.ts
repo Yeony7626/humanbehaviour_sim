@@ -8,6 +8,8 @@ import { loadPlan, type FromWorker, type GazeOutput, type PartialRunConfig, type
 import { WHATIF_STORE_MB } from '../whatif/limits';
 import { createClient, type ClientPort } from '../worker/workerClient';
 import { averageGaze } from './derive';
+import { jobs } from '../app/jobs';
+import { kvGet, kvPut } from '../runset/kv';
 
 const CHUNK = 6000;
 
@@ -106,6 +108,7 @@ export class GazeRun {
           const { output: out, store } = await runGazeSeedWithStore(this.rawPlan, this.config, seed, this.env, (f) => this.set({ progress: f }), this.abort.signal, this.ports);
           this.outputs.set(seed, out);
           if (store) this.keepStore(seed, store);
+          this.save(seed, out);
           if (this.firstWall_s === null) this.firstWall_s = (this.clock() - t0) / 1000;
           this.mean = null;
           this.set({ seeds: [...this.outputs.keys()].sort((a, b) => a - b), running: undefined });
@@ -144,6 +147,28 @@ export class GazeRun {
   }
 
   cancel() { this.abort.abort(); this.queue = []; this.listeners.clear(); }
+  /** Restored from an earlier session (UX loop 1, R3e): its seeds came back from IndexedDB, not a re-simulation. */
+  restored = false;
+  private savedKey(): string { const id = (this.rawPlan as { id?: string })?.id ?? ''; return `gaze|${id}|${JSON.stringify(this.config)}|${this.env.build_hash ?? ''}`; }
+  private save(seed: number, out: GazeOutput) {
+    const k = this.savedKey();
+    void kvPut(`${k}|${seed}`, out).then(() => kvPut(`${k}|seeds`, [...this.outputs.keys()]));
+  }
+  /** Fill the finished seeds of an earlier session (same plan, config and build) without simulating. */
+  async restoreSaved(): Promise<boolean> {
+    const k = this.savedKey(), seeds = await kvGet<number[]>(`${k}|seeds`);
+    if (!seeds?.length || this.outputs.size || this.state.phase === 'running') return false;
+    for (const sd of seeds) { const o = await kvGet<GazeOutput>(`${k}|${sd}`); if (o) this.outputs.set(sd, o); }
+    if (!this.outputs.size || (this.state.phase as string) === 'running') return false;
+    this.restored = true; this.mean = null;
+    this.set({ phase: 'done', progress: 1, message: 'restored', seeds: [...this.outputs.keys()].sort((a, b) => a - b) });
+    return true;
+  }
+  /** Stop the running and queued seeds but keep the run (its finished seeds and listeners) usable (UX loop 1, R3a). */
+  stop() {
+    this.abort.abort(); this.abort = new AbortController(); this.queue = [];
+    this.set({ phase: this.outputs.size ? 'done' : 'idle', running: undefined, progress: this.outputs.size ? 1 : 0, message: 'stopped' });
+  }
 }
 
 const cache = new Map<string, GazeRun>();
@@ -152,10 +177,19 @@ export function gazeRunFor(rawPlan: unknown, config: PartialRunConfig, env: { bu
   const id = (rawPlan as { id?: string })?.id ?? '';
   const key = `${id}|${JSON.stringify(config)}|${env.build_hash ?? ''}`;
   let r = cache.get(key);
-  if (!r || r.state.phase === 'error') { r?.cancel(); r = new GazeRun(rawPlan, config, env); cache.set(key, r); }
+  if (!r || r.state.phase === 'error') { r?.cancel(); r = new GazeRun(rawPlan, config, env); cache.set(key, r); void r.restoreSaved(); }
   return r;
 }
 /** Stop the gaze runs still computing (a new scene or Re-run); finished ones stay cached. */
 export function cancelRunningGaze() { for (const [k, r] of cache) if (r.state.phase === 'running') { r.cancel(); cache.delete(k); } }
 /** Drop every cached gaze run. */
 export function clearGazeRuns() { for (const r of cache.values()) r.cancel(); cache.clear(); }
+
+/** Register a gaze run with the job manager while it computes (UX loop 1, R3a): plain name, progress, ETA, Cancel. */
+export function trackGaze(run: GazeRun, id: string, name: string, work: number) {
+  if (run.state.phase === 'done' && !run.state.running) return;
+  jobs.add({ id, kind: 'gaze', name, work: Math.max(1, work),
+    progress: () => (run.state.phase === 'done' ? 1 : run.state.progress),
+    phase: () => (run.state.phase === 'running' ? 'running' : run.state.phase === 'error' ? 'error' : run.state.message === 'stopped' ? 'cancelled' : run.state.phase === 'done' ? 'done' : 'queued'),
+    cancel: () => run.stop() });
+}

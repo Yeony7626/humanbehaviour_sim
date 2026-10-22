@@ -31,7 +31,7 @@ export function RobustnessPanel({ check, rows, a, onStart, disabled }: { check: 
       <header className="row">
         <div>
           <h3>Robustness of the verdicts</h3>
-          <p className="sub">Re-runs A and B under {n} assumption variants ({Object.values(ASSUMPTIONS).join(' · ')}), {seeds} paired seeds each (seeds {ROBUSTNESS.seeds.join(', ')}; the scorecard uses {a.seeds.length}). A verdict <b>holds</b> only if its direction and its materiality (≈ same or not) stay the same in every variant. The variant set is an assumption for the owner to confirm.</p>
+          <p className="sub">Re-runs A and B under {n} assumption variants ({Object.values(ASSUMPTIONS).join(' · ')}), {seeds} paired simulated days each (days {ROBUSTNESS.seeds.join(', ')}; the scorecard uses {a.seeds.length}). A verdict <b>holds</b> only if its direction and its materiality (≈ same or not) stay the same in every variant. The set of variants is an assumption.</p>
         </div>
         {busy ? <button className="ghost" onClick={() => check!.cancel()}>Cancel</button>
           : <button className="primary" disabled={disabled} onClick={onStart} title={check ? 'run the check again; finished variants come back from the cache' : 'runs in the background; the scorecard stays usable'}>{check ? 'Re-check robustness' : 'Check robustness'}</button>}
@@ -48,13 +48,13 @@ export function RobustnessPanel({ check, rows, a, onStart, disabled }: { check: 
           {res && verdictRows.length > 0 && (
             <div className="table-wrap">
               <table data-testid="ab-robustness-table">
-                <thead><tr><th>verdict row</th><th>base verdict ({a.seeds.length} seeds)</th><th>robust?</th><th>detail</th></tr></thead>
+                <thead><tr><th>verdict row</th><th>base verdict ({a.seeds.length} simulated days)</th><th>robust?</th><th>detail</th></tr></thead>
                 <tbody>{verdictRows.map((x) => {
                   const r = res.get(x.key)!;
                   return <tr key={x.key} data-key={x.key} data-robust={r.status}><td>Q{x.def.q as Question} · {x.label}</td><td>{r.base ? CLASS_WORDS[r.base] : '—'}</td><td><RobustBadge r={r} /></td><td className="muted">{robustSentence(r)}</td></tr>;
                 })}</tbody>
               </table>
-              <p className="muted">Questions: {([1, 2, 3, 4] as Question[]).map((q) => `Q${q} ${QUESTIONS[q].title}`).join(' · ')}. Not tested = no verdict to test, or the base's own seeds {ROBUSTNESS.seeds.join('–')} already read differently from its {a.seeds.length} seeds (too close to call with {seeds} seeds).</p>
+              <p className="muted">Questions: {([1, 2, 3, 4] as Question[]).map((q) => `Q${q} ${QUESTIONS[q].title}`).join(' · ')}. Not tested = no verdict to test, or the base's own days {ROBUSTNESS.seeds.join('–')} already read differently from its {a.seeds.length} days (too close to call with {seeds} days).</p>
             </div>
           )}
         </>

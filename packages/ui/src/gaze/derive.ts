@@ -2,7 +2,7 @@
 // 100 person-h, wall names, the top-5 signage walls with their peak band, exposure rows, "Found → Change" findings, the
 // displayed validation checks and the run-set average. No DOM; unit-tested in Node.
 import { gazeFaceArea, gazeFaceElement, gazePeakBand, gazeSignage, type GazeFace, type GazeLevel, type GazeOutput, type Plan } from '@behavior-sim/sim-core';
-import { displayName, planSide } from '../app/names';
+import { deskLabel, displayName, planSide } from '../app/names';
 import { fmt } from '../charts/core';
 
 /** Reference lines of the wall elevations (§11.1). */
@@ -111,7 +111,7 @@ export function exposureRows(l: GazeLevel, plan: Plan): ExposureRow[] {
     if (!e) continue;
     const r = room(t.room);
     if (r && (r.tag === 'cellular' || r.tag === 'meeting')) continue; // shown as the room mean
-    out.push({ id: t.id, kind: 'desk', name: `desk ${t.id.replace(/^.*?-desk-/, '')} · ${displayName(r, t.room)}`, room: t.room, point: t.point,
+    out.push({ id: t.id, kind: 'desk', name: deskLabel(plan, t.id), room: t.room, point: t.point,
       passersInView: e.passers.in_view * k, passersLooked: e.passers.looked_toward * k, seatedInView: e.seated.in_view * k, seatedLooked: e.seated.looked_toward * k });
   }
   for (const [id, e] of Object.entries(l.E.rooms)) {
@@ -185,7 +185,7 @@ export function checkRows(l: GazeLevel): CheckRow[] {
     return { key, label, value: x.value, band: x.band, person_s: x.person_s, inBand: x.value === null ? null : x.value >= x.band[0] && x.value <= x.band[1], source, note };
   };
   return [
-    row('people_share_los_ab', 'people share of walker look, walkway LOS A–B', 'W6', 'density at the viewer counts every person present (seated too), so open-plan routes read crowded (open owner question)'),
+    row('people_share_los_ab', 'people share of walker look, walkway LOS A–B', 'W6', 'density at the viewer counts every person present (seated too), so open-plan routes read crowded (an open question)'),
     row('people_share_los_ef', 'people share of walker look, walkway LOS E–F', 'W6', 'same density rule as above'),
     row('floor_furniture_share', 'floor + furniture share of walker look', 'W7', ''),
     row('visitor_seek_share', "visitors' seeking time ÷ walking time", 'H9', 'upper bound for sign gaze until signs exist; visitors seek on every trigger (assumption)'),

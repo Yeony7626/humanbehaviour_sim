@@ -3,6 +3,8 @@
 // or the design overlay change. P6 visual review round 2: clicks and hover on the plan (R2F1: pins pick their finding,
 // "+N" chips fan out, door callouts / Q2 circles / rooms open a popover, a 150 ms custom tooltip, a pointer cursor over
 // anything clickable); `focus` frames a finding (R2F7a: its pin and members + 3 m, ≤ 2.5 × the fit scale, 300 ms).
+import { holdVisible } from '../app/flow/clock';
+import { drawFocusRing, usePlanFocus } from './focusStore';
 import { useEffect, useRef, useState } from 'react';
 import type { Pt } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
@@ -83,8 +85,25 @@ export function PlanView(props: {
 
   const paint = () => {
     cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => { report(); r.current?.render(); if (r.current) { props.onLegend?.(r.current.legend); syncKey(); } });
+    raf.current = requestAnimationFrame(() => { report(); r.current?.render(); ringNow(); if (r.current) { props.onLegend?.(r.current.legend); syncKey(); } });
   };
+  // A table row elsewhere names a place (UX loop 1, R7b / R11d): frame it on this level and pulse a ring round it.
+  const { focus: pf, pulse } = usePlanFocus();
+  const pfRef = useRef(pf); pfRef.current = pf; const pulseRef = useRef(pulse); pulseRef.current = pulse;
+  const ringNow = () => {
+    const ren = r.current, lv = session.plan?.levels[level], f = pfRef.current;
+    if (!ren || !lv || !f || f.level !== lv.id) return;
+    const ctx = ren.canvas.getContext('2d'); if (!ctx) return;
+    const dpr = ren.canvas.width / Math.max(1, ren.width);
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawFocusRing(ctx, ren.view, lv.id, f, pulseRef.current); ctx.restore();
+  };
+  useEffect(() => { if (pf) paint(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [pf?.key, pulse]);
+  useEffect(() => {
+    const ren = r.current, lv = session.plan?.levels[level], fv = fitScale();
+    if (!ren || !pf || !lv || !fv || pf.level !== lv.id) return;
+    animateTo(focusView([pf.point], ren.width, ren.height, fv.scale));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pf?.key]);
   const fitScale = () => { const ren = r.current, lv = session.plan?.levels[level]; return ren && lv ? fitBox(ren, lv.id) : null; };
   /** Animate the view to `to` over FOCUS_MS (ease-out). */
   const animateTo = (to: View, ms = FOCUS_MS) => {
@@ -152,7 +171,7 @@ export function PlanView(props: {
     if (!f || !props.flowOn) { ren.movement = EMPTY_MOVEMENT; paint(); return; }
     const sync = () => { if (r.current) { r.current.movement = f.overlay(); paint(); } };
     sync();
-    const off = f.onTick(sync), release = f.clock.hold();
+    const off = f.onTick(sync), release = holdVisible(f.clock, box.current);
     return () => { off(); release(); if (r.current) r.current.movement = EMPTY_MOVEMENT; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.flow, props.flowOn, session, level]);
@@ -233,7 +252,7 @@ export function PlanView(props: {
           <button className="fitbtn" onClick={() => fit(true)} title="Fit the whole level (Esc, double-click)">Fit plan</button>
           <span className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</span>
         </div>
-        <div ref={box} className="planview-box"><canvas ref={cv} /></div>
+        <div ref={box} className="planview-box"><canvas ref={cv} role="img" aria-label={lv ? `Plan of ${lv.id}${lv.name ? ` (${lv.name})` : ''}: ${session.plan?.rooms.filter((x) => x.level === lv.id).length ?? 0} rooms, ${session.plan?.targets.filter((x) => x.level === lv.id && x.type === 'desk').length ?? 0} desks. The findings list and the tables in the evidence drawer reach the same places by keyboard.` : 'plan'} /></div>
         <PlanTips t={tips} width={w} />
       </div>
       {/* The numbered room key under the title block (R5-FIX7): rooms whose name did not fit carry a number on the plan. */}

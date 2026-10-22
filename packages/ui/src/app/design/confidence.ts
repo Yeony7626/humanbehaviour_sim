@@ -43,11 +43,11 @@ export const DRIVERS = {
   stair_share: { what: 'stair vs lift choice beyond ±1 floor', source: 'S10 for ±1 floor; beyond it assumption (A)', kind: 'A' },
   visitor: { what: 'visitors wait 2–5 min, then the host takes them to the meeting room or desk', source: 'assumption (A), no source found', kind: 'A' },
   reception_dwell: { what: 'reception check-in 90 s', source: 'assumption (A)', kind: 'A' },
-  enc_radius: { what: '1.5 m encounter radius (the same radius decides who “sits near” whom, so desk pitch matters)', source: 'badge studies (S41 S42); its use on desks an assumption (A, owner 2026-10-20)', kind: 'A' },
+  enc_radius: { what: '1.5 m encounter radius (the same radius decides who “sits near” whom, so desk pitch matters)', source: 'badge studies (S41 S42); its use on desks an assumption (A)', kind: 'A' },
   enc_facing: { what: 'facing within 60° for an encounter', source: 'assumption (A)', kind: 'A' },
   occupancy: { what: 'people per desk of the scenario (the scenes: one person per desk)', source: 'k_meas 0.41 / 0.68 (S15); scenes 1.0, assumption (A)', kind: 'A' },
-  nia: { what: 'density = people present per 100 m² of the plate as drawn', source: 'assumption (A), owner-proxy note (c)', kind: 'A' },
-  hot_desk: { what: 'hot-desk choice: window side × 1.0, away from circulation × 0.5, noise 0.25', source: 'assumption (A), coding agent’s choice', kind: 'A' },
+  nia: { what: 'density = people present per 100 m² of the plate as drawn', source: 'assumption (A)', kind: 'A' },
+  hot_desk: { what: 'hot-desk choice: window side × 1.0, away from circulation × 0.5, noise 0.25', source: 'assumption (A), a model default', kind: 'A' },
   band_pp: { what: 'materiality band for shares: 2 percentage points', source: 'assumption (A)', kind: 'A' },
 } as const satisfies Record<string, Omit<Driver, 'id'>>;
 export type DriverId = keyof typeof DRIVERS;

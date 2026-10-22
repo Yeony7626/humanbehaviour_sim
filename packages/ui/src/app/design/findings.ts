@@ -118,6 +118,8 @@ export function clockOf(config: RunConfig, t_s: number): string {
 }
 
 /** What an anchor is called in sentences: units on a residential floor, desks otherwise. */
+/** "1 desk", "3 desks" (UX loop 1, R6f). */
+export const nounN = (n: number, noun: string) => (n === 1 ? noun.replace(/s$/, '') : noun);
 export const anchorNoun = (m: DesignModel) => (m.static.anchors.length && m.static.anchors.every((a) => a.kind === 'unit-door') ? 'units' : 'desks');
 
 /** The room a door element serves (its non-circulation side), for the label priority. */
@@ -144,8 +146,8 @@ export function findings(m: DesignModel): Finding[] {
   if (eg && eg.over.length) {
     const far = eg.over.reduce((b, r) => (r.exit!.m > b.exit!.m ? r : b), eg.over[0]), lv = far.level;
     out.push({ id: 'egress-over', q: 1, severity: far.exit!.m / eg.limit, certainty: 'geometry',
-      text: `${eg.over.length} ${noun} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from an exit-stair door (farthest ${s1(far.exit!.m)} m, in ${zonesOf(plan, eg.over.map((r) => r.room))}); the limit is ${eg.limit} m sprinklered (sprinklered assumed) and ${eg.limit40} m unsprinklered (${eg.over40.length} ${noun} over).`,
-      found: `${eg.over.length} ${noun} are more than ${eg.limit} m from an exit-stair door, the farthest ${s1(far.exit!.m)} m (sprinklered limit; sprinklered assumed)`,
+      text: `${eg.over.length} ${nounN(eg.over.length, noun)} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from an exit-stair door (farthest ${s1(far.exit!.m)} m, in ${zonesOf(plan, eg.over.map((r) => r.room))}); the limit is ${eg.limit} m sprinklered (sprinklered assumed) and ${eg.limit40} m unsprinklered (${eg.over40.length} ${noun} over).`,
+      found: `${eg.over.length} ${nounN(eg.over.length, noun)} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from an exit-stair door, the farthest ${s1(far.exit!.m)} m (sprinklered limit; sprinklered assumed)`,
       number: `${s1(far.exit!.m)} m (from the drawing)`, pin: { level: lv, point: deskPin(plan, lv, eg.over.filter((r) => r.level === lv)) }, extent: eg.over.map((r) => r.point), ring: eg.over.map((r) => r.point), rooms: uniq(eg.over.map((r) => r.room)),
       // A code maximum is pass / fail: no materiality band on it (A).
       lever: `Add an exit stair or move the core nearer the ${sideOf(plan, lv, far.point)}.`, thresholds: ['egress_travel_m_sprinklered', 'egress_travel_m'], evidence: 'ev-core' });
@@ -162,8 +164,8 @@ export function findings(m: DesignModel): Finding[] {
       const where = `${zonesOf(plan, group.map((r) => r.room))}${m.plan.levels.length > 1 ? ` (${lv.level})` : ''}`;
       // Template headline (R4-FIX2c): "<n> desks in <zone> and <zone> walk <t> s to the nearest stair or lift".
       out.push({ id: `core-far-${lv.level}`, q: 1, severity: ratio / T.core_far_ratio.value, certainty: 'geometry',
-        text: `${group.length} ${noun} in ${where} walk ${s1(g)} s (${s1(gm)} m) to the nearest stair or lift, ${fmt(ratio, 1)} times the floor average of ${s1(mean)} s.`,
-        found: `${group.length} ${noun} in ${where} walk ${s1(g)} s to the nearest stair or lift; the floor average is ${s1(mean)} s`,
+        text: `${group.length} ${nounN(group.length, noun)} in ${where} walk ${s1(g)} s (${s1(gm)} m) to the nearest stair or lift, ${fmt(ratio, 1)} times the floor average of ${s1(mean)} s.`,
+        found: `${group.length} ${nounN(group.length, noun)} in ${where} walk ${s1(g)} s to the nearest stair or lift; the floor average is ${s1(mean)} s`,
         number: `${s1(g)} s (from the drawing)`, pin: { level: lv.level, point: pin }, extent: group.map((r) => r.point), rooms: uniq(group.map((r) => r.room)),
         lever: `Consider a stair or core nearer the ${sideOf(plan, lv.level, pin)}, or a shallower plate.`, thresholds: ['core_far_ratio', 'core_far_min_s'], evidence: 'ev-core',
         value: g, limit: Math.max(T.core_far_ratio.value * mean, T.core_far_min_s.value), mkind: 'seconds', ...(noCodeLever ? { noLever: noCodeLever } : {}) });
@@ -173,8 +175,8 @@ export function findings(m: DesignModel): Finding[] {
       const cp = crossing.length ? deskPin(plan, lv.level, crossing) : meanPt(rows.map((r) => r.point));
       const coreAt = meanPt(rows.map((r) => plan.vertical_links.find((v) => v.id === r.core!.ref)?.stops.find((s) => s.level === lv.level)?.point ?? r.point));
       out.push({ id: `core-cross-${lv.level}`, q: 1, severity: lv.crosses_plate_share / T.plate_cross_share.value, certainty: 'geometry',
-        text: `${crossing.length} of ${rows.length} ${noun} on ${lv.level} (${pct(lv.crosses_plate_share)}) walk more than half the plate (over ${s1(lv.plate_len_m / 2)} m) to the nearest stair or lift, which sits at the ${sideOf(plan, lv.level, coreAt)}.`,
-        found: `${crossing.length} of ${rows.length} ${noun} (${pct(lv.crosses_plate_share)}) walk more than half the plate, over ${s1(lv.plate_len_m / 2)} m, to the nearest stair or lift`,
+        text: `${crossing.length} of ${rows.length} ${nounN(rows.length, noun)} on ${lv.level} (${pct(lv.crosses_plate_share)}) walk more than half the plate (over ${s1(lv.plate_len_m / 2)} m) to the nearest stair or lift, which sits at the ${sideOf(plan, lv.level, coreAt)}.`,
+        found: `${crossing.length} of ${rows.length} ${nounN(rows.length, noun)} (${pct(lv.crosses_plate_share)}) walk more than half the plate, over ${s1(lv.plate_len_m / 2)} m, to the nearest stair or lift`,
         number: `${pct(lv.crosses_plate_share)} (from the drawing)`, pin: { level: lv.level, point: cp }, extent: crossing.map((r) => r.point), rooms: uniq(crossing.map((r) => r.room)),
         lever: `A central core, or a second stair at the ${sideOf(plan, lv.level, cp)}, would shorten these routes.`, thresholds: ['plate_cross', 'plate_cross_share'], evidence: 'ev-core',
         value: lv.crosses_plate_share, limit: T.plate_cross_share.value, mkind: 'share', ...(noCodeLever ? { noLever: noCodeLever } : {}) });
@@ -251,8 +253,8 @@ export function findings(m: DesignModel): Finding[] {
     } else if (g / mean >= T.amenity_far_ratio.value && g >= T.amenity_far_min_s.value) {
       const pin = deskPin(plan, group[0].level, group), where = zonesOf(plan, group.map((r) => roomIdAt(plan, r.level, r.point)));
       out.push({ id: `amenity-far-${a.tag}`, q: 3, severity: g / mean / T.amenity_far_ratio.value, certainty: 'geometry',
-        text: `${group.length} ${noun} in ${where} walk ${s1(g)} s to the nearest ${name}, ${fmt(g / mean, 1)} times the average of ${s1(mean)} s.`,
-        found: `${group.length} ${noun} in ${where} walk ${s1(g)} s to the nearest ${name}; the average is ${s1(mean)} s`,
+        text: `${group.length} ${nounN(group.length, noun)} in ${where} walk ${s1(g)} s to the nearest ${name}, ${fmt(g / mean, 1)} times the average of ${s1(mean)} s.`,
+        found: `${group.length} ${nounN(group.length, noun)} in ${where} walk ${s1(g)} s to the nearest ${name}; the average is ${s1(mean)} s`,
         number: `${s1(g)} s (from the drawing)`, pin: { level: group[0].level, point: pin }, extent: group.map((r) => r.point), tag: a.tag, rooms: uniq(group.map((r) => roomIdAt(plan, r.level, r.point))),
         lever: `Consider a second ${name} near the ${sideOf(plan, group[0].level, pin)}.`, thresholds: ['amenity_far_ratio', 'amenity_far_min_s'], evidence: 'ev-amenity',
         value: g, limit: Math.max(T.amenity_far_ratio.value * mean, T.amenity_far_min_s.value), mkind: 'seconds' });
@@ -263,7 +265,7 @@ export function findings(m: DesignModel): Finding[] {
   // note, never "over capacity".
   const onePlace: Finding[] = [];
   for (const c of m.crowd.filter((x) => seatedTag(x.tag) && x.capacity > 0)) {
-    const seats = c.tag === 'cafe-kitchen' ? seatsOf(plan, c.room) : 0, places = seats || c.capacity, what = seats ? 'seats' : 'places';
+    const seats = c.tag === 'cafe-kitchen' ? seatsOf(plan, c.room) : 0, places = seats || c.capacity, what = `${seats ? 'seat' : 'place'}${(seats || c.capacity) === 1 ? '' : 's'}`; // "1 place", "3 places" (UX loop 1, R6f)
     if (!(c.peak.mean > places * (seats ? T.cafe_seats.value : T.capacity.value))) continue;
     const room = plan.rooms.find((r) => r.id === c.room)!, name = withType(roomName(plan, c.room), amenityLabel(c.tag)), extra = c.peak.mean - places;
     const f: Finding = { id: `crowd-${c.room}`, q: 3, severity: 1 + extra, certainty: above(c.peak, places),
@@ -431,7 +433,7 @@ export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], ta
     const rows = m.static.core.rows.filter((r) => r.core), none = m.static.core.rows.length - rows.length;
     if (!rows.length) return null;
     const s = rows.map((r) => r.core!.s), max = Math.max(...s), mean = s.reduce((a, b) => a + b, 0) / s.length;
-    return { found: `${none ? `${none} ${noun} have no route to a stair or lift; the others reach one` : `every ${one} reaches a stair or lift`} within ${fmtNum(max)} s; the floor average is ${fmtNum(mean)} s`, change: 'No change needed', rooms: [] };
+    return { found: `${none ? `${none} ${nounN(none, noun)} ${none === 1 ? 'has' : 'have'} no route to a stair or lift; the others reach one` : `every ${one} reaches a stair or lift`} within ${fmtNum(max)} s; the floor average is ${fmtNum(mean)} s`, change: 'No change needed', rooms: [] };
   }
   if (q === 2) {
     const w = worstElement(m), per = perRun(m.config);

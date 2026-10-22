@@ -3,6 +3,7 @@
 // furniture blocks, chairs, full-height cores, people at the replay playhead, and the 2D evidence draped on the floor.
 // Orbit / pan / zoom; plan and axon presets; parallel or perspective projection; the App's level selector isolates a
 // level. Renders on demand (camera change, playhead change, layer change), so an idle view costs nothing.
+import { holdVisible } from '../app/flow/clock';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer, type Sprite } from 'three';
 import { frameAt, purposeAt } from '@behavior-sim/sim-core';
@@ -249,7 +250,7 @@ export default function View3D(props: View3DProps) {
       c.request();
     };
     sync(true);
-    const off = f.onTick(() => sync()), release = f.clock.hold();
+    const off = f.onTick(() => sync()), release = holdVisible(f.clock, box.current);
     return () => { off(); release(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.flow, props.flowOn, session, props.levels.join(',')]);

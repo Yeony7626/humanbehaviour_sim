@@ -9,6 +9,8 @@ import { browserPortFactory, gazeRunConfig, runGazeSeed, type GazeRun, type Port
 import type { FromGazeAnalysis, ToGazeAnalysis } from '../analysis/gazeWorker';
 import type { GazeOutput, PartialRunConfig, Plan, Variant, VariantEdit } from '@behavior-sim/sim-core';
 import { appliedPlanJson, emptyVariant, evaluate, undoEdit, withEdit, type Evaluated } from './model';
+import { kvGet, kvPut } from '../runset/kv';
+import { jobs } from '../app/jobs';
 
 /** Transport to the gaze analysis worker (browser Worker by default; tests inject one). */
 export type GazePortFactory = () => { post: (m: ToGazeAnalysis) => void; onMessage: (cb: (m: FromGazeAnalysis) => void) => void; terminate: () => void };
@@ -57,10 +59,12 @@ export class WhatIfCtl {
   private abort: AbortController | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private unsub: () => void;
+  private baseHash: string;
 
   constructor(readonly base: Plan, readonly baseRaw: unknown, readonly config: PartialRunConfig, readonly env: { build_hash?: string; engine?: string }, readonly gazeRun: GazeRun,
     private gazePorts: GazePortFactory = browserGazePort, private simPorts: PortFactory = browserPortFactory, private clock: () => number = () => performance.now(), private debounce_ms = 500) {
     this.variant = emptyVariant(base);
+    this.baseHash = this.variant.base.plan_hash;
     this.ev = evaluate(base, this.variant);
     this.unsub = gazeRun.onChange(() => { this.emit(); this.autoGaze(); });
   }
@@ -77,7 +81,21 @@ export class WhatIfCtl {
     return out;
   }
 
-  setVariant(v: Variant) { this.variant = v; this.ev = evaluate(this.base, v); if (this.selected && !this.shown.obstacles.some((o) => o.id === this.selected)) this.selected = null; this.emit(); this.schedule(); }
+  setVariant(v: Variant) { this.variant = v; this.ev = evaluate(this.base, v); if (this.selected && !this.shown.obstacles.some((o) => o.id === this.selected)) this.selected = null; this.emit(); this.schedule(); this.autosave(); void this.restoreSaved(); }
+  /** Autosave of the variant being edited (UX loop 1, R3e): one per base plan, restored on the next visit. */
+  private autosave() { try { globalThis.localStorage?.setItem(`behavior-sim.whatif.autosave.${this.variant.base.plan_hash}`, JSON.stringify(this.variant)); } catch { /* private mode */ } }
+  /** The autosaved variant of this base plan, if any (the App applies it once the controller exists). */
+  autosaved(): Variant | null { try { const s = globalThis.localStorage?.getItem(`behavior-sim.whatif.autosave.${this.baseHash}`); const v = s ? JSON.parse(s) as Variant : null; return v && v.base?.plan_hash === this.baseHash ? v : null; } catch { return null; } }
+  private savedKey(hash: string) { return `whatif|${this.baseHash}|${hash}|${JSON.stringify(this.config)}|${this.env.build_hash ?? ''}`; }
+  /** Finished variant results of an earlier session (R3e). */
+  private async restoreSaved() {
+    const hash = this.ev.hash;
+    if (this.results.get(hash)?.seeds.size) return;
+    const saved = await kvGet<{ seeds: [number, SeedGaze][] }>(this.savedKey(hash));
+    if (!saved?.seeds.length || this.results.get(hash)?.seeds.size) return;
+    this.results.set(hash, { hash, phase: 'done', message: 'restored', seeds: new Map(saved.seeds) });
+    this.emit();
+  }
   edit(e: VariantEdit) { this.setVariant(withEdit(this.variant, e)); }
   undo() { this.setVariant(undoEdit(this.variant)); }
   reset() { this.setVariant({ ...this.variant, edits: [] }); }
@@ -115,7 +133,17 @@ export class WhatIfCtl {
     if (todo.length && !this.abort) void this.compute(todo, 'sight');
   }
   /** Tier 2: re-run the quick-look seed headless with the variant plan (new walks). */
-  rerun() { if (this.ev.applied && this.ev.cls && this.ev.cls.sim_tier === 2) void this.compute([this.baseSeeds()[0] ?? this.config.run?.seed ?? 1], 'move'); }
+  rerun() {
+    if (!(this.ev.applied && this.ev.cls && this.ev.cls.sim_tier === 2)) return;
+    const hash = this.ev.hash;
+    void this.compute([this.baseSeeds()[0] ?? this.config.run?.seed ?? 1], 'move');
+    // One job manager (R3a): the variant re-run with its name, progress, ETA and Cancel.
+    const people = this.base.targets.filter((t) => t.type === 'desk').length || 20;
+    const prog = () => { const m = /(\d+) %/.exec(this.results.get(hash)?.message ?? ''); return this.results.get(hash)?.phase === 'done' ? 1 : m ? Number(m[1]) / 100 : 0; };
+    jobs.add({ id: 'whatif', kind: 'whatif', name: `Simulating ${this.variant.name ?? 'the variant'}`, work: people * (this.config.run?.duration_s ?? 43200), progress: prog,
+      phase: () => { const r = this.results.get(hash); return r?.phase === 'done' ? 'done' : r?.phase === 'error' ? 'error' : r?.phase === 'idle' ? 'cancelled' : 'running'; },
+      cancel: () => { this.abort?.abort(); } });
+  }
 
   private async compute(seeds: number[], kind: 'sight' | 'move') {
     const hash = this.ev.hash, applied = this.ev.applied!, variant = this.variant;
@@ -142,6 +170,7 @@ export class WhatIfCtl {
         this.emit();
       }
       r.phase = 'done'; r.message = '';
+      void kvPut(this.savedKey(hash), { seeds: [...r.seeds.entries()] });
     } catch (e) {
       if (abort.signal.aborted) { r.phase = r.seeds.size ? 'done' : 'idle'; r.message = ''; return; }
       r.phase = 'error'; r.message = e instanceof Error ? e.message : String(e);

@@ -222,7 +222,7 @@ export class FlowController {
     if (this.mode === 'peak') return [head, `line scale top = ${top}${this.normLabel}${shared}${src && !shared ? ` (${src}, peak hour)` : ''}`];
     if (this.mode === 'day') return [head, `line scale fixed to the peak-hour top ${top}${this.normLabel}${shared}`];
     // R4-FIX8c: the unit on the busiest so far.
-    return [head, `line scale top ${top}${this.normLabel} (seed ${this.clockFlow?.seed ?? 1}, ${clockText(this.startS + (v.t1 ?? 0))} → whole day ${clockText(this.startS + (this.clockFlow?.full.t1 ?? 0))})`];
+    return [head, `line scale top ${top}${this.normLabel} (day ${this.clockFlow?.seed ?? 1}, ${clockText(this.startS + (v.t1 ?? 0))} → whole day ${clockText(this.startS + (this.clockFlow?.full.t1 ?? 0))})`];
   }
 
   /** Trail length [sim s]: at ≥ 60× at least 4 s of wall time (R4-FIX10c, was 1.5 s); slower, the fixed TRAIL_S. */
@@ -306,21 +306,21 @@ export class FlowController {
     const v = this.view();
     if (!v) return '';
     const w = `${clockText(this.startS + v.t0)}–${clockText(this.startS + v.t1)}`;
-    const seeds = v.n > 1 ? `${v.n}-seed mean` : `seed ${v.seeds[0]}`;
-    if (v.window === 'clock') return `${w} · so far, seed ${this.clockFlow?.seed ?? ''}`;
+    const seeds = v.n > 1 ? `${v.n}-day average` : `day ${v.seeds[0]}`;
+    if (v.window === 'clock') return `${w} · so far, day ${this.clockFlow?.seed ?? ''}`;
     // Built from the active layers (R4-FIX4c): ribbons alone read "trips/day from desk zones", never crossings.
     if (!this.show.lines && !this.show.doors) return this.show.ribbons ? `trips/day from desk zones${this.normLabel} · ${seeds}` : `${w} · ${seeds}`;
     const what = this.show.lines ? `people/h${this.mode === 'day' ? ' (day mean)' : ''}` : crossingsUnit(v);
     // Ribbons always come from the whole day (R3-FIX5a): say so on a peak-hour map.
     const rib = this.show.ribbons && this.mode === 'peak' ? ' · ribbons: whole day' : '';
-    return `${w} · ${what}${this.normLabel} · ${v.n > 1 ? `mean of ${v.n} seeds` : `seed ${v.seeds[0]}`}${rib}`;
+    return `${w} · ${what}${this.normLabel} · ${v.n > 1 ? `average of ${v.n} simulated days` : `day ${v.seeds[0]}`}${rib}`;
   }
 
   /** With trails on over a time-averaged map (R2F3g): "lines: 12:30–13:30, 5-seed mean · trails: seed 1 at 12:50". */
   linesNote(): string {
     const v = this.view();
     if (!v || v.window === 'clock' || !this.trailsShown()) return '';
-    return `lines: ${clockText(this.startS + v.t0)}–${clockText(this.startS + v.t1)}, ${v.n > 1 ? `${v.n}-seed mean` : `seed ${v.seeds[0]}`} · trails: seed ${this.clockFlow?.seed ?? 1} at ${clockText(this.startS + this.clock.t)}`;
+    return `lines: ${clockText(this.startS + v.t0)}–${clockText(this.startS + v.t1)}, ${v.n > 1 ? `${v.n}-day average` : `day ${v.seeds[0]}`} · trails: day ${this.clockFlow?.seed ?? 1} at ${clockText(this.startS + this.clock.t)}`;
   }
 }
 

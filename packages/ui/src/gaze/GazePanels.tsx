@@ -10,6 +10,8 @@ import { ConfidenceChip } from '../app/ConfidenceChip';
 import { fitView, levelBox } from '../view/transform';
 import { RAMPS } from '../view/theme';
 import { drawElevation, drawGazeE, drawGazeG } from '../layers/gaze';
+import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
+import { drawFocusRing, rowLink, usePlanFocus } from '../view/focusStore';
 import type { RunSession } from '../app/session';
 import { BAND_NOTE, GAZE_CONFIDENCE } from './confidence';
 import { bandText, wallRun, checkRows, exposureRows, facePerM2, floorPerM2, gazeFindings, p98, personHours, REF_LINES, refAgainst, signWalls, zoneCell, zoneRows, type GazeFinding } from './derive';
@@ -43,13 +45,15 @@ function FitCanvas({ plan, levelId, height, draw, testId }: { plan: Plan; levelI
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw(ctx, fitView(levelBox(plan, levelId), w, height - 24, 1.5), w, height);
   });
-  return <div ref={box} className="gazecanvas"><canvas ref={cv} data-testid={testId} /></div>;
+  return <div ref={box} className="gazecanvas"><canvas ref={cv} data-testid={testId} role="img" aria-label={`${plan.levels.find((x) => x.id === levelId)?.id ?? levelId} plan drawing; the table beside it lists the same places (select a row to show it here)`} /></div>;
 }
 
 /** Left column of the Gaze tab: progress, map switch, the map(s), legend, elevations or the first-person view. */
-export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2d }: { run: GazeRun; out: GazeOutput | null; plan: Plan; levels: number[]; dim: '2d' | '3d'; session: RunSession; height: number; onNeed2d?: () => void }) {
+export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2d, onCompute, estimate, queuedNote }: { run: GazeRun; out: GazeOutput | null; plan: Plan; levels: number[]; dim: '2d' | '3d'; session: RunSession; height: number; onNeed2d?: () => void;
+  /** Opening the tab no longer starts gaze (UX loop 1, R3c): this button does, with its estimate. */ onCompute?: () => void; estimate?: string; /** "queued after the run set" when it was asked for while the run set runs. */ queuedNote?: string }) {
   const [map, setMap] = useState<GazeMap>('G');
   const [sel, setSel] = useState<number | null>(null);
+  const { focus, pulse } = usePlanFocus();
   const shown = useMemo(() => (out ? levels.map((i) => out.levels.find((l) => l.id === plan.levels[i]?.id)).filter((x): x is GazeLevel => !!x) : []), [out, levels, plan]);
   const st = run.state;
   const scale = useMemo(() => {
@@ -64,14 +68,22 @@ export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2
     <div className="gazemain">
       <div className="layerbar">
         <div className="seg" role="tablist" aria-label="gaze map">
-          <button className={map === 'G' ? 'on' : ''} onClick={() => setMap('G')} title="Where eyes land: floor and walls, with the height on the walls">G · gaze heat (with wall heights)</button>
-          <button className={map === 'E' ? 'on' : ''} onClick={() => setMap('E')} title="Who is seen by passers: desks, offices, meeting rooms, café / lounge cells">E · exposure</button>
+          <button role="tab" aria-selected={map === 'G'} className={map === 'G' ? 'on' : ''} onClick={() => setMap('G')} title="Where eyes land: floor and walls, with the height on the walls">G · gaze heat (with wall heights)</button>
+          <button role="tab" aria-selected={map === 'E'} className={map === 'E' ? 'on' : ''} onClick={() => setMap('E')} title="Who is seen by passers: desks, offices, meeting rooms, café / lounge cells">E · exposure</button>
         </div>
-        <span className="muted">{out ? `${seeds} seed${seeds > 1 ? 's' : ''}${seeds > 1 ? ' (mean)' : ` (seed ${st.seeds[0]})`} · per 100 person-h on the floor` : ''}</span>
+        <span className="muted">{out ? `${seeds} simulated day${seeds > 1 ? 's (average)' : ''} · per 100 hours of people on the floor` : ''}</span>
       </div>
-      {st.phase === 'running' && <div className="gazeprogress" role="status">Computing gaze{st.running !== undefined ? ` for seed ${st.running}` : ''}: <progress max={1} value={st.progress} /> {Math.round(100 * st.progress)} % <span className="muted">(re-simulates the day headless with the gaze pass on; the other tabs keep working)</span></div>}
+      {st.phase === 'running' && <div className="gazeprogress" role="status">Computing where people look{st.running !== undefined ? ` (simulated day ${st.running})` : ''}: <progress max={1} value={st.progress} /> {Math.round(100 * st.progress)} % <span className="muted">(re-simulates the day headless with the gaze pass on; the other tabs keep working)</span></div>}
       {st.phase === 'error' && <div className="error"><b>Gaze error:</b> {st.message}</div>}
-      {!out ? <p className="muted pad">{st.phase === 'running' ? 'The maps appear when the first seed is done.' : 'Gaze is off by default; it starts when this tab opens.'}</p>
+      {!out && st.phase !== 'running' && onCompute ? (
+        <div className="gazeidle" data-testid="gaze-idle">
+          <div className="greyed" aria-hidden="true">{levels.slice(0, 1).map((i) => plan.levels[i] && <FitCanvas key={i} plan={plan} levelId={plan.levels[i].id} height={Math.min(height, 460)} draw={(ctx, v) => { drawPlan(ctx, v, plan, plan.levels[i].id, { labels: true, targets: true }); drawWalls(ctx, v, plan, plan.levels[i].id, { labels: false, targets: false }); }} />)}</div>
+          <div className="gazeidle-cta">
+            {queuedNote ? <p role="status"><b>{queuedNote}</b></p> : <button className="primary" onClick={onCompute}>Compute where people look ({estimate ?? 'a few minutes'})</button>}
+            <p className="sub">Re-simulates one day with a gaze pass: where eyes land on floors and walls (for signage) and which desks and rooms sit in passers' view (for privacy). The other tabs keep working while it runs.</p>
+          </div>
+        </div>
+      ) : !out ? <p className="muted pad">{st.phase === 'running' ? 'The maps appear when the first simulated day is done.' : 'Not computed yet.'}</p>
         : dim === '3d' ? (
           <Suspense fallback={<p className="muted pad">loading the first-person view…</p>}>
             <FirstPerson session={session} plan={plan} levels={shown} height={height} />
@@ -82,8 +94,12 @@ export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2
               {shown.map((l) => {
                 const rows = exposureRows(l, plan), zones = zoneRows(l);
                 return <FitCanvas key={`${map}-${l.id}`} plan={plan} levelId={l.id} height={shown.length > 1 ? 380 : height} testId={`gaze-${map}-${l.id}`}
-                  draw={(ctx, v, w, h) => (map === 'G' ? drawGazeG(ctx, v, w, h, plan, l, { floorMax: scale.floorMax, wallMax: scale.wallMax }, { selected: sel })
-                    : drawGazeE(ctx, v, w, h, plan, l, rows, zones, { max: scale.eMax }, scale.zMax, zoneCell(l)))} />;
+                  draw={(ctx, v, w, h) => {
+                    if (map === 'G') drawGazeG(ctx, v, w, h, plan, l, { floorMax: scale.floorMax, wallMax: scale.wallMax }, { selected: sel });
+                    else drawGazeE(ctx, v, w, h, plan, l, rows, zones, { max: scale.eMax }, scale.zMax, zoneCell(l));
+                    drawPlanLabels(ctx, v, plan, l.id, { halo: true });
+                    drawFocusRing(ctx, v, l.id, focus, pulse);
+                  }} />;
               })}
             </div>
             <GazeLegend map={map} scale={scale} onNeed2d={onNeed2d} />
@@ -97,13 +113,13 @@ export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2
 function GazeLegend({ map, scale }: { map: GazeMap; scale: { floorMax: number; wallMax: number; eMax: number; zMax: number }; onNeed2d?: () => void }) {
   return map === 'G' ? (
     <div className="legendbar">
-      <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.gaze) }} /><span>floor ≥ {fmt(scale.floorMax, 1)} · walls ≥ {fmt(scale.wallMax, 1)} look-s per m² per 100 person-h</span></span>
-      <span className="lg muted">Plan colour is height-integrated: the floor and each wall band sum every height; the heights are in the elevations below. Bands = all viewers; numbers 1–5 = signage walls ranked by walkers, visitors and non-staff people standing or queuing in public rooms ("movers"; staff excluded, owner 2026-10-20), with their 50 % peak band.</span>
+      <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.gaze) }} /><span>floor ≥ {fmt(scale.floorMax, 1)} · walls ≥ {fmt(scale.wallMax, 1)} seconds looked at per m², per 100 hours of people</span></span>
+      <span className="lg muted">Plan colour is height-integrated: the floor and each wall band sum every height; the heights are in the elevations below. Bands = all viewers; numbers 1–5 = signage walls ranked by walkers, visitors and non-staff people standing or queuing in public rooms ("movers"; staff excluded), with their 50 % peak band.</span>
       <span className="lg"><ConfidenceChip c={GAZE_CONFIDENCE.geometry} /><ConfidenceChip c={GAZE_CONFIDENCE.standSeat} /></span>
     </div>
   ) : (
     <div className="legendbar">
-      <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.exposure) }} /><span>desks / rooms ≥ {fmt(scale.eMax / 60, 1)} min in passers' view per 100 person-h · café / lounge cells scaled to their own max ({fmt(scale.zMax / 60, 1)} min)</span></span>
+      <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.exposure) }} /><span>desks / rooms ≥ {fmt(scale.eMax / 60, 1)} min in passers' view per 100 hours of people · café / lounge cells scaled to their own max ({fmt(scale.zMax / 60, 1)} min)</span></span>
       <span className="lg muted">Dots = desks (open-plan: every passer; offices and meeting rooms: passers outside the room only, filled as the room mean). Café / lounge cells: seen from routes (walkers outside the room). Ringed 1–5 = most exposed. A separate map from G: never merged into one score.</span>
       <span className="lg"><ConfidenceChip c={GAZE_CONFIDENCE.inView} /><ConfidenceChip c={GAZE_CONFIDENCE.seatedLooked} /></span>
     </div>
@@ -156,16 +172,17 @@ export function GazeRail({ run, out, plan, levels, runSetSeeds, onFocus }: { run
     <div className="gazerail">
       <section className="panel shows answer" aria-label="gaze findings">
         <h3>What the gaze maps show</h3>
-        {!out && <p className="muted">Waiting for the first gaze seed.</p>}
+        {run.restored && out && <p className="sub">Restored from an earlier session (same plan, settings and build): not simulated again.</p>}
+        {!out && <p className="muted">Not computed yet: press "Compute where people look" on the left.</p>}
         {shown.flatMap((l) => gazeFindings(l, plan)).map((f) => (
           <p key={`${f.level}-${f.id}`} className="answerline"><b>{f.map} · {f.level} · Found:</b> {f.found}. <span className="arrow">→</span> <b>Change:</b> {f.change}. {f.point && onFocus && <button className="ghost inline" onClick={() => onFocus(f)}>show</button>}</p>
         ))}
-        <p className="muted">{out ? `${done.length} seed${done.length > 1 ? 's' : ''} · ${shown.map((l) => `${l.id}: ${fmt(personHours(l), 0)} person-h sampled`).join(' · ')} · two separate maps (G, E), never one score` : ''}</p>
+        <p className="muted">{out ? `${done.length} simulated day${done.length > 1 ? 's' : ''} · ${shown.map((l) => `${l.id}: ${fmt(personHours(l), 0)} hours of people sampled`).join(' · ')} · two separate maps (G, E), never one score` : ''}</p>
       </section>
       {more.length > 0 && out && (
         <section className="panel">
-          <button disabled={run.state.phase === 'running'} onClick={() => run.request(runSetSeeds)}>Average over all {runSetSeeds.length} run-set seeds{estMin ? ` (≈ ${estMin} min more, in the background)` : ''}</button>
-          <p className="sub">Each seed re-simulates the day with the gaze pass on (B full day ≈ 4 min per seed); the maps switch to the mean when they finish.</p>
+          <button disabled={run.state.phase === 'running'} onClick={() => run.request(runSetSeeds)}>Average over all {runSetSeeds.length} simulated days{estMin ? ` (≈ ${estMin} min more, in the background)` : ''}</button>
+          <p className="sub">Each simulated day is re-run with the gaze pass on (≈ 4 min per day on the ARCH540 floor); the maps switch to the average when they finish.</p>
         </section>
       )}
       {shown.map((l) => <GazeTables key={l.id} l={l} plan={plan} />)}
@@ -179,12 +196,12 @@ function GazeTables({ l, plan }: { l: GazeLevel; plan: Plan }) {
   return (
     <section className="panel">
       <h3>{l.id} · signage walls (G)</h3>
-      <div className="table-wrap"><table><thead><tr><th>#</th><th>wall</th><th>peak 50 % band</th><th>1.5 m sign</th><th>look-s/m² per 100 person-h</th></tr></thead>
-        <tbody>{walls.map((s) => <tr key={s.face.id}><td>{s.rank}</td><td>{s.name}</td><td>{bandText(s.band)}</td><td>{refAgainst(s.band, 1.5)}</td><td>{fmt(s.perM2, 1)}</td></tr>)}</tbody></table></div>
+      <div className="table-wrap"><table><thead><tr><th>#</th><th>wall</th><th>peak 50 % band</th><th>1.5 m sign</th><th>seconds looked at per m², per 100 hours of people</th></tr></thead>
+        <tbody>{walls.map((s) => <tr key={s.face.id} {...rowLink(l.id, s.mid, `signage wall ${s.rank}`)}><td>{s.rank}</td><td>{s.name}</td><td>{bandText(s.band)}</td><td>{refAgainst(s.band, 1.5)}</td><td>{fmt(s.perM2, 1)}</td></tr>)}</tbody></table></div>
       {rows.length > 0 && <><h3 className="mt">{l.id} · most exposed (E)</h3>
-      <p className="sub">minutes per 100 person-h on the floor · passers (walking, queuing, standing) and seated neighbours kept apart</p>
+      <p className="sub">Minutes per 100 hours of people on the floor. <b>Passers in view</b> = people walking, queuing or standing nearby who can see the desk (privacy); <b>seated neighbours in view</b> = people sitting nearby (the open-plan neighbours). The two are kept apart.</p>
       <div className="table-wrap"><table><thead><tr><th>desk / room</th><th>passers in view</th><th>passers looked toward</th><th>seated neighbours in view</th><th>seated looked toward</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.id}><td>{r.name}</td><td>{fmt(r.passersInView / 60, 1)}</td><td>{fmt(r.passersLooked / 60, 2)}</td><td>{fmt(r.seatedInView / 60, 1)}</td><td>{fmt(r.seatedLooked / 60, 2)}</td></tr>)}</tbody></table></div></>}
+        <tbody>{rows.map((r) => <tr key={r.id} {...rowLink(l.id, r.point, r.name)} title={r.id}><td>{r.name}</td><td>{fmt(r.passersInView / 60, 1)}</td><td>{fmt(r.passersLooked / 60, 2)}</td><td>{fmt(r.seatedInView / 60, 1)}</td><td>{fmt(r.seatedLooked / 60, 2)}</td></tr>)}</tbody></table></div></>}
     </section>
   );
 }

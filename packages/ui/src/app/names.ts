@@ -188,3 +188,17 @@ export function planSide(dx: number, dy: number): string {
   if (Math.abs(dx) >= 0.2 && Math.abs(dy) >= 0.2) return `${ns}-${ew} corner`;
   return Math.abs(dx) >= Math.abs(dy) ? `${ew} end` : `${ns} side`;
 }
+
+/**
+ * Readable desk name, place first (UX loop 1, R7a): "East wing north open plan · row 1, desk 4". The code stays in a
+ * tooltip only. Same desks, rows and order as deskName.
+ */
+export function deskLabel(plan: Plan, anchorId: string): string {
+  const n = deskName(plan, anchorId);
+  let m = /^Desk (\d+), row (\d+), (.*)$/.exec(n);
+  if (m) return `${m[3]} · row ${m[2]}, desk ${m[1]}`;
+  m = /^Desk (\d+), (.*)$/.exec(n);
+  if (m) return `${m[2]} · desk ${m[1]}`;
+  m = /^Desk in (.*)$/.exec(n);
+  return m ? `${m[1]} · desk` : n;
+}

@@ -32,7 +32,7 @@ export function MetricTiles({ record, summary, end }: { record: RunRecord; summa
   return (
     <div className="tiles">
       <div className="tile" title="entries = every time someone came in through an entrance (visitors, and people coming back from going out, count again); population = occupants + visitors generated for the day; left = departures through an entrance by the end of the window">
-        <span className="tl">People (replay seed {record.seed})</span><span className="tv">{p.arrived}<small> entries</small></span>
+        <span className="tl">People (replay day {record.seed})</span><span className="tv">{p.arrived}<small> entries</small></span>
         <span className="tn">{p.arrived} entered incl. visitors and returns · {p.generated} people in the population (occupants + visitors) · {p.departed} left{end ? ` by ${end}` : ''}</span>
       </div>
       {keys.map((k) => (
@@ -41,7 +41,7 @@ export function MetricTiles({ record, summary, end }: { record: RunRecord; summa
           {summary?.metrics[k] && summary.n > 1
             ? <span className="tv">{metricMeanCi(k, { n: summary.n, mean: summary.metrics[k].mean, ci: summary.metrics[k].ci })}</span>
             : <span className="tv">{metricValue(k, record.summary.metrics[k])}<small> {metricUnit(k)}</small></span>}
-          <span className="tn">{summary && summary.n > 1 ? `mean ± 95 % CI over ${summary.n} seeds` : 'replay seed only'}{METRIC_INFO[k]?.note ? ` · ${METRIC_INFO[k].note}` : ''}</span>
+          <span className="tn">{summary && summary.n > 1 ? `mean ± 95 % CI over ${summary.n} seeds` : 'replay day only'}{METRIC_INFO[k]?.note ? ` · ${METRIC_INFO[k].note}` : ''}</span>
           {overUtilised(k, summary?.metrics[k]?.mean ?? record.summary.metrics[k]) && <span className="tn flag">{OVER_NOTE}</span>}
         </div>
       ))}

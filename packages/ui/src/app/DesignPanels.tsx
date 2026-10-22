@@ -20,10 +20,10 @@ import { plainSource, Q4_INTERIM, THRESHOLDS } from './design/thresholds';
 import { GEOMETRY_LABEL, PROVISIONAL, QUICK_LABEL, WAITING, type Tier } from './design/stage';
 
 export const windowOf = (m: DesignModel) => `${clockOf(m.config, 0)}–${clockOf(m.config, m.config.run.duration_s ?? 0)}`;
-const seedsNote = (m: DesignModel) => (m.n > 1 ? `mean ± 95 % CI over ${m.n} seeds [${m.seeds.join(', ')}]` : m.n === 1 ? `single seed ${m.seeds[0]} (no CI)` : GEOMETRY_LABEL);
+const seedsNote = (m: DesignModel) => (m.n > 1 ? `average over ${m.n} simulated days, range ± (95 %) [days ${m.seeds.join(', ')}]` : m.n === 1 ? `1 simulated day (no range)` : GEOMETRY_LABEL);
 /** The tier line of the findings rail and the question panels (owner decision 2026-10-20). */
 const tierNoteOf = (m: DesignModel, tier: Tier | undefined, waiting: string) => (tier === 'geometry' ? `${GEOMETRY_LABEL} · queues, crowding, encounters, café occupancy and utilisation: ${waiting}`
-  : tier === 'quick' ? `${QUICK_LABEL} (seed ${m.seeds[0]}) · verdicts that need the ± are provisional` : seedsNote(m));
+  : tier === 'quick' ? `${QUICK_LABEL} · verdicts that need the range are provisional` : seedsNote(m));
 
 export function metricText(d: MetricDef, s: Stat | undefined) {
   if (!s) return '—';
@@ -76,11 +76,23 @@ export function FindingCard({ f, selected, onSelect, byQuestion = false, total, 
 /** Real findings, then the model notes (artefact chips) under a collapsed "Model notes (not design findings)" fold
  *  (R5-FIX1c). */
 function CardList({ fs, selected, onSelect, byQuestion, total, provisional, model }: { fs: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; byQuestion?: boolean; total?: number; provisional?: boolean; model?: DesignModel }) {
-  const real = fs.filter((f) => !f.artefact), notes = fs.filter((f) => f.artefact);
+  // A finding that needs no change ("≈ at the limit … no lever") is a green Pass chip, not a numbered card (UX loop 1, R2d).
+  const real = fs.filter((f) => !f.artefact && !f.noLever), passes = fs.filter((f) => !f.artefact && f.noLever), notes = fs.filter((f) => f.artefact);
   const open = notes.some((f) => f.id === selected);
   return (
     <>
       <ol>{real.map((f) => <FindingCard key={f.id} f={f} selected={selected} onSelect={onSelect} byQuestion={byQuestion} total={total} provisional={provisional} model={model} />)}</ol>
+      {passes.length > 0 && (
+        <ul className="passes" aria-label="checks that pass">
+          {passes.map((f) => (
+            <li key={f.id}>
+              <button className={`passchip${f.id === selected ? ' on' : ''}`} onClick={() => onSelect(f)} title={`${f.text} ${f.noLever ?? ''}`.trim()}>
+                <b>✓ Pass</b> · Q{f.q} · {passText(f)}{provisional && f.certainty === 'single seed' ? ' (provisional)' : ''}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {notes.length > 0 && (
         <details className="modelnotes" open={open || undefined}>
           <summary>Model notes (not design findings) ({notes.length})</summary>
@@ -158,9 +170,9 @@ export function QuestionPanel({ model, q, tier, waiting = WAITING }: { model: De
         const lab = d.key === 'queue_delay_worst_ps' && worst ? `${d.label} (${worst.name})` : d.label;
         return [<>{lab}{d.chip ? <i className="chip-desc"> {d.chip}</i> : null}</>, <span className={flag ? 'flag' : d.info ? 'muted' : ''} title={flag ? OVER_NOTE : d.info ? 'informational: not a finding, no ranking' : undefined}>{metricText(d, s)}{flag ? ' ⚠' : ''}</span>, d.kind === 'geometry' ? d.window : `${d.window} ${windowOf(model)}`];
       })} />
-      {q === 1 && <Table head={['level', 'desks', 'to core: mean', 'slowest tenth (p90)', 'max', 'cross the plate']} rows={model.static.core.levels.map((l) => [l.level, l.anchors, `${fmt(l.core_s.mean, 1)} s · ${fmt(l.core_m.mean, 1)} m`, `${fmt(l.core_s.p90, 1)} s`, `${fmt(l.core_s.max, 1)} s`, `${fmt(100 * l.crosses_plate_share, 0)} %`])} />}
-      {/* Egress (owner decision 2026-10-20, item 8): metres to the nearest exit-stair door vs NBC / VBBL 3.4.2.5. */}
-      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <Table head={['level', 'to an exit-stair door: mean', 'p90', 'farthest', `over ${THRESHOLDS.egress_travel_m_sprinklered.value} m (sprinklered, the verdict)`, `over ${THRESHOLDS.egress_travel_m.value} m (unsprinklered)`]}
+      {q === 1 && <Table head={['level', 'desks', 'to core: mean', 'busiest 10 % of desks', 'max', 'cross the plate']} rows={model.static.core.levels.map((l) => [l.level, l.anchors, `${fmt(l.core_s.mean, 1)} s · ${fmt(l.core_m.mean, 1)} m`, `${fmt(l.core_s.p90, 1)} s`, `${fmt(l.core_s.max, 1)} s`, `${fmt(100 * l.crosses_plate_share, 0)} %`])} />}
+      {/* Egress: metres to the nearest exit-stair door vs NBC / VBBL 3.4.2.5. */}
+      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <Table head={['level', 'to an exit-stair door: mean', 'busiest 10 %', 'farthest', `over ${THRESHOLDS.egress_travel_m_sprinklered.value} m (sprinklered, the verdict)`, `over ${THRESHOLDS.egress_travel_m.value} m (unsprinklered)`]}
         rows={model.static.core.levels.filter((l) => l.exit_m?.n).map((l) => { const rs = model.static.core.rows.filter((r) => r.level === l.level && r.exit); const over = (lim: number) => rs.filter((r) => r.exit!.m > lim).length; const o45 = over(THRESHOLDS.egress_travel_m_sprinklered.value);
           return [l.level, `${fmt(l.exit_m!.mean, 1)} m`, `${fmt(l.exit_m!.p90, 1)} m`, `${fmt(l.exit_m!.max, 1)} m`, <span className={o45 ? 'flag' : ''}>{o45}{o45 ? ' ⚠' : ' ✓'}</span>, over(THRESHOLDS.egress_travel_m.value)]; })} />}
       {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <p className="sub">Travel distance = walk-grid route from each desk to the nearest door of an exit stair, compared with NBC / VBBL 3.4.2.5: {THRESHOLDS.egress_travel_m_sprinklered.value} m in a sprinklered building (the verdict; sprinklered assumed) and {THRESHOLDS.egress_travel_m.value} m without. Desks over the limit are ringed on the plan.</p>}
@@ -168,12 +180,12 @@ export function QuestionPanel({ model, q, tier, waiting = WAITING }: { model: De
       {q === 2 && !geo && (model.elements.length
         ? <Table head={['element (a lift bank counts as one)', `${PS} lost ${per}`, 'waits', 'longest queue', 'when']} rows={designElements(model).filter((e) => e.delay.mean > 0).map((e) => [`${e.name}${e.members.length > 1 ? ` (${e.members.length} cars)` : ''}`, formatMeanCI(e.delay, ''), fmt(e.members.reduce((s, x) => s + x.waits.mean, 0), 1), e.worst_queue, Number.isFinite(e.worst_queue_t) ? clockOf(model.config, e.worst_queue_t) : '—'])} />
         : <p className="muted">Nobody queued at a door, stair, lift or service point in any seed.</p>)}
-      {/* Held in a crowd (owner decision 2026-10-20, item 3): stopped by a full spot, by zone, per person who arrived. */}
+      {/* Held in a crowd: stopped by a full spot, by zone, per person who arrived. */}
       {q === 2 && !geo && (model.held?.length
         ? <Table head={['zone (room)', 'held per person who arrived', `${PS} held ${per}`]} rows={model.held.filter((z) => z.stat.mean > 0).slice(0, 8).map((z) => [z.name, formatMeanCI(z.perPerson, 's'), formatMeanCI(z.stat, '')])} />
         : model.held ? <p className="muted">Nobody was held in a crowd (stopped by a full spot) in any seed.</p> : <p className="muted">Held-in-a-crowd time is not in this run set (restored from an older cache): re-run to see it.</p>)}
       {q === 3 && <>
-        <Table head={['amenity', 'rooms', 'walk: mean', 'slowest tenth (p90)', 'change level']} rows={model.static.amenity.map((a) => [amenityLabel(a.tag), a.rooms.length, `${fmt(a.s.mean, 1)} s · ${fmt(a.m.mean, 1)} m`, `${fmt(a.s.p90, 1)} s`, `${fmt(100 * a.other_level_share, 0)} %`])} />
+        <Table head={['amenity', 'rooms', 'walk: mean', 'busiest 10 % of desks', 'change level']} rows={model.static.amenity.map((a) => [amenityLabel(a.tag), a.rooms.length, `${fmt(a.s.mean, 1)} s · ${fmt(a.m.mean, 1)} m`, `${fmt(a.s.p90, 1)} s`, `${fmt(100 * a.other_level_share, 0)} %`])} />
         {geo ? <p className="muted waitingsim">How full each room gets (peak people vs places): {waiting}.</p> : <Table head={['room', 'kind', 'peak people', 'capacity', 'peak ÷ capacity']} rows={model.crowd.filter((c) => !c.circulation && c.peak.mean > 0).sort((a, b) => b.peak.mean / (b.capacity || 1) - a.peak.mean / (a.capacity || 1)).map((c) => [displayName(model.plan.rooms.find((r) => r.id === c.room), c.room), amenityLabel(c.tag), formatMeanCI(c.peak, '', 1, 'people'), c.capacity, c.capacity > 0 ? (seatedTag(c.tag) ? <span className={c.peak.mean > c.capacity ? 'flag' : ''}>{fmt((100 * c.peak.mean) / c.capacity, 0)} %{c.peak.mean > c.capacity ? ' ⚠' : ''}</span> : <span className="muted" title="building-code occupant load, not a use capacity (assumption)">{fmt((100 * c.peak.mean) / c.capacity, 0)} % (load, not seats)</span>) : '—'])} />}
       </>}
       {q === 4 && geo && <p className="muted waitingsim">Where encounters start: {waiting}.</p>}
@@ -183,9 +195,9 @@ export function QuestionPanel({ model, q, tier, waiting = WAITING }: { model: De
       })} />}
       {q === 4 && !geo && <p className="sub">Encounters {per}, mean over {model.n} seed{model.n > 1 ? 's' : ''}, counted where they started.</p>}
       {(q === 4 || q === 2) && <details className="how"><summary>how computed</summary>
-        {q === 4 && <p>An encounter is two people within 1.5 m, facing each other, for at least 20 s, counted where it started. A candidate (someone walking past) is not an encounter. "Sitting near each other" is the co-presence kind; its share depends on desk pitch vs the 1.5 m radius, so it carries no verdict. The headline is planned + chance encounters outside the WCs per person per hour (owner 2026-10-20); the A/B verdict sits on its density-adjusted form (÷ people per 100 m², {Q4_INTERIM}). {PER_PERSON_HOUR_HOW(Number(hours))} Rows in {PER_PH}.</p>}
+        {q === 4 && <p>An encounter is two people within 1.5 m, facing each other, for at least 20 s, counted where it started. A candidate (someone walking past) is not an encounter. "Sitting near each other" is the co-presence kind; its share depends on desk pitch vs the 1.5 m radius, so it carries no verdict. The headline is planned + chance encounters outside the WCs per person per hour ; the A/B verdict sits on its density-adjusted form (÷ people per 100 m², {Q4_INTERIM}). {PER_PERSON_HOUR_HOW(Number(hours))} Rows in {PER_PH}.</p>}
         {q === 2 && <p>Held in a crowd = time a person stands still because the next 1 m density cell is full (not a formal queue), sampled at every recorded frame ({model.config.run.record_every_steps * model.config.run.dt_s} s), by the room of the spot; per person = ÷ people who arrived. It is ranked with the queueing elements by person-seconds.</p>}
-        {q === 2 && <p>Time lost = person-seconds spent queueing (10 people waiting 3 s each = 30 person-seconds). The worst element is the one with the highest mean over the seeds, a lift bank counted as one element with its cars summed (interim definition, for the owner to confirm); the evidence drawer also gives the worst element of each run, which varies by seed.</p>}
+        {q === 2 && <p>Time lost = person-seconds spent queueing (10 people waiting 3 s each = 30 person-seconds). The worst element is the one with the highest mean over the seeds, a lift bank counted as one element with its cars summed (interim definition); the evidence drawer also gives the worst element of each run, which varies by seed.</p>}
       </details>}
     </section>
   );
@@ -274,4 +286,11 @@ function niceRound(v: number): number {
   if (!(v > 0)) return 0;
   const p = 10 ** Math.floor(Math.log10(v)), k = v / p;
   return (k >= 5 ? 5 : k >= 2 ? 2 : 1) * p;
+}
+
+/** The short line of a Pass chip: the finding's sentence up to its first clause, and why no change is needed. */
+function passText(f: Finding): string {
+  const head = f.text.split(/[;:(]/)[0].trim().replace(/\.$/, '');
+  const why = (f.noLever ?? '').replace(/,? so (the relative core rule carries )?no lever\.?$/, '').replace(/^≈ /, '≈ ').replace(/\.$/, '');
+  return why ? `${head} — ${why}` : head;
 }

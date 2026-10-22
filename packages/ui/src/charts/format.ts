@@ -67,7 +67,7 @@ export function formatMeanCI(s: StatLike, unit = '', scale = 1, kind: NumKind = 
   if (!Number.isFinite(s.mean)) return '—';
   const u = unit ? ` ${unit}` : '';
   if (s.exact) return `${fmtNum(s.mean * scale, kind)}${u}`;
-  if (s.n < 2 || !Number.isFinite(s.ci)) return `${fmtNum(s.mean * scale, kind)}${u} (1 seed)`;
+  if (s.n < 2 || !Number.isFinite(s.ci)) return `${fmtNum(s.mean * scale, kind)}${u} (1 day)`;
   const [m, c] = meanCiParts(s.mean * scale, s.ci * scale, kind);
   return c === '0' ? `${fmtNum(s.mean * scale, kind)}${u} (same in every run)` : `${m} ± ${c}${u}`;
 }

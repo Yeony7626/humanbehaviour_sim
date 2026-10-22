@@ -39,9 +39,9 @@ describe('quick-look labels and provisional verdicts', () => {
   it('labels say where the numbers come from', () => {
     expect(GEOMETRY_LABEL).toBe('from the plan geometry (no simulation needed)');
     expect(QUICK_LABEL).toBe('Quick look · 1 simulated day · no ± yet');
-    expect(fullLabel(5)).toBe('5 days · mean ± 95 % CI');
+    expect(fullLabel(5)).toBe('5 simulated days · average, range ±'); // UX loop 1 (R6a): plain words
     expect(tierLabel('quick', 5)).toBe(QUICK_LABEL);
-    expect(updatedToast(5)).toMatch(/^Updated with 5 days/);
+    expect(updatedToast(5)).toMatch(/^Updated with 5 simulated days/); // UX loop 1 (R6a)
     expect(waitingText(null, true)).toBe(WAITING);
     expect(waitingText(0.34, true)).toBe('waiting for simulation (quick look 34 %)');
   });

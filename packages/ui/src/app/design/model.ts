@@ -57,7 +57,7 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
   const G = 'plan geometry, free walking speed', D = 'whole run';
   return [
     { key: 'core_walk_mean_s', q: 1, label: 'Walk to nearest core (mean)', unit: 's', kind: 'geometry', better: 'lower', window: G },
-    { key: 'core_walk_p90_s', q: 1, label: 'Walk to nearest core (90th percentile, p90)', unit: 's', kind: 'geometry', better: 'lower', window: G },
+    { key: 'core_walk_p90_s', q: 1, label: 'Walk to nearest core (busiest 10 % of desks)', unit: 's', kind: 'geometry', better: 'lower', window: G },
     { key: 'core_cross_share', q: 1, label: 'Desks whose core route crosses the plate', unit: '%', scale: 100, digits: 0, kind: 'geometry', better: 'lower', window: G },
     // Egress (owner decision 2026-10-20, item 8): route length to the nearest exit-stair door vs NBC / VBBL 3.4.2.5; the
     // verdict sits on the sprinklered limit (sprinklered assumed, A).
@@ -66,7 +66,7 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
     { key: 'egress_over_sprinklered', q: 1, label: `Desks over ${THRESHOLDS.egress_travel_m_sprinklered.value} m from an exit-stair door (sprinklered limit, sprinklered assumed)`, unit: 'desks', digits: 0, kind: 'geometry', better: 'lower', window: G },
     { key: 'egress_over_unsprinklered', q: 1, label: `Desks over ${THRESHOLDS.egress_travel_m.value} m from an exit-stair door (unsprinklered limit)`, unit: 'desks', digits: 0, kind: 'geometry', window: G, info: true },
     { key: 'lift_wait_mean_s', q: 1, label: 'Lift wait (mean)', unit: 's', kind: 'run', better: 'lower', window: D },
-    { key: 'lift_wait_p95_s', q: 1, label: 'Lift wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
+    { key: 'lift_wait_p95_s', q: 1, label: 'Lift wait (busiest 5 %)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'stair_share', q: 1, label: 'Vertical trips by stair', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },
     { key: 'vertical_trips', q: 1, label: 'Vertical trips', unit: 'per day', digits: 0, kind: 'run', window: D, total: true, multiLevel: true },
     { key: 'queue_delay_total_ps', q: 2, label: 'Time lost queueing, all elements', unit: PS_DAY, kind: 'run', better: 'lower', window: D, total: true },
@@ -80,10 +80,10 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
     { key: 'held_cafe_ps', q: 2, label: 'Time held in a crowd in the café / kitchen', unit: PS_DAY, kind: 'run', better: 'lower', window: D, total: true },
     { key: 'queue_max', q: 2, label: 'Longest queue anywhere', unit: 'people', digits: 1, kind: 'run', better: 'lower', window: D },
     { key: 'queue_wait_mean_s', q: 2, label: 'Queue wait (mean of waits)', unit: 's', kind: 'run', better: 'lower', window: D },
-    { key: 'queue_wait_p95_s', q: 2, label: 'Queue wait (p95)', unit: 's', kind: 'run', better: 'lower', window: D },
+    { key: 'queue_wait_p95_s', q: 2, label: 'Queue wait (busiest 5 %)', unit: 's', kind: 'run', better: 'lower', window: D },
     ...tags.flatMap((t): MetricDef[] => [
       { key: `amenity_${t}_mean_s`, q: 3, label: `Walk to ${amenityLabel(t)} (mean)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
-      { key: `amenity_${t}_p90_s`, q: 3, label: `Walk to ${amenityLabel(t)} (90th percentile, p90)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
+      { key: `amenity_${t}_p90_s`, q: 3, label: `Walk to ${amenityLabel(t)} (busiest 10 % of desks)`, unit: 's', kind: 'geometry', better: 'lower', window: G },
     ]),
     // Owner decision 2026-10-20, item 4: café / kitchen peak occupancy ÷ its seat targets (the busiest café, named).
     { key: 'cafe_peak_per_seat', q: 3, label: 'Café peak ÷ seats', unit: '%', scale: 100, digits: 0, kind: 'run', better: 'lower', window: D },
