@@ -31,6 +31,8 @@ export interface JobSpec {
   note?: string;
   /** Days simulated at once (the "5 days in parallel" wording). */
   parallel?: number;
+  /** The job's own ETA in seconds when it knows better (NaN = not yet): tier-2 what-if jobs (§11.2 UI contract). */
+  etaOf?: () => number;
 }
 
 export interface Job extends JobSpec {
@@ -139,7 +141,8 @@ export class JobManager {
       const left = j.work * (1 - Math.max(0, Math.min(1, j.progress())));
       // Before its own rate settles (first 10 s) a job uses its share of the learnt throughput.
       const r = Number.isFinite(j.rate) && t - j.startedAt > 10_000 ? j.rate : share;
-      j.eta = left / Math.max(1, r);
+      const own = j.etaOf?.();
+      j.eta = own !== undefined && Number.isFinite(own) ? Math.max(0, own) : left / Math.max(1, r);
     }
     this.emit();
     if (!live.length && this.timer) { clearInterval(this.timer); this.timer = null; }

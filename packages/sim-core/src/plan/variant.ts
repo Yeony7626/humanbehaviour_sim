@@ -1,17 +1,17 @@
-// What-if variants (spec §11.2; owner 2026-10-20, elements): a variant is an ordered list of element edits on a base
-// plan. `applyVariant` gives the applied plan (a plan like any other: its own plan.hash), `walkHash` the projection of a
-// plan the sim reads from its elements, `classifyVariant` the what-if tier. Rooms, doors, targets, zones, entrances and
-// links are not editable in a variant (a new plan instead).
-import { centroid, type Pt } from '../geom';
+// What-if variants (spec §11.2; owner 2026-10-20, elements; plan edits owner 2026-10-22, tier 2): a variant is an
+// ordered list of edits on a base plan. Element ops (no `kind`) edit `obstacles[]` of the loaded plan; a variant with any
+// plan edit (`kind`: room, door, target, zone, service_point) is applied to the **stated** file (§1.3 rule 12,
+// `planEdits.ts`) and the result loaded. `applyVariant` gives the applied plan (a plan like any other: its own
+// plan.hash), `walkHash` the projection of a plan the sim reads from its elements, `classifyVariant` the what-if tier.
+// Vertical links, levels and entrances are not editable (a new plan option instead).
 import { canonicalJson, hashOf, sha256Hex } from '../hash';
 import { checkElements, isBlocking, resolveElement } from './elements';
+import { applyElementEdit, type ElementEdit } from './elementEdits';
+import { loadPlan } from './loader';
+import { applyPlanEdits, isPlanEdit, type Dropped, type PlanEdit } from './planEdits';
 import type { LoaderError, Obstacle, Plan } from './schema';
 
-export type VariantEdit =
-  | { op: 'add'; element: Obstacle }
-  | { op: 'remove'; id: string }
-  | { op: 'modify'; id: string; set: Partial<Omit<Obstacle, 'id' | 'level' | 'polygon' | 'segment'>>; unset?: string[] }
-  | { op: 'move'; id: string; translate: [number, number]; rotate_deg?: number; about?: [number, number] };
+export type VariantEdit = ElementEdit | PlanEdit;
 
 /** A `*.variant.json` file (§11.2). */
 export interface Variant {
@@ -20,80 +20,44 @@ export interface Variant {
   edits: VariantEdit[];
 }
 
-/** Fields a `modify` edit may not set or unset (identity and geometry: use `move`, or remove + add). */
-const FIXED = ['id', 'level', 'polygon', 'segment'];
-
 /** `variant_hash` = SHA-256 of the canonical JSON of { base_plan_hash, edits } (renaming does not rehash, §11.2). */
 export const variantHash = (v: Pick<Variant, 'base' | 'edits'>) => sha256Hex(canonicalJson({ base_plan_hash: v.base.plan_hash, edits: v.edits }));
 
-/** Rotate p about c by a (rad), then translate by d. */
-function place(p: Pt, c: Pt, cos: number, sin: number, d: [number, number]): Pt {
-  if (cos === 1 && sin === 0) return [p[0] + d[0], p[1] + d[1]];
-  const x = p[0] - c[0], y = p[1] - c[1];
-  return [c[0] + x * cos - y * sin + d[0], c[1] + x * sin + y * cos + d[1]];
-}
+/**
+ * The dropped target / zone ids (§11.2 derived rules 3–4) of an applied plan returned by `applyVariant`, kept beside the
+ * plan (never in `plan.warnings`): `classifyVariant` lists them as W_VARIANT_TARGET_DROPPED / W_VARIANT_ZONE_DROPPED.
+ */
+const DROPPED = new WeakMap<Plan, Dropped>();
+export const droppedOf = (applied: Plan): Dropped => DROPPED.get(applied) ?? { targets: [], zones: [] };
 
 /**
- * Apply a variant's edits, in order, to a copy of the base's elements (the base is never modified). Refuses a base whose
- * plan.hash ≠ `variant.base.plan_hash` (`E_VARIANT_BASE`), an unknown or duplicate id (`E_VARIANT_ID`), a malformed edit
- * (`E_VARIANT_EDIT`), and returns the loader's element errors (§1.3 rules 1, 11) on the result. Element warnings are
- * re-derived and, as in the loader, close `plan.warnings`, so the applied plan equals a reload of its exported file.
+ * Apply a variant's edits, in order (the base is never modified). Refuses a base whose plan.hash ≠
+ * `variant.base.plan_hash` (`E_VARIANT_BASE`), an unknown or duplicate id (`E_VARIANT_ID`), a malformed edit
+ * (`E_VARIANT_EDIT`), and returns the loader's errors on the result.
+ * - Element-only variant: edits the loaded plan's elements (`stated` ignored). Element warnings are re-derived and, as in
+ *   the loader, close `plan.warnings`, so the applied plan equals a reload of its exported file.
+ * - Any plan edit: needs `stated` with hashOf(loadPlan(stated)) = base.plan_hash (`E_VARIANT_STATED`); the applied plan
+ *   is `loadPlan` of `applyEditsStated(stated, edits)`.
  */
-export function applyVariant(base: Plan, variant: Variant): Plan | LoaderError[] {
+export function applyVariant(base: Plan, variant: Variant, stated?: unknown): Plan | LoaderError[] {
   const v = variant as Partial<Variant> | null;
   if (!v || v.variant_version !== '1.0' || !Array.isArray(v.edits) || !v.base) return [{ code: 'E_VARIANT_EDIT', message: 'not a variant file (variant_version "1.0", base, edits[] required)' }];
   if (v.base.plan_hash !== hashOf(base)) return [{ code: 'E_VARIANT_BASE', message: `variant ${v.id}: base plan_hash ${v.base.plan_hash} ≠ the open plan's ${hashOf(base)}` }];
+  if (v.edits.some(isPlanEdit)) {
+    const sp = stated === undefined || stated === null || typeof stated !== 'object' ? null : loadPlan(structuredClone(stated));
+    if (!sp || Array.isArray(sp) || hashOf(sp) !== v.base.plan_hash)
+      return [{ code: 'E_VARIANT_STATED', message: `variant ${v.id}: a plan edit needs the stated file of the base plan (${stated === undefined ? 'none given' : 'the given file loads to another plan'})` }];
+    const r = applyPlanEdits(stated, v.edits);
+    if (Array.isArray(r)) return r;
+    const p = loadPlan(structuredClone(r.stated));
+    if (Array.isArray(p)) return p;
+    DROPPED.set(p, r.dropped);
+    return p;
+  }
   const errs: LoaderError[] = [];
   const obs: Obstacle[] = structuredClone(base.obstacles);
   const levels = new Set(base.levels.map((l) => l.id));
-  const at = (id: unknown) => obs.findIndex((o) => o.id === id);
-  v.edits.forEach((e, n) => {
-    const where = `edits[${n}]`;
-    switch (e?.op) {
-      case 'add': {
-        const el = e.element;
-        if (!el || typeof el.id !== 'string') { errs.push({ code: 'E_VARIANT_EDIT', message: `${where}: add needs an element with an id` }); return; }
-        if (at(el.id) >= 0) { errs.push({ code: 'E_VARIANT_ID', message: `${where}: id ${el.id} already in obstacles[]` }); return; }
-        if (!levels.has(el.level)) { errs.push({ code: 'E_LEVEL', message: `${where}: obstacles/${el.id}: level "${el.level}" not in levels[]` }); return; }
-        obs.push(structuredClone(el));
-        return;
-      }
-      case 'remove': {
-        const i = at(e.id);
-        if (i < 0) { errs.push({ code: 'E_VARIANT_ID', message: `${where}: no element ${e.id}` }); return; }
-        obs.splice(i, 1);
-        return;
-      }
-      case 'modify': {
-        const i = at(e.id);
-        if (i < 0) { errs.push({ code: 'E_VARIANT_ID', message: `${where}: no element ${e.id}` }); return; }
-        const keys = [...Object.keys(e.set ?? {}), ...(e.unset ?? [])];
-        const bad = keys.filter((k) => FIXED.includes(k));
-        if (bad.length) { errs.push({ code: 'E_VARIANT_EDIT', message: `${where}: modify cannot change ${bad.join(', ')} (use move, or remove + add)` }); return; }
-        const o = obs[i] as unknown as Record<string, unknown>;
-        for (const [k, val] of Object.entries(e.set ?? {})) o[k] = structuredClone(val);
-        for (const k of e.unset ?? []) delete o[k];
-        return;
-      }
-      case 'move': {
-        const i = at(e.id);
-        if (i < 0) { errs.push({ code: 'E_VARIANT_ID', message: `${where}: no element ${e.id}` }); return; }
-        const d = e.translate, rot = e.rotate_deg ?? 0;
-        if (!Array.isArray(d) || d.length !== 2 || !d.every(Number.isFinite) || !Number.isFinite(rot)) { errs.push({ code: 'E_VARIANT_EDIT', message: `${where}: move needs translate [dx, dy] (and a finite rotate_deg)` }); return; }
-        const o = obs[i], a = (rot * Math.PI) / 180, cos = rot === 0 ? 1 : Math.cos(a), sin = rot === 0 ? 0 : Math.sin(a);
-        if (o.polygon) {
-          const c = e.about ?? centroid(o.polygon);
-          o.polygon = o.polygon.map((p) => place(p, c, cos, sin, d));
-        } else if (o.segment) {
-          const [p, q] = o.segment, c: Pt = e.about ?? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-          o.segment = [place(p, c, cos, sin, d), place(q, c, cos, sin, d)];
-        }
-        return;
-      }
-      default:
-        errs.push({ code: 'E_VARIANT_EDIT', message: `${where}: unknown op ${(e as { op?: unknown })?.op}` });
-    }
-  });
+  v.edits.forEach((e, n) => { const x = applyElementEdit(obs, levels, e as ElementEdit, `edits[${n}]`); if (x) errs.push(x); });
   if (errs.length) return errs;
   const ids = new Set<string>();
   for (const o of obs) { if (ids.has(o.id)) errs.push({ code: 'E_DUPLICATE_ID', message: `obstacles: duplicate id ${o.id}` }); ids.add(o.id); }
@@ -102,6 +66,7 @@ export function applyVariant(base: Plan, variant: Variant): Plan | LoaderError[]
   if (errs.length) return errs;
   return { ...base, obstacles: obs, warnings: [...base.warnings.filter((w) => !w.startsWith('W_PASSABLE_LOW')), ...el.warnings] };
 }
+
 
 /**
  * The walk projection (§11.2): SHA-256 of the canonical JSON of the loaded plan with `obstacles[]` replaced by the
@@ -149,5 +114,35 @@ export function classifyVariant(base: Plan, applied: Plan): VariantClass {
     if (ea.use !== eb.use || (ea.capacity ?? null) !== (eb.capacity ?? null)) t3 = true;
     if ((fields.includes('polygon') || fields.includes('segment')) && (ea.use !== 'none' || eb.use !== 'none')) t3 = true;
   }
+  reasons.push(...planReasons(base, applied));
+  const dr = DROPPED.get(applied);
+  if (dr?.targets.length) reasons.push(`W_VARIANT_TARGET_DROPPED: ${dr.targets.length} stated target${dr.targets.length === 1 ? '' : 's'} dropped (room gone or its tag changed): ${dr.targets.join(', ')}`);
+  if (dr?.zones.length) reasons.push(`W_VARIANT_ZONE_DROPPED: ${dr.zones.length} zone${dr.zones.length === 1 ? '' : 's'} dropped (centroid changed room): ${dr.zones.join(', ')}`);
   return { tier: t3 ? 3 : sim_tier, sim_tier, reasons };
+}
+
+/**
+ * Plan-edit reasons (§11.2 tier 2): `<array>/<id>.<field>` per changed field of a loaded room, door, zone or service
+ * point; `<array>/<id>: added` / `removed`; targets as counts (`targets/*: …`).
+ */
+function planReasons(base: Plan, applied: Plan): string[] {
+  const out: string[] = [];
+  for (const arr of ['rooms', 'doors', 'zones', 'service_points'] as const) {
+    const A = new Map<string, Record<string, unknown>>((base[arr] as unknown as Record<string, unknown>[]).map((x) => [x.id as string, x]));
+    const B = new Map<string, Record<string, unknown>>((applied[arr] as unknown as Record<string, unknown>[]).map((x) => [x.id as string, x]));
+    for (const id of [...A.keys(), ...[...B.keys()].filter((k) => !A.has(k))]) {
+      const a = A.get(id), b = B.get(id);
+      if (!a) { out.push(`${arr}/${id}: added`); continue; }
+      if (!b) { out.push(`${arr}/${id}: removed`); continue; }
+      for (const f of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort())
+        if (canonicalJson(a[f] ?? null) !== canonicalJson(b[f] ?? null))
+          out.push(f === 'polygon' || f === 'segment' ? `${arr}/${id}.${f} changed` : `${arr}/${id}.${f}: ${show(a[f])} → ${show(b[f])}`);
+    }
+  }
+  const TA = new Map(base.targets.map((t) => [t.id, t])), TB = new Map(applied.targets.map((t) => [t.id, t]));
+  let added = 0, removed = 0, moved = 0;
+  for (const [id, t] of TA) { const u = TB.get(id); if (!u) removed++; else if (canonicalJson(t) !== canonicalJson(u)) moved++; }
+  for (const id of TB.keys()) if (!TA.has(id)) added++;
+  if (added || removed || moved) out.push(`targets/*: ${[added && `${added} added`, removed && `${removed} removed`, moved && `${moved} changed`].filter(Boolean).join(', ')} (${base.targets.length} → ${applied.targets.length})`);
+  return out;
 }

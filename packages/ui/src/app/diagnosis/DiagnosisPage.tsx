@@ -6,6 +6,11 @@ import type { Diagnosis, Header, Move, Problem, CurvePoint, ConfWord } from './d
 import { fx } from './derive';
 import { CONFIDENCE_LABEL, type Confidence } from '../design/confidence';
 import { hhmm } from '../../charts/core';
+import type { Plan } from '@behavior-sim/sim-core';
+import type { VariantComparison } from './variantCards';
+import { STATUS_TEXT, type CardCompare } from './compare';
+import { PAIRING_TEXT, weakestPairing, type PairingLevel } from '../../whatif/pairing';
+import { VariantPlan } from './VariantPlan';
 
 export interface DiagSide { key: 'self' | 'other'; /** "B · open-plan benching". */ name: string; diag: Diagnosis; header: Header }
 
@@ -44,17 +49,26 @@ function MoveRow({ mv, onTest }: { mv: Move; onTest: (m: Move) => void }) {
   return (
     <li>
       <div><b>{mv.title}</b><span className="eff">{mv.effect}</span></div>
-      {mv.action && <button className="test" onClick={(e) => { e.stopPropagation(); onTest(mv); }}
-        title={mv.action.kind === 'element' ? 'Opens What-if with this element placed on the plan' : `Opens What-if: ${mv.action.note}`}>Test this →</button>}
+      {mv.action?.kind === 'new-plan' ? <span className="newplan" data-testid="move-new-plan">{mv.action.note}</span>
+        : (mv.action || mv.manual) && <button className="test" onClick={(e) => { e.stopPropagation(); onTest(mv); }}
+        title={mv.action?.kind === 'element' ? 'Opens What-if with this element placed on the plan' : mv.action?.kind === 'plan-edit' ? `Opens What-if with this move as plan edits (template ${mv.action.template}); adjust its parameters there` : `Opens What-if's Plan tools: ${mv.manual}`}>Test this →</button>}
     </li>
   );
 }
 
-export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number }) {
+/** A card's line under a tier-2 variant: base → variant (person-min a day) and the §11.2 status. */
+function VariantLine({ name, c }: { name: string; c: CardCompare }) {
+  const pm = (v: number | null) => (v === null || !Number.isFinite(v) ? '–' : fx(v / 60));
+  const ci = c.delta && Number.isFinite(c.delta.ci) ? ` (Δ ${c.delta.mean >= 0 ? '+' : '−'}${fx(Math.abs(c.delta.mean) / 60, 1)} ± ${fx(c.delta.ci / 60, 1)} person-min, ${c.delta.n} paired days)` : '';
+  return <p className={`vstatus ${c.status.replace(/[^a-z]+/g, '-')}`} data-testid="card-variant-status" data-status={c.status}><span className="lbl">{name}</span>{pm(c.base)} → {pm(c.variant)} person-min a day · <b>{STATUS_TEXT[c.status]}</b>{ci}</p>;
+}
+
+export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s, vs }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number; vs?: { name: string; c: CardCompare } }) {
   return (
     <article className={`dcard${selected ? ' sel' : ''}`} data-rank={p.rank} data-testid={`diag-card-${p.rank}`} tabIndex={0} aria-label={`Problem ${p.rank}: ${p.title}`}
       onClick={() => onSelect(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(p.id); } }}>
       <header><span className="num">{p.rank}</span><h3>{p.title}</h3></header>
+      {vs && <VariantLine name={vs.name} c={vs.c} />}
       <p className="where"><span className="lbl">Where</span><Rich text={p.where} /></p>
       <p className="why"><span className="lbl">Why it matters</span><Rich text={p.why} /></p>
       {p.chart && (
@@ -88,6 +102,8 @@ export interface DiagnosisPageProps {
   partner?: ReactNode;
   start_s: number; duration_s: number;
   foot: string;
+  /** A tier-2 variant run from "Test this →" (§11.2 "Compare on the diagnosis"): statuses on the base cards. */
+  variant?: { name: string; cmp: VariantComparison; plan: Plan; basePlan: Plan; pairing: PairingLevel[]; seeds: number[]; full: boolean; onExport: () => void };
 }
 
 export function DiagnosisPage(props: DiagnosisPageProps) {
@@ -121,12 +137,22 @@ export function DiagnosisPage(props: DiagnosisPageProps) {
         <div className="planpane">
           <div className="planhead"><b>{side.name}</b><span>{props.planHead}</span></div>
           {props.plan}
+          {props.variant && <figure className="vplan"><figcaption><b>{props.variant.name}</b> · the edited plan, the base dashed under it</figcaption>
+            {props.variant.plan.levels.map((l) => <VariantPlan key={l.id} plan={props.variant!.plan} base={props.variant!.basePlan} levelId={l.id} width={560} height={props.variant!.plan.levels.length > 1 ? 300 : 420} label={`${props.variant!.name}, level ${l.id}: edited plan with the base outline dashed`} />)}</figure>}
           <div className="dlegend"><span><i className="pinx sel" />selected problem: its rooms and {d.capacity.noun} are coloured</span><span><i className="pinx" />other problems by rank — click a card or a pin</span><span>drawn to true scale</span></div>
         </div>
         <div className="dcards">
           <div className="cardshead"><h3>{d.problems.length ? `${d.problems.length} problem${d.problems.length > 1 ? 's' : ''} on ${side.name.split(' · ')[0]}, worst first` : `No ranked problem on ${side.name.split(' · ')[0]}`}</h3><span>ranked by people affected × time lost a day, then by how sure we are</span></div>
           {!d.simulated && <p className="muted pad">Showing the plan geometry (walks, exits) now; queues, crowding and the café appear when the simulated days are in.</p>}
-          {d.problems.map((p) => <ProblemCard key={p.id} p={p} selected={p.id === sel} onSelect={props.onSelect} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s} />)}
+          {props.variant && (() => {
+            const v = props.variant, pr = weakestPairing(v.pairing);
+            return <div className="vhead" data-testid="diag-variant-head"><b>What-if “{v.name}”</b> vs this plan · {v.full ? `${v.seeds.length} simulated days paired by seed (${v.seeds.join(', ')})` : `quick look, 1 simulated day (seed ${v.seeds[0]}) — direction only, no ± yet`}{pr ? <> · pairing <b>{pr}</b> <span className="muted">({PAIRING_TEXT[pr]})</span></> : null}
+              <button className="linkish" onClick={v.onExport} data-testid="diag-export-applied">Export applied plan.json</button></div>;
+          })()}
+          {d.problems.map((p) => <ProblemCard key={p.id} p={p} selected={p.id === sel} onSelect={props.onSelect} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s}
+            vs={props.variant?.cmp.statuses.get(p.id) ? { name: props.variant.name, c: props.variant.cmp.statuses.get(p.id)! } : undefined} />)}
+          {props.variant && props.variant.cmp.added.length > 0 && <div className="vnew" data-testid="diag-variant-new"><h4>New with “{props.variant.name}” — a cost of the move</h4>
+            <ul>{props.variant.cmp.added.map((p) => <li key={p.id} data-status="new"><b>{p.title}</b> · {p.score !== null ? `${fx(p.score / 60)} person-min a day` : 'not quantified'} · <span className="muted">{p.seeds}</span></li>)}</ul></div>}
         </div>
       </div>
       <details className="works" data-testid="diag-works">

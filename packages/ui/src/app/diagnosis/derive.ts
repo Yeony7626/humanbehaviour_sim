@@ -27,7 +27,7 @@
 //   rooms over places:      people = extra people at the peak (Σ peak − places); time = the room kind's time per visit
 //                           (dwell_per_visit) when the config has one, else not quantified;
 //   egress over the code:   people = desks over the limit; code failure (rank 1).
-import { centroid, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
+import { centroid, sharedBoundary, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
 import { egressOf, findings as deriveFindings, sideOf, zonesOf, roomIdAt, clockOf, anchorNoun, type Finding } from '../design/findings';
 import { amenityLabel, designElements, seatsOf, type DesignModel } from '../design/model';
 import { findingConfidence, metricConfidence, rowConfidence, type Confidence, type ConfidenceClass } from '../design/confidence';
@@ -67,12 +67,24 @@ export const walksPerDay = (r: TripRate) => (r.oneWay ? r.perDay : 2 * r.perDay)
 // ---------------------------------------------------------------------------------------------------------------------
 // Types
 
-export const TIER2_NOTE = 'this move needs plan editing (tier 2, coming)';
-/** What "Test this →" does: preload an element edit in the What-if, or open the What-if with the tier-2 note. */
+/** A move with no preloaded template yet (owner question open): "Test this →" opens the Plan tools with this note. */
+export const TIER2_NOTE = 'this move needs plan editing: draw it with the Plan tools (no preloaded template yet)';
+/** A move a what-if cannot test (spec §11.2 "Preloaded moves", `new-plan` row). */
+export const NEW_PLAN_NOTE = 'needs a new plan option (not a what-if)';
+/**
+ * What "Test this →" does (spec §11.2, owner 2026-10-22, tier 2): preload an element edit, preload a plan-edit
+ * template's expansion (`ui/src/whatif/templates.ts`; the user adjusts `params` in the What-if), or say the move needs a
+ * new plan option.
+ */
 export type MoveAction =
   | { kind: 'element'; preset: string; level: string; segment: [Pt, Pt]; note: string }
-  | { kind: 'plan-edit'; note: string };
-export interface Move { title: string; effect: string; /** null = no action ("No change needed"). */ action: MoveAction | null }
+  | { kind: 'plan-edit'; template: string; params: Record<string, unknown> }
+  | { kind: 'new-plan'; note: typeof NEW_PLAN_NOTE };
+export interface Move {
+  title: string; effect: string;
+  /** null = no preloaded action: "No change needed", or a manual plan edit (`manual`). */ action: MoveAction | null;
+  /** A plan edit without a template yet: "Test this →" opens the Plan tools with this note. */ manual?: string;
+}
 
 export type ProblemKind = 'egress' | 'core' | 'amenity' | 'cafe' | 'held' | 'queue' | 'rooms';
 export interface HighlightRoom { id: string; role: 'selected' | 'amenity' | 'service' }
@@ -217,7 +229,67 @@ function longAxisSegment(pg: readonly Pt[], len: number): [Pt, Pt] {
   const L = Math.min(len, 0.6 * Math.max(w, h)), r = (v: number) => Math.round(v * 1000) / 1000;
   return w >= h ? [[r(c[0] - L / 2), r(c[1])], [r(c[0] + L / 2), r(c[1])]] : [[r(c[0]), r(c[1] - L / 2)], [r(c[0]), r(c[1] + L / 2)]];
 }
-const planEdit = (title: string, effect: string): Move => ({ title, effect, action: { kind: 'plan-edit', note: TIER2_NOTE } });
+/** A plan-edit move that preloads a template (§11.2 table). */
+const planEdit = (title: string, effect: string, template: string, params: Record<string, unknown>): Move => ({ title, effect, action: { kind: 'plan-edit', template, params } });
+/** A move the what-if cannot test (§11.2 `new-plan` row). */
+const newPlan = (title: string, effect: string): Move => ({ title, effect, action: { kind: 'new-plan', note: NEW_PLAN_NOTE } });
+/** A plan edit with no template yet (owner question open): opens the Plan tools. */
+const manual = (title: string, effect: string, ..._template: unknown[]): Move => ({ title, effect, action: null, manual: TIER2_NOTE });
+
+// ---- template parameters from the plan (defaults A, §11.2 table; the user adjusts them in the What-if) ----
+/** An id not yet used in `ids`: `base`, then `base-2`, `base-3` … */
+function freshId(ids: Iterable<string>, base: string): string {
+  const used = new Set(ids);
+  if (!used.has(base)) return base;
+  for (let n = 2; ; n++) if (!used.has(`${base}-${n}`)) return `${base}-${n}`;
+}
+const ADD_ROOM: Record<'meeting' | 'wc' | 'cafe-kitchen', { key: string; label: string; w: number; d: number; capacity: number }> = {
+  meeting: { key: 'meet', label: 'Meeting Room', w: 3.6, d: 3.0, capacity: 6 },
+  wc: { key: 'wc', label: 'WC', w: 1.8, d: 2.2, capacity: 1 },
+  'cafe-kitchen': { key: 'coffee', label: 'Kitchenette', w: 2.4, d: 3.0, capacity: 4 },
+};
+/** add-room parameters: a room of `tag` against the wall nearest `pin` (a point in the room it is carved from). */
+function addRoomParams(p: Plan, tag: keyof typeof ADD_ROOM, level: string, pin: Pt): Record<string, unknown> {
+  const d = ADD_ROOM[tag], id = freshId(p.rooms.map((r) => r.id), `${level}-${d.key}-new`);
+  return { level, pin: [pin[0], pin[1]], tag, label: d.label, w: d.w, d: d.d, capacity: d.capacity, id, door_id: freshId(p.doors.map((x) => x.id), `${id}-door`) };
+}
+/** grow-room is preloaded only for a room whose targets are stated (owner question open for derived seats). */
+const statedSeats = (p: Plan, room: string) => p.targets.some((t) => t.room === room && !t.auto_generated);
+/** clear-walkway route: from the room's busiest door (most queueing, else the first) to its counter, else its long axis. */
+function walkwayRoute(m: DesignModel, roomId: string): Pt[] {
+  const p = m.plan, room = roomById(p, roomId)!;
+  const counter = p.targets.find((t) => t.room === roomId && t.type === 'counter');
+  const doors = p.doors.filter((d) => d.rooms.includes(roomId));
+  if (counter && doors.length) {
+    const delay = new Map(designElements(m).map((e) => [e.id, e.delay.mean]));
+    const d = doors.reduce((b, x) => ((delay.get(x.id) ?? 0) > (delay.get(b.id) ?? 0) ? x : b), doors[0]);
+    return [[(d.segment[0][0] + d.segment[1][0]) / 2, (d.segment[0][1] + d.segment[1][1]) / 2], counter.point as Pt];
+  }
+  return longAxisSegment(room.polygon, Infinity);
+}
+/** add-service-point parameters: the counter's second place 1.2 m along the wall nearest the counter. */
+function servicePointParams(p: Plan, spId: string): Record<string, unknown> | null {
+  const sp = p.service_points.find((s) => s.id === spId), t = sp && p.targets.find((x) => x.id === sp.target);
+  const room = t && roomById(p, t.room);
+  if (!sp || !t || !room) return null;
+  const es = room.polygon.map((a, i) => [a, room.polygon[(i + 1) % room.polygon.length]] as [Pt, Pt]);
+  const dPt = (q: Pt, [a, b]: [Pt, Pt]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0; return Math.hypot(q[0] - a[0] - u * dx, q[1] - a[1] - u * dy); };
+  const [a, b] = es.reduce((best, e) => (dPt(t.point as Pt, e) < dPt(t.point as Pt, best) ? e : best), es[0]);
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return { service_point: sp.id, along: [(b[0] - a[0]) / L, (b[1] - a[1]) / L], target_id: freshId(p.targets.map((x) => x.id), `${t.id}-2`), id: freshId(p.service_points.map((x) => x.id), `${sp.id}-2`) };
+}
+/** merge-rooms: the two adjacent over-capacity rooms with the smallest combined area (null when none are adjacent). */
+function mergePair(p: Plan, rooms: readonly string[]): [string, string] | null {
+  let best: [string, string] | null = null, bestA = Infinity;
+  for (let i = 0; i < rooms.length; i++)
+    for (let j = i + 1; j < rooms.length; j++) {
+      const a = roomById(p, rooms[i]), b = roomById(p, rooms[j]);
+      if (!a || !b || a.level !== b.level || sharedBoundary(a.polygon, b.polygon, p.epsilon_m) <= p.epsilon_m) continue;
+      const A = a.area_m2 + b.area_m2;
+      if (A < bestA) { bestA = A; best = [a.id, b.id]; }
+    }
+  return best;
+}
 const assumeText = (c: Confidence) => c.assumptions.map((a) => a.replace(/\s*\(.*$/, '').replace(/:.*/, '')).join('; ');
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -254,7 +326,7 @@ export function diagnose(input: DiagInput): Diagnosis {
       why: `The farthest ${one} is **${fx(far.exit!.m, 1)} m** from an exit-stair door; the code allows ${eg.limit} m with sprinklers (sprinklers assumed) and ${eg.limit40} m without. A building-code failure ranks first.`,
       people: eg.over.length, perPerson_s: null, score: null, code: true, rankBasis: 'building-code failure: ranked first',
       bench: [codeLine(true), ...(oeg ? [`${other!.name}: farthest ${fx(oeg.max, 1)} m`] : [])],
-      moves: [planEdit(`Add an exit stair near ${side}`, `brings the ${noun} under ${eg.limit} m (estimated)`), planEdit(`Move the core toward ${side}`, 'shortens every route on that side (estimated)')],
+      moves: [newPlan(`Add an exit stair near ${side}`, `brings the ${noun} under ${eg.limit} m (estimated)`), newPlan(`Move the core toward ${side}`, 'shortens every route on that side (estimated)')],
       confidence: findingConfidence(fe, m), seeds: EXACT, level: lv, pin: groupPin(plan, lv, eg.over.filter((r) => r.level === lv).map((r) => r.point)),
       rooms: [], desks: eg.over.map((r) => ({ level: r.level, point: r.point })), rowKeys: ['egress_max_m', 'egress_over_sprinklered'] }));
   }
@@ -278,7 +350,7 @@ export function diagnose(input: DiagInput): Diagnosis {
       people: group.length, perPerson_s: dt, score: dt * group.length, code: false, rankBasis: `${fx(coreWalks, 2)} walks a day through a stair or lift: ${core.source}`,
       bench: [...(eg ? [codeLine(eg.over.length > 0)] : []), `Floor average: ${fx(avg)} s`, ...(om ? [`${other!.name}: ${fx(oc)} s average${oeg ? `, farthest exit ${fx(oeg.max, 1)} m` : ''}`] : [])],
       moves: f.noLever && codeOk ? [{ title: 'No change needed at this density', effect: `a comfort cost only; revisit if ${zone} gains ${noun}`, action: null }]
-        : [planEdit(`Add a stair nearer ${side}`, `brings these ${noun} to about the floor average (estimated)`), planEdit('Make the plate shallower on that side', 'shorter routes to the core (estimated)')],
+        : [newPlan(`Add a stair nearer ${side}`, `brings these ${noun} to about the floor average (estimated)`), newPlan('Make the plate shallower on that side', 'shorter routes to the core (estimated)')],
       confidence: findingConfidence(f, m), seeds: EXACT, level: lv.level, pin, rooms: [], desks: group.map((r) => ({ level: r.level, point: r.point })), rowKeys: ['core_walk_p90_s', 'core_walk_mean_s'] }));
   }
 
@@ -310,10 +382,11 @@ export function diagnose(input: DiagInput): Diagnosis {
       : mode === 'level' ? `These ${noun} walk about **${fx(g)} s** each way, changing floor, against ${fx(ref)} s for the rest.`
       : `These ${noun} walk about **${fx(g)} s** each way to a ${label}, against **${fx(a.s.mean)} s** for the floor on average — on every trip, every day.${seatLine}`;
     const moves: Move[] = a.tag === 'meeting'
-      ? [planEdit(`Turn part of ${zone} into 4–6 seat ${label}s`, `brings most shaded ${noun} back to about ${fx(oa ? oa.s.mean : a.s.mean)} s; costs some ${noun} (estimated)`),
-        ...(a.rooms.some((id) => seatsOf(plan, id) >= 10) ? [planEdit(`Split the largest ${label} and move half toward ${side}`, 'same seats, shorter average walk (estimated)')] : [])]
-      : a.tag === 'cafe-kitchen' ? [planEdit(`Add a second coffee point near ${side}`, `the shaded ${noun} walk about the floor average (estimated)`)]
-      : [planEdit(`Add a ${label} near ${side}`, `the ${group.length} ${noun} drop to about the floor average (estimated)`)];
+      ? [planEdit(`Turn part of ${zone} into 4–6 seat ${label}s`, `brings most shaded ${noun} back to about ${fx(oa ? oa.s.mean : a.s.mean)} s; costs some ${noun} (estimated)`, 'add-room', addRoomParams(plan, 'meeting', lv, pin)),
+        ...(a.rooms.some((id) => seatsOf(plan, id) >= 10) ? [manual(`Split the largest ${label} and move half toward ${side}`, 'same seats, shorter average walk (estimated)')] : [])]
+      : a.tag === 'cafe-kitchen' ? [planEdit(`Add a second coffee point near ${side}`, `the shaded ${noun} walk about the floor average (estimated)`, 'add-room', addRoomParams(plan, 'cafe-kitchen', lv, pin))]
+      : a.tag === 'wc' ? [planEdit(`Add a ${label} near ${side}`, `the ${group.length} ${noun} drop to about the floor average (estimated)`, 'add-room', addRoomParams(plan, 'wc', lv, pin))]
+      : [manual(`Add a ${label} near ${side}`, `the ${group.length} ${noun} drop to about the floor average (estimated)`)];
     out.push(base({ id: `amenity-${a.tag}`, kind: 'amenity', findings: [fFar?.id, fLvl?.id].filter((x): x is string => !!x), title,
       tag: mode === 'other' ? `${cap(label)}s` : `Far from ${a.tag === 'wc' ? 'WC' : label}`, short: mode === 'other' ? `most ${noun} are far from a ${label}` : `${zone} ${/ and /.test(zone) ? 'are' : 'is'} far from the ${label}${a.tag === 'wc' ? 's' : ''}`,
       where: `${group.length} of ${rowsA.length} ${noun} (shaded) · ${a.rooms.length} ${plural(a.rooms.length, label, `${label}s`)}${seatsHere ? `, ${seatsHere} seats` : ''}`,
@@ -348,10 +421,10 @@ export function diagnose(input: DiagInput): Diagnosis {
         rankBasis: per !== null ? 'held-in-a-crowd time in the room ÷ people who arrived' : 'people without a seat at the peak; time lost not quantified',
         bench: [...(oc ? [`${other!.name}: ${fx(oc.peak.mean)} people for ${oc.seats} seats (${pctOf(oc.ratio)})`] : []), `This plan: ${pctOf(cafe.ratio)} of seats`, 'Aim: peak ≤ seats'],
         moves: over
-          ? [planEdit(`Grow the ${name} to about ${Math.ceil(cafe.peak.mean)} seats`, `+${add} seats, ≈ +${fx(add * m2seat)} m² at the drawn ${fx(m2seat, 1)} m² per seat; peak ≈ seats (estimated)`),
-            planEdit(`Add a second coffee point near ${placeWords(plan, cafe.level, farthestFrom(m, cafe.point))}`, `splits the peak across two rooms; the far ${noun} walk less (estimated)`),
-            planEdit('Keep a clear 1.5–1.8 m walkway past the counter', 'cuts the stop-and-wait time, not the seat shortfall (estimated)')]
-          : [planEdit('Keep a clear 1.5–1.8 m path from the door past the counter', 'cuts the stop-and-wait time (estimated)')],
+          ? [(statedSeats(plan, cafe.room) ? planEdit : manual)(`Grow the ${name} to about ${Math.ceil(cafe.peak.mean)} seats`, `+${add} seats, ≈ +${fx(add * m2seat)} m² at the drawn ${fx(m2seat, 1)} m² per seat; peak ≈ seats (estimated)`, 'grow-room', { room: cafe.room, N: Math.ceil(cafe.peak.mean) }),
+            planEdit(`Add a second coffee point near ${placeWords(plan, cafe.level, farthestFrom(m, cafe.point))}`, `splits the peak across two rooms; the far ${noun} walk less (estimated)`, 'add-room', addRoomParams(plan, 'cafe-kitchen', cafe.level, farthestFrom(m, cafe.point))),
+            planEdit('Keep a clear 1.5–1.8 m walkway past the counter', 'cuts the stop-and-wait time, not the seat shortfall (estimated)', 'clear-walkway', { room: cafe.room, width: 1.6, route: walkwayRoute(m, cafe.room) })]
+          : [planEdit('Keep a clear 1.5–1.8 m path from the door past the counter', 'cuts the stop-and-wait time (estimated)', 'clear-walkway', { room: cafe.room, width: 1.6, route: walkwayRoute(m, cafe.room) })],
         confidence: conf, level: cafe.level, pin: cafe.point, rooms: [{ id: cafe.room, role: 'selected' }], desks: [], ...(curve ? { chart: { room: cafe.room, seats: cafe.seats, curve: curve.curve, seeds: curve.seeds } } : {}),
         rowKeys: ['cafe_peak_per_seat', 'held_cafe_ps__per_arrived_person'] }));
     }
@@ -376,8 +449,8 @@ export function diagnose(input: DiagInput): Diagnosis {
       moves: [
         { title: 'Screen the seated people from the walkway with 1.5 m screens', effect: 'separates through-traffic from the desks; What-if shows who stays in view and, once simulated, the walk (estimated)',
           action: { kind: 'element', preset: 'screen', level: room.level, segment: seg, note: `A 1.5 m screen is placed along the middle of the ${name}: drag it to where the walkway meets the desks.` } },
-        planEdit('Keep a clear 1.5–1.8 m walkway through the room', 'through-traffic stops clashing with seated people (estimated)'),
-        planEdit('Or add a corridor in front of the rooms that open onto it', 'removes the crossing; costs floor area (estimated)'),
+        planEdit('Keep a clear 1.5–1.8 m walkway through the room', 'through-traffic stops clashing with seated people (estimated)', 'clear-walkway', { room: room.id, width: 1.6, route: walkwayRoute(m, room.id) }),
+        newPlan('Or add a corridor in front of the rooms that open onto it', 'removes the crossing; costs floor area (estimated)'),
       ],
       confidence: findingConfidence(f, m), level: room.level, pin: centroid(room.polygon), rooms: [{ id: room.id, role: 'selected' }], desks: [],
       rowKeys: [worst ? 'held_worst_ps__per_arrived_person' : 'held_total_ps__per_arrived_person'] }));
@@ -393,9 +466,9 @@ export function diagnose(input: DiagInput): Diagnosis {
       why: `**${fx(waits)} people a day** wait here, **${fx(per, 1)} s** each${Number.isFinite(e.worst_queue_t) ? `; the longest queue is ${fx(e.worst_queue)} at ${clockOf(cfg, e.worst_queue_t)}` : ''}.`,
       people: waits, perPerson_s: per, score: e.delay.mean, code: false, rankBasis: 'queueing time ÷ people who waited',
       bench: [...(w ? [`A ${fx(w, 1)} m door passes ${fx(w * T.door_rate.value, 1)} people a second`] : []), ...(om ? [(() => { const oe = designElements(om).find((x) => x.id === e.id); return oe ? `${other!.name}: ${fx(oe.delay.mean / 60)} person-minutes a day here` : `${other!.name}: no queue here`; })()] : [])],
-      moves: e.kind === 'door' ? [planEdit(`Widen the door${w ? ` to about ${fx(w + 0.3, 1)} m` : ''}, or add a second opening`, 'the queue clears faster (estimated)')]
-        : e.kind === 'stair' ? [planEdit('Widen the stair or add a second one', 'shorter waits at the stair (estimated)')]
-        : [planEdit('Add a second service point', 'halves the queue at the busiest time (estimated)')],
+      moves: e.kind === 'door' ? [planEdit(`Widen the door${w ? ` to about ${fx(w + 0.3, 1)} m` : ''}, or add a second opening`, 'the queue clears faster (estimated)', 'widen-door', { door: e.members[0].id, by: 0.3 })]
+        : e.kind === 'stair' ? [newPlan('Widen the stair or add a second one', 'shorter waits at the stair (estimated)')]
+        : [(() => { const sp = servicePointParams(plan, e.members[0].id); return sp ? planEdit('Add a second service point', 'halves the queue at the busiest time (estimated)', 'add-service-point', sp) : manual('Add a second service point', 'halves the queue at the busiest time (estimated)'); })()],
       confidence: findingConfidence(f, m), level: e.level, pin: e.point, rooms: f.rooms?.length ? [{ id: f.rooms[0], role: 'selected' }] : [], desks: [],
       rowKeys: isWorst ? ['queue_delay_worst_ps__per_arrived_person'] : [] }));
   }
@@ -417,7 +490,11 @@ export function diagnose(input: DiagInput): Diagnosis {
       people, perPerson_s: per, score: per !== null ? per * people : null, code: false,
       rankBasis: per !== null ? `extra people at the peak × ${fx(per / 60)} min a visit (run config)` : 'extra people at the peak; time lost not quantified',
       bench: ['Places as drawn', ...(oro !== undefined ? [`${other!.name}: ${fx(oro, 1)} rooms over at peak`] : [])],
-      moves: [planEdit('Add 2–3 touch-down places next to each room', 'the peak fits the places (estimated)'), planEdit(items.length > 1 ? 'Merge two of the small rooms into one' : 'Enlarge the room', 'one larger room absorbs the peak (estimated)')],
+      moves: [manual('Add 2–3 touch-down places next to each room', 'the peak fits the places (estimated)'), (() => {
+        const title = items.length > 1 ? 'Merge two of the small rooms into one' : 'Enlarge the room', effect = 'one larger room absorbs the peak (estimated)';
+        if (items.length > 1) { const pair = mergePair(plan, items.map((x) => x.c.room)); return pair ? planEdit(title, effect, 'merge-rooms', { rooms: pair }) : manual(title, effect); }
+        return statedSeats(plan, first.room) ? planEdit(title, effect, 'grow-room', { room: first.room, N: Math.ceil(first.peak.mean) }) : manual(title, effect);
+      })()],
       confidence: findingConfidence(items[0].f, m), level: rp.level, pin: centroid(rp.polygon), rooms: items.map((x) => ({ id: x.c.room, role: 'selected' as const })), desks: [], rowKeys: ['rooms_over_capacity'] }));
   }
 

@@ -60,3 +60,9 @@ export { defaultGaze, type GazeConfig, type GazeKernel } from './metrics/gazeCon
 export { resolveElement, isBlocking, isTransparent, tauAt, minTau, checkElements, FURNITURE_TOP_M, SEGMENT_THICKNESS_M, PASSABLE_CLEAR_M, type ResolvedElement } from './plan/elements';
 export { applyVariant, classifyVariant, walkHash, variantHash, TIER_TEXT, type Variant, type VariantEdit, type VariantClass } from './plan/variant';
 export { encodeSampleStore, decodeSampleStore, createSampleStoreWriter, storedEvent, STORE_VERSION, type SampleStore, type SampleStoreHeader, type SampleStoreHeaderIn, type SampleTick, type SampleStoreWriter } from './metrics/gazeStore';
+// Tier 2 plan edits (owner 2026-10-22, tier 2; spec §1.3 rule 12, §6, §11.2): edits on the stated file, population identity.
+export { applyEditsStated, applyPlanEdits, isPlanEdit, ROOM_SETTABLE, DOOR_SETTABLE, type PlanEdit, type AnyEdit, type EntityKind, type Dropped, type PlanEditResult } from './plan/planEdits';
+export { droppedOf } from './plan/variant';
+export { type ElementEdit } from './plan/elementEdits';
+export { isSimplePolygon, polygonDifference, polygonUnion, splitPolygon, overlapArea, sharedBoundary, dropCollinear, signedArea, pointInPolygon, distPointSeg, edges as polygonEdges } from './geom';
+export { populationHash, type PopulationHash } from './population/populationHash';

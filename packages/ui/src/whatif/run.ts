@@ -7,8 +7,11 @@
 import { averageGaze } from '../gaze/derive';
 import { browserPortFactory, gazeRunConfig, runGazeSeed, type GazeRun, type PortFactory } from '../gaze/store';
 import type { FromGazeAnalysis, ToGazeAnalysis } from '../analysis/gazeWorker';
-import type { GazeOutput, PartialRunConfig, Plan, Variant, VariantEdit } from '@behavior-sim/sim-core';
-import { appliedPlanJson, emptyVariant, evaluate, undoEdit, withEdit, type Evaluated } from './model';
+import { canonicalJson, hashOf, populationHash, resolveConfig, type GazeOutput, type PartialRunConfig, type Plan, type Variant, type VariantEdit } from '@behavior-sim/sim-core';
+import { appliedFile, emptyVariant, evaluate, undoEdit, withEdit, type Evaluated } from './model';
+import { SeedSet } from '../app/design/seedSet';
+import { pairingLevel, tier2RunPlan, weakestPairing, type PairingLevel } from './pairing';
+import { expandTemplate } from './templates';
 import { kvGet, kvPut } from '../runset/kv';
 import { jobs } from '../app/jobs';
 
@@ -47,13 +50,38 @@ export function regazeSeed(store: ArrayBuffer, variantPlan: Plan, config: Partia
   });
 }
 
-export type Tool = { kind: 'select' } | { kind: 'place'; preset: string };
+/** Element tools (place / select) and the Plan tools of tier 2 (§11.2 "UI contract, plan edits"). */
+export type Tool = { kind: 'select' } | { kind: 'place'; preset: string }
+  | { kind: 'room' } | { kind: 'add-room' } | { kind: 'split' } | { kind: 'merge' } | { kind: 'door' } | { kind: 'places' };
+export const isPlanTool = (t: Tool) => t.kind !== 'select' && t.kind !== 'place';
+/** The template a preloaded variant came from (stored unhashed beside the variant, §11.2 "Cache keys"). */
+export interface Origin { problem_id: string; title?: string; template: string; params: Record<string, unknown>; /** How many leading edits are the template's expansion (later edits are the user's own). */ count?: number }
+/** Add-room tool settings (template sizes, A: §11.2 table). */
+export interface AddRoomSpec { tag: 'meeting' | 'wc' | 'cafe-kitchen'; label: string; w: number; d: number; capacity: number }
+export const ADD_ROOM_SPECS: AddRoomSpec[] = [
+  { tag: 'meeting', label: 'Meeting Room', w: 3.6, d: 3.0, capacity: 6 },
+  { tag: 'wc', label: 'WC', w: 1.8, d: 2.2, capacity: 1 },
+  { tag: 'cafe-kitchen', label: 'Kitchenette', w: 2.4, d: 3.0, capacity: 4 },
+];
+/** A tier-2 run of a variant: a plan of its own (keyed by the applied plan.hash), run as the base's quick-look seed then
+ *  the base run set's seed list (§11.2 "Run semantics"), with the pairing level per seed. */
+export interface Tier2Run { key: string; name: string; set: SeedSet; seeds: number[]; quick_seed: number; pairing: Map<number, PairingLevel>; plan: Plan; stated: unknown; edits: VariantEdit[] }
 
 export class WhatIfCtl {
   variant: Variant;
   ev: Evaluated;
   selected: string | null = null;
   tool: Tool = { kind: 'select' };
+  /** Plan tools: the selected room / door, the first room of a merge, the add-room settings. */
+  selectedRoom: string | null = null;
+  selectedDoor: string | null = null;
+  mergeFirst: string | null = null;
+  addRoom: AddRoomSpec = ADD_ROOM_SPECS[0];
+  /** The diagnosis move the variant was preloaded from (its template and adjustable parameters). */
+  origin: Origin | null = null;
+  private tier2 = new Map<string, Tier2Run>();
+  /** The edited stated file of the current edit list (computed once per variant_hash: an edge drag reads it per move). */
+  private statedCache: { hash: string; value: unknown } | null = null;
   private results = new Map<string, VariantGaze>();
   private listeners = new Set<() => void>();
   private abort: AbortController | null = null;
@@ -65,7 +93,7 @@ export class WhatIfCtl {
     private gazePorts: GazePortFactory = browserGazePort, private simPorts: PortFactory = browserPortFactory, private clock: () => number = () => performance.now(), private debounce_ms = 500) {
     this.variant = emptyVariant(base);
     this.baseHash = this.variant.base.plan_hash;
-    this.ev = evaluate(base, this.variant);
+    this.ev = evaluate(base, this.variant, baseRaw);
     this.unsub = gazeRun.onChange(() => { this.emit(); this.autoGaze(); });
   }
 
@@ -76,12 +104,13 @@ export class WhatIfCtl {
   get shown(): Plan { return this.ev.applied ?? this.base; }
   /** Ids added or changed by the variant (drawn with a halo). */
   changedIds(): Set<string> {
-    const out = new Set<string>(), A = new Map(this.base.obstacles.map((o) => [o.id, JSON.stringify(o)]));
-    for (const o of this.shown.obstacles) if (A.get(o.id) !== JSON.stringify(o)) out.add(o.id);
+    // Canonical JSON: a plan edit reloads the stated file in canonical (key-sorted) form, which must not read as a change.
+    const out = new Set<string>(), A = new Map(this.base.obstacles.map((o) => [o.id, canonicalJson(o)]));
+    for (const o of this.shown.obstacles) if (A.get(o.id) !== canonicalJson(o)) out.add(o.id);
     return out;
   }
 
-  setVariant(v: Variant) { this.variant = v; this.ev = evaluate(this.base, v); if (this.selected && !this.shown.obstacles.some((o) => o.id === this.selected)) this.selected = null; this.emit(); this.schedule(); this.autosave(); void this.restoreSaved(); }
+  setVariant(v: Variant) { this.variant = v; this.ev = evaluate(this.base, v, this.baseRaw); if (!v.edits.length) this.origin = null; else if (this.origin && (this.origin.count ?? 0) > v.edits.length) this.origin = { ...this.origin, count: v.edits.length }; if (this.selected && !this.shown.obstacles.some((o) => o.id === this.selected)) this.selected = null; this.emit(); this.schedule(); this.autosave(); void this.restoreSaved(); }
   /** Autosave of the variant being edited (UX loop 1, R3e): one per base plan, restored on the next visit. */
   private autosave() { try { globalThis.localStorage?.setItem(`behavior-sim.whatif.autosave.${this.variant.base.plan_hash}`, JSON.stringify(this.variant)); } catch { /* private mode */ } }
   /** The autosaved variant of this base plan, if any (the App applies it once the controller exists). */
@@ -101,7 +130,82 @@ export class WhatIfCtl {
   reset() { this.setVariant({ ...this.variant, edits: [] }); }
   rename(name: string) { this.variant = { ...this.variant, name }; this.emit(); }
   select(id: string | null) { this.selected = id; this.emit(); }
-  setTool(t: Tool) { this.tool = t; this.emit(); }
+  setTool(t: Tool) { this.tool = t; this.mergeFirst = null; if (!isPlanTool(t)) { this.selectedRoom = null; this.selectedDoor = null; } this.emit(); }
+  selectRoom(id: string | null) { this.selectedRoom = id; this.selectedDoor = null; this.emit(); }
+  selectDoor(id: string | null) { this.selectedDoor = id; this.emit(); }
+  setMergeFirst(id: string | null) { this.mergeFirst = id; this.emit(); }
+  setAddRoom(s: AddRoomSpec) { this.addRoom = s; this.emit(); }
+
+  /** The edited stated file (§1.3 rule 12): the base file with no edits, else the applied file (null while it fails). */
+  stated(): unknown {
+    if (!this.variant.edits.length) return this.baseRaw;
+    if (!this.ev.applied) return null;
+    if (this.statedCache?.hash !== this.ev.hash) this.statedCache = { hash: this.ev.hash, value: appliedFile(this.baseRaw, this.variant, this.ev.applied) };
+    return this.statedCache.value;
+  }
+  /** "Test this →" on a plan-edit move: the template's expansion on the base's stated file replaces the edit list. */
+  preload(origin: Origin) {
+    const edits = expandTemplate(origin.template, this.baseRaw, structuredClone(origin.params)) as VariantEdit[];
+    this.setVariant({ ...this.variant, name: origin.title ?? this.variant.name, edits });
+    this.origin = { ...origin, count: edits.length };
+    this.selectedRoom = null; this.selectedDoor = null;
+    this.emit();
+  }
+  /** Adjust the preloaded template's parameters: re-expanded on the base's stated file (the expanded list is hashed). */
+  setParams(params: Record<string, unknown>) {
+    if (!this.origin) return;
+    const o = { ...this.origin, params };
+    // The template's part is re-expanded; the edits made after it (Plan tools, elements) are kept and re-applied.
+    try { const edits = expandTemplate(o.template, this.baseRaw, structuredClone(params)) as VariantEdit[]; const rest = this.variant.edits.slice(this.origin.count ?? this.variant.edits.length); this.setVariant({ ...this.variant, edits: [...edits, ...rest] }); this.origin = { ...o, count: edits.length }; this.emit(); }
+    catch (e) { this.origin = o; this.ev = { ...this.ev, applied: null, cls: null, errors: [{ code: 'E_TEMPLATE', message: e instanceof Error ? e.message : String(e) }] }; this.emit(); }
+  }
+
+  // ---------- tier 2: the variant as a plan (quick look, then the base run set's seeds) ----------
+  /** Key of the variant's runs: its applied plan.hash (two edit lists giving one plan share runs, §11.2 "Cache keys"). */
+  tier2Key(): string | null { return this.ev.applied && this.ev.cls?.sim_tier === 2 ? hashOf(this.ev.applied) : null; }
+  tier2Run(): Tier2Run | null { const k = this.tier2Key(); return k ? this.tier2.get(k) ?? null : null; }
+  /** The latest tier-2 run (the diagnosis compares against it even after more edits). */
+  lastTier2(): Tier2Run | null { return [...this.tier2.values()].pop() ?? null; }
+  /** Pairing level of every seed of the base run set (populationHash, §11.2). */
+  pairingOf(seeds: readonly number[], applied: Plan): Map<number, PairingLevel> {
+    const out = new Map<number, PairingLevel>();
+    for (const seed of seeds) {
+      const cfg = resolveConfig({ ...this.config, run: { ...this.config.run!, seed } });
+      out.set(seed, pairingLevel(populationHash(this.base, cfg), populationHash(applied, cfg)));
+    }
+    return out;
+  }
+  /** The weakest pairing level over the variant's seeds (shown with the tier badge once known). */
+  pairing(): PairingLevel | null { const r = this.tier2Run(); return r ? weakestPairing([...r.pairing.values()]) : null; }
+  /**
+   * Run a tier-2 variant: the quick look on the base's quick-look seed, then the run set on exactly the base run set's
+   * seed list (seed s pairs with seed s). Two jobs in the Jobs panel: "What-if ‹name›: quick look (1 seed)" (ETA =
+   * remaining sim-s ÷ measured sim-s per wall-s) and "run set (N seeds)" (ETA = remaining seeds × the quick look's wall time).
+   */
+  runTier2(base: { seeds: readonly number[]; quick_seed: number }): Tier2Run | null {
+    const key = this.tier2Key(), stated = this.stated(), applied = this.ev.applied;
+    if (!key || !stated || !applied) return null;
+    const have = this.tier2.get(key);
+    if (have && have.set.state.phase !== 'error') return have;
+    const plan = tier2RunPlan(base), ordered = [plan.quick_seed, ...plan.seeds.filter((x) => x !== plan.quick_seed)];
+    const set = new SeedSet(stated, this.config, ordered, this.env, 'whatif');
+    const name = this.variant.name ?? 'variant';
+    const run: Tier2Run = { key, name, set, seeds: plan.seeds, quick_seed: plan.quick_seed, pairing: this.pairingOf(plan.seeds, applied), plan: applied, stated, edits: this.variant.edits };
+    this.tier2.delete(key); this.tier2.set(key, run);
+    set.onChange(() => this.emit());
+    const people = this.base.targets.filter((t) => t.type === 'desk').length || 20, dur = resolveConfig(this.config).run.duration_s ?? 43200;
+    const phaseOf = (done: boolean) => (set.state.phase === 'error' ? 'error' : done ? 'done' : 'running') as 'error' | 'done' | 'running';
+    const quickDone = () => !!set.quick || set.state.phase === 'done';
+    jobs.add({ id: 'whatif-quick', kind: 'whatif', name: `What-if ${name}: quick look (1 seed)`, work: people * dur, progress: () => (quickDone() ? 1 : set.quickProgress()),
+      phase: () => phaseOf(quickDone()), cancel: () => set.cancel(),
+      etaOf: () => { const p = set.quickProgress(), wall = (Date.now() - set.startedAt) / 1000; return p > 0.01 && wall > 0 ? ((1 - p) * dur) / ((p * dur) / wall) : NaN; } });
+    if (plan.seeds.length > 1) jobs.add({ id: 'whatif-runset', kind: 'whatif', name: `What-if ${name}: run set (${plan.seeds.length} seeds)`, work: people * dur * plan.seeds.length, parallel: plan.seeds.length,
+      progress: () => set.state.progress, phase: () => phaseOf(set.state.phase === 'done'), cancel: () => set.cancel(),
+      etaOf: () => { const q = set.timings.quick_seed_s; return q ? (plan.seeds.length - set.state.finished) * q : NaN; } });
+    void set.run();
+    this.emit();
+    return run;
+  }
 
   /** Base seeds with gaze computed (the pairing set). */
   baseSeeds(): number[] { return [...this.gazeRun.outputs.keys()].sort((a, b) => a - b); }
@@ -164,7 +268,7 @@ export class WhatIfCtl {
         } else {
           const t0 = this.clock();
           r.message = `${kind === 'sight' ? 're-gaze by re-run' : 're-run'} (headless, seed ${seed})…`; this.emit();
-          const out = await runGazeSeed(appliedPlanJson(this.baseRaw, applied), this.config, seed, this.env, (f) => { r.message = `${kind === 'sight' ? 're-gaze by re-run' : 're-run'} (headless, seed ${seed}): ${Math.round(100 * f)} %`; this.emit(); }, abort.signal, this.simPorts);
+          const out = await runGazeSeed(appliedFile(this.baseRaw, variant, applied), this.config, seed, this.env, (f) => { r.message = `${kind === 'sight' ? 're-gaze by re-run' : 're-run'} (headless, seed ${seed}): ${Math.round(100 * f)} %`; this.emit(); }, abort.signal, this.simPorts);
           r.seeds.set(seed, { seed, out, method: kind === 'sight' ? 're-gaze by re-run' : 're-run', wall_ms: this.clock() - t0 });
         }
         this.emit();
@@ -180,5 +284,5 @@ export class WhatIfCtl {
     }
   }
 
-  dispose() { this.abort?.abort(); if (this.timer) clearTimeout(this.timer); this.unsub(); this.listeners.clear(); }
+  dispose() { for (const r of this.tier2.values()) if (r.set.state.phase !== 'done') r.set.cancel(); this.abort?.abort(); if (this.timer) clearTimeout(this.timer); this.unsub(); this.listeners.clear(); }
 }

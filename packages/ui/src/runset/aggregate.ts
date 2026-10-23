@@ -111,3 +111,40 @@ function betaCf(x: number, a: number, b: number): number {
   }
   return h;
 }
+
+export interface PairedDifference {
+  /** Seeds present on both sides (ascending): the pairs. */ n: number; seeds: number[];
+  /** Seeds present on one side only: left out and named (§11.2). */ unpaired: number[];
+  /** Per summary metric: Δ = variant − base per paired seed; mean, sample sd, CI half-width t₀.₉₇₅,N−1 × s_Δ ÷ √N. */
+  metrics: Record<string, MetricStat>;
+}
+
+/**
+ * Paired difference of a tier-2 variant against its base (spec §11.2 "Paired difference"; owner 2026-10-22, tier 2):
+ * seed s of the variant pairs with seed s of the base (common random numbers). The two sides have different plan
+ * hashes, so this does not check them as one run set; each side is one run set on its own. N = 1 ⇒ sd 0, ci NaN (the
+ * sign only).
+ */
+export function pairedDifference(base: readonly RunRecord[], variant: readonly RunRecord[]): PairedDifference {
+  const B = new Map(base.map((r) => [r.seed, r])), V = new Map(variant.map((r) => [r.seed, r]));
+  const seeds = [...B.keys()].filter((s) => V.has(s)).sort((a, b) => a - b);
+  const unpaired = [...new Set([...B.keys(), ...V.keys()])].filter((s) => !(B.has(s) && V.has(s))).sort((a, b) => a - b);
+  const deltas = new Map<string, number[]>();
+  for (const s of seeds) {
+    const mb = B.get(s)!.summary.metrics, mv = V.get(s)!.summary.metrics;
+    for (const k of Object.keys(mb)) {
+      const a = mb[k], b = mv[k];
+      if (typeof a !== 'number' || typeof b !== 'number' || !Number.isFinite(a) || !Number.isFinite(b)) continue;
+      if (!deltas.has(k)) deltas.set(k, []);
+      deltas.get(k)!.push(b - a);
+    }
+  }
+  const metrics: Record<string, MetricStat> = {};
+  for (const k of [...deltas.keys()].sort()) {
+    const d = deltas.get(k)!, n = d.length;
+    const mean = d.reduce((s, x) => s + x, 0) / n;
+    const sd = n > 1 ? Math.sqrt(d.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1)) : 0;
+    metrics[k] = { n, mean, sd, ci: n > 1 ? (tQuantile(0.975, n - 1) * sd) / Math.sqrt(n) : NaN };
+  }
+  return { n: seeds.length, seeds, unpaired, metrics };
+}

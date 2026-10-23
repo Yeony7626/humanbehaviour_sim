@@ -5,7 +5,7 @@
 // tier 2 ("re-run needed") is re-run on request; tier 3 notes "use not simulated yet (Layer 1)". Generic vocabulary:
 // office, residential and mixed-use plans alike.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { resolveElement, type GazeLevel, type Obstacle, type Plan, type SeeThrough, type ElementUse, type ElementWalk } from '@behavior-sim/sim-core';
+import { canonicalJson, resolveElement, type GazeLevel, type Obstacle, type Plan, type SeeThrough, type ElementUse, type ElementWalk } from '@behavior-sim/sim-core';
 import { fmt, useWidth } from '../charts/core';
 import { ConfidenceChip } from '../app/ConfidenceChip';
 import type { Confidence } from '../app/design/confidence';
@@ -23,9 +23,10 @@ import { beforeLookup, editText, headlineOf, overlapWarnings } from './describe'
 import { minText } from '../app/jobs';
 import { deltaDomain, exposureChanges, floorDelta, variantScale, type GazeSide, type VariantScale } from './compare';
 import { ELEMENT_PRESETS, presetOf } from './presets';
-import { anchorOf, appliedPlanJson, deleteVariant, elementAt, listVariants, nextElementId, parseVariantFile, placePolygon, placeSegment, saveVariant, variantFileText, type SavedVariant } from './model';
+import { anchorOf, appliedFile, appliedPlanJson, deleteVariant, hasPlanEdits, elementAt, listVariants, nextElementId, parseVariantFile, placePolygon, placeSegment, saveVariant, variantFileText, type SavedVariant } from './model';
 import { TierBadge, tierText } from './TierBadge';
-import type { WhatIfCtl } from './run';
+import { isPlanTool, type WhatIfCtl } from './run';
+import { PlanToolsPanel, Tier2Panel, drawPlanOverlay, edgeReadout, errorIds, planDown, planMove, planUp, type PlanDrag } from './planTools';
 import { WHATIF_STORE_MB } from './limits';
 import { TypedPlace } from './TypedPlace';
 
@@ -65,7 +66,7 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
   plan: Plan; levelId: string; l: GazeLevel | null; map: MapKind; scale: VariantScale | null; delta: { d: Float64Array; m: number } | null; w: number; h: number; ctl: WhatIfCtl; editable: boolean; testId: string;
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
-  const [drag, setDrag] = useState<Drag | Draw | null>(null);
+  const [drag, setDrag] = useState<Drag | Draw | PlanDrag | null>(null);
   const view = useMemo(() => fitView(levelBox(plan, levelId), w, h - 24, 1.5), [plan, levelId, w, h]);
   const changed = useMemo(() => (editable ? ctl.changedIds() : new Set<string>()), [ctl, editable, plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const { focus, pulse } = usePlanFocus();
@@ -91,6 +92,9 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
       shown = { ...plan, obstacles: plan.obstacles.map((o) => (o.id !== drag.id ? o : o.polygon ? { ...o, polygon: o.polygon.map((p) => [p[0] + dx, p[1] + dy] as [number, number]) } : { ...o, segment: [[o.segment![0][0] + dx, o.segment![0][1] + dy], [o.segment![1][0] + dx, o.segment![1][1] + dy]] })) };
     }
     drawElements(ctx, view, shown, levelId, { selected: editable ? ctl.selected : null, changed, labels: editable, ghost: drag?.kind === 'segment' ? { a: drag.a, b: drag.b } : null });
+    // Plan edits (tier 2): the base's rooms dashed under the edited plan, the selected room / door, the drag, errors.
+    if (editable) drawPlanOverlay(ctx, view, ctl, levelId, drag?.kind === 'edge' || drag?.kind === 'split' ? drag : null, { baseDashed: hasPlanEdits(ctl.variant), errorIds: errorIds(ctl) });
+    if (editable && drag?.kind === 'edge') { const t = edgeReadout(ctl, drag); ctx.font = '600 12px system-ui, sans-serif'; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(8, 8, tw + 12, 20); ctx.fillStyle = '#1f3d5c'; ctx.fillText(t, 14, 22); }
     // Room names on both maps (R7c) and the ring of a table row (R7b).
     drawPlanLabels(ctx, view, plan, levelId, { halo: true });
     drawFocusRing(ctx, view, levelId, focus, pulse);
@@ -101,6 +105,11 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
     if (!editable) return;
     cv.current?.focus();
     const p = at(e), t = ctl.tool;
+    if (isPlanTool(t)) {
+      const d = planDown(ctl, levelId, p, 8 / view.scale);
+      if (d) { setDrag(d); (e.target as Element).setPointerCapture?.(e.pointerId); }
+      return;
+    }
     if (t.kind === 'place') {
       const pr = presetOf(t.preset)!;
       if (pr.shape === 'polygon') {
@@ -114,9 +123,10 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
     ctl.select(id);
     if (id) { setDrag({ kind: 'move', id, from: p, to: p }); (e.target as Element).setPointerCapture?.(e.pointerId); }
   };
-  const move = (e: React.PointerEvent) => { if (drag) { const p = at(e); setDrag(drag.kind === 'move' ? { ...drag, to: p } : { ...drag, b: [snap(p[0]), snap(p[1])] }); } };
+  const move = (e: React.PointerEvent) => { if (drag) { const p = at(e); setDrag(drag.kind === 'edge' || drag.kind === 'split' ? planMove(drag, p) : drag.kind === 'move' ? { ...drag, to: p } : { ...drag, b: [snap(p[0]), snap(p[1])] }); } };
   const up = () => {
     if (!drag) return;
+    if (drag.kind === 'edge' || drag.kind === 'split') { planUp(ctl, levelId, drag); setDrag(null); return; }
     if (drag.kind === 'move') {
       const dx = snap(drag.to[0] - drag.from[0]), dy = snap(drag.to[1] - drag.from[1]);
       if (Math.hypot(dx, dy) >= 0.05) ctl.edit({ op: 'move', id: drag.id, translate: [dx, dy] });
@@ -140,7 +150,7 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
     if (arrows[e.key]) { ctl.edit({ op: 'move', id, translate: arrows[e.key] }); e.preventDefault(); }
   };
   return <canvas ref={cv} data-testid={testId} tabIndex={editable ? 0 : undefined} role="img" aria-label={editable ? 'Variant plan: select an element with a click or Tab, move it with the arrow keys, or place one from typed coordinates in the panel' : 'Base plan drawing; the table below lists the desks that change'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key}
-    style={{ cursor: editable ? (ctl.tool.kind === 'place' ? 'crosshair' : drag ? 'grabbing' : 'default') : 'default', touchAction: 'none' }} />;
+    style={{ cursor: editable ? (ctl.tool.kind === 'place' || isPlanTool(ctl.tool) ? 'crosshair' : drag ? 'grabbing' : 'default') : 'default', touchAction: 'none' }} />;
 }
 
 /** Left column of the What-if tab: the map switch, A (base) and B (variant) side by side, the shared legend and the changes. */
@@ -202,7 +212,7 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
         {!scale && <span className="lg muted">Edit the Variant now; the maps appear when where people look in the Base is computed.</span>}
         <span className="lg">{m === 'E' ? <><ConfidenceChip c={GAZE_CONFIDENCE.inView} /><ConfidenceChip c={GAZE_CONFIDENCE.seatedLooked} /></> : <><ConfidenceChip c={GAZE_CONFIDENCE.bandWalking} /><ConfidenceChip c={GAZE_CONFIDENCE.bandSeeking} /><ConfidenceChip c={GAZE_CONFIDENCE.standSeat} /></>}<ConfidenceChip c={ELEMENT_CONF} /></span>
       </div>
-      <p className="sub navhint">Variant: pick an element in the palette, then click (furniture) or drag (walls, partitions, screens) on the Variant · click an element to select, drag to move · arrows nudge 5 cm (Shift 0.5 m) · R rotates 15° · Delete removes · Esc</p>
+      <p className="sub navhint">Plan tools (right): select a room and drag its walls, add a room, split, merge, add or widen a door, add or remove places; the Base's rooms show dashed under the edited plan. Elements: pick an element in the palette, then click (furniture) or drag (walls, partitions, screens) on the Variant · click an element to select, drag to move · arrows nudge 5 cm (Shift 0.5 m) · R rotates 15° · Delete removes · Esc</p>
       {a && b && (
         <div className="table-wrap"><table>
           <thead><tr><th>per 100 hours of people</th><th>Base</th><th>{variantName(ctl.variant.name)}</th></tr></thead>
@@ -256,7 +266,8 @@ function Properties({ ctl, o }: { ctl: WhatIfCtl; o: Obstacle }) {
 }
 
 /** Right column of the What-if tab: tier badge, palette, properties, edits, gaze status, save / load / export. */
-export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate }: { ctl: WhatIfCtl; runSetSeeds: number[]; /** Compute the Base's gaze (opening the tab no longer starts it, UX loop 1 R3c). */ onComputeBase?: () => void; estimate?: string }) {
+export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate, baseSet = null, onDiagnosis, baseRecords }: { ctl: WhatIfCtl; runSetSeeds: number[]; /** Compute the Base's gaze (opening the tab no longer starts it, UX loop 1 R3c). */ onComputeBase?: () => void; estimate?: string;
+  /** The Base's run set (tier 2 runs on its quick-look seed, then its seed list), when it is simulated. */ baseSet?: { seeds: number[]; quick_seed: number } | null; onDiagnosis?: () => void; baseRecords?: readonly import('@behavior-sim/sim-core').RunRecord[] }) {
   useWhatIf(ctl);
   const [saved, setSaved] = useState<SavedVariant[]>([]);
   const [msg, setMsg] = useState('');
@@ -270,7 +281,7 @@ export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate }: { ctl:
   const tool = ctl.tool;
   const pick = (key: string) => ctl.setTool(tool.kind === 'place' && tool.preset === key ? { kind: 'select' } : { kind: 'place', preset: key });
   const presetBtn = (p: (typeof ELEMENT_PRESETS)[number]) => <button key={p.key} className={tool.kind === 'place' && tool.preset === p.key ? 'on' : ''} title={p.hint} onClick={() => pick(p.key)}>{p.label}</button>;
-  const save = async () => { const ok = await saveVariant(ctl.variant, new Date().toISOString()); setMsg(ok ? 'saved in this browser' : 'could not save (no IndexedDB here): export the file instead'); setSaved(await listVariants(planHash)); };
+  const save = async () => { const ok = await saveVariant(ctl.variant, new Date().toISOString(), ctl.origin); setMsg(ok ? 'saved in this browser' : 'could not save (no IndexedDB here): export the file instead'); setSaved(await listVariants(planHash)); };
   const load = async (f: File) => { const v = parseVariantFile(await f.text(), ctl.base); if ('error' in v) setMsg(v.error); else { ctl.setVariant(v); setMsg(`loaded ${v.name ?? v.id}`); } };
   const timing = r ? [...r.seeds.values()].map((s) => `day ${s.seed}: ${s.method} ${fmt(s.wall_ms / 1000, 1)} s`).join(' · ') : '';
   const upToDate = !!cls && cls.sim_tier > 0 && r?.phase === 'done' && r.seeds.size > 0;
@@ -279,16 +290,17 @@ export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate }: { ctl:
   return (
     <div className="whatifrail">
       <section className="panel" aria-label="what-if tier">
-        <header className="row"><h3>What-if · elements</h3><input className="vname" value={ctl.variant.name ?? ''} onChange={(e) => ctl.rename(e.target.value)} aria-label="variant name" /></header>
+        <header className="row"><h3>What-if · elements and plan</h3><input className="vname" value={ctl.variant.name ?? ''} onChange={(e) => ctl.rename(e.target.value)} aria-label="variant name" /></header>
         {cls ? <TierBadge cls={cls} reasons /> : <p className="error">The variant does not apply: {ctl.ev.errors.map((e) => `${e.code} ${e.message}`).join('; ')}</p>}
         {ctl.ev.applied?.warnings.filter((w) => w.startsWith('W_PASSABLE_LOW')).map((w) => <p key={w} className="sub flag">{w.replace(/^W_PASSABLE_LOW obstacles\//, 'walk-through element ')}</p>)}
         {cls?.sim_tier === 1 && <p className="sub">Same walks as the Base: where people look is recomputed on the recorded walks of {baseSeeds.length ? `simulated day${baseSeeds.length > 1 ? 's' : ''} ${baseSeeds.join(', ')}` : 'the Base (compute it first)'}; exact, no day-to-day noise.</p>}
         {/* Status (R8a): up to date once the Variant of this edit set is simulated; otherwise what is not simulated yet. */}
         {upToDate ? <p className="status ok" data-testid="whatif-status">✓ up to date</p> : ctl.variant.edits.length > 0 && cls && cls.sim_tier > 0 && <p className="sub" data-testid="whatif-status">{pending.length} edit{pending.length === 1 ? '' : 's'} not simulated yet: {pending.join('; ')}</p>}
         {warnings.length > 0 && <div className="warnbox" role="alert"><b>Check before simulating:</b><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
+        {cls?.sim_tier === 2 && <Tier2Panel ctl={ctl} baseSet={baseSet} onDiagnosis={onDiagnosis} baseRecords={baseRecords} />}
         {cls?.sim_tier === 2 && !upToDate && <>
-          <p className="sub">This change moves people (walk grid, routes or where they stand): the Variant must be simulated again, with new walks.</p>
-          <button className="primary" disabled={r?.phase === 'running' || !ctl.ev.applied} onClick={() => ctl.rerun()}>Simulate variant (simulated day {baseSeeds[0] ?? runSetSeeds[0] ?? 1}; ≈ {ctl.gazeRun.firstWall_s ? Math.max(1, Math.round(ctl.gazeRun.firstWall_s / 60)) : 4} min)</button>
+          <p className="sub">This change moves people (walk grid, routes or where they stand): where people look must be simulated again, with new walks.</p>
+          <button disabled={r?.phase === 'running' || !ctl.ev.applied} onClick={() => ctl.rerun()}>Where people look in the variant (simulated day {baseSeeds[0] ?? runSetSeeds[0] ?? 1}; ≈ {ctl.gazeRun.firstWall_s ? Math.max(1, Math.round(ctl.gazeRun.firstWall_s / 60)) : 4} min)</button>
         </>}
         {(r?.phase === 'running' || timing) && <p className="sub">{r?.phase === 'running' ? r.message : timing}</p>}
         {!baseSeeds.length && (st.phase === 'running' ? <p className="sub">Computing where people look in the Base, simulated day {st.running}: {Math.round(100 * st.progress)} %</p>
@@ -304,11 +316,12 @@ export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate }: { ctl:
         <TypedPlace ctl={ctl} />
         <p className="sub">Preset values are assumptions; every field can be changed. Seat, counter and gathering uses are stored and shown only (seating behaviour comes later).</p>
       </section>
+      <PlanToolsPanel ctl={ctl} />
       {sel ? <Properties ctl={ctl} o={sel} /> : <section className="panel"><p className="sub">Select an element on the Variant (click it) to see and change its height, bottom, see-through, walk-through and use. Existing furniture of the plan can be changed too.</p></section>}
       <section className="panel" aria-label="edits">
         <header className="row"><h3>Edits ({ctl.variant.edits.length})</h3><span className="row gap"><button disabled={!ctl.variant.edits.length} onClick={() => ctl.undo()}>undo</button><button disabled={!ctl.variant.edits.length} onClick={() => ctl.reset()}>clear</button></span></header>
         {/* The edit log in plain words (R8e): "Meeting table: height 0.75 m → 1.8 m", "frosted glass → clear glass". */}
-        <ol className="edits">{ctl.variant.edits.map((e, i) => <li key={i} title={e.op === 'add' ? e.element.id : e.id}>{editText(e, beforeLookup(ctl.base, ctl.variant.edits, i))}</li>)}</ol>
+        <ol className="edits">{ctl.variant.edits.map((e, i) => <li key={i} title={JSON.stringify(e)}>{editText(e, beforeLookup(ctl.base, ctl.variant.edits, i))}</li>)}</ol>
       </section>
       <section className="panel" aria-label="save and load">
         <h3>Save · load · export</h3>
@@ -316,7 +329,7 @@ export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate }: { ctl:
           <button onClick={() => void save()}>save in browser</button>
           <button onClick={() => downloadText(`${ctl.variant.id}.variant.json`, variantFileText(ctl.variant), 'application/json')}>export variant JSON</button>
           <button onClick={() => file.current?.click()}>import variant JSON</button>
-          <button disabled={!ctl.ev.applied} onClick={() => ctl.ev.applied && downloadText(`${ctl.base.id}-${ctl.variant.id}.plan.json`, JSON.stringify(appliedPlanJson(ctl.baseRaw, ctl.ev.applied), null, 2), 'application/json')}>export applied plan.json</button>
+          <button disabled={!ctl.ev.applied} onClick={() => ctl.ev.applied && downloadText(`${ctl.base.id}-${ctl.variant.id}.plan.json`, hasPlanEdits(ctl.variant) ? canonicalJson(ctl.stated()) : JSON.stringify(appliedPlanJson(ctl.baseRaw, ctl.ev.applied), null, 2), 'application/json')} data-testid="whatif-export-plan">export applied plan.json</button>
           <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void load(f); e.target.value = ''; }} />
         </div>
         {msg && <p className="sub">{msg}</p>}

@@ -1,6 +1,6 @@
 // What-if in plain words (UX loop 1, R8): the edit log as sentences ("Meeting table height 0.75 → 1.8 m"), a headline
 // sentence of the result, and warnings for a drawn element that sits on desks or blocks a door, before any re-run.
-import type { Obstacle, Plan, VariantEdit } from '@behavior-sim/sim-core';
+import { isPlanEdit, type ElementEdit, type Obstacle, type Plan, type PlanEdit, type VariantEdit } from '@behavior-sim/sim-core';
 import { fmt } from '../charts/format';
 import { deskName } from '../app/names';
 
@@ -25,6 +25,7 @@ const val = (k: string, v: unknown): string => {
 
 /** One edit as a sentence; `before` finds the element as it was before this edit (base or an earlier add). */
 export function editText(e: VariantEdit, before: (id: string) => Obstacle | undefined): string {
+  if (isPlanEdit(e)) return planEditText(e);
   if (e.op === 'add') return `Added ${elementLabel(e.element, e.element.id).toLowerCase()}`;
   const o = before(e.id), name = elementLabel(o, e.id);
   if (e.op === 'remove') return `Removed ${name.toLowerCase()}`;
@@ -40,7 +41,8 @@ export function editText(e: VariantEdit, before: (id: string) => Obstacle | unde
 /** The element of each id before edit i (the base plan, then the adds and modifies in order). */
 export function beforeLookup(base: Plan, edits: readonly VariantEdit[], i: number): (id: string) => Obstacle | undefined {
   const m = new Map(base.obstacles.map((o) => [o.id, o] as const));
-  for (const e of edits.slice(0, i)) {
+  for (const e of edits.slice(0, i) as ElementEdit[]) {
+    if (isPlanEdit(e)) continue;
     if (e.op === 'add') m.set(e.element.id, e.element);
     else if (e.op === 'remove') m.delete(e.id);
     else if (e.op === 'modify') { const o = m.get(e.id); if (o) { const n = { ...o, ...e.set } as Obstacle; for (const k of e.unset ?? []) delete (n as unknown as Record<string, unknown>)[k]; m.set(e.id, n); } }
@@ -59,7 +61,7 @@ const cross = (a: P, b: P, c: P, d: P) => { const o = (p: P, q: P, r: P) => Math
  */
 export function overlapWarnings(base: Plan, applied: Plan, edits: readonly VariantEdit[]): string[] {
   const touched = new Set<string>();
-  for (const e of edits) if (e.op === 'add') touched.add(e.element.id); else if (e.op === 'move') touched.add(e.id);
+  for (const e of edits as ElementEdit[]) if (isPlanEdit(e)) continue; else if (e.op === 'add') touched.add(e.element.id); else if (e.op === 'move') touched.add(e.id);
   const out: string[] = [];
   for (const id of touched) {
     const o = applied.obstacles.find((x) => x.id === id);
@@ -95,4 +97,29 @@ export function headlineOf(changes: readonly ExposureChange[], sightOnly: boolea
   const verb = down.length >= up.length ? 'cuts' : 'raises';
   const per = (v: number) => fmt(minutesPerDay(v / main.length / 60), 0);
   return `${what} ${verb} passers' view of ${main.length} desk${main.length > 1 ? 's or rooms' : ' or room'} by about ${pct} % (${per(sa)} → ${per(sb)} min a day each, on average)${down.length && up.length ? `; ${(down.length >= up.length ? up : down).length} other${(down.length >= up.length ? up : down).length > 1 ? 's' : ''} go the other way` : ''}; ${walk}.`;
+}
+
+const ARR: Record<string, string> = { door: 'door', target: 'place', zone: 'zone', service_point: 'service point' };
+const m = (v: number) => `${fmt(v, 2).replace(/.?0+$/, '')} m`;
+/** A plan edit (§11.2 tier 2) as a sentence: "Room L02-cafe: wall 0 moved out 3.38 m", "Carved Meeting Room 2 from L02-open-e-n". */
+export function planEditText(e: PlanEdit): string {
+  if (e.kind === 'room') {
+    switch (e.op) {
+      case 'move_edge': return `Room ${e.id}: wall ${e.edge} moved ${e.offset_m >= 0 ? 'out' : 'in'} ${m(Math.abs(e.offset_m))}`;
+      case 'carve': return `Carved ${e.room.label ?? e.room.id} (${e.room.tag ?? 'room'}${e.room.capacity !== undefined ? `, ${e.room.capacity} places` : ''}) from ${e.from}`;
+      case 'split': return `Split ${e.id}: new room ${e.room.label ?? e.room.id}`;
+      case 'merge': return `Merged ${e.ids[1]} into ${e.ids[0]}`;
+      case 'regenerate_targets': return `Room ${e.id}: places regenerated${e.capacity !== undefined ? ` (${e.capacity})` : ''}`;
+      case 'modify': return `Room ${e.id}: ${[...Object.entries(e.set ?? {}).map(([k, v]) => `${k} → ${String(v)}`), ...(e.unset ?? []).map((k) => `${k} back to default`)].join(', ')}`;
+    }
+  }
+  const what = ARR[e.kind] ?? e.kind;
+  if (e.op === 'add') return `Added ${what} ${e.entity.id}`;
+  if (e.op === 'remove') return `Removed ${what} ${e.id}`;
+  if (e.op === 'modify') {
+    const seg = e.set?.segment as [[number, number], [number, number]] | undefined;
+    const parts = Object.entries(e.set ?? {}).map(([k, v]) => (k === 'segment' && seg ? `opening ${m(Math.hypot(seg[1][0] - seg[0][0], seg[1][1] - seg[0][1]))}` : `${k} → ${String(v)}`));
+    return `${what[0].toUpperCase()}${what.slice(1)} ${e.id}: ${parts.join(', ')}`;
+  }
+  return JSON.stringify(e);
 }

@@ -491,3 +491,9 @@ tr.rowlink:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .kernel-i { margin-left: 6px; }
 .ab-form label.checks { flex-direction: row; align-items: center; gap: 6px; }
 .flowwindow { margin: 4px 0; font-size: 14px; }
+
+/* Tier 2 plan tools (owner 2026-10-22). */
+.whatifrail .planTools .programme { border-top: 1px solid var(--rule, #ddd); margin-top: 8px; padding-top: 6px; }
+.whatifrail .planTools h4 { margin: 4px 0; font-size: 13px; }
+.whatifrail .planTools input.short, .whatifrail .tier2 input.short { width: 70px; }
+.whatifrail .tier2 { margin-top: 6px; }

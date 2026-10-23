@@ -3,7 +3,7 @@
 // the variant file and the applied plan.json, and a small IndexedDB store keyed by variant_hash. No DOM except the
 // IndexedDB wrapper, which turns into "no saved variants" where IndexedDB is missing.
 import {
-  applyVariant, centroid, classifyVariant, hashOf, variantHash,
+  applyPlanEdits, applyVariant, centroid, classifyVariant, droppedOf, hashOf, isPlanEdit, variantHash, type Dropped,
   type LoaderError, type Obstacle, type Plan, type Variant, type VariantClass, type VariantEdit,
 } from '@behavior-sim/sim-core';
 import type { ElementPreset } from './presets';
@@ -20,19 +20,21 @@ export function withEdit(v: Variant, e: VariantEdit): Variant {
   const last = v.edits[v.edits.length - 1];
   if (e.op === 'move' && last?.op === 'move' && last.id === e.id && !last.rotate_deg && !e.rotate_deg && !last.about && !e.about)
     return { ...v, edits: [...v.edits.slice(0, -1), { ...last, translate: [last.translate[0] + e.translate[0], last.translate[1] + e.translate[1]] }] };
-  if (e.op === 'modify' && last?.op === 'modify' && last.id === e.id && !last.unset?.length && !e.unset?.length)
-    return { ...v, edits: [...v.edits.slice(0, -1), { ...last, set: { ...last.set, ...e.set } }] };
+  if (e.op === 'modify' && last?.op === 'modify' && last.id === e.id && (last as { kind?: string }).kind === (e as { kind?: string }).kind && !last.unset?.length && !e.unset?.length)
+    return { ...v, edits: [...v.edits.slice(0, -1), { ...last, set: { ...last.set, ...e.set } } as VariantEdit] };
   return { ...v, edits: [...v.edits, e] };
 }
 export const undoEdit = (v: Variant): Variant => ({ ...v, edits: v.edits.slice(0, -1) });
 
-export interface Evaluated { applied: Plan | null; errors: LoaderError[]; cls: VariantClass | null; hash: string }
-/** Apply the variant to the base and classify it (tier, sim_tier, reasons). */
-export function evaluate(base: Plan, v: Variant): Evaluated {
-  const r = applyVariant(base, v);
-  if (Array.isArray(r)) return { applied: null, errors: r, cls: null, hash: variantHash(v) };
-  return { applied: r, errors: [], cls: classifyVariant(base, r), hash: variantHash(v) };
+export interface Evaluated { applied: Plan | null; errors: LoaderError[]; cls: VariantClass | null; hash: string; /** Targets / zones dropped by a plan edit (§11.2 rules 3–4), beside the plan. */ dropped: Dropped }
+/** Apply the variant to the base (plan edits on the stated file, §1.3 rule 12) and classify it (tier, sim_tier, reasons). */
+export function evaluate(base: Plan, v: Variant, stated?: unknown): Evaluated {
+  const r = applyVariant(base, v, stated);
+  if (Array.isArray(r)) return { applied: null, errors: r, cls: null, hash: variantHash(v), dropped: { targets: [], zones: [] } };
+  return { applied: r, errors: [], cls: classifyVariant(base, r), hash: variantHash(v), dropped: droppedOf(r) };
 }
+/** The variant has plan edits (rooms, doors, targets, zones, service points): it is applied to the stated file. */
+export const hasPlanEdits = (v: Pick<Variant, 'edits'>) => v.edits.some(isPlanEdit);
 
 /** A new element id, unique in the base and the applied plan: `v-{preset}-{n}`. */
 export function nextElementId(plans: readonly Plan[], preset: string): string {
@@ -89,6 +91,16 @@ export function anchorOf(o: Obstacle): Pt {
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
 
+/**
+ * The applied plan as a plan.json file: with plan edits, exactly the `applyEditsStated` file (§11.2: its canonical JSON
+ * is what is exported); element-only, the base file with its obstacles[] replaced. Loads to the applied plan's hash.
+ */
+export function appliedFile(baseRaw: unknown, v: Variant, applied: Plan): Record<string, unknown> {
+  if (!hasPlanEdits(v)) return appliedPlanJson(baseRaw, applied);
+  const r = applyPlanEdits(baseRaw, v.edits);
+  if (Array.isArray(r)) throw new Error(r.map((e) => `${e.code} ${e.message}`).join("; "));
+  return r.stated;
+}
 /** The applied plan as a plan.json: the base file with its obstacles[] replaced (loads to the applied plan's hash). */
 export function appliedPlanJson(baseRaw: unknown, applied: Plan): Record<string, unknown> {
   return { ...(structuredClone(baseRaw) as Record<string, unknown>), obstacles: structuredClone(applied.obstacles) };
@@ -109,7 +121,8 @@ export function parseVariantFile(text: string, base: Plan): Variant | { error: s
 
 // ---------- saved variants (IndexedDB, keyed by variant_hash) ----------
 const DB = 'behavior-sim-variants', STORE = 'variants', VERSION = 1;
-export interface SavedVariant { hash: string; plan_id: string; plan_hash: string; name: string; saved_at: string; variant: Variant }
+/** `origin` (tier 2): the diagnosis move and template parameters it came from; stored unhashed (§11.2 "Cache keys"). */
+export interface SavedVariant { hash: string; plan_id: string; plan_hash: string; name: string; saved_at: string; variant: Variant; origin?: { problem_id: string; template: string; params: Record<string, unknown> } }
 
 function openDb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
@@ -122,12 +135,12 @@ function openDb(): Promise<IDBDatabase | null> {
   });
 }
 /** Save (or rename) a variant; resolves false when IndexedDB is unavailable. */
-export async function saveVariant(v: Variant, saved_at: string): Promise<boolean> {
+export async function saveVariant(v: Variant, saved_at: string, origin?: SavedVariant['origin'] | null): Promise<boolean> {
   const db = await openDb();
   if (!db) return false;
   return new Promise((resolve) => {
     const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put({ hash: variantHash(v), plan_id: v.base.plan_id, plan_hash: v.base.plan_hash, name: v.name ?? v.id, saved_at, variant: v } satisfies SavedVariant);
+    tx.objectStore(STORE).put({ hash: variantHash(v), plan_id: v.base.plan_id, plan_hash: v.base.plan_hash, name: v.name ?? v.id, saved_at, variant: v, ...(origin ? { origin: { problem_id: origin.problem_id, template: origin.template, params: origin.params } } : {}) } satisfies SavedVariant);
     tx.oncomplete = () => { db.close(); resolve(true); }; tx.onerror = () => { db.close(); resolve(false); };
   });
 }

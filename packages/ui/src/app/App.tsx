@@ -57,7 +57,11 @@ import { GEOMETRY_LABEL, QUICK_LABEL, fullLabel, updatedToast, waitingText, type
 import { GazeMain, GazeRail, useGaze } from '../gaze/GazePanels';
 import { cancelRunningGaze, gazeRunFor } from '../gaze/store';
 import { WhatIfCtl } from '../whatif/run';
-import { WhatIfMain, WhatIfRail } from '../whatif/WhatIf';
+import { WhatIfMain, WhatIfRail, useWhatIf } from '../whatif/WhatIf';
+import { hasPlanEdits } from '../whatif/model';
+import { compareDiagnoses } from './diagnosis/variantCards';
+import { TIER2_NOTE } from './diagnosis/derive';
+import { canonicalJson } from '@behavior-sim/sim-core';
 import './app.css';
 import { JobsPanel } from './JobsPanel';
 import { jobs, minText, workOf } from './jobs';
@@ -210,6 +214,8 @@ export function App() {
   // The What-if variant being edited is autosaved per plan and comes back after a reload (UX loop 1, R3e).
   useEffect(() => { const v = whatIf?.autosaved(); if (whatIf && v && v.edits.length) { whatIf.setVariant(v); toast('What-if: your last variant of this plan was restored'); } }, [whatIf]);
   useEffect(() => { (window as unknown as { __whatIf?: WhatIfCtl | null }).__whatIf = whatIf; }, [whatIf]);
+  // Tier 2 (owner 2026-10-22): the App follows the variant (3D of the applied plan, diagnosis statuses of its runs).
+  useWhatIf(whatIf);
   useFlowState(flowCtl);
   useEffect(() => { (window as unknown as { __flow?: FlowController | null }).__flow = flowCtl; if (flowCtl) flowCtl.stampScale = true; }, [flowCtl]);
   const setDone = set?.state.phase === 'done';
@@ -387,34 +393,65 @@ export function App() {
     };
   }, [model, findings, partner, set, done, session, robust, selfName, otherName]);
   const diagSide = diagData ? (diagShown === 'other' && diagData.other ? diagData.other : diagData.self) : null;
+  // "Test this →" on the diagnosis (spec §11.2 "Compare on the diagnosis"): the variant's diagnosis re-derived from its
+  // own runs; each base card gets base → variant and a status; variant-only cards are listed as new.
+  const t2 = whatIf?.lastTier2() ?? null, t2Shown = t2?.set.shown() ?? null, t2Tier = t2Shown?.tier ?? 'none', t2Phase = t2?.set.state.phase;
+  const variantCmp = useMemo(() => {
+    if (!t2 || !t2Shown || (t2Tier !== 'quick' && t2Tier !== 'full') || !diagData) return null;
+    const merged: Record<string, string> = {};
+    for (const e of t2.edits as { op: string; kind?: string; ids?: [string, string] }[]) if (e.op === 'merge' && e.kind === 'room' && e.ids) merged[e.ids[1]] = e.ids[0];
+    try { return compareDiagnoses({ model: diagData.self.model, name: selfName }, { model: t2Shown.model, name: t2.name }, merged); } catch (e) { console.warn('variant comparison failed', e); return null; }
+  }, [t2, t2Tier, t2Phase, diagData, selfName]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The 3D view of the What-if shows the applied plan (plan edits change rooms and doors).
+  const variantSession = useMemo(() => {
+    if (!session || !whatIf?.ev.applied || !hasPlanEdits(whatIf.variant)) return null;
+    const v = Object.create(session) as RunSession;
+    Object.defineProperty(v, 'plan', { value: whatIf.ev.applied, writable: true });
+    Object.defineProperty(v, 'rawPlan', { value: whatIf.stated(), writable: true });
+    return v;
+  }, [session, whatIf, whatIf?.ev]); // eslint-disable-line react-hooks/exhaustive-deps
   const diagProblems = useMemo(() => diagSide?.diag.problems ?? [], [diagSide]);
   const diagSelId = diagSel && diagProblems.some((x) => x.id === diagSel) ? diagSel : diagProblems[0]?.id ?? null;
   const diagPins = useMemo(() => problemPins(diagProblems), [diagProblems]);
   const diagHi = useMemo(() => highlightOf(diagProblems.find((x) => x.id === diagSelId)), [diagProblems, diagSelId]);
   // "Test this →" (owner 2026-10-22): an element move is placed in the What-if variant; any other move opens the What-if
   // with the tier-2 note. A move of the partner plan first opens that plan in Design review (cache restore), then applies.
-  const [pendingTest, setPendingTest] = useState<{ raw: unknown; mv: Move } | null>(null);
-  const applyMove = (mv: Move) => {
-    if (!mv.action) return;
-    if (!whatIf) { setPendingTest({ raw: set?.rawPlan, mv }); toast('What-if opens as soon as the plan has loaded; the move is kept until then'); return; }
-    if (mv.action.kind === 'element') {
+  const [pendingTest, setPendingTest] = useState<{ raw: unknown; mv: Move; p?: Problem } | null>(null);
+  const applyMove = (mv: Move, p?: Problem) => {
+    if (!mv.action && !mv.manual) return;
+    if (mv.action?.kind === 'new-plan') { toast(`“${mv.title}” ${mv.action.note}`, 6000); return; }
+    if (!whatIf) { setPendingTest({ raw: set?.rawPlan, mv, p }); toast('What-if opens as soon as the plan has loaded; the move is kept until then'); return; }
+    if (!mv.action) {
+      // A plan edit with no template yet (owner question open): the Plan tools open with the note.
+      whatIf.setTool({ kind: 'room' });
+      setWhatifNote(`From the Plan diagnosis: “${mv.title}” — ${mv.manual ?? TIER2_NOTE}. Select a room and use Add room, Door or Places.`);
+    } else if (mv.action.kind === 'plan-edit') {
+      // §11.2 "Preloaded moves": the template's expansion on the open plan's stated file; parameters adjustable.
+      try {
+        whatIf.preload({ problem_id: p?.id ?? '', title: mv.title, template: mv.action.template, params: mv.action.params });
+        setWhatifNote(`From the Plan diagnosis: “${mv.title}”. Preloaded as ${whatIf.variant.edits.length} plan edit${whatIf.variant.edits.length === 1 ? '' : 's'} (template ${mv.action.template}); adjust the parameters under Plan tools, then Run variant. Its effect is estimated until the variant is simulated.`);
+      } catch (e) {
+        whatIf.setTool({ kind: 'room' });
+        setWhatifNote(`From the Plan diagnosis: “${mv.title}” could not be preloaded (${e instanceof Error ? e.message : String(e)}); draw it with the Plan tools.`);
+      }
+    } else if (mv.action.kind === 'element') {
       const pr = presetOf(mv.action.preset);
       if (pr) {
         const el = placeSegment(pr, nextElementId([whatIf.base, whatIf.shown], pr.key), mv.action.level, mv.action.segment[0], mv.action.segment[1]);
         whatIf.edit({ op: 'add', element: el });
         setWhatifNote(`From the Plan diagnosis: “${mv.title}”. ${mv.action.note} Its effect is estimated until the variant is simulated.`);
       }
-    } else setWhatifNote(`From the Plan diagnosis: “${mv.title}” — ${mv.action.note}. The What-if edits walls, partitions, screens and furniture today.`);
+    }
     goTab('whatif');
   };
-  const testMove = (_p: Problem, mv: Move) => {
+  const testMove = (p: Problem, mv: Move) => {
     if (diagShown === 'other' && pair) {
       const sc = SCENES.find((x) => x.plan === PLANS[pair.b]?.json && x.abPartner);
-      if (sc) { setPendingTest({ raw: sc.plan, mv }); setSceneId(sc.id); start(sc.id); toast(`Opening ${otherName} in Design review to test “${mv.title}” (restored from the cache when it was simulated before)`, 6000); return; }
+      if (sc) { setPendingTest({ raw: sc.plan, mv, p }); setSceneId(sc.id); start(sc.id); toast(`Opening ${otherName} in Design review to test “${mv.title}” (restored from the cache when it was simulated before)`, 6000); return; }
     }
-    applyMove(mv);
+    applyMove(mv, p);
   };
-  useEffect(() => { if (pendingTest && whatIf && set?.rawPlan === pendingTest.raw) { const mv = pendingTest.mv; setPendingTest(null); applyMove(mv); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [pendingTest, whatIf, set]);
+  useEffect(() => { if (pendingTest && whatIf && set?.rawPlan === pendingTest.raw) { const { mv, p } = pendingTest; setPendingTest(null); applyMove(mv, p); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [pendingTest, whatIf, set]);
   const overlay: DesignOverlay = useMemo(() => (isDiag
     ? { q: null, model: diagSide?.model ?? model, findings: diagPins, selected: diagSelId, amenityTag: '', encKinds, labelRooms: diagHi?.rooms.map((r) => r.id) ?? [], diagnosis: diagHi }
     : { q, model, findings: pinsShown, selected, amenityTag: tag, encKinds, hiCore, showWc, relBins, labelRooms }), [isDiag, diagSide, diagPins, diagSelId, diagHi, q, model, pinsShown, selected, tag, encKinds, hiCore, showWc, relBins, labelRooms]);
@@ -637,6 +674,11 @@ export function App() {
                     title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
                 ))}</div>}
                 onTest={testMove} onDetails={() => goTab(1)} onWhatIf={() => goTab('whatif')}
+                variant={variantCmp && t2 && diagShown === 'self' ? {
+                  name: t2.name, cmp: variantCmp, plan: t2.plan, basePlan: diagData.self.model.plan, pairing: [...t2.pairing.values()],
+                  seeds: t2Tier === 'full' ? t2.seeds : [t2.quick_seed], full: t2Tier === 'full',
+                  onExport: () => saveText(`${plan.id}-${t2.name.replace(/[^A-Za-z0-9_-]+/g, '-')}.plan.json`, () => canonicalJson(t2.stated)),
+                } : undefined}
                 partner={pair && !diagData.other ? <p className="dpartner" data-testid="diag-partner">{partner && partner.model.n !== model?.n ? `The comparison with ${otherName} appears when all ${set?.seeds.length ?? nSeeds} simulated days of ${selfName} are in.` : <>The recommendation compares {selfName} with {otherName} once both are simulated with the same days: <button className="ghost inline" onClick={() => setTab('ab')}>Compare with {otherName} (A/B, reuses this run) →</button></>}</p> : undefined}
                 start_s={start_s} duration_s={duration || 43200}
                 foot={`Simulated: ${diagSide.diag.simulated ? `${shownN} simulated day${shownN > 1 ? 's' : ''} per option (seeds ${set?.seeds.slice(0, Math.max(1, shownN)).join(', ') ?? ''})` : 'not yet — plan geometry only'}; geometry numbers are exact. Robustness: ${robust ? 'A/B check of the assumption variants (A/B tab)' : 'not checked yet (A/B tab → Check robustness)'}. “Estimated” effects are not yet simulated — Test this opens them in the What-if.`}
@@ -719,11 +761,11 @@ export function App() {
             {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
             {/* The focus chip on every tab whenever the 2D view is not at fit (R4-FIX1b). */}
             {dim === '2d' && view !== 'gaze' && view !== 'whatif' && (!atFit || (spotLabel && view === 'flow')) && <div className="focuschip" role="status">{chipText} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
-            {view === 'whatif' && whatIf ? <WhatIfMain ctl={whatIf} levels={levels} height={560} />
+            {view === 'whatif' && whatIf && dim !== '3d' ? <WhatIfMain ctl={whatIf} levels={levels} height={560} />
             : view === 'gaze' && gazeRun ? <GazeMain run={gazeRun} out={gazeOut} plan={plan} levels={levels} dim={dim} session={session} height={620} onCompute={computeGaze} estimate={gazeEst} />
             : dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>
-                <View3D key={session.client.runId} session={session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'}
+                <View3D key={view === 'whatif' && variantSession ? `${session.client.runId}-${whatIf?.ev.hash}` : session.client.runId} session={view === 'whatif' && variantSession ? variantSession : session} levels={levels} layers={effLayers} design={overlay} vga={vga} version={vga.size} focus={focus} height={620} onLegend={setLegend} flow={flowCtl ?? undefined} flowOn={view === 'flow'}
                   tabKey={String(view)} cutaway={view !== 'replay'}
                   overlay={view === 'flow' && flowCtl ? <FlowClock c={flowCtl} start_s={start_s} /> : undefined} />
               </Suspense>
@@ -774,7 +816,8 @@ export function App() {
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} start_s={start_s} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
             {view === 'gaze' && gazeRun && <GazeRail run={gazeRun} out={gazeOut} plan={plan} levels={levels} runSetSeeds={set?.seeds ?? []} />}
-            {view === 'whatif' && whatIf && <WhatIfRail ctl={whatIf} runSetSeeds={set?.seeds ?? []} onComputeBase={computeGaze} estimate={gazeEst} />}
+            {view === 'whatif' && whatIf && <WhatIfRail ctl={whatIf} runSetSeeds={set?.seeds ?? []} onComputeBase={computeGaze} estimate={gazeEst}
+              baseSet={set?.seeds.length ? { seeds: set.seeds, quick_seed: set.seeds[0] } : null} onDiagnosis={() => goTab('diagnosis')} baseRecords={set?.model?.records ?? []} />}
             {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
             {model && q !== null && <QuestionPanel model={model} q={q} tier={tier} waiting={waiting} />}
             {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds} simulated days follow.`}</p>}

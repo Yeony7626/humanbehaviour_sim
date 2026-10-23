@@ -14,7 +14,7 @@ import type { Confidence } from '../src/app/design/confidence';
 import type { RowRobustness } from '../src/ab/robustness';
 import {
   abHeader, compareProblems, confWord, diagnose, occupancyCurve, occupancySpan, rankProblems, robustOf, singleHeader, tripRate, walksPerDay,
-  MEETING_VISITS_PER_DAY, TIER2_NOTE,
+  MEETING_VISITS_PER_DAY, TIER2_NOTE, NEW_PLAN_NOTE,
 } from '../src/app/diagnosis/derive';
 
 const raw = (name: string) => JSON.parse(readFileSync(new URL(`../../../fixtures/plans/${name}.json`, import.meta.url), 'utf8'));
@@ -172,10 +172,13 @@ describe('problem cards', () => {
       expect(p.moves.length).toBeLessThanOrEqual(3);
       expect(p.bench.length).toBeGreaterThan(0);
       for (const mv of p.moves) {
-        if (!mv.action) expect(mv.title).toMatch(/^No change/);
-        else if (mv.action.kind === 'plan-edit') expect(mv.action.note).toBe(TIER2_NOTE);
+        // Tier 2 (owner 2026-10-22): a plan-edit move names its template and params; a new-plan move carries its note;
+        // a move whose template is still an open owner question has no action and opens the Plan tools (TIER2_NOTE).
+        if (!mv.action) { if (mv.manual) expect(mv.manual).toBe(TIER2_NOTE); else expect(mv.title).toMatch(/^No change/); }
+        else if (mv.action.kind === 'plan-edit') { expect(typeof mv.action.template).toBe('string'); expect(mv.action.params).toBeTypeOf('object'); }
+        else if (mv.action.kind === 'new-plan') expect(mv.action.note).toBe(NEW_PLAN_NOTE);
         else expect(mv.action.segment).toHaveLength(2);
-        if (mv.action) expect(mv.effect).toMatch(/estimated/);
+        if (mv.action || mv.manual) expect(mv.effect).toMatch(/estimated/);
       }
     }
   });
