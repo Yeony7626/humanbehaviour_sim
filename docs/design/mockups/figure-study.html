@@ -28,7 +28,7 @@ import { figureKit, SEATED } from './scalefigures.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0xffffff);
-const effect = new OutlineEffect(renderer, { defaultThickness: 0.005, defaultColor: [0.1, 0.1, 0.1] });
+const effect = new OutlineEffect(renderer, { defaultThickness: 0.0028, defaultColor: [0.12, 0.12, 0.12] });
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100); cam.up.set(0, 0, 1);
 const kit = figureKit(THREE, mergeGeometries);
