@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Study Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #dfe3e6; --ink: #1c2126; --ink2: #56606a; --panel: #ffffff; --line: #c9cfd4; --hot: #e2571e; --hot2: #fbe3d6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'Schibsted Grotesk', system-ui, sans-serif; }
+  ::selection { background: var(--hot); color: #fff; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  header { position: fixed; left: 24px; top: 20px; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+  header p { margin: 2px 0 0; font-size: 13px; color: var(--ink2); }
+  .views { position: fixed; right: 24px; top: 20px; display: flex; background: var(--panel); border-radius: 999px; padding: 4px; box-shadow: 0 2px 10px rgba(28,33,38,.12); }
+  .views button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: none; padding: 8px 14px; border-radius: 999px; color: var(--ink2); cursor: pointer; }
+  .views button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .views button:focus-visible, .chapter:focus-visible, .play:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .pin { position: fixed; transform: translate(-50%, -100%); pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+  .pin .bub { background: var(--hot); color: #fff; font-weight: 800; font-size: 14px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(226,87,30,.4); }
+  .pin .stem { width: 2px; height: 34px; background: var(--hot); }
+  .story { position: fixed; left: 24px; bottom: 112px; width: 380px; background: var(--panel); border-radius: 14px; padding: 18px 20px 16px; box-shadow: 0 10px 30px rgba(28,33,38,.16); }
+  .story .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--hot); color: #fff; font-weight: 800; font-size: 13px; margin-bottom: 10px; }
+  .story h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+  .story p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; color: #2c333a; }
+  .story .mv { font-size: 14px; padding: 10px 12px; background: var(--hot2); border-radius: 8px; line-height: 1.4; }
+  .story .mv b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #a33a0f; margin-bottom: 2px; }
+  .story .basis { margin-top: 10px; font-size: 12px; color: var(--ink2); }
+  .dock { position: fixed; left: 24px; right: 24px; bottom: 20px; height: 76px; background: var(--panel); border-radius: 14px; box-shadow: 0 10px 30px rgba(28,33,38,.16); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; padding: 0 18px; }
+  .play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; cursor: pointer; display: grid; place-items: center; }
+  .tl { position: relative; height: 44px; }
+  .tl .clock { position: absolute; left: 0; top: 0; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .tl .bar { position: absolute; left: 90px; right: 0; top: 18px; height: 8px; border-radius: 4px; background: #eceff1; }
+  .tl .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: 4px; }
+  .tl .ticks { position: absolute; left: 90px; right: 0; top: 30px; display: flex; justify-content: space-between; font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .chapters { display: flex; gap: 6px; }
+  .chapter { font: inherit; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 12px; text-align: left; cursor: pointer; min-width: 120px; }
+  .chapter span { display: block; font-size: 11px; color: var(--ink2); }
+  .chapter strong { font-size: 13px; }
+  .chapter[aria-pressed="true"] { border-color: var(--hot); background: var(--hot2); }
+  .key { position: fixed; right: 24px; bottom: 112px; width: 220px; background: var(--panel); border-radius: 14px; padding: 12px; box-shadow: 0 10px 30px rgba(28,33,38,.16); }
+  .key svg { display: block; width: 100%; height: auto; }
+  .key .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-top: 8px; font-size: 11.5px; color: var(--ink2); }
+  .key .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .key .fine { margin-top: 8px; font-size: 10.5px; color: var(--ink2); line-height: 1.35; }
+  @media (max-width: 900px) { .story { right: 16px; left: 16px; width: auto; bottom: 104px; } .key, .chapters { display: none; } .dock { left: 16px; right: 16px; } header { left: 16px; } .views { right: 16px; top: 64px; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script src="seagram-a.js"></script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<header><h1>Seagram · floors 2–4</h1><p>Option A, private offices · 91 desks · an office day</p></header>
+<div class="views" role="group" aria-label="Camera">
+  <button data-v="model" aria-pressed="true">Model</button>
+  <button data-v="eye" aria-pressed="false">Stand in the room</button>
+  <button data-v="plan" aria-pressed="false">Plan</button>
+</div>
+<div class="pin" id="pin"><div class="bub" id="pinN">1</div><div class="stem"></div></div>
+<article class="story" id="story"></article>
+<aside class="key"><div id="keyplan"></div>
+  <div class="legend"><span><i style="background:#3b4650"></i>Seated</span><span><i style="background:#8fa3b3"></i>Walking</span><span><i style="background:#e2571e"></i>Through-route</span><span><i style="background:#2f8f7a"></i>Talking</span></div>
+  <div class="fine">Finding from the plan diagnosis (5 simulated days). Figures are an illustrative frame for this mockup.</div>
+</aside>
+<div class="dock">
+  <button class="play" id="play" aria-label="Play the day"><svg width="16" height="16" viewBox="0 0 16 16"><path id="playIcon" d="M4 2 L14 8 L4 14 Z" fill="currentColor"/></svg></button>
+  <div class="tl"><div class="clock" id="clock">10:40</div><div class="bar"><div class="fill" id="fill"></div></div><div class="ticks"><span>07:00</span><span>09:00</span><span>11:00</span><span>13:00</span><span>15:00</span><span>17:00</span><span>19:00</span></div></div>
+  <div class="chapters" id="chapters"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FINDINGS, findingRooms, roomById, centroid, buildModel, lights, bbox, planSVG, doorsOnto } from './shared.js';
+
+let current = 1, playing = false, t = 0.3, view = 'model';
+const canvas = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0xdfe3e6);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 800); cam.up.set(0, 0, 1);
+lights(THREE, scene, { shadows: true, hemi: 0.9, sun: 2.2, sky: 0xf4f7fb, ground: 0xcfc7b8 });
+const floorTone = { 'cellular': 0xe8dcc4, 'meeting': 0xe3d5b8, 'open-plan': 0xead9b8, 'cafe-kitchen': 0xe6cfa8, 'corridor': 0xf1efea, 'elevator-lobby': 0xf1efea, 'reception': 0xf1efea, 'stair': 0xdcdcd8, 'wc': 0xdfe4e6, 'print-aux': 0xe9e6df };
+let model;
+function build() {
+  if (model) scene.remove(model.root);
+  model = buildModel(THREE, {
+    wallH: view === 'eye' ? 2.7 : 1.5, extH: view === 'eye' ? 3.0 : 1.8, slab: 0xc9c4ba, wallInt: 0xfbfaf7, wallExt: 0xf3f1ec, wallCap: 0x6e7378, furniture: 0xb89a6c,
+    floor: (r) => floorTone[r.tag] ?? 0xe9e6df, highlight: { rooms: findingRooms(FINDINGS[current - 1]), floor: 0xf6b597 },
+    fig: { seated: 0x3b4650, walking: 0x8fa3b3, through: 0xe2571e, talking: 0x2f8f7a, trail: 0x8fa3b3 },
+  });
+  scene.add(model.root); model.setTime(t);
+}
+build();
+
+const controls = new OrbitControls(cam, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48;
+const tween = { from: null, to: null, k: 1 };
+function flyTo(pos, target) { tween.from = { p: cam.position.clone(), t: controls.target.clone() }; tween.to = { p: new THREE.Vector3(...pos), t: new THREE.Vector3(...target) }; tween.k = 0; }
+const focus = () => { const id = findingRooms(FINDINGS[current - 1])[0]; return centroid(roomById.get(id).poly); };
+const VIEWS = {
+  model: () => { const [x, y] = focus(); flyTo([x - 30, y - 58, 52], [x - 4, y - 14, 0]); },
+  eye: () => { const id = findingRooms(FINDINGS[current - 1])[0], d = doorsOnto(id)[0], [x, y] = focus(); const from = d ? d.mid : [x - 5, y - 5]; const v = [x - from[0], y - from[1]], L = Math.hypot(...v); flyTo([from[0] + (v[0] / L) * 0.8, from[1] + (v[1] / L) * 0.8, 1.6], [x, y, 1.2]); },
+  plan: () => flyTo([bbox.cx, bbox.cy - 0.01, 120], [bbox.cx, bbox.cy, 0]),
+};
+
+cam.position.set(bbox.cx - 60, bbox.cy - 80, 70); controls.target.set(bbox.cx, bbox.cy, 0); VIEWS.model();
+document.querySelector('.views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; document.querySelectorAll('.views button').forEach((x) => x.setAttribute('aria-pressed', x === b)); build(); VIEWS[view](); });
+
+function story() {
+  const f = FINDINGS[current - 1];
+  document.getElementById('story').innerHTML = `<div class="n">${f.n}</div><h2>${f.title}</h2><p>${f.line}</p><div class="mv"><b>Design move to test</b>${f.move}</div><div class="basis">${f.basis}</div>`;
+  document.getElementById('chapters').innerHTML = FINDINGS.map((g) => `<button class="chapter" data-n="${g.n}" aria-pressed="${g.n === current}"><span>Finding ${g.n}</span><strong>${({ 1: 'East open plan', 2: 'Coffee bar', 3: 'West open plan', 4: 'Peak places' })[g.n]}</strong></button>`).join('');
+  document.getElementById('pinN').textContent = f.n;
+  const { svg } = planSVG({ pad: 1.5, fill: (r) => '#eef0f2', highlight: { rooms: findingRooms(f), fill: '#f6b597', door: '#e2571e' }, walls: { color: '#1c2126', int: 0.25, ext: 0.6 }, doors: { color: '#1c2126', w: 0.0, leaf: 0.0 } });
+  document.getElementById('keyplan').innerHTML = svg;
+}
+document.getElementById('chapters').addEventListener('click', (e) => { const b = e.target.closest('.chapter'); if (!b) return; current = +b.dataset.n; story(); build(); VIEWS[view](); });
+story();
+
+const play = document.getElementById('play');
+play.addEventListener('click', () => { playing = !playing; document.getElementById('playIcon').setAttribute('d', playing ? 'M3 2 H6.5 V14 H3 Z M9.5 2 H13 V14 H9.5 Z' : 'M4 2 L14 8 L4 14 Z'); play.setAttribute('aria-label', playing ? 'Pause' : 'Play the day'); });
+
+const pin = document.getElementById('pin');
+function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+size(); addEventListener('resize', size);
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (tween.k < 1) { tween.k = Math.min(1, tween.k + dt / 1.1); const e = 1 - Math.pow(1 - tween.k, 4); cam.position.lerpVectors(tween.from.p, tween.to.p, e); controls.target.lerpVectors(tween.from.t, tween.to.t, e); }
+  if (playing) { t = (t + dt * 0.035) % 1; model.setTime(t); }
+  const mins = 7 * 60 + Math.round(((0.3 + t * 0.15) % 1) * 720); // illustrative clock
+  document.getElementById('clock').textContent = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+  document.getElementById('fill').style.width = `${((mins - 420) / 720) * 100}%`;
+  controls.update();
+  const [x, y] = focus(), v = new THREE.Vector3(x, y, 3.2).project(cam);
+  pin.style.display = v.z < 1 && view !== 'eye' ? 'flex' : 'none';
+  pin.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; pin.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
+  renderer.render(scene, cam);
+});
+</script>
+</body>
+</html>

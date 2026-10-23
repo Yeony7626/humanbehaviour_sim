@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · Review Desk</title>
+<style>
+  :root { --chrome: #1d2024; --chrome2: #26292e; --vp: #2b2f35; --line: #3a3f46; --txt: #e6e8eb; --txt2: #9aa1aa; --amber: #f2a33a; --amber2: rgba(242,163,58,.16); --sel: #4aa3ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--chrome); color: var(--txt); font: 13px/1.4 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+  ::selection { background: var(--sel); color: #fff; }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: #3d434b; border-radius: 5px; border: 2px solid var(--chrome2); } ::-webkit-scrollbar-track { background: var(--chrome2); }
+  .app { display: grid; grid-template-columns: 1fr 1fr 340px; grid-template-rows: 40px minmax(0, 1fr) 30px; height: 100%; gap: 1px; background: #121417; }
+  .top { grid-column: 1 / -1; background: var(--chrome); display: flex; align-items: center; gap: 18px; padding: 0 14px; }
+  .top .file { font-weight: 600; }
+  .top .file span { color: var(--txt2); font-weight: 400; margin-left: 8px; }
+  .seg { display: flex; background: var(--chrome2); border-radius: 6px; padding: 2px; margin-left: auto; }
+  .seg button { font: inherit; color: var(--txt2); background: none; border: 0; padding: 5px 12px; border-radius: 4px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #3a4048; color: var(--txt); }
+  .vp { position: relative; background: var(--vp); min-width: 0; min-height: 0; overflow: hidden; }
+  .vp .name { position: absolute; left: 10px; top: 8px; font-size: 12px; color: var(--txt2); z-index: 2; user-select: none; }
+  .vp .name b { color: var(--txt); font-weight: 600; }
+  .vp.active { outline: 1px solid var(--sel); outline-offset: -1px; }
+  #plan { position: absolute; inset: 30px 16px 16px; }
+  #plan svg { width: 100%; height: 100%; display: block; }
+  #plan .lbl { font: 600 .6px 'Segoe UI', sans-serif; fill: #c9ced4; }
+  canvas#persp { display: block; width: 100%; height: 100%; }
+  .heatkey { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--txt2); }
+  .heatkey[hidden] { display: none; }
+  .heatkey .ramp { width: 120px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, rgba(242,163,58,.08), #f2a33a 60%, #ff5a36); }
+  .panel { grid-row: 2; grid-column: 3; background: var(--chrome2); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tabs div { padding: 9px 14px; color: var(--txt2); }
+  .tabs div.on { color: var(--txt); box-shadow: inset 0 -2px var(--sel); }
+  .list { overflow: auto; padding: 6px 0; }
+  .item { display: grid; grid-template-columns: 26px 1fr auto; gap: 0 10px; padding: 10px 14px; cursor: pointer; border-left: 0; }
+  .item:hover { background: #2d3137; }
+  .item.on { background: #303640; }
+  .item .r { width: 22px; height: 22px; border-radius: 4px; background: #3a4048; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+  .item.on .r { background: var(--amber); color: #1d2024; }
+  .item .h { font-weight: 600; line-height: 1.3; }
+  .item .m { color: var(--txt2); font-size: 12px; margin-top: 2px; }
+  .item .q { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--amber); text-align: right; white-space: nowrap; }
+  .item .q small { display: block; font-weight: 400; color: var(--txt2); font-size: 11px; }
+  .item:focus-visible { outline: 1px solid var(--sel); outline-offset: -1px; }
+  .props { border-top: 1px solid var(--line); padding: 12px 14px 14px; }
+  .props h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--txt2); font-weight: 600; }
+  .props dl { display: grid; grid-template-columns: 96px 1fr; gap: 5px 10px; margin: 0; font-size: 12.5px; }
+  .props dt { color: var(--txt2); } .props dd { margin: 0; }
+  .props .move { margin-top: 10px; padding: 9px 10px; background: var(--amber2); border-radius: 4px; font-size: 12.5px; }
+  .props .move b { color: var(--amber); }
+  .cmd { grid-column: 1 / -1; background: var(--chrome); display: flex; align-items: center; padding: 0 12px; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 12px; color: var(--txt2); gap: 24px; }
+  .cmd .c { color: var(--txt); }
+  .cmd .r { margin-left: auto; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; grid-template-rows: 40px 45vh 45vh auto 30px; overflow: auto; } html, body { overflow: auto; } .panel { grid-row: auto; grid-column: auto; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script src="seagram-a.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="file">Seagram floors 2–4 · A · private offices<span>office day · 5 simulated days · seeds 1–5</span></div>
+    <div class="seg" role="group" aria-label="Overlay"><button data-o="people" aria-pressed="true">People</button><button data-o="heat" aria-pressed="false">Held-up time</button><button data-o="none" aria-pressed="false">Plan only</button></div>
+  </div>
+  <div class="vp" id="vpTop"><div class="name"><b>Top</b> · L02 · drawn to scale</div><div id="plan"></div><div class="heatkey" id="heatkey" hidden><span>held up</span><div class="ramp"></div><span>most</span></div></div>
+  <div class="vp" id="vpP"><div class="name"><b>Perspective</b> · drag to orbit, scroll to zoom</div><canvas id="persp"></canvas></div>
+  <div class="panel">
+    <div class="tabs"><div class="on">Findings</div><div>Works</div><div>Layers</div></div>
+    <div class="list" id="list"></div>
+    <div class="props" id="props"></div>
+  </div>
+  <div class="cmd"><span>Command: <span class="c" id="cmdline">_SelFinding 1</span></span><span id="sel">1 room, 19 doors selected</span><span class="r">People: illustrative frame · findings: plan diagnosis</span></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { planSVG, FINDINGS, findingRooms, roomById, centroid, buildModel, lights, bbox, doorsOnto } from './shared.js';
+
+const Q = { 1: ['28', 'person-min / day'], 2: ['17', 'person-min / day'], 3: ['5', 'person-min / day'], 4: ['4', 'rooms over places'] };
+const WHERE = { 1: 'Open Plan, east wing north', 2: 'Coffee Bar, centre of the plate', 3: 'Open Plan, west wing west half', 4: '4 open plans' };
+let current = 1, overlay = 'people';
+const tint = { 'cellular': 'rgba(120,160,210,.10)', 'meeting': 'rgba(150,120,210,.14)', 'open-plan': 'rgba(110,190,160,.12)', 'cafe-kitchen': 'rgba(230,170,90,.14)', 'wc': 'rgba(140,150,160,.12)' };
+
+function drawPlan() {
+  const ids = findingRooms(FINDINGS[current - 1]);
+  const heat = overlay === 'heat';
+  const { svg } = planSVG({
+    pad: 1.5,
+    fill: (r) => heat ? null : tint[r.tag] ?? null,
+    highlight: { rooms: ids, fill: heat ? null : 'rgba(242,163,58,.22)', door: '#f2a33a' },
+    furniture: { stroke: '#6a727c', w: 0.04 },
+    walls: { color: '#d7dbe0', int: 0.1, ext: 0.26 },
+    doors: { color: '#aab1ba', w: 0.03, leaf: 0.05 },
+    links: '#6a727c',
+    people: overlay === 'people' ? { seated: '#8fb4e8', walking: '#e6e8eb', through: '#f2a33a', talking: '#6fd3b4', trail: '#7d8792', ring: '#2b2f35', r: 0.32, trailW: 0.08 } : null,
+    labels: { cls: 'lbl', filter: (r) => ['meeting', 'open-plan', 'cafe-kitchen'].includes(r.tag), text: (r) => ({ meeting: 'MTG', 'open-plan': 'OPEN', 'cafe-kitchen': 'CAFÉ' })[r.tag] },
+    // held-up time from the diagnosis: 28 / 17 / 5 person-minutes a day for findings 1–3
+    extra: heat ? ({ X, Y }) => [[0, 28], [1, 17], [2, 5]].map(([i, v]) => {
+      const r = roomById.get(findingRooms(FINDINGS[i])[0]);
+      return `<polygon points="${r.poly.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ')}" fill="rgba(255,106,61,${(0.12 + 0.6 * v / 28).toFixed(2)})"/>`;
+    }).join('') : null,
+  });
+  document.getElementById('plan').innerHTML = svg;
+  document.getElementById('heatkey').hidden = !heat;
+}
+
+function drawList() {
+  document.getElementById('list').innerHTML = FINDINGS.map((f) => `<div class="item ${f.n === current ? 'on' : ''}" data-n="${f.n}" tabindex="0" role="button"><div class="r">${f.n}</div><div><div class="h">${f.title}</div><div class="m">${WHERE[f.n]}</div></div><div class="q">${Q[f.n][0]}<small>${Q[f.n][1]}</small></div></div>`).join('');
+  const f = FINDINGS[current - 1], ids = findingRooms(f), nd = ids.reduce((s, id) => s + doorsOnto(id).length, 0);
+  document.getElementById('props').innerHTML = `<h4>Selected finding</h4><dl><dt>Where</dt><dd>${WHERE[f.n]}</dd><dt>Evidence</dt><dd>${f.line}</dd><dt>Basis</dt><dd>${f.basis}</dd></dl><div class="move"><b>Test →</b> ${f.move}</div>`;
+  document.getElementById('cmdline').textContent = `_SelFinding ${f.n}`;
+  document.getElementById('sel').textContent = `${ids.length} room${ids.length > 1 ? 's' : ''}, ${nd} doors selected`;
+}
+const select = (n) => { current = n; drawList(); drawPlan(); build(); frame(); };
+document.getElementById('list').addEventListener('click', (e) => { const it = e.target.closest('.item'); if (it) select(+it.dataset.n); });
+document.getElementById('list').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+document.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; overlay = b.dataset.o; document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); drawPlan(); build(); });
+// click a room in Top selects its finding
+document.getElementById('plan').addEventListener('click', (e) => { const id = e.target.dataset?.room; if (!id) return; const f = FINDINGS.find((f) => findingRooms(f)[0] === id) ?? FINDINGS.find((f) => findingRooms(f).includes(id)); if (f) select(f.n); });
+
+// perspective viewport
+const canvas = document.getElementById('persp');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x2b2f35);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 800); cam.up.set(0, 0, 1);
+lights(THREE, scene, { shadows: true, hemi: 0.7, sun: 1.8, sky: 0xdfe6ee, ground: 0x30343a });
+const floorC = { 'cellular': 0x5b6470, 'meeting': 0x5f5a72, 'open-plan': 0x55675f, 'cafe-kitchen': 0x6b6150 };
+let model;
+function build() {
+  if (model) scene.remove(model.root);
+  const ids = findingRooms(FINDINGS[current - 1]);
+  model = buildModel(THREE, {
+    wallH: 1.4, extH: 1.8, slab: 0x22252a, wallInt: 0xc9ced4, wallExt: 0xb7bdc4, furniture: 0x7e8792,
+    floor: (r) => floorC[r.tag] ?? 0x4a5058, highlight: { rooms: ids, floor: overlay === 'heat' ? 0xff6a3d : 0xc98a35 },
+    fig: { seated: 0x8fb4e8, walking: 0xe6e8eb, through: 0xf2a33a, talking: 0x6fd3b4, trail: 0x7d8792 },
+  });
+  model.people.visible = overlay === 'people';
+  scene.add(model.root);
+}
+const controls = new OrbitControls(cam, canvas); controls.enableDamping = true;
+const tw = { k: 1 };
+function frame() {
+  const id = findingRooms(FINDINGS[current - 1])[0], [x, y] = centroid(roomById.get(id).poly);
+  tw.from = { p: cam.position.clone(), t: controls.target.clone() }; tw.to = { p: new THREE.Vector3(x - 22, y - 26, 24), t: new THREE.Vector3(x, y, 0) }; tw.k = 0;
+}
+cam.position.set(bbox.cx - 50, bbox.cy - 60, 55); controls.target.set(bbox.cx, bbox.cy, 0);
+for (const [vp, other] of [['vpTop', 'vpP'], ['vpP', 'vpTop']]) document.getElementById(vp).addEventListener('pointerdown', () => { document.getElementById(vp).classList.add('active'); document.getElementById(other).classList.remove('active'); });
+function size() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+drawList(); drawPlan(); build(); size(); frame();
+addEventListener('resize', size);
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / 0.9); const e = 1 - Math.pow(1 - tw.k, 4); cam.position.lerpVectors(tw.from.p, tw.to.p, e); controls.target.lerpVectors(tw.from.t, tw.to.t, e); }
+  controls.update(); renderer.render(scene, cam);
+});
+</script>
+</body>
+</html>

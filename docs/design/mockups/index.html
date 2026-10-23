@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction Mockups</title>
+<style>
+  :root { --ink: #16191d; --ink2: #5b636c; --bg: #f3f4f5; --line: #d4d8dc; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 16px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  p.lead { color: var(--ink2); margin: 0 0 28px; }
+  a.d { display: grid; grid-template-columns: 54px 1fr; gap: 4px 16px; padding: 18px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+  a.d:hover h2 { text-decoration: underline; text-underline-offset: 4px; }
+  a.d .l { grid-row: span 2; font-size: 34px; font-weight: 800; line-height: 1; }
+  h2 { margin: 0; font-size: 18px; }
+  a.d p { margin: 0; color: var(--ink2); }
+  .fine { margin-top: 28px; font-size: 13px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Three directions, one plan</h1>
+  <p class="lead">Seagram floors 2–4, option A. Same geometry, same finding, same people in all three. They differ only in how the plan and the 3D are drawn and which one leads.</p>
+  <a class="d" href="a-drawing-set.html"><span class="l">A</span><h2>Drawing set</h2><p>The plan leads, drawn as a construction-document sheet: poché, swings, title block, findings as redline clouds. 3D is an axonometric inset.</p></a>
+  <a class="d" href="b-study-model.html"><span class="l">B</span><h2>Study model</h2><p>The 3D leads, for clients: a white-card model with scale figures, a day you can play, and "stand in the room" at eye level. The plan is a key plan.</p></a>
+  <a class="d" href="c-review-desk.html"><span class="l">C</span><h2>Review desk</h2><p>Plan and 3D side by side, linked, in a CAD-viewport grammar. Click a finding or a room and both views follow.</p></a>
+  <p class="fine">Findings are from the plan diagnosis on this build (5 simulated days, seeds 1–5). People positions are an illustrative frame, not simulation output.</p>
+</main>
+</body>
+</html>

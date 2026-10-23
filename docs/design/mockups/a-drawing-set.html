@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Drawing Set</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #121212; --ink2: #5a5a58; --rule: #121212; --paper: #ffffff; --tone: #ededeb; --red: #c8281e; --redtint: rgba(200,40,30,.08); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #d9d9d6; color: var(--ink); font-family: 'Archivo', system-ui, sans-serif; }
+  ::selection { background: var(--red); color: #fff; }
+  .sheet { position: absolute; inset: 18px; background: var(--paper); border: 1.5px solid var(--rule); display: grid; grid-template-columns: 1fr 380px; grid-template-rows: minmax(0, 1fr); box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+  .drawing { position: relative; border-right: 1.5px solid var(--rule); padding: 28px 28px 70px; min-width: 0; }
+  .drawing svg.plan { width: 100%; height: 100%; display: block; }
+  .tag { font-family: 'Archivo Narrow'; font-size: .62px; letter-spacing: .02em; fill: var(--ink); text-transform: uppercase; }
+  .drawing .caption { position: absolute; left: 28px; bottom: 18px; display: flex; align-items: center; gap: 14px; font-family: 'Archivo Narrow'; }
+  .caption .num { width: 34px; height: 34px; border: 1.5px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .caption .t { font-size: 17px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1; }
+  .caption .s { font-size: 12px; color: var(--ink2); margin-top: 3px; letter-spacing: .02em; }
+  .scalebar { position: absolute; right: 28px; bottom: 20px; font-family: 'Archivo Narrow'; font-size: 11px; }
+  .north { position: absolute; right: 34px; top: 28px; }
+  aside { display: grid; grid-template-rows: 250px minmax(0, 1fr) auto auto; min-height: 0; }
+  aside > section { border-bottom: 1.5px solid var(--rule); padding: 16px 18px; }
+  .axon { position: relative; padding: 0 !important; min-height: 0; }
+  .axon canvas { display: block; width: 100%; height: 100%; }
+  .axon .lbl, .notes h2, .key h2 { font-family: 'Archivo Narrow'; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 10px; }
+  .axon .lbl { position: absolute; left: 18px; top: 14px; }
+  .axon .hint { position: absolute; right: 14px; bottom: 10px; font-family: 'Archivo Narrow'; font-size: 11px; color: var(--ink2); }
+  .notes { overflow: auto; }
+  .note { display: grid; grid-template-columns: 30px 1fr; gap: 0 10px; padding: 10px 0; border-top: .75px solid #bdbdba; cursor: pointer; }
+  .note:first-of-type { border-top: 0; }
+  .note .hex { width: 24px; height: 24px; display: grid; place-items: center; font-family: 'Archivo Narrow'; font-weight: 700; font-size: 13px; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); background: var(--ink); color: #fff; }
+  .note.on .hex { background: var(--red); }
+  .note h3 { margin: 1px 0 4px; font-size: 14px; line-height: 1.25; font-weight: 700; }
+  .note p { margin: 0 0 4px; font-size: 12.5px; line-height: 1.45; color: #2a2a28; }
+  .note .mv { font-family: 'Archivo Narrow'; font-size: 12.5px; }
+  .note .mv b { color: var(--red); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; font-size: 11px; margin-right: 4px; }
+  .note .b { font-family: 'Archivo Narrow'; font-size: 11px; color: var(--ink2); }
+  .note:not(.on) p, .note:not(.on) .mv { display: none; }
+  .note:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+  .note:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .key { font-family: 'Archivo Narrow'; font-size: 12px; }
+  .key ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .key li { display: flex; align-items: center; gap: 8px; }
+  .key svg { flex: none; }
+  .key .fine { margin-top: 10px; color: var(--ink2); font-size: 11px; line-height: 1.4; }
+  .tb { display: grid; grid-template-columns: 1fr 1fr; padding: 0 !important; border-bottom: 0 !important; font-family: 'Archivo Narrow'; }
+  .tb div { padding: 8px 12px; border-top: .75px solid var(--rule); }
+  .tb div:nth-child(odd) { border-right: .75px solid var(--rule); }
+  .tb .k { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+  .tb .v { font-size: 13px; font-weight: 600; }
+  .tb .proj { grid-column: 1 / -1; border-right: 0 !important; border-top: 0; }
+  .tb .proj .v { font-size: 18px; font-weight: 700; letter-spacing: .02em; }
+  .tb .sheetno { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: end; border-right: 0 !important; }
+  .tb .sheetno .v { font-size: 34px; font-weight: 700; line-height: 1; }
+  @media (max-width: 900px) {
+    .sheet { position: static; margin: 12px; grid-template-columns: 1fr; }
+    .drawing { border-right: 0; border-bottom: 1.5px solid var(--rule); height: 80vh; padding: 16px 16px 70px; }
+    .scalebar { top: 24px; bottom: auto; left: 16px; right: auto; }
+    .drawing .caption { left: 16px; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script src="seagram-a.js"></script>
+</head>
+<body>
+<div class="sheet">
+  <div class="drawing">
+    <div id="plan" style="height:100%"></div>
+    <svg class="north" width="40" height="58" viewBox="0 0 40 58" aria-label="North"><circle cx="20" cy="38" r="17" fill="none" stroke="#121212" stroke-width="1.2"/><path d="M20 4 L28 44 L20 38 L12 44 Z" fill="#121212"/><text x="20" y="57" text-anchor="middle" font-family="Archivo Narrow" font-weight="700" font-size="0">N</text></svg>
+    <div class="caption"><div class="num">1</div><div><div class="t">Level 02 — behaviour plan</div><div class="s">Floors 2–4 typical · option A, private offices · office day, 10:40</div></div></div>
+    <svg class="scalebar" width="210" height="34" id="scalebar"></svg>
+  </div>
+  <aside>
+    <section class="axon"><div class="lbl">2 · Axonometric</div><div class="hint">drag to turn</div><canvas id="axon"></canvas></section>
+    <section class="notes"><h2>Findings, worst first</h2><div id="notes"></div></section>
+    <section class="key">
+      <ul>
+        <li><svg width="22" height="10"><rect x="1" y="3" width="20" height="4" fill="#121212"/></svg>Wall, cut</li>
+        <li><svg width="22" height="14"><path d="M3 12 L3 2 A10 10 0 0 1 13 12" fill="none" stroke="#121212" stroke-width="1"/></svg>Door swing</li>
+        <li><svg width="22" height="12"><circle cx="6" cy="6" r="3.5" fill="#121212"/></svg>Seated</li>
+        <li><svg width="22" height="12"><path d="M1 9 Q8 2 14 6" fill="none" stroke="#7a7a78" stroke-width="1"/><circle cx="16" cy="6" r="3.5" fill="#fff" stroke="#121212" stroke-width="1.4"/></svg>Walking, trail</li>
+        <li><svg width="22" height="12"><path d="M1 9 Q8 2 14 6" fill="none" stroke="#c8281e" stroke-width="1"/><circle cx="16" cy="6" r="3.5" fill="#c8281e"/></svg>Through-route</li>
+        <li><svg width="22" height="12"><line x1="5" y1="6" x2="17" y2="6" stroke="#121212" stroke-dasharray="2 1.5"/><circle cx="4" cy="6" r="3" fill="#fff" stroke="#121212"/><circle cx="18" cy="6" r="3" fill="#fff" stroke="#121212"/></svg>Conversation</li>
+      </ul>
+      <div class="fine">Findings: plan diagnosis, 5 simulated days (seeds 1–5). People shown are an illustrative frame for this mockup, not simulation output.</div>
+    </section>
+    <section class="tb">
+      <div class="proj"><span class="k">Project</span><span class="v">Seagram Building · floors 2–4</span></div>
+      <div><span class="k">Option</span><span class="v">A · private offices</span></div>
+      <div><span class="k">Net area</span><span class="v">2,734 m² · 91 desks</span></div>
+      <div><span class="k">Scenario</span><span class="v">Office day 07:00–19:00</span></div>
+      <div><span class="k">Scale</span><span class="v">As bar · true scale</span></div>
+      <div class="sheetno"><span><span class="k">Sheet</span><span class="v">B-201</span></span><span class="k">behaviour diagnosis</span></div>
+    </section>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { planSVG, FINDINGS, findingRooms, roomById, cloudPath, centroid, buildModel, lights, bbox, doorsOnto } from './shared.js';
+
+const INK = '#121212', RED = '#c8281e';
+let current = 1;
+const circ = new Set(['corridor', 'elevator-lobby', 'stair', 'reception']);
+const shortLabel = (r) => ({ 'cellular': 'Office', 'meeting': 'Meeting', 'open-plan': 'Open plan', 'cafe-kitchen': 'Coffee bar', 'wc': 'WC', 'stair': 'Stair', 'reception': 'Reception', 'elevator-lobby': 'Lifts', 'print-aux': 'Print' })[r.tag];
+
+function drawPlan() {
+  const f = FINDINGS[current - 1], ids = findingRooms(f);
+  const { svg } = planSVG({
+    cls: 'plan', pad: 2.5,
+    fill: (r) => circ.has(r.tag) ? '#ededeb' : null,
+    highlight: { rooms: ids, fill: 'rgba(200,40,30,.07)', door: RED },
+    furniture: { stroke: '#4a4a48', w: 0.04, fill: '#fff' },
+    seats: { stroke: '#9a9a97', w: 0.03 },
+    walls: { color: INK, int: 0.14, ext: 0.38 },
+    doors: { color: INK, w: 0.035, leaf: 0.06 },
+    links: '#8a8a87',
+    people: { seated: INK, walking: '#fff', through: RED, talking: '#fff', trail: '#8d8d8a', ring: INK, r: 0.3, trailW: 0.07 },
+    labels: { cls: 'tag', filter: (r) => ['meeting', 'open-plan', 'cafe-kitchen', 'wc', 'reception'].includes(r.tag), text: shortLabel },
+    extra: ({ X, Y }) => ids.map((id, i) => {
+      const r = roomById.get(id), c = cloudPath(r.poly, X, Y, 0.9, 1.5);
+      const tagX = c.box[2] + 1.6, tagY = c.box[1] - 1.4;
+      return `<path d="${c.d}" fill="none" stroke="${RED}" stroke-width="0.16" stroke-linejoin="round"/>` +
+        (i === 0 ? `<g><polygon points="${hex(tagX, tagY, 1.25)}" fill="${RED}"/><text x="${tagX}" y="${tagY + 0.05}" text-anchor="middle" dominant-baseline="middle" font-family="Archivo Narrow" font-weight="700" font-size="1.3" fill="#fff">${f.n}</text></g>` : '');
+    }).join(''),
+  });
+  document.getElementById('plan').innerHTML = svg;
+}
+const hex = (x, y, r) => [0, 1, 2, 3, 4, 5].map((k) => `${(x + r * Math.cos((Math.PI / 3) * k)).toFixed(2)},${(y + r * Math.sin((Math.PI / 3) * k)).toFixed(2)}`).join(' ');
+
+function drawNotes() {
+  document.getElementById('notes').innerHTML = FINDINGS.map((f) => `
+    <div class="note ${f.n === current ? 'on' : ''}" data-n="${f.n}" tabindex="0" role="button" aria-pressed="${f.n === current}">
+      <div class="hex">${f.n}</div>
+      <div><h3>${f.title}</h3><p>${f.line}</p><div class="mv"><b>Test</b>${f.move}</div><div class="b">${f.basis}</div></div>
+    </div>`).join('');
+}
+document.getElementById('notes').addEventListener('click', (e) => { const n = e.target.closest('.note'); if (n) { current = +n.dataset.n; drawNotes(); drawPlan(); paintAxon(); } });
+document.getElementById('notes').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+
+// scale bar: 0–10 m, sized to the plan's on-screen scale
+function drawScale() {
+  const svgEl = document.querySelector('#plan svg'), vb = svgEl.viewBox.baseVal, r = svgEl.getBoundingClientRect();
+  const pxPerM = Math.min(r.width / vb.width, r.height / vb.height), L = 10 * pxPerM;
+  const sb = document.getElementById('scalebar'); sb.setAttribute('width', L + 30);
+  let g = '';
+  for (let i = 0; i < 5; i++) g += `<rect x="${4 + (i * L) / 5}" y="6" width="${L / 5}" height="5" fill="${i % 2 ? '#fff' : INK}" stroke="${INK}" stroke-width="1"/>`;
+  g += [0, 5, 10].map((m) => `<text x="${4 + (m / 10) * L}" y="26" text-anchor="middle">${m}${m === 10 ? ' m' : ''}</text>`).join('');
+  sb.innerHTML = g;
+}
+
+// axonometric inset: white card model, ink edges, orthographic
+const canvas = document.getElementById('axon');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0xffffff);
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -500, 500); cam.up.set(0, 0, 1);
+lights(THREE, scene, { hemi: 1.6, sun: 1.1, ground: 0xffffff });
+let model;
+function paintAxon() {
+  if (model) scene.remove(model.root);
+  const ids = findingRooms(FINDINGS[current - 1]);
+  model = buildModel(THREE, {
+    wallH: 2.4, slab: 0xf4f4f2, wallInt: 0xffffff, wallExt: 0xffffff, furniture: 0xf2f2f0, edges: 0x2a2a28,
+    floor: () => 0xffffff, highlight: { rooms: ids, floor: 0xf3c9c4 },
+    fig: { seated: 0x121212, walking: 0x777775, through: 0xc8281e, talking: 0x444442, trail: 0x9a9a97 },
+  });
+  scene.add(model.root);
+}
+const controls = new OrbitControls(cam, canvas); controls.target.set(bbox.cx, bbox.cy, 0); controls.enableZoom = true; controls.enablePan = false;
+cam.position.set(bbox.cx - 60, bbox.cy - 60, 70);
+function size() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
+  const s = 38, a = w / h; cam.left = -s * a; cam.right = s * a; cam.top = s; cam.bottom = -s; cam.updateProjectionMatrix();
+  drawScale();
+}
+drawNotes(); drawPlan(); paintAxon(); size();
+addEventListener('resize', size);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, cam); });
+</script>
+</body>
+</html>
