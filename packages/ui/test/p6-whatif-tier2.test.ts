@@ -11,6 +11,12 @@
 //       P) equal → same headcount; else re-drawn)
 //     tier2RunPlan(base: { seeds: number[]; quick_seed: number }): { quick_seed: number; seeds: number[] }
 //       — the variant's quick look seed and run-set seed list (= the base run set's)
+//   src/whatif/run.ts (amendment, owner option a 2026-10-22: the seed-list clause is checked on the run path)
+//     new WhatIfCtl(base, baseRaw, config, env, gazeRun, gazePorts, simPorts, clock, debounce_ms); setVariant(v);
+//     runTier2(baseSet) → { seeds, quick_seed, pairing: Map<seed, level>, … } | null; pairing(); dispose()
+//     The run executes through SeedSet → runHeadless (src/ab/runHeadless.ts), plus designInWorker for the geometry
+//     tier. Both are replaced below by worker-transport doubles that only record the call and wait for cancel (Node has
+//     no Web Worker); they compute nothing, so no behaviour under test is implemented here.
 //   src/runset/aggregate.ts
 //     pairedDifference(base: RunRecord[], variant: RunRecord[]): { n: number; seeds: number[]; unpaired: number[];
 //       metrics: Record<string, { n: number; mean: number; sd: number; ci: number }> }
@@ -27,7 +33,7 @@
 //       CardStatus = 'gone' | 'smaller' | 'larger' | 'unchanged' | 'within noise' | '1 seed — direction only' | 'new'
 //       — one entry per base card in base order, then the variant-only cards ("new")
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   anchorsOf, applyEditsStated, applyVariant, centroid, distOf, hashOf, loadPlan, populationHash, resolveConfig, AMENITY_TAGS,
   type DesignRun, type DesignStatic, type LoaderError, type Plan, type Pt, type RunRecord,
@@ -38,6 +44,28 @@ import { expandTemplate, preloadEdits } from '../src/whatif/templates';
 import { compareCards } from '../src/app/diagnosis/compare';
 import { diagnose } from '../src/app/diagnosis/derive';
 import { buildModel, type DesignModel } from '../src/app/design/model';
+import { WhatIfCtl } from '../src/whatif/run';
+import { GazeRun } from '../src/gaze/store';
+
+// Worker-transport doubles for the tier-2 run path: every headless run the run set starts is recorded (its plan and seed)
+// and waits until the set is cancelled. seedLanes is raised so every seed of the set starts at once and is recorded.
+const RUNS = vi.hoisted(() => ({ calls: [] as { seed: number; plan: unknown }[] }));
+const untilAbort = (signal?: AbortSignal) => new Promise<never>((_, reject) => {
+  if (signal?.aborted) { reject(new Error('cancelled')); return; }
+  signal?.addEventListener('abort', () => reject(new Error('cancelled')), { once: true });
+});
+vi.mock('../src/ab/runHeadless', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/ab/runHeadless')>()),
+  seedLanes: () => 16,
+  runHeadless: (plan: unknown, config: { run?: { seed?: number } }, _id: string, _p?: unknown, _env?: unknown, opts: { signal?: AbortSignal } = {}) => {
+    RUNS.calls.push({ seed: config.run!.seed!, plan });
+    return untilAbort(opts.signal);
+  },
+}));
+vi.mock('../src/app/design/designWorker', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/app/design/designWorker')>()),
+  designInWorker: (_plan: unknown, _cfg: unknown, _runs: unknown, opts: { signal?: AbortSignal } = {}) => untilAbort(opts.signal),
+}));
 
 // Base URL held in a variable (Vite rewrites `new URL(literal, import.meta.url)` under some environments).
 const HERE = import.meta.url;
@@ -87,7 +115,7 @@ function sameEdits(got: unknown, exp: any[]): boolean {
 }
 
 describe('P6 tier-2 what-if, UI (spec §13 P6 Tier-2 what-if)', () => {
-  it('whatif.tier2_pairing_reported', () => {
+  it('whatif.tier2_pairing_reported', async () => {
     const raw = fx(OFFICE), plan = load(structuredClone(raw)), h = hashOf(plan);
     const cfg = resolveConfig({
       preset: 'office', run: { seed: 1, dt_s: 0.1, walk_cell_m: 0.25, record_every_steps: 5 },
@@ -129,6 +157,41 @@ describe('P6 tier-2 what-if, UI (spec §13 P6 Tier-2 what-if)', () => {
       expect(tier2RunPlan(structuredClone(baseSet))).toEqual({ quick_seed: 7, seeds: [3, 7, 11, 19, 23] });
     }
     expect(tier2RunPlan({ seeds: [1, 2, 3, 4, 5], quick_seed: 1 })).toEqual({ quick_seed: 1, seeds: [1, 2, 3, 4, 5] });
+    // On the run path (owner option a, 2026-10-22): the runs a tier-2 variant executes are the base's quick-look seed, then
+    // the rest of the base run set's seed list in its order (the quick look is seed 7 of the set, never re-run), each on
+    // the variant's edited stated file; the pairing level is reported for every base seed; a seed one side lacks is named.
+    const LEVEL = { 'carve-coffee-from-print': 'same people', 'remove-desk': 'same headcount', 'carve-meeting': 're-drawn' } as const;
+    const ENV = { build_hash: 'p6-tier2-gate', engine: 'node' };
+    const gazePorts = () => ({ post: () => {}, onMessage: () => {}, terminate: () => {} });
+    for (const [name, level] of Object.entries(LEVEL)) {
+      const c = CASES.valid.find((x: any) => x.name === name);
+      const ctl = new WhatIfCtl(plan, structuredClone(raw), cfg, ENV, new GazeRun(raw, cfg, ENV), gazePorts, undefined, () => 0, 0);
+      try {
+        ctl.setVariant({ variant_version: '1.0', id: name, base: { plan_id: plan.id, plan_hash: h }, edits: structuredClone(c.edits) } as any);
+        expect(ctl.ev.cls?.sim_tier, `${name}: tier 2`).toBe(2);
+        RUNS.calls.length = 0;
+        const run = ctl.runTier2(structuredClone(baseSet));
+        expect(run, `${name}: runTier2 starts a run`).not.toBeNull();
+        await new Promise((r) => setTimeout(r, 0));
+        const ran = RUNS.calls.map((x) => x.seed);
+        expect(ran, `${name}: executed seeds = quick-look seed, then the base list in order`).toEqual([7, 3, 11, 19, 23]);
+        expect([...ran].sort((a, b) => a - b), `${name}: exactly the base run set's seeds, once each`).toEqual([...baseSet.seeds].sort((a, b) => a - b));
+        const appliedHash = hashOf(ctl.ev.applied!);
+        for (const x of RUNS.calls) expect(hashOf(load(structuredClone(x.plan))), `${name}: seed ${x.seed} runs the variant plan`).toBe(appliedHash);
+        expect(run!.quick_seed).toBe(7);
+        expect(run!.seeds).toEqual([3, 7, 11, 19, 23]);
+        expect([...run!.pairing.keys()], `${name}: pairing reported for every base seed`).toEqual([3, 7, 11, 19, 23]);
+        expect(ctl.pairing(), `${name}: reported pairing level`).toBe(level);
+        // Paired over the executed seeds: none left out; a seed the variant lacks is named.
+        const rec = (seed: number) => ({ seed, summary: { metrics: { m: seed }, per_space: {} } }) as unknown as RunRecord;
+        const both = pairedDifference(baseSet.seeds.map(rec), ran.map(rec));
+        expect(both.seeds).toEqual([3, 7, 11, 19, 23]);
+        expect(both.unpaired).toEqual([]);
+        expect(pairedDifference(baseSet.seeds.map(rec), ran.filter((x) => x !== 19).map(rec)).unpaired).toEqual([19]);
+      } finally {
+        ctl.dispose();
+      }
+    }
   });
 
   it('runset.paired_difference_ci', () => {
