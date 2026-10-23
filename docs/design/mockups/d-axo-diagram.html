@@ -256,7 +256,7 @@ function build() {
 
   for (const r of D.rooms) {
     const s = new THREE.Shape(r.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    const fl = ids.has(r.id) ? pal.tintOn : CORE.has(r.tag) ? (PRE.plan ? col(pal.core).lerp(col(pal.top), 0.55).getStyle() : pal.core) : (r.circ || CIRC.has(r.tag)) ? pal.circ : pal.floor;
+    const fl = ids.has(r.id) && !PRE.after ? pal.tintOn : ids.has(r.id) ? pal.floor : CORE.has(r.tag) ? (PRE.plan ? col(pal.core).lerp(col(pal.top), 0.55).getStyle() : pal.core) : (r.circ || CIRC.has(r.tag)) ? pal.circ : pal.floor;
     add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.35), fl, pal.cap, pal.cap), 'slab');
     if (r.tag === 'stair' && inFocus(...centroid(r.poly))) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of r.poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -330,12 +330,12 @@ function build() {
     const coreRooms = D.rooms.filter((r) => CORE.has(r.tag) || r.tag === 'other' && /Support|IDF|Coat/.test(r.label)), cx0 = Math.min(...coreRooms.flatMap((r) => r.poly.map((q) => q[0]))), cx1 = Math.max(...coreRooms.flatMap((r) => r.poly.map((q) => q[0]))), oy2 = y1 + 1.2;
     dim.push(x0, oy2, 0.02, x1, oy2, 0.02); for (const x of [x0, cx0, cx1, x1]) dim.push(x - t, oy2 - t, 0.02, x + t, oy2 + t, 0.02, x, y1 + 0.4, 0.02, x, oy2 + 0.3, 0.02);
     dimObj = fatLines(dim, 0.6, ink); world.add(dimObj);
-    dimLabels.push({ p: [(x0 + x1) / 2, oy], text: `${(x1 - x0).toFixed(1)} m` }, { p: [ox, (y0 + y1) / 2], text: `${(y1 - y0).toFixed(1)} m` }, { p: [(x0 + cx0) / 2, oy2], text: `west wing ${(cx0 - x0).toFixed(1)}` }, { p: [(cx0 + cx1) / 2, oy2], text: `core ${(cx1 - cx0).toFixed(1)}` }, { p: [(cx1 + x1) / 2, oy2], text: `east wing ${(x1 - cx1).toFixed(1)}` });
+    dimLabels.push({ p: [(x0 + x1) / 2, oy], text: `${(x1 - x0).toFixed(1)} m` }, { p: [ox, (y0 + y1) / 2], text: `${(y1 - y0).toFixed(1)} m` }, { p: [(x0 + cx0) / 2, oy2], text: `west wing ${(cx0 - x0).toFixed(1)}` }, { p: [(cx0 + cx1) / 2, oy2], text: `centre ${(cx1 - cx0).toFixed(1)}` }, { p: [(cx1 + x1) / 2, oy2], text: `east wing ${(x1 - cx1).toFixed(1)}` });
   }
   document.getElementById('dims').innerHTML = dimLabels.map((d) => `<span class="dim">${d.text}</span>`).join('');
 
   // ---- the findings. Colour rule: accent fill = simulated; accent lines = plan geometry; black dotted = proposal ----
-  world.add(fatLines(allIds.reduce((o, id) => ringSeg(roomById.get(id).poly, 0.03, o), []), 1.5, acc));
+  world.add(fatLines(allIds.reduce((o, id) => ringSeg(roomById.get(id).poly, 0.03, o), []), 1.5, PRE.after ? ink.clone().lerp(paper, 0.4) : acc)); // the after option has no simulated result, so no accent fill or outline
   const tri = [], dots = [];
   if (route && !PRE.after) {
     const seg = [];
@@ -348,7 +348,7 @@ function build() {
     const dimA = [], dimI = [];
     route.pinches.forEach(({ a, b, w }) => {
       const tgt = w < 1.1 ? dimA : dimI, dx = b[0] - a[0], dy = b[1] - a[1], Ld = Math.hypot(dx, dy) || 1, tx = ((dx + dy) / Ld) * 0.14, ty = ((dy - dx) / Ld) * 0.14;
-      tgt.push(a[0], a[1], 0.06, b[0], b[1], 0.06, a[0] - tx, a[1] - ty, 0.06, a[0] + tx, a[1] + ty, 0.06, b[0] - tx, b[1] - ty, 0.06, b[0] + tx, b[1] + ty, 0.06);
+      tgt.push(a[0], a[1], 0.06, b[0], b[1], 0.06, a[0] - tx * 1.6, a[1] - ty * 1.6, 0.06, a[0] + tx * 1.6, a[1] + ty * 1.6, 0.06, b[0] - tx * 1.6, b[1] - ty * 1.6, 0.06, b[0] + tx * 1.6, b[1] + ty * 1.6, 0.06);
     });
     if (dimA.length) world.add(fatLines(dimA, 1.2, acc));
     if (dimI.length) world.add(fatLines(dimI, 1.0, ink));
@@ -386,10 +386,10 @@ function build() {
       world.add(flatMesh(band, pal.top, 0.82)); // paper-white aisle over the tint
       world.add(fatLines(polySeg(r, 0.045, polySeg(l, 0.045)), 1.0, ink, { dash: [0.12, 0.18] }));
       const gh = []; for (const o of hits) ringSeg(o.poly, PRE.after ? 0.02 : Math.min(o.h ?? 0.74, 1.4) + 0.02, gh);
-      if (gh.length) world.add(fatLines(gh, 1.0, ink)); // solid: only the route is dashed and only the Move is dotted
-      if (PRE.after) { const fill = []; for (const o of hits) { const tr = THREE.ShapeUtils.triangulateShape(o.poly.map(([x, y]) => new THREE.Vector2(x, y)), []); for (const [a, b, c] of tr) fill.push(o.poly[a][0], o.poly[a][1], 0.018, o.poly[b][0], o.poly[b][1], 0.018, o.poly[c][0], o.poly[c][1], 0.018); } if (fill.length) world.add(flatMesh(fill, col(pal.core).getStyle())); }
+      if (gh.length) world.add(fatLines(gh, PRE.after ? 0.5 : 1.0, ink, PRE.after ? { dash: [0.2, 0.15] } : {})); // after: old positions, thin dashed // solid: only the route is dashed and only the Move is dotted
+      if (false) { const fill = []; for (const o of hits) { const tr = THREE.ShapeUtils.triangulateShape(o.poly.map(([x, y]) => new THREE.Vector2(x, y)), []); for (const [a, b, c] of tr) fill.push(o.poly[a][0], o.poly[a][1], 0.018, o.poly[b][0], o.poly[b][1], 0.018, o.poly[c][0], o.poly[c][1], 0.018); } if (fill.length) world.add(flatMesh(fill, col(pal.core).getStyle())); }
       { const k = Math.floor(t.length / 2), a = l[k], b = r[k]; world.add(fatLines([a[0], a[1], 0.05, b[0], b[1], 0.05], 0.8, ink)); notes.push({ p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z: 0.1, text: '1.6 m', cls: 'ink', pri: 1 }); } // the proposed clear width, dimensioned across the aisle
-      if (PRE.after) world.add(fatLines(polySeg(t, 0.05), 2.0, ink, { dash: [0.5, 0.35] }));
+      // after: the aisle is the dotted band alone (the legend's Move)
       const mid = l[Math.floor(l.length / 2)];
       notes.push({ p: mid, z: 0.1, text: `MOVE · sketch · ${hits.length} ${hits.length === 1 ? 'desk' : 'desks'} re-planned`, cls: 'ink', pri: 1 });
     }
@@ -440,6 +440,7 @@ const frameZoom = () => {
 if (PRE.plan) controls.enableRotate = false;
 function setAngle(i, instant) {
   angle = i; const az = AZ[i], R = 200, t = PRE.plan && PRE.view === 'fit' ? new THREE.Vector3(bbox.cx, bbox.cy, 0) : focusPt();
+  if (PRE.plan && PRE.view === 'close' && !PRE.embed) t.x -= ((cam.right - cam.left) / frameZoom()) * 0.15; // enlarged plan: the room in the right 70 %, the callout in the margin
   const to = PRE.plan ? t.clone().add(new THREE.Vector3(0, 0, R)) : t.clone().add(new THREE.Vector3(R * Math.cos(EL) * Math.cos(az), R * Math.cos(EL) * Math.sin(az), R * Math.sin(EL)));
   if (instant) { cam.position.copy(to); controls.target.copy(t); cam.zoom = frameZoom(); cam.updateProjectionMatrix(); tw.k = 1; return; }
   tw.from = cam.position.clone(); tw.to = to; tw.tf = controls.target.clone(); tw.tt = t; tw.zf = cam.zoom; tw.zt = frameZoom(); tw.k = 0;
@@ -461,8 +462,12 @@ function drawList() {
   const box = document.getElementById('callout');
   if (!current) { box.innerHTML = `<div class="n">Whole floor</div><div class="t">4 findings, worst first</div><div class="v">Each finding's rooms are outlined; click a number for its route and Move.</div>`; }
   else { const f = FINDINGS[current - 1], r = routes[current]; box.innerHTML = `<div class="n">Finding ${f.n}</div><div class="t">${f.title}</div><div class="v">${METRIC[f.n]}${r?.only?.length ? `<br>${r.only.length} rooms have no other way to a corridor` : ''}<br>5-day mean · ${BASIS(f)}</div>`; }
-  document.getElementById('tags').innerHTML = roomTags().flatMap(([id, ns]) => ns.map((n) => `<button class="tag ${n === current ? 'on' : ''}" data-n="${n}" data-room="${id}" aria-label="Finding ${n}">${n}</button>`)).join(''); // one disc per finding, never a range-like '1-4'
-  if (PRE.caption) document.getElementById('caption').innerHTML = `<div class="k">${PRE.caption[0]}</div><div class="h">${PRE.caption[1]}</div><div class="s">${PRE.caption[2]}</div>`;
+  document.getElementById('tags').innerHTML = roomTags().flatMap(([id, ns]) => ns.map((n) => `<button class="tag ${n === current && !PRE.after ? 'on' : ''}" data-n="${n}" data-room="${id}" aria-label="Finding ${n}">${n}</button>`)).join(''); // one disc per finding, never a range-like '1-4'
+  if (PRE.caption) { // the after side states its trade-off, from geometry: places lost and finding 4
+    const lost = PRE.after ? D.targets.filter((t) => (t.type === 'desk' || t.type === 'seat') && moveHits[current].some((o) => polyD(o.poly, t.p) < 0.9)).length : 0;
+    const sub = PRE.after ? `${PRE.caption[2]} · ${lost} places lost unless re-placed elsewhere · finding 4 (peak 16.8 for 16 places) gets worse · 28 person-min a day → re-run pending` : PRE.caption[2];
+    document.getElementById('caption').innerHTML = `<div class="k">${PRE.caption[0]}</div><div class="h">${PRE.caption[1]}</div><div class="s">${sub}</div>`;
+  }
 }
 const select = (n) => { current = n; drawList(); legend(); build(); setAngle(angle); };
 document.getElementById('list').addEventListener('click', (e) => { const it = e.target.closest('.f'); if (it) select(+it.dataset.n); });
@@ -527,7 +532,7 @@ if (PRE.plan) {
   };
   D.rooms.forEach((r) => (poles[r.id] = pole(r.poly)));
   const roomsAll = D.rooms.filter((r) => r.tag !== 'cellular').map((r) => ({ r, ...poles[r.id], a: area(r.poly), n: name(r) }));
-  document.getElementById('labels').innerHTML = roomsAll.map(({ r, p, rad, a, n }) => `<div class="rl" data-x="${p[0]}" data-y="${p[1]}" data-rad="${rad}" data-full="${n}" data-abbr="${abbr(n)}" title="${r.label}"><b>${n}</b><span>${a > 12 ? `${Math.round(a)} m²` : ''}</span>${CAP[r.label] && !current ? `<i class="cap">${CAP[r.label]}</i>` : ''}</div>`).join('');
+  document.getElementById('labels').innerHTML = roomsAll.map(({ r, p, rad, a, n }) => `<div class="rl" data-room="${r.id}" data-x="${p[0]}" data-y="${p[1]}" data-rad="${rad}" data-full="${n}" data-abbr="${abbr(n)}" title="${r.label}"><b>${n}</b><span>${a > 12 ? `${Math.round(a)} m²` : ''}</span>${CAP[r.label] && !current ? `<i class="cap">${CAP[r.label]}</i>` : ''}</div>`).join('');
   document.querySelectorAll('.bar button[data-a]').forEach((b) => (b.style.display = 'none'));
   document.querySelector('.bar button[data-fit]').textContent = 'Plan, north up';
   document.querySelector('.cut').style.display = 'none';
@@ -561,23 +566,27 @@ renderer.setAnimationLoop((now) => {
   document.getElementById('northG').setAttribute('transform', `rotate(${(-Math.atan2(n.x, n.y) * 180) / Math.PI} 14 14)`);
   const [ax0, ay0] = toScreen(bbox.cx, bbox.cy, 0), [ax1, ay1] = toScreen(bbox.cx + 10, bbox.cy, 0);
   document.getElementById('scale').style.width = `${Math.hypot(ax1 - ax0, ay1 - ay0) + 16}px`;
+  const labelBox = {}; // plan: each label's screen box, so tags sit beside it rather than on it
   if (PRE.plan) { // labels: full name if it fits the room's open circle, else the abbreviation, else the area alone, else nothing
     const pxm = Math.hypot(ax1 - ax0, ay1 - ay0) / 10;
     document.querySelectorAll('.rl').forEach((el) => {
-      const [px, py] = toScreen(+el.dataset.x, +el.dataset.y, 0), room = 2 * +el.dataset.rad * pxm - 6, b = el.querySelector('b'), s = el.querySelector('span');
+      const [px, py] = toScreen(+el.dataset.x, +el.dataset.y, 0), room = 2 * +el.dataset.rad * pxm - 6, b = el.querySelector('b'), s = el.querySelector('span'), cap = el.querySelector('.cap');
       const fits = (t) => t.length * 6.3 <= room;
       b.textContent = fits(el.dataset.full) ? el.dataset.full : el.dataset.abbr && fits(el.dataset.abbr) ? el.dataset.abbr : '';
       s.style.display = room > 34 ? '' : 'none';
-      el.style.display = b.textContent || s.style.display === '' ? '' : 'none';
+      if (cap) cap.style.display = cap.textContent.length * 5.4 <= room ? '' : 'none';
+      const inside = px > 30 && px < W - 30 && py > 14 && py < Hh - 14; // a label the canvas edge would cut is dropped
+      el.style.display = inside && (b.textContent || s.style.display === '') ? '' : 'none';
       el.style.left = `${px}px`; el.style.top = `${py}px`;
+      labelBox[el.dataset.room] = [px, py, el.style.display === 'none' ? 0 : el.offsetWidth];
     });
   }
   let activeTag = null;
   document.querySelectorAll('.dim').forEach((el, k) => { const [px, py] = toScreen(dimLabels[k].p[0], dimLabels[k].p[1], 0); el.style.left = `${px}px`; el.style.top = `${py}px`; el.style.display = cam.zoom > 1.3 ? 'none' : ''; });
   if (dimObj) dimObj.visible = cam.zoom <= 1.3; // sheet dimensions belong to the whole-floor view
-  // tags: one disc per finding; in plan just above the room's label point, side by side when a room carries two
+  // tags: one disc per finding; in plan to the right of the room's label, side by side when a room carries two
   const tagSeen = {};
-  document.querySelectorAll('.tag').forEach((t) => { const id = t.dataset.room, P = roomById.get(id).poly, [x, y] = PRE.plan && poles[id] ? [poles[id].p[0], poles[id].p[1] + 1.1] : centroid(P), [px, py] = toScreen(x, y, wallH + 0.6), k = (tagSeen[id] = (tagSeen[id] ?? -1) + 1); t.style.left = `${px + k * 20}px`; t.style.top = `${py}px`; if (t.classList.contains('on') && !activeTag) activeTag = [px + k * 20, py]; });
+  document.querySelectorAll('.tag').forEach((t) => { const id = t.dataset.room, k = (tagSeen[id] = (tagSeen[id] ?? -1) + 1); let px, py; if (PRE.plan && labelBox[id]) { const [lx, ly, lw] = labelBox[id]; px = lx + lw / 2 + 14 + k * 20; py = ly - 4; } else { [px, py] = toScreen(...centroid(roomById.get(id).poly), wallH + 0.6); px += k * 20; } t.style.left = `${px}px`; t.style.top = `${py}px`; if (t.classList.contains('on') && !activeTag) activeTag = [px, py]; });
   // notes: higher priority keeps its place; a colliding note steps down a line; none runs off the canvas
   const placed = [];
   document.querySelectorAll('.note').forEach((el, k) => { let [px, py] = toScreen(notes[k].p[0], notes[k].p[1], notes[k].z); px += 10; py -= 9; const w = el.offsetWidth || 160; px = Math.min(px, W - w - 8); while (placed.some(([qx, qy, qw]) => px < qx + qw && qx < px + w && Math.abs(qy - py) < 18)) py += 19; placed.push([px, py, w]); el.style.left = `${px}px`; el.style.top = `${py}px`; });
@@ -589,7 +598,7 @@ renderer.setAnimationLoop((now) => {
     cy = Math.max(64, Math.min(Hh - 160, sy0 - 40));
   }
   callout.style.display = PRE.embed ? 'none' : ''; callout.style.left = `${cx}px`; callout.style.top = `${cy}px`;
-  if (activeTag && !PRE.embed && current) { const lx = activeTag[0] < cx ? cx : cx + 236, ly = cy + 22; lead.setAttribute('points', `${lx},${ly} ${lx + (activeTag[0] < cx ? -12 : 12)},${ly} ${activeTag[0]},${activeTag[1]}`); }
+  if (activeTag && !PRE.embed && current && cam.zoom > 1.2) { const lx = activeTag[0] < cx ? cx : cx + 236, ly = cy + 22; lead.setAttribute('points', `${lx},${ly} ${lx + (activeTag[0] < cx ? -12 : 12)},${ly} ${activeTag[0]},${activeTag[1]}`); }
   else lead.setAttribute('points', '');
   renderer.clear(); // the outline pass does not clear, and the buffer is preserved: clear or zooming leaves ghosts
   effect.render(scene, cam);
