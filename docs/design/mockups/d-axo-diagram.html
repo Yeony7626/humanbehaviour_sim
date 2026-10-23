@@ -61,7 +61,7 @@
     .views { left: 16px; bottom: 16px; }
   }
 </style>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/", "polygon-clipping": "https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm" } }</script>
 <script src="seagram-a.js"></script>
 </head>
 <body>
@@ -97,6 +97,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly, nearestObstacle } from './shared.js';
 import { figureKit } from './scalefigures.js';
+import polygonClipping from 'https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm';
 
 const D = window.SEAGRAM;
 // Palettes drawn from the owner's references: orange on white, mustard on forest green, red on grey.
@@ -105,6 +106,14 @@ const PAL = {
   forest: { bg: '#5a6b4c', panel: '#eef0e8', ink: '#22301c', ink2: '#56634d', accent: '#e8a317', top: '#eef0e8', sideA: '#dfe3d6', sideB: '#cfd5c4', cap: '#9aa58d', edge: '#7d8a72', floor: '#e9ece2', tint: '#f6e3b4', fig: '#3f5236' },
   red: { bg: '#f4f4f4', panel: '#ffffff', ink: '#232323', ink2: '#6e6e6e', accent: '#e8412c', top: '#ffffff', sideA: '#e9e9e9', sideB: '#d6d6d6', cap: '#bdbdbd', edge: '#3a3a3a', floor: '#ffffff', tint: '#fbd9d3', fig: '#2a2a2a' },
 };
+// Merged wall outline in plan: every wall piece as a rectangle (thickness across, half a thickness past each end so
+// corners close), unioned once. Door openings stay open because the pieces already stop at the doors.
+const wallOutline = polygonClipping.union(...walls.map((w) => {
+  const t = w.ext ? 0.32 : 0.12, L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+  const ux = (w.b[0] - w.a[0]) / L, uy = (w.b[1] - w.a[1]) / L, nx = -uy * t / 2, ny = ux * t / 2, ex = ux * t / 2, ey = uy * t / 2;
+  const a = [w.a[0] - ex, w.a[1] - ey], b = [w.b[0] + ex, w.b[1] + ey];
+  return [[[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]]];
+}));
 let pal = PAL.orange, current = 1, angle = 0, zoomTo = null, wallH = 2.4; // wall cut height, m (walls only; people keep their size)
 
 // ---------- flat diagram tones: colour each face by which way it faces ----------
@@ -153,12 +162,11 @@ function build() {
     m.material.userData.outlineParameters = { visible: false };
     m.position.z = 0.01; world.add(m);
   }
-  // walls, cut at 2.4 m: poché caps
-  const H = wallH;
-  for (const w of walls) {
-    const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), t = w.ext ? 0.32 : 0.12;
-    // interior ends stop just inside the wall they meet, so their edges are hidden instead of drawing a seam on its face
-    add(tone(place(new THREE.BoxGeometry(L + (w.ext ? t : t * 0.9), t, H), (w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2, H / 2, Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0])), pal.cap, pal.sideA, pal.sideB));
+  // walls, cut at wallH with poché caps: one extrusion of the merged wall outline, so butt joints draw no lines
+  for (const [outer, ...holes] of wallOutline) {
+    const ring = (r) => r.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
+    const s = new THREE.Shape(ring(outer)); s.holes = holes.map((h) => new THREE.Path(ring(h)));
+    add(tone(new THREE.ExtrudeGeometry(s, { depth: wallH, bevelEnabled: false }), pal.cap, pal.sideA, pal.sideB));
   }
   // furniture: the fixture's obstacles; accent where the finding is
   for (const o of D.obstacles) {
