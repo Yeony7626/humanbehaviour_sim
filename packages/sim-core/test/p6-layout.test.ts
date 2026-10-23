@@ -16,10 +16,11 @@
 // Readings (gate author's; listed for the owner):
 //   * "place count" of a candidate = its target `add` edits of type desk or seat; it must also equal places.desk + places.seat.
 //   * "generated target" = a target the candidate adds or moves (target add / target modify edits).
-//   * "access point" is not defined in the spec: a target's access point is taken to be its `point`, and it is reached when
-//     the point lies within the chair zone (0.7 m, §11.4.2 meeting kit) of the connected aisle + keep-clear union.
-//   * The union is connected through positive-area overlap or a shared boundary of positive length; it reaches a passable
-//     threshold of the room when the threshold's midpoint lies in (or on) one of its polygons.
+//   * Access point (spec clarification 2026-10-22): the target's `point`, reached when it lies within 0.7 m (the chair zone)
+//     of the connected union of aisle and keep-clear polygons, and that union contains the midpoint of a passable threshold
+//     of the room (in or on one of its polygons, ≤ 1e-9 m). The union is connected through positive-area overlap or a shared
+//     boundary of positive length.
+//   * reasons (spec clarification): added elements named by id; added targets as the §11.2 `targets/*: N added` count.
 //   * Door keep-clear: besides the generator's own `keep_clear` (which must exist per door, reason "door"), the hand
 //     rectangle in `meta.doors_room_side` (width + 0.3 m each side × 1.5 m, room side; it contains the into-room leaf
 //     sector since every width ≤ 1.5 m) must be free of blocking footprints, so an empty or shrunken keep-clear cannot pass.
@@ -29,8 +30,12 @@
 //     makes hashes differ, so distinctness is also checked with the candidate's own id prefix replaced by one neutral token.
 //   * The cafe is generated with replace_drawn: true (its counter target is stated, so §11.4.1 read literally calls it
 //     drawn); the counter target must then be moved, not removed (kit rule).
-//   * Module graph: every import specifier (incl. `import type`, `export … from`, dynamic import) of src/layout/*.ts must
-//     resolve inside src/plan/, src/geom.ts or src/layout/; transitively nothing reaches src/sim.ts or src/record/.
+//   * Module graph (spec clarification 2026-10-22): every import specifier (incl. `import type`, `export … from`, dynamic
+//     import) of src/layout/*.ts must resolve inside src/plan/, src/geom.ts, src/layout/, or the pure, run-independent
+//     src/hash.ts and src/programmes/*. Transitively nothing that reads run results is reachable: src/sim.ts, src/record/*
+//     (run records, logs, keyframes, trajectories) and src/metrics/* (run metrics) except metrics/gazeConfig.ts (config
+//     defaults, no run data; reached through plan/loader → config.ts today), and nothing outside sim-core/src (no ui
+//     design-worker output).
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, normalize, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -217,16 +222,16 @@ function checkLayoutModuleGraph() {
   const files = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => join(dir, f));
   expect(files.length, 'src/layout/*.ts is not empty').toBeGreaterThan(0);
   const rel = (f: string) => relative(SRC, f).split(sep).join('/');
-  const allowed = (r: string) => r.startsWith('plan/') || r === 'geom.ts' || r.startsWith('layout/');
+  const allowed = (r: string) => r.startsWith('plan/') || r === 'geom.ts' || r.startsWith('layout/') || r === 'hash.ts' || r.startsWith('programmes/');
   for (const f of files) {
     for (const s of specifiers(readFileSync(f, 'utf8'))) {
-      expect(s.startsWith('.'), `${rel(f)} imports the package "${s}" (only src/plan, src/geom, src/layout allowed)`).toBe(true);
+      expect(s.startsWith('.'), `${rel(f)} imports the package "${s}" (only src/plan, src/geom, src/layout, src/hash, src/programmes allowed)`).toBe(true);
       const r = resolveTs(f, s);
       expect(r, `${rel(f)}: import "${s}" resolves to a file`).not.toBeNull();
-      expect(allowed(rel(r!)), `${rel(f)} imports ${rel(r!)} (only src/plan, src/geom, src/layout allowed)`).toBe(true);
+      expect(allowed(rel(r!)), `${rel(f)} imports ${rel(r!)} (only src/plan, src/geom, src/layout, src/hash, src/programmes allowed)`).toBe(true);
     }
   }
-  // Transitively: nothing reaches the simulation or its records.
+  // Transitively: nothing that reads run results is reachable.
   const seen = new Set<string>(), stack = [...files];
   while (stack.length) {
     const f = stack.pop()!;
@@ -234,7 +239,8 @@ function checkLayoutModuleGraph() {
     seen.add(f);
     for (const s of specifiers(readFileSync(f, 'utf8'))) if (s.startsWith('.')) { const r = resolveTs(f, s); if (r) stack.push(r); }
   }
-  for (const f of seen) expect(rel(f) === 'sim.ts' || rel(f).startsWith('record/'), `src/layout reaches ${rel(f)} (a simulation result)`).toBe(false);
+  const runResult = (r: string) => r.startsWith('..') || r === 'sim.ts' || r.startsWith('record/') || (r.startsWith('metrics/') && r !== 'metrics/gazeConfig.ts');
+  for (const f of seen) expect(runResult(rel(f)), `src/layout reaches ${rel(f)} (reads run results)`).toBe(false);
 }
 
 describe('P6 layout generator (spec §13 P6 Layout generator and suggest layouts)', () => {
@@ -414,13 +420,12 @@ describe('P6 layout generator (spec §13 P6 Layout generator and suggest layouts
         const usesSomething = addedElements(c).some((e) => resolveElement(e).use !== 'none');
         expect(cls.tier, `${tag}: tier 3 iff an added element has use ≠ "none" (added use: ${usesSomething})`).toBe(usesSomething ? 3 : 2);
         expect(cls.tier, `${tag}: tier for the ${id} kit (meta)`).toBe(m.tier);
-        // reasons name each added element (by id) and each added target (by id, or by the §11.2 `targets/*` count line).
+        // reasons name each added element by id and the added targets in the §11.2 form (`targets/*` added count).
         for (const e of addedElements(c)) expect(cls.reasons.some((r) => r.includes(e.id)), `${tag}: reasons name added element ${e.id}`).toBe(true);
         const ts = addedTargets(c);
         if (ts.length) {
-          const byId = ts.every((t) => cls.reasons.some((r) => r.includes(t.id)));
           const byCount = cls.reasons.some((r) => r.startsWith('targets/*') && new RegExp(`\\b${ts.length} added\\b`).test(r));
-          expect(byId || byCount, `${tag}: reasons name the ${ts.length} added targets (${cls.reasons.join(' | ')})`).toBe(true);
+          expect(byCount, `${tag}: reasons name the ${ts.length} added targets (${cls.reasons.join(' | ')})`).toBe(true);
         }
         // Cafe: no service point added; the existing counter target is moved (same id, new point), none added.
         if (META.cafe_counter.room === id) {
