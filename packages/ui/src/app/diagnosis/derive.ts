@@ -173,6 +173,9 @@ export interface Problem {
 }
 export interface Works { head: string; detail: string }
 export interface Capacity { desks: number; nia_m2: number; m2PerDesk: number; noun: string }
+/** plan.hash once per loaded plan object (a pure-JS SHA-256 of a large plan is not free; diagnose runs per render). */
+const planHashes = new WeakMap<Plan, string>();
+const planHashOf = (p: Plan) => { let h = planHashes.get(p); if (h === undefined) { h = hashOf(p); planHashes.set(p, h); } return h; };
 /** What the diagnosis was computed from (§2.6 "Library hash"; owner 2026-10-22, D1–D10, step 2). */
 export interface DiagnosisHeader { plan_hash: string; config_hash: string; library_hash: string }
 export interface Diagnosis { capacity: Capacity; problems: Problem[]; works: Works[]; seeds: string; simulated: boolean; header?: DiagnosisHeader }
@@ -579,7 +582,7 @@ export function diagnose(input: DiagInput): Diagnosis {
   }
 
   const ranked = rankProblems(out);
-  const header: DiagnosisHeader = { plan_hash: hashOf(plan), config_hash: configHash(cfg), library_hash: lib === LIBRARY ? LIBRARY_HASH : hashOf(lib) };
+  const header: DiagnosisHeader = { plan_hash: planHashOf(plan), config_hash: configHash(cfg), library_hash: lib === LIBRARY ? LIBRARY_HASH : hashOf(lib) };
   return { capacity: capacityOf(m), problems: ranked, works: worksOf(m, ranked, eg), seeds, simulated, header };
 }
 
