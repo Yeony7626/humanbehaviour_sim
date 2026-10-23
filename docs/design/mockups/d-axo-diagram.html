@@ -13,10 +13,10 @@
   ::selection { background: var(--accent); color: #fff; }
   .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; }
   .stage { position: relative; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) 44px; }
-  .canvasWrap { position: relative; min-height: 0; }
+  .canvasWrap { position: relative; min-height: 0; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; }
   svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-  .callout { position: absolute; width: 236px; pointer-events: none; background: var(--panel); padding: 10px 12px; }
+  .callout { position: absolute; width: 236px; pointer-events: none; background: color-mix(in srgb, var(--panel) 94%, transparent); padding: 10px 12px; }
   .callout .n { font-weight: 600; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accentText); }
   .callout .t { font-weight: 600; font-size: 15px; line-height: 19px; margin: 3px 0 4px; text-wrap: balance; }
   .callout .v { font-size: 12px; color: var(--ink2); line-height: 1.45; font-variant-numeric: tabular-nums; }
@@ -24,49 +24,54 @@
   .tag { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--panel); color: var(--ink); border: 1.2px solid var(--ink); cursor: pointer; padding: 0; font-family: inherit; }
   .tag.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .stamp { position: absolute; left: 68px; top: 32px; font-size: 11.5px; color: var(--ink2); }
-  .sbl { position: absolute; transform: translate(-50%, 4px); font-size: 10.5px; color: var(--ink2); font-variant-numeric: tabular-nums; pointer-events: none; }
-  .north { position: absolute; left: 28px; top: 24px; color: var(--ink); }
+  .note { position: absolute; transform: translate(10px, -50%); font-size: 11px; font-weight: 600; color: var(--accentText); background: color-mix(in srgb, var(--panel) 88%, transparent); padding: 1px 4px; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .note.ghost { font-weight: 500; color: var(--ink2); }
+  .stamp { position: absolute; left: 64px; top: 30px; font-size: 11.5px; color: var(--ink2); }
+  .scale { position: absolute; left: 20px; bottom: 12px; background: var(--panel); padding: 6px 8px 4px; font-size: 10.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .scale .b { height: 5px; border: 0.8px solid var(--ink); display: flex; }
+  .scale .b i { flex: 1; }
+  .scale .b i:nth-child(odd) { background: var(--ink); }
+  .scale .l { display: flex; justify-content: space-between; margin-top: 3px; }
+  .north { position: absolute; left: 24px; top: 20px; color: var(--ink); }
   .bar { display: flex; align-items: center; gap: 22px; padding: 0 28px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: var(--panel); font-size: 12px; }
   .bar button { font: inherit; background: none; border: 0; padding: 4px 0; color: var(--ink2); cursor: pointer; border-bottom: 1.5px solid transparent; }
   .bar button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
   .bar button:focus-visible, .f:focus-visible, .dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .bar .sep { flex: 1; }
-  aside { border-left: 1px solid var(--rule); background: var(--panel); display: flex; flex-direction: column; min-height: 0; overflow: auto; transition: background .4s; }
-  header { padding: 26px 26px 20px; border-bottom: 1px solid var(--rule); }
+  aside { border-left: 1px solid var(--rule); background: var(--panel); display: flex; flex-direction: column; min-height: 0; overflow: auto; scrollbar-width: none; transition: background .4s; }
+  aside::-webkit-scrollbar { display: none; }
+  header { padding: 24px 26px 18px; border-bottom: 1px solid var(--rule); }
   h1 { margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
   .sub { margin: 8px 0 0; font-size: 13.5px; color: var(--ink2); line-height: 1.45; }
-  .list { padding: 6px 26px 0; }
-  .f { display: grid; grid-template-columns: 22px 1fr; gap: 0 12px; padding: 13px 0; cursor: pointer; }
+  .list { padding: 4px 26px 0; }
+  .f { display: grid; grid-template-columns: 22px 1fr; gap: 0 12px; padding: 11px 0; cursor: pointer; }
   .f + .f { border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
   .f .k { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink3); padding-top: 1px; }
   .f.on .k { color: var(--accentText); }
   .f h2 { margin: 0; font-size: 14.5px; line-height: 1.3; font-weight: 600; }
   .f .m { margin-top: 3px; font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
   .f .m i { font-style: normal; color: var(--ink3); }
-  .f p { margin: 7px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); }
-  .f .mv { margin-top: 7px; font-size: 13px; line-height: 1.4; }
-  .f .mv span { font-weight: 600; }
-  .f:not(.on) p, .f:not(.on) .mv { display: none; }
+  .f p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); }
+  .f p span { color: var(--ink); font-weight: 600; }
+  .f:not(.on) p { display: none; }
   .f:hover h2 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .legend { margin: 14px 26px 0; padding-top: 14px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; align-items: center; font-size: 11.5px; color: var(--ink); }
+  .legend { margin: 10px 26px 0; padding-top: 12px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 30px 1fr; gap: 6px 10px; align-items: center; font-size: 11.5px; color: var(--ink); }
   .legend svg { display: block; }
-  .controls { margin: auto 26px 0; padding: 18px 0 22px; font-size: 12px; color: var(--ink2); }
-  .cut { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; color: var(--ink); margin-bottom: 14px; }
+  .controls { margin: auto 26px 0; padding: 14px 0 18px; font-size: 12px; color: var(--ink2); }
+  .cut { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; color: var(--ink); margin-bottom: 12px; }
   .cut output { justify-self: end; font-variant-numeric: tabular-nums; color: var(--ink2); }
   .cut input { grid-column: 1 / -1; width: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; height: 14px; }
   .cut input::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
   .cut input::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; border: 1.2px solid var(--ink); background: var(--panel); margin-top: -5px; }
   .cut input::-moz-range-track { height: 1px; background: var(--ink); }
   .cut input::-moz-range-thumb { width: 8px; height: 8px; border-radius: 50%; border: 1.2px solid var(--ink); background: var(--panel); }
-  .dots { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .dots { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
   .dots button { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--ink); padding: 0; cursor: pointer; }
   .dots button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--ink); }
   .fine { line-height: 1.45; }
   @media (max-width: 900px) {
     .page { grid-template-columns: 1fr; grid-template-rows: 72vh auto; height: auto; }
     aside { border-left: 0; border-top: 1px solid var(--rule); }
-    .callout, .stamp { display: none; }
+    .callout, .stamp, .note { display: none; }
     .bar { gap: 14px; padding: 0 16px; overflow-x: auto; }
   }
 </style>
@@ -80,10 +85,11 @@
       <canvas id="c"></canvas>
       <svg class="overlay" id="ov"><line id="lead" stroke-width="0.75"/><circle id="dot" r="3"/></svg>
       <div id="tags"></div>
-      <div id="sbl"></div>
+      <div id="notes"></div>
       <div class="callout" id="callout"></div>
       <svg class="north" width="28" height="40" viewBox="0 0 28 40" aria-label="North arrow"><g id="northG"><circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M14 3.5 L18 19 L14 16.5 L10 19 Z" fill="currentColor"/></g><text x="14" y="38" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" font-family="Geist, sans-serif">N</text></svg>
       <div class="stamp">People shown are illustrative, not simulated</div>
+      <div class="scale" id="scale"><div class="b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="l"><span>0</span><span>5</span><span>10 m</span></div></div>
     </div>
     <div class="bar" role="group" aria-label="View">
       <button data-fit aria-pressed="false">Whole floor</button>
@@ -99,8 +105,8 @@
     <div class="legend" id="legend"></div>
     <div class="controls">
       <label class="cut">Wall cut <output id="cutV">1.2 m</output><input id="cut" type="range" min="0.6" max="4.0" step="0.1" value="1.2" aria-label="Wall cut height in metres"></label>
-      <div class="dots" role="group" aria-label="Palette" id="pal"><button data-p="orange" aria-pressed="true" style="background:#f0641e" aria-label="Orange on white"></button><button data-p="forest" aria-pressed="false" style="background:#5a6b4c" aria-label="Mustard on forest"></button><button data-p="red" aria-pressed="false" style="background:#e8412c" aria-label="Red on grey"></button></div>
-      <div class="fine">Findings: plan diagnosis, mean of 5 simulated days. The route is derived from plan geometry (doors, furniture clearance), not from simulated flows.</div>
+      <div class="dots" role="group" aria-label="Palette" id="pal"><button data-p="orange" aria-pressed="true" style="background:#f0641e" title="Orange on white" aria-label="Orange on white"></button><button data-p="forest" aria-pressed="false" style="background:#5a6b4c" title="Mustard on forest" aria-label="Mustard on forest"></button><button data-p="red" aria-pressed="false" style="background:#e8412c" title="Red on grey" aria-label="Red on grey"></button></div>
+      <div class="fine">Findings: plan diagnosis, mean of 5 simulated days. Routes, clear widths and the Move are drawn from plan geometry, not simulated.</div>
     </div>
   </aside>
 </div>
@@ -112,23 +118,21 @@ import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly, nearestObstacle, throughRoute } from './shared.js';
+import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly, nearestObstacle, throughRoute, serviceRoute } from './shared.js';
 import { figureKit } from './scalefigures.js';
 import polygonClipping from 'https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm';
 
 const D = window.SEAGRAM;
-// Palettes from the owner's references. Only colour changes between them; the value structure (black poché,
-// light model, one accent) stays.
+// Palettes from the owner's references. Only colour changes; the value structure (black poché, light model, one accent) stays.
 const PAL = {
-  orange: { bg: '#ffffff', panel: '#ffffff', ink: '#1b1b1b', ink2: '#6b6b6b', ink3: '#9a9a9a', accent: '#f0641e', accentText: '#d4520f', top: '#ffffff', sideA: '#f1f1f1', sideB: '#e2e2e2', cap: '#1b1b1b', edge: '#1b1b1b', floor: '#ffffff', circ: '#f5f5f5', core: '#e6e6e6', tint: '#fff2ea' },
-  forest: { bg: '#4f5f43', panel: '#eef0e8', ink: '#22301c', ink2: '#56634d', ink3: '#86917c', accent: '#e8a317', accentText: '#a86f00', top: '#eef0e8', sideA: '#dfe3d6', sideB: '#cfd5c4', cap: '#22301c', edge: '#2f3d28', floor: '#eef0e8', circ: '#e3e7da', core: '#d3d9c8', tint: '#f6e7bf' },
-  red: { bg: '#f4f4f4', panel: '#ffffff', ink: '#232323', ink2: '#6e6e6e', ink3: '#9e9e9e', accent: '#e8412c', accentText: '#c4321f', top: '#ffffff', sideA: '#e9e9e9', sideB: '#d6d6d6', cap: '#232323', edge: '#232323', floor: '#ffffff', circ: '#f3f3f3', core: '#e2e2e2', tint: '#fdecea' },
+  orange: { bg: '#ffffff', panel: '#ffffff', ink: '#1b1b1b', ink2: '#6b6b6b', ink3: '#9a9a9a', accent: '#f0641e', accentText: '#d4520f', top: '#ffffff', sideA: '#f1f1f1', sideB: '#e2e2e2', cap: '#1b1b1b', edge: '#1b1b1b', floor: '#ffffff', circ: '#f5f5f5', core: '#e6e6e6', tint: '#fff2ea', tintOn: '#fde3d4' },
+  forest: { bg: '#4f5f43', panel: '#eef0e8', ink: '#22301c', ink2: '#56634d', ink3: '#86917c', accent: '#e8a317', accentText: '#a86f00', top: '#eef0e8', sideA: '#dfe3d6', sideB: '#cfd5c4', cap: '#22301c', edge: '#2f3d28', floor: '#eef0e8', circ: '#e3e7da', core: '#d3d9c8', tint: '#f6ecd0', tintOn: '#f3dc9f' },
+  red: { bg: '#f4f4f4', panel: '#ffffff', ink: '#232323', ink2: '#6e6e6e', ink3: '#9e9e9e', accent: '#e8412c', accentText: '#c4321f', top: '#ffffff', sideA: '#e9e9e9', sideB: '#d6d6d6', cap: '#232323', edge: '#232323', floor: '#ffffff', circ: '#f3f3f3', core: '#e2e2e2', tint: '#fdeeec', tintOn: '#fad3ce' },
 };
 const CORE = new Set(['stair', 'wc', 'print-aux', 'elevator-lobby']), CIRC = new Set(['corridor', 'reception']);
 const inAnyRoom = (x, y) => D.rooms.some((r) => inPoly(r.poly, x, y));
 
-// Merged wall outline in plan: every wall piece as a rectangle (thickness across, half a thickness past each end so
-// corners close), unioned once, so butt joints draw no lines. Exterior 0.45 m, partitions 0.10 m.
+// Merged wall outline in plan, unioned once so butt joints draw no lines. Exterior 0.45 m, partitions 0.10 m.
 const T_EXT = 0.45, T_INT = 0.1;
 const wallOutline = polygonClipping.union(...walls.map((w) => {
   const t = w.ext ? T_EXT : T_INT, L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
@@ -136,10 +140,12 @@ const wallOutline = polygonClipping.union(...walls.map((w) => {
   const a = [w.a[0] - ex, w.a[1] - ey], b = [w.b[0] + ex, w.b[1] + ey];
   return [[[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]]];
 }));
-const routes = Object.fromEntries(FINDINGS.map((f) => [f.n, f.n === 1 || f.n === 3 ? throughRoute(findingRooms(f)[0]) : null]));
+// one geometric reading per finding: through-routes for 1 and 3, the door-to-counter route for 2, none for 4
+const routes = { 1: throughRoute(findingRooms(FINDINGS[0])[0]), 2: serviceRoute(findingRooms(FINDINGS[1])[0], 'L02-counter-cafe'), 3: throughRoute(findingRooms(FINDINGS[2])[0]), 4: null };
+const deskObstacles = new Set(D.obstacles.filter((o) => D.targets.some((t) => t.type === 'desk' && nearestObstacleTo(o, t.p) < 0.9)).map((o) => o.id));
+function nearestObstacleTo(o, [x, y]) { let d = Infinity; for (let k = 0; k < o.poly.length; k++) { const a = o.poly[k], b = o.poly[(k + 1) % o.poly.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y)); } return d; }
 let pal = PAL.orange, current = 1, angle = 0, zoomTo = null, wallH = 1.2; // wall cut, m (walls only; people keep their size)
 
-// ---------- flat diagram tones: colour each face by which way it faces ----------
 const col = (h) => new THREE.Color(h);
 function tone(geo, top, sideA, sideB, bottom = sideB) {
   geo = geo.index ? geo.toNonIndexed() : geo;
@@ -152,6 +158,15 @@ function tone(geo, top, sideA, sideB, bottom = sideB) {
   geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return geo;
 }
+// offset a polyline sideways by d (miter by averaging neighbouring normals)
+function offset(pts, d) {
+  return pts.map((p, k) => {
+    const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    return [p[0] - (dy / L) * d, p[1] + (dx / L) * d];
+  });
+}
+const polySeg = (pts, z, out = []) => { for (let k = 1; k < pts.length; k++) out.push(pts[k - 1][0], pts[k - 1][1], z, pts[k][0], pts[k][1], z); return out; };
+const ringSeg = (P, z, out = []) => polySeg([...P, P[0]], z, out);
 
 const canvas = document.getElementById('c'), wrap = document.getElementById('wrap');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -169,17 +184,17 @@ const fatLines = (pts, w, color, o = {}) => {
   if (o.dash) l.computeLineDistances();
   return l;
 };
-let world;
+const flatMesh = (tris, color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3)); const m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return new THREE.Mesh(g, m); };
+let world, notes = [];
 
 function build() {
   if (world) { scene.remove(world); world.traverse((o) => { o.geometry?.dispose(); }); }
-  lineMats.length = 0;
+  lineMats.length = 0; notes = [];
   world = new THREE.Group(); scene.add(world);
   const f = FINDINGS[current - 1], ids = new Set(findingRooms(f)), route = routes[current];
   const flat = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   flat.userData.outlineParameters = { visible: false };
-  // Line weights, heaviest to lightest, like a drawing set
-  const L = { cutExt: [], cut: [], slab: [], profile: [], furn: [], chair: [], swing: [] };
+  const L = { cutExt: [], cut: [], slab: [], profile: [], furn: [], chair: [], swing: [], tread: [] };
   const solids = [];
   const add = (geo, cls) => {
     solids.push(geo);
@@ -188,7 +203,6 @@ function build() {
       const z0 = p[i + 2], z1 = p[i + 5], seg = p.slice(i, i + 6);
       if (cls === 'wall') {
         if (!(Math.abs(z0 - wallH) < e && Math.abs(z1 - wallH) < e)) { L.profile.push(...seg); continue; }
-        // section cut: the perimeter (one side outside every room) is drawn heavier than partitions
         const mx = (p[i] + p[i + 3]) / 2, my = (p[i + 1] + p[i + 4]) / 2, dx = p[i + 3] - p[i], dy = p[i + 4] - p[i + 1], len = Math.hypot(dx, dy) || 1;
         const ox = (-dy / len) * 0.35, oy = (dx / len) * 0.35;
         L[!inAnyRoom(mx + ox, my + oy) || !inAnyRoom(mx - ox, my - oy) ? 'cutExt' : 'cut'].push(...seg);
@@ -198,29 +212,35 @@ function build() {
   };
   const place = (geo, x, y, z, rz = 0) => geo.rotateZ(rz).translate(x, y, z);
 
-  // slab, one piece per room; core and corridors on a darker floor so they read as the building's circulation
   for (const r of D.rooms) {
     const s = new THREE.Shape(r.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    const fl = ids.has(r.id) ? pal.tint : CORE.has(r.tag) ? pal.core : (r.circ || CIRC.has(r.tag)) ? pal.circ : pal.floor;
+    const fl = ids.has(r.id) ? pal.tintOn : CORE.has(r.tag) ? pal.core : (r.circ || CIRC.has(r.tag)) ? pal.circ : pal.floor;
     add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.35), fl, pal.cap, pal.cap), 'slab');
-    if (r.tag === 'stair') { // treads, 0.28 m going, across the stair's short side
+    if (r.tag === 'stair') { // two flights, 1.1 m wide, 16 treads of 0.28 m, from one short end; the rest is landing
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of r.poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-      const alongX = x1 - x0 > y1 - y0;
-      for (let t = (alongX ? x0 : y0) + 0.28; t < (alongX ? x1 : y1) - 0.1; t += 0.28) L.swing.push(...(alongX ? [t, y0 + 0.1, 0.02, t, y1 - 0.1, 0.02] : [x0 + 0.1, t, 0.02, x1 - 0.1, t, 0.02]));
+      const alongX = x1 - x0 > y1 - y0, run = Math.min(4.48, (alongX ? x1 - x0 : y1 - y0) - 1.4);
+      for (const [a, b] of alongX ? [[y0 + 0.15, y0 + 1.25], [y1 - 1.25, y1 - 0.15]] : [[x0 + 0.15, x0 + 1.25], [x1 - 1.25, x1 - 0.15]]) {
+        const s0 = (alongX ? x0 : y0) + 1.2;
+        for (let t = 0; t <= run + 1e-6; t += 0.28) L.tread.push(...(alongX ? [s0 + t, a, 0.02, s0 + t, b, 0.02] : [a, s0 + t, 0.02, b, s0 + t, 0.02]));
+        L.tread.push(...(alongX ? [s0, a, 0.02, s0 + run, a, 0.02, s0, b, 0.02, s0 + run, b, 0.02] : [a, s0, 0.02, a, s0 + run, 0.02, b, s0, 0.02, b, s0 + run, 0.02]));
+      }
     }
   }
-  // walls, cut at wallH with poché caps
+  for (const l of D.links) if (l.type === 'elevator') { const [x, y] = l.p, h = 0.8; L.swing.push(...ringSeg([[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h]], 0.02), x - h, y - h, 0.02, x + h, y + h, 0.02, x + h, y - h, 0.02, x - h, y + h, 0.02); }
   for (const [outer, ...holes] of wallOutline) {
     const ring = (r) => r.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
     const s = new THREE.Shape(ring(outer)); s.holes = holes.map((h) => new THREE.Path(ring(h)));
     add(tone(new THREE.ExtrudeGeometry(s, { depth: wallH, bevelEnabled: false }), pal.cap, pal.sideA, pal.sideB), 'wall');
   }
-  // furniture: the fixture's obstacles, all in the white model (the finding is the route, not the desks)
+  // furniture: desks as a top and two end panels, everything else as a solid
   for (const o of D.obstacles) {
-    const s = new THREE.Shape(o.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    add(tone(new THREE.ExtrudeGeometry(s, { depth: Math.min(o.h ?? 0.74, 1.4), bevelEnabled: false }), pal.top, pal.sideA, pal.sideB), 'furn');
+    const s = new THREE.Shape(o.poly.map(([x, y]) => new THREE.Vector2(x, y))), h = Math.min(o.h ?? 0.74, 1.4);
+    if (!deskObstacles.has(o.id)) { add(tone(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), pal.top, pal.sideA, pal.sideB), 'furn'); continue; }
+    add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }).translate(0, 0, 0.71), pal.top, pal.sideA, pal.sideB), 'furn');
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of o.poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const alongX = x1 - x0 > y1 - y0;
+    for (const e of alongX ? [x0 + 0.02, x1 - 0.02] : [y0 + 0.02, y1 - 0.02]) add(tone(alongX ? new THREE.BoxGeometry(0.03, y1 - y0, 0.71).translate(e, (y0 + y1) / 2, 0.355) : new THREE.BoxGeometry(x1 - x0, 0.03, 0.71).translate((x0 + x1) / 2, e, 0.355), pal.top, pal.sideA, pal.sideB), 'furn');
   }
-  // chairs: a seat on a post with a back, turned to the nearest table
   for (const t of D.targets) if (t.type === 'seat' || t.type === 'desk') {
     const n = nearestObstacle(t.p), a = n.d > 0 && n.d < 1.2 ? Math.atan2(n.p[1] - t.p[1], n.p[0] - t.p[0]) : 0;
     const bx = -Math.cos(a) * 0.21, by = -Math.sin(a) * 0.21;
@@ -229,7 +249,6 @@ function build() {
     add(tone(place(new THREE.BoxGeometry(0.04, 0.44, 0.38), t.p[0] + bx, t.p[1] + by, 0.66, a), pal.top, pal.sideA, pal.sideB), 'chair');
   }
   world.add(new THREE.Mesh(mergeGeometries(solids), flat));
-  // door swings
   for (const d of doors) {
     if (d.open || !d.arc) continue;
     for (const [h, ux, uy, w] of d.leaves) {
@@ -239,45 +258,72 @@ function build() {
     }
   }
   const ink = col(pal.edge), paper = col(pal.top);
-  for (const [cls, w, fade] of [['cutExt', 2.6, 0], ['cut', 1.6, 0], ['slab', 1.4, 0], ['profile', 0.9, 0], ['furn', 0.7, 0.2], ['chair', 0.4, 0.4], ['swing', 0.6, 0.3]]) {
+  for (const [cls, w, fade] of [['cutExt', 2.6, 0], ['cut', 1.6, 0], ['slab', 1.4, 0], ['profile', 0.9, 0], ['furn', 0.7, 0.2], ['chair', 0.4, 0.4], ['swing', 0.6, 0.3], ['tread', 0.4, 0.5]]) {
     if (L[cls].length) world.add(fatLines(L[cls], w, ink.clone().lerp(paper, fade)));
   }
 
-  // the finding, drawn as an architect would mark it: the route, its pinch points, and the rooms it serves
+  // ---- the finding: problem zone, route, move; one grammar for every finding ----
   const acc = col(pal.accent);
+  const roomOut = []; for (const id of ids) ringSeg(roomById.get(id).poly, 0.03, roomOut);
+  world.add(fatLines(roomOut, 1.5, acc));
   if (route) {
-    const seg = [];
-    for (const p of route.paths) for (let k = 1; k < p.pts.length; k++) seg.push(p.pts[k - 1][0], p.pts[k - 1][1], 0.05, p.pts[k][0], p.pts[k][1], 0.05);
-    world.add(fatLines(seg, 2.4, acc, { dash: [0.55, 0.32] }));
-    // arrowheads where the route enters each room beyond
+    // the route: shared stretches drawn once, so it reads as a trunk with branches
+    const drawn = [], seg = [];
+    const near = (x, y) => drawn.some(([ax, ay, bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + dx * t - x, ay + dy * t - y) < 0.45; });
+    for (const p of route.paths) for (let k = 1; k < p.pts.length; k++) {
+      const [a, b] = [p.pts[k - 1], p.pts[k]], samples = [0.15, 0.5, 0.85].map((u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+      if (samples.every(([x, y]) => near(x, y))) continue;
+      drawn.push([a[0], a[1], b[0], b[1]]); seg.push(a[0], a[1], 0.05, b[0], b[1], 0.05);
+    }
+    world.add(fatLines(seg, 2.2, acc, { dash: [0.8, 0.4] }));
     const tri = [];
     for (const p of route.paths) {
-      const [a, b] = [p.pts[p.pts.length - 2], p.pts[p.pts.length - 1]], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 0.42;
-      const tip = [b[0], b[1]], l = [b[0] - Math.cos(ang) * s - Math.sin(ang) * s * 0.55, b[1] - Math.sin(ang) * s + Math.cos(ang) * s * 0.55], r = [b[0] - Math.cos(ang) * s + Math.sin(ang) * s * 0.55, b[1] - Math.sin(ang) * s - Math.cos(ang) * s * 0.55];
-      tri.push(...tip, 0.06, ...l, 0.06, ...r, 0.06);
+      const [a, b] = [p.pts[p.pts.length - 2], p.pts[p.pts.length - 1]], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 0.6;
+      tri.push(b[0], b[1], 0.06, b[0] - Math.cos(ang) * s - Math.sin(ang) * s * 0.5, b[1] - Math.sin(ang) * s + Math.cos(ang) * s * 0.5, 0.06, b[0] - Math.cos(ang) * s + Math.sin(ang) * s * 0.5, b[1] - Math.sin(ang) * s - Math.cos(ang) * s * 0.5, 0.06);
     }
-    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
-    const tm = new THREE.MeshBasicMaterial({ color: acc, side: THREE.DoubleSide }); tm.userData.outlineParameters = { visible: false };
-    world.add(new THREE.Mesh(tg, tm));
-    // pinch points: rings where the clear width drops under about 1.1 m
-    const ring = [];
-    for (const [x, y] of route.pinches) for (let k = 0; k < 24; k++) { const u = (k / 24) * Math.PI * 2, v = ((k + 1) / 24) * Math.PI * 2; ring.push(x + Math.cos(u) * 0.45, y + Math.sin(u) * 0.45, 0.06, x + Math.cos(v) * 0.45, y + Math.sin(v) * 0.45, 0.06); }
-    if (ring.length) world.add(fatLines(ring, 1.5, acc));
-    // the rooms that can only be reached through it: a thin accent outline on their floors
-    const out = [];
-    for (const id of route.beyond) { const P = roomById.get(id)?.poly; if (P) for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; out.push(a[0], a[1], 0.03, b[0], b[1], 0.03); } }
-    if (out.length) world.add(fatLines(out, 1.0, acc.clone().lerp(paper, 0.25)));
+    world.add(flatMesh(tri, acc));
+    // pinch points: clear width across the path, wall or furniture on both sides; under 1.5 m (the Move) and under 1.1 m
+    const ring = [], ringHi = [], dots = [];
+    for (const { p: [x, y], w } of route.pinches) {
+      const r = w < 1.1 ? 0.75 : 0.6, tgt = w < 1.1 ? ringHi : ring;
+      for (let k = 0; k < 28; k++) { const u = (k / 28) * Math.PI * 2, v = ((k + 1) / 28) * Math.PI * 2; tgt.push(x + Math.cos(u) * r, y + Math.sin(u) * r, 0.06, x + Math.cos(v) * r, y + Math.sin(v) * r, 0.06); }
+      for (let k = 0; k < 10; k++) { const u = (k / 10) * Math.PI * 2, v = ((k + 1) / 10) * Math.PI * 2; dots.push(x, y, 0.07, x + Math.cos(u) * 0.1, y + Math.sin(u) * 0.1, 0.07, x + Math.cos(v) * 0.1, y + Math.sin(v) * 0.1, 0.07); }
+    }
+    if (ring.length) world.add(fatLines(ring, 1.4, acc));
+    if (ringHi.length) world.add(fatLines(ringHi, 2.2, acc));
+    if (dots.length) world.add(flatMesh(dots, acc));
+    if (route.pinches[0]) notes.push({ p: route.pinches[0].p, z: 0.1, text: `≈${route.pinches[0].w.toFixed(1)} m clear` });
+    // rooms with no other way to a corridor: inset accent outline; every door the route ends at gets a threshold tick
+    const only = [], tick = [];
+    for (const id of route.only) { const P = roomById.get(id)?.poly; if (!P) continue; const [cx, cy] = centroid(P); ringSeg(P.map(([x, y]) => [x + Math.sign(cx - x) * 0.15, y + Math.sign(cy - y) * 0.15]), 0.03, only); }
+    for (const d of route.doorsBeyond) tick.push(d.seg[0][0], d.seg[0][1], 0.05, d.seg[1][0], d.seg[1][1], 0.05);
+    if (only.length) world.add(fatLines(only, 1.2, acc));
+    if (tick.length) world.add(fatLines(tick, 2.6, acc));
+    // finding 2: the counter at fault, and the stopping zone in front of it
+    if (route.counter) {
+      const P = route.counter.poly, z = Math.min(route.counter.h ?? 0.74, 1.4) + 0.01;
+      world.add(fatLines(ringSeg(P, z), 1.6, acc));
+      const [ea, eb] = (() => { let best, bd = Infinity; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(m[0] - route.door.mid[0], m[1] - route.door.mid[1]); if (d < bd) { bd = d; best = [a, b]; } } return best; })();
+      const ux = eb[0] - ea[0], uy = eb[1] - ea[1], Lr = Math.hypot(ux, uy); let nx = -uy / Lr, ny = ux / Lr;
+      if (Math.hypot(ea[0] + nx - route.door.mid[0], ea[1] + ny - route.door.mid[1]) > Math.hypot(ea[0] - nx - route.door.mid[0], ea[1] - ny - route.door.mid[1])) { nx = -nx; ny = -ny; }
+      const depth = 1.2, hatch = [];
+      for (let s = -depth; s < Lr; s += 0.35) { // 45° hatch clipped to the zone (u along the counter, v away from it)
+        const u0 = Math.max(0, s), u1 = Math.min(Lr, s + depth); if (u1 <= u0) continue;
+        const pA = [ea[0] + (ux / Lr) * u0 + nx * (u0 - s), ea[1] + (uy / Lr) * u0 + ny * (u0 - s)], pB = [ea[0] + (ux / Lr) * u1 + nx * (u1 - s), ea[1] + (uy / Lr) * u1 + ny * (u1 - s)];
+        hatch.push(pA[0], pA[1], 0.04, pB[0], pB[1], 0.04);
+      }
+      world.add(fatLines(hatch, 0.8, acc));
+    }
+    // the Move as a ghost: a 1.6 m clear walkway along the main route, dashed, not simulated
+    if (route.trunk.length > 1) {
+      const t = route.trunk.slice(1, route.counter ? undefined : -1), gs = [];
+      polySeg(offset(t, 0.8), 0.045, gs); polySeg(offset(t, -0.8), 0.045, gs);
+      world.add(fatLines(gs, 1.0, acc.clone().lerp(paper, 0.15), { dash: [0.3, 0.25] }));
+      const mid = t[Math.floor(t.length / 2)];
+      notes.push({ p: offset(t, 0.8)[Math.floor(t.length / 2)] ?? mid, z: 0.1, text: 'Move: 1.6 m clear, not simulated', ghost: true });
+    }
   }
-  // scale bar on the floor, off the south-west corner of the plate: 10 m in 1 m blocks
-  const sx = bbox.x0, sy = bbox.y0 - 3;
-  for (let k = 0; k < 10; k++) {
-    const g = new THREE.PlaneGeometry(1, 0.22).translate(sx + k + 0.5, sy, 0.01);
-    const m = new THREE.MeshBasicMaterial({ color: k % 2 ? pal.top : pal.cap }); m.userData.outlineParameters = { visible: false };
-    world.add(new THREE.Mesh(g, m));
-  }
-  world.add(fatLines([sx, sy - 0.11, 0.01, sx + 10, sy - 0.11, 0.01, sx, sy + 0.11, 0.01, sx + 10, sy + 0.11, 0.01, sx, sy - 0.11, 0.01, sx, sy + 0.11, 0.01, sx + 10, sy - 0.11, 0.01, sx + 10, sy + 0.11, 0.01], 0.8, ink));
-
-  // people: illustrative, one value below the linework, outlined by the outline pass
+  // people: illustrative, one value below the linework
   const rnd = (i) => ((Math.sin(i * 91.7) * 43758.5) % 1 + 1) % 1;
   people.forEach((p, i) => {
     const put = (pose, x, y, a, k = 0) => world.add(kit.make(pose, i * 2 + k).place(x, y, a).root);
@@ -294,19 +340,24 @@ function build() {
       put(i % 2 ? 'walkA' : 'walkB', b[0], b[1], Math.atan2(n[1] - b[1], n[0] - b[0]));
     }
   });
+  document.getElementById('notes').innerHTML = notes.map((n) => `<span class="note ${n.ghost ? 'ghost' : ''}">${n.text}</span>`).join('');
 }
 
-// ---------- camera: true isometric from four sides ----------
+// ---------- camera ----------
 const controls = new OrbitControls(cam, canvas); controls.enableRotate = true; controls.enableDamping = true; controls.screenSpacePanning = true;
-controls.minZoom = 0.6; controls.maxZoom = 6;
+controls.minZoom = 0.6; controls.maxZoom = 8;
 const AZ = [-135, -45, 45, 135].map((d) => (d * Math.PI) / 180), EL = Math.atan(1 / Math.SQRT2);
 const tw = { k: 1 };
-const focusPt = () => { const r = routes[current], P = roomById.get(findingRooms(FINDINGS[current - 1])[0]).poly; const [x, y] = centroid(P); return new THREE.Vector3(x, y, 0); };
+const focusPt = () => { const [x, y] = centroid(roomById.get(findingRooms(FINDINGS[current - 1])[0]).poly); return new THREE.Vector3(x, y, 0); };
+const frameZoom = () => { // the selected room at about 40 % of the canvas width
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const id of findingRooms(FINDINGS[current - 1])) for (const [x, y] of roomById.get(id).poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return Math.max(1, Math.min(4, ((cam.right - cam.left) * 0.4) / Math.hypot(x1 - x0, y1 - y0)));
+};
 function setAngle(i, instant) {
   angle = i; const az = AZ[i], R = 200, t = focusPt();
   const to = t.clone().add(new THREE.Vector3(R * Math.cos(EL) * Math.cos(az), R * Math.cos(EL) * Math.sin(az), R * Math.sin(EL)));
-  if (instant) { cam.position.copy(to); controls.target.copy(t); cam.zoom = 2.2; cam.updateProjectionMatrix(); tw.k = 1; return; }
-  tw.from = cam.position.clone(); tw.to = to; tw.tf = controls.target.clone(); tw.tt = t; tw.k = 0;
+  if (instant) { cam.position.copy(to); controls.target.copy(t); cam.zoom = frameZoom(); cam.updateProjectionMatrix(); tw.k = 1; return; }
+  tw.from = cam.position.clone(); tw.to = to; tw.tf = controls.target.clone(); tw.tt = t; tw.zf = cam.zoom; tw.zt = frameZoom(); tw.k = 0;
 }
 document.querySelector('.bar').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -317,25 +368,31 @@ document.querySelector('.bar').addEventListener('click', (e) => {
 
 // ---------- side panel ----------
 const METRIC = { 1: '<b>28</b> person-min a day held up, <b>18 s</b> per person', 2: '<b>17</b> person-min a day, peak <b>16</b> of 26 seats', 3: '<b>5</b> person-min a day, <b>3 s</b> per person', 4: 'up to <b>17.4</b> people for 16 places' };
+const CAUSE = { 1: 'People going to the rooms beyond have no way round, so they cut through the desks.', 2: 'Seats are not the issue: people stop around the counter and the entry.', 3: 'The same pattern as 1, with less traffic.', 4: 'Colleagues and visitors joining at peak.' };
 const BASIS = (f) => (f.basis.startsWith('sourced') ? 'sourced behaviour' : 'rests on assumptions');
+const TAGS = FINDINGS.flatMap((f) => findingRooms(f).map((id) => [f.n, id]));
 function drawList() {
-  document.getElementById('list').innerHTML = FINDINGS.map((f) => `<div class="f ${f.n === current ? 'on' : ''}" data-n="${f.n}" tabindex="0" role="button" aria-pressed="${f.n === current}"><div class="k">${f.n}</div><div><h2>${f.title}</h2><div class="m">${METRIC[f.n].replace(/<\/?b>/g, '')} <i>· ${BASIS(f)}</i></div><p>${f.line}</p><div class="mv"><span>Move:</span> ${f.move}</div></div></div>`).join('');
-  const f = FINDINGS[current - 1];
-  document.getElementById('callout').innerHTML = `<div class="n">Finding ${f.n}</div><div class="t">${f.title}</div><div class="v">${METRIC[f.n]}<br>5-day mean · ${BASIS(f)}</div>`;
-  document.getElementById('tags').innerHTML = FINDINGS.map((g) => `<button class="tag ${g.n === current ? 'on' : ''}" data-n="${g.n}" aria-label="Finding ${g.n}">${g.n}</button>`).join('');
+  document.getElementById('list').innerHTML = FINDINGS.map((f) => `<div class="f ${f.n === current ? 'on' : ''}" data-n="${f.n}" tabindex="0" role="button" aria-pressed="${f.n === current}"><div class="k">${f.n}</div><div><h2>${f.title}</h2><div class="m">${METRIC[f.n].replace(/<\/?b>/g, '')} <i>· ${BASIS(f)}</i></div><p>${CAUSE[f.n]} <span>Move:</span> ${f.move}</p></div></div>`).join('');
+  const f = FINDINGS[current - 1], r = routes[current];
+  const extra = r?.only?.length ? `<br>${r.only.length} rooms have no other way to a corridor` : '';
+  document.getElementById('callout').innerHTML = `<div class="n">Finding ${f.n}</div><div class="t">${f.title}</div><div class="v">${METRIC[f.n]}${extra}<br>5-day mean · ${BASIS(f)}</div>`;
+  document.getElementById('tags').innerHTML = TAGS.map(([n, id], k) => `<button class="tag ${n === current ? 'on' : ''}" data-n="${n}" data-room="${id}" data-k="${k}" aria-label="Finding ${n}">${n}</button>`).join('');
 }
-const select = (n) => { current = n; drawList(); legend(); build(); cam.zoom = Math.max(cam.zoom, 1.6); cam.updateProjectionMatrix(); setAngle(angle); };
+const select = (n) => { current = n; drawList(); legend(); build(); setAngle(angle); };
 document.getElementById('list').addEventListener('click', (e) => { const it = e.target.closest('.f'); if (it) select(+it.dataset.n); });
 document.getElementById('list').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
 document.getElementById('tags').addEventListener('click', (e) => { const t = e.target.closest('.tag'); if (t) select(+t.dataset.n); });
 
 function legend() {
-  const a = pal.accent, r = routes[current];
-  const rows = r ? [
-    [`<svg width="28" height="10"><line x1="1" y1="5" x2="27" y2="5" stroke="${a}" stroke-width="2.4" stroke-dasharray="6 4"/></svg>`, 'Route through the room (from plan geometry)'],
-    [`<svg width="28" height="14"><circle cx="14" cy="7" r="5.5" fill="none" stroke="${a}" stroke-width="1.5"/></svg>`, 'Pinch point, clear width under about 1.1 m'],
-    [`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="none" stroke="${a}" stroke-width="1"/></svg>`, `Rooms reached only through it (${r.beyond.length})`],
-  ] : [[`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="${PAL[Object.keys(PAL).find((k) => PAL[k] === pal)].tint}" stroke="${a}" stroke-width="1"/></svg>`, 'Room the finding is about']];
+  const a = pal.accent, r = routes[current], rows = [[`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="${pal.tintOn}" stroke="${a}" stroke-width="1.5"/></svg>`, 'Room the finding is about']];
+  if (r) {
+    rows.push([`<svg width="28" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="${a}" stroke-width="2.2" stroke-dasharray="7 4"/><path d="M21 1 L27 5 L21 9 Z" fill="${a}"/></svg>`, r.counter ? 'Route from the door to the counter' : 'Route through the room']);
+    rows.push([`<svg width="28" height="16"><circle cx="14" cy="8" r="6.5" fill="none" stroke="${a}" stroke-width="1.4"/><circle cx="14" cy="8" r="1.6" fill="${a}"/></svg>`, 'Pinch: clear width under 1.5 m (heavier under 1.1 m)']);
+    if (r.only.length) rows.push([`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="none" stroke="${a}" stroke-width="1.2"/></svg>`, `Rooms with no other way to a corridor (${r.only.length})`]);
+    if (r.counter) rows.push([`<svg width="28" height="12"><path d="M2 10 L10 2 M8 10 L16 2 M14 10 L22 2 M20 10 L26 4" stroke="${a}" stroke-width="0.9"/></svg>`, 'Where people stop, in front of the counter']);
+    rows.push([`<svg width="28" height="12"><line x1="1" y1="3" x2="27" y2="3" stroke="${a}" stroke-width="1" stroke-dasharray="3 2.5"/><line x1="1" y1="9" x2="27" y2="9" stroke="${a}" stroke-width="1" stroke-dasharray="3 2.5"/></svg>`, 'Move: 1.6 m clear walkway (not simulated)']);
+  }
+  rows.push([`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="${pal.core}" stroke="${pal.ink}" stroke-width="0.6"/></svg>`, 'Stairs, lifts, WC and support']);
   document.getElementById('legend').innerHTML = rows.map(([s, t]) => `${s}<span>${t}</span>`).join('');
 }
 function applyPalette(name) {
@@ -343,8 +400,10 @@ function applyPalette(name) {
   for (const k of ['bg', 'panel', 'ink', 'ink2', 'ink3', 'accent', 'accentText']) r.setProperty(`--${k}`, pal[k]);
   r.setProperty('--rule', pal.ink);
   document.getElementById('lead').setAttribute('stroke', pal.ink); document.getElementById('dot').setAttribute('fill', pal.ink);
-  document.querySelector('.north').style.color = name === 'forest' ? pal.panel : pal.ink;
-  document.querySelector('.stamp').style.color = name === 'forest' ? pal.panel : pal.ink2;
+  const onDark = name === 'forest';
+  for (const s of ['.north', '.stamp', '.scale']) document.querySelector(s).style.color = onDark ? pal.panel : '';
+  document.querySelector('.scale .b').style.borderColor = onDark ? pal.panel : '';
+  document.querySelectorAll('.scale .b i').forEach((i, k) => { i.style.background = k % 2 ? 'transparent' : onDark ? pal.panel : ''; });
   legend(); build();
 }
 document.getElementById('pal').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#pal button').forEach((x) => x.setAttribute('aria-pressed', x === b)); applyPalette(b.dataset.p); });
@@ -362,30 +421,40 @@ function size() {
   const res = renderer.getDrawingBufferSize(new THREE.Vector2());
   for (const m of lineMats) m.resolution.copy(res);
 }
-drawList(); setAngle(0, true); applyPalette('orange'); size();
+size(); drawList(); setAngle(0, true); applyPalette('orange');
 addEventListener('resize', size);
 const callout = document.getElementById('callout'), lead = document.getElementById('lead'), dot = document.getElementById('dot');
-document.getElementById('sbl').innerHTML = ['0', '5', '10 m'].map((t) => `<span class="sbl">${t}</span>`).join('');
 const toScreen = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x * 0.5 + 0.5) * wrap.clientWidth, (-v.y * 0.5 + 0.5) * wrap.clientHeight]; };
+const plateCorners = D.rooms.flatMap((r) => r.poly);
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / 0.8); const e = 1 - Math.pow(1 - tw.k, 4); cam.position.lerpVectors(tw.from, tw.to, e); controls.target.lerpVectors(tw.tf, tw.tt, e); }
+  if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / 0.8); const e = 1 - Math.pow(1 - tw.k, 4); cam.position.lerpVectors(tw.from, tw.to, e); controls.target.lerpVectors(tw.tf, tw.tt, e); cam.zoom = tw.zf + (tw.zt - tw.zf) * e; cam.updateProjectionMatrix(); }
   if (zoomTo !== null) { const k = Math.min(1, dt * 6); cam.zoom += (zoomTo - cam.zoom) * k; controls.target.lerp(new THREE.Vector3(bbox.cx, bbox.cy, 0), k); cam.updateProjectionMatrix(); if (Math.abs(cam.zoom - zoomTo) < 0.01) zoomTo = null; }
   controls.update();
+  const W = wrap.clientWidth, Hh = wrap.clientHeight;
   const n = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion.clone().invert());
   document.getElementById('northG').setAttribute('transform', `rotate(${(-Math.atan2(n.x, n.y) * 180) / Math.PI} 14 14)`);
-  // finding tags at their rooms
-  document.querySelectorAll('.tag').forEach((t) => { const id = findingRooms(FINDINGS[+t.dataset.n - 1])[0], [x, y] = centroid(roomById.get(id).poly), [px, py] = toScreen(x, y, wallH + 0.6); t.style.left = `${px}px`; t.style.top = `${py}px`; });
-  // scale bar labels
-  const sx = bbox.x0, sy = bbox.y0 - 3.4; document.querySelectorAll('.sbl').forEach((s, k) => { const [px, py] = toScreen(sx + [0, 5, 10][k], sy, 0); s.style.left = `${px}px`; s.style.top = `${py}px`; });
-  // callout: leader ends with a dot on the first pinch point (or the room centre), on the floor
-  const r = routes[current], id = findingRooms(FINDINGS[current - 1])[0], anchor = r?.pinches[0] ?? centroid(roomById.get(id).poly);
-  const [px, py] = toScreen(anchor[0], anchor[1], 0.05), W = wrap.clientWidth, Hh = wrap.clientHeight;
-  const cx = px < W / 2 ? Math.min(W - 260, px + 150) : Math.max(20, px - 400), cy = Math.max(70, Math.min(Hh - 130, py - 150));
+  // scale bar: 10 m along the plan's x-axis at the current zoom
+  const [ax0, ay0] = toScreen(bbox.cx, bbox.cy, 0), [ax1, ay1] = toScreen(bbox.cx + 10, bbox.cy, 0);
+  document.getElementById('scale').style.width = `${Math.hypot(ax1 - ax0, ay1 - ay0) + 16}px`; // + the chip's padding
+  // tags: one per room; a room carrying two findings gets them side by side
+  const seen = {};
+  document.querySelectorAll('.tag').forEach((t) => { const [x, y] = centroid(roomById.get(t.dataset.room).poly), [px, py] = toScreen(x, y, wallH + 0.6), k = (seen[t.dataset.room] = (seen[t.dataset.room] ?? -1) + 1); t.style.left = `${px + k * 26}px`; t.style.top = `${py}px`; });
+  // notes (clear width, Move) next to their points
+  const placed = []; // notes that would overlap step down a line
+  document.querySelectorAll('.note').forEach((el, k) => { let [px, py] = toScreen(notes[k].p[0], notes[k].p[1], notes[k].z); while (placed.some(([qx, qy]) => Math.abs(qx - px) < 170 && Math.abs(qy - py) < 16)) py += 17; placed.push([px, py]); el.style.left = `${px}px`; el.style.top = `${py}px`; });
+  // callout: in the largest free space beside the plate's silhouette; docked top-left when the plate fills the view
+  const r = routes[current], id = findingRooms(FINDINGS[current - 1])[0], anchor = r?.pinches[0]?.p ?? centroid(roomById.get(id).poly);
+  const [px, py] = toScreen(anchor[0], anchor[1], 0.05);
+  let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity; for (const [x, y] of plateCorners) { const [qx, qy] = toScreen(x, y, 0); sx0 = Math.min(sx0, qx); sy0 = Math.min(sy0, qy); sx1 = Math.max(sx1, qx); sy1 = Math.max(sy1, qy); }
+  const free = [['left', sx0 - 32], ['right', W - sx1 - 32]].sort((a, b) => b[1] - a[1])[0];
+  let cx, cy;
+  if (free[1] >= 240) { cx = free[0] === 'left' ? Math.max(16, sx0 - 268) : Math.min(W - 252, sx1 + 32); cy = Math.max(70, Math.min(Hh - 150, py - 60)); }
+  else { cx = 16; cy = 64; }
   callout.style.left = `${cx}px`; callout.style.top = `${cy}px`;
-  const ax = px < W / 2 ? cx : cx + 236, ay = cy + 22;
-  lead.setAttribute('x1', px); lead.setAttribute('y1', py); lead.setAttribute('x2', ax); lead.setAttribute('y2', ay);
+  const lx = px < cx ? cx : cx + 236, ly = cy + 22;
+  lead.setAttribute('x1', px); lead.setAttribute('y1', py); lead.setAttribute('x2', lx); lead.setAttribute('y2', ly);
   dot.setAttribute('cx', px); dot.setAttribute('cy', py);
   effect.render(scene, cam);
 });
