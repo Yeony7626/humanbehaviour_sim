@@ -90,7 +90,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly } from './shared.js';
+import { loadPeople } from './people3d.js';
 
 const D = window.SEAGRAM;
 // Palettes drawn from the owner's references: orange on white, mustard on forest green, red on grey.
@@ -100,37 +102,6 @@ const PAL = {
   red: { bg: '#f4f4f4', panel: '#ffffff', ink: '#232323', ink2: '#6e6e6e', accent: '#e8412c', top: '#ffffff', sideA: '#e9e9e9', sideB: '#d6d6d6', cap: '#bdbdbd', edge: '#3a3a3a', floor: '#ffffff', tint: '#fbd9d3', fig: '#2a2a2a' },
 };
 let pal = PAL.orange, current = 1, angle = 0, zoomTo = null;
-
-// ---------- silhouettes: a jointed figure drawn flat, one colour, like a diagram cut-out ----------
-const PX = 140, CW = 128, CH = 256; // px per metre, canvas size
-const POSES = {
-  stand: { head: [0, 1.62], sh: [[-0.19, 1.42], [0.19, 1.42]], hip: [[-0.12, 0.95], [0.12, 0.95]], arms: [[[-0.25, 1.12], [-0.24, 0.84]], [[0.25, 1.12], [0.24, 0.84]]], legs: [[[-0.1, 0.5], [-0.11, 0.03]], [[0.1, 0.5], [0.11, 0.03]]] },
-  walk: { head: [0.04, 1.6], sh: [[-0.14, 1.41], [0.2, 1.41]], hip: [[-0.08, 0.94], [0.12, 0.94]], arms: [[[-0.22, 1.13], [-0.32, 0.9]], [[0.28, 1.12], [0.4, 0.92]]], legs: [[[-0.1, 0.5], [-0.3, 0.05]], [[0.16, 0.5], [0.3, 0.03]]] },
-  talk: { head: [0.02, 1.62], sh: [[-0.19, 1.42], [0.19, 1.42]], hip: [[-0.12, 0.95], [0.12, 0.95]], arms: [[[-0.25, 1.12], [-0.22, 0.84]], [[0.3, 1.2], [0.4, 1.38]]], legs: [[[-0.11, 0.5], [-0.14, 0.03]], [[0.1, 0.5], [0.1, 0.03]]] },
-  cup: { head: [0, 1.62], sh: [[-0.19, 1.42], [0.19, 1.42]], hip: [[-0.12, 0.95], [0.12, 0.95]], arms: [[[-0.25, 1.12], [-0.24, 0.84]], [[0.24, 1.14], [0.08, 1.28]]], legs: [[[-0.09, 0.5], [-0.09, 0.03]], [[0.1, 0.5], [0.13, 0.03]]] },
-  sit: { head: [0.02, 1.27], sh: [[-0.06, 1.1], [0.1, 1.1]], hip: [[-0.08, 0.52], [0.1, 0.52]], arms: [[[0.14, 0.82], [0.4, 0.74]], [[0.06, 0.82], [0.34, 0.72]]], legs: [[[0.44, 0.52], [0.44, 0.03]], [[0.38, 0.5], [0.36, 0.03]]] },
-};
-function figureCanvas(pose, colour, flip, build = 1) {
-  const c = document.createElement('canvas'); c.width = CW; c.height = CH;
-  const g = c.getContext('2d'), P = POSES[pose];
-  g.translate(CW / 2, CH - 2); g.scale(flip ? -PX : PX, -PX);
-  g.fillStyle = g.strokeStyle = colour; g.lineCap = g.lineJoin = 'round';
-  const limb = (pts, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.stroke(); };
-  const [sl, sr] = P.sh, [hl, hr] = P.hip;
-  P.legs.forEach((l, i) => limb([i ? hr : hl, ...l], 0.13 * build));
-  g.beginPath(); g.moveTo(sl[0] - 0.02, sl[1]); g.lineTo(sr[0] + 0.02, sr[1]); g.lineTo(hr[0] + 0.03, hr[1]); g.lineTo(hl[0] - 0.03, hl[1]); g.closePath(); g.fill();
-  limb([sl, sr], 0.12 * build); limb([hl, hr], 0.14 * build);
-  limb([[(sl[0] + sr[0]) / 2, sl[1]], [P.head[0], P.head[1] - 0.12]], 0.09);
-  P.arms.forEach((a, i) => limb([i ? sr : sl, ...a], 0.085 * build));
-  g.beginPath(); g.arc(P.head[0], P.head[1], 0.105, 0, Math.PI * 2); g.fill();
-  return c;
-}
-const texCache = new Map();
-const figTex = (pose, flip, build) => {
-  const k = `${pose}${flip}${build}${pal.fig}`;
-  if (!texCache.has(k)) { const t = new THREE.CanvasTexture(figureCanvas(pose, pal.fig, flip, build)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache.set(k, t); }
-  return texCache.get(k);
-};
 
 // ---------- flat diagram tones: colour each face by which way it faces ----------
 const col = (h) => new THREE.Color(h);
@@ -151,6 +122,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true 
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000); cam.up.set(0, 0, 1);
+const effect = new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: [0.1, 0.1, 0.1] });
+const crowd = await loadPeople(THREE);
 let world;
 
 function build() {
@@ -158,6 +131,7 @@ function build() {
   world = new THREE.Group(); scene.add(world);
   const ids = new Set(findingRooms(FINDINGS[current - 1]));
   const flat = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  flat.userData.outlineParameters = { visible: false };
   const edgeMat = new THREE.LineBasicMaterial({ color: pal.edge });
   const solids = [], edges = [], accentSolids = [];
   const add = (geo, list = solids) => { list.push(geo); edges.push(new THREE.EdgesGeometry(geo, 25)); };
@@ -172,6 +146,7 @@ function build() {
   for (const r of D.rooms) if (ids.has(r.id)) {
     const s = new THREE.Shape(r.poly.map(([x, y]) => new THREE.Vector2(x, y)));
     const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: pal.tint }));
+    m.material.userData.outlineParameters = { visible: false };
     m.position.z = 0.01; world.add(m);
   }
   // walls, cut at 2.4 m: poché caps
@@ -213,21 +188,24 @@ function build() {
     const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: pal.accent, dashSize: 0.35, gapSize: 0.25 })); l.computeLineDistances(); world.add(l);
   }
 
-  // people as flat silhouettes
+  // people: rigged 3D figures, posed; outlined by the outline pass, the building is not
   const rnd = (i) => ((Math.sin(i * 91.7) * 43758.5) % 1 + 1) % 1;
   people.forEach((p, i) => {
-    const build = 0.9 + rnd(i) * 0.25;
-    const put = (x, y, pose, flip) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: figTex(pose, flip, build), alphaTest: 0.5 }));
-      s.center.set(0.5, 0); s.scale.set(CW / PX, CH / PX, 1); s.position.set(x, y, pose === 'sit' ? 0 : 0); world.add(s);
-    };
-    if (p.kind === 'seated') put(p.p[0] + 0.05, p.p[1] - 0.05, 'sit', rnd(i + 3) > 0.5);
-    else if (p.kind === 'talking') { put(...p.pair[0], 'talk', false); put(...p.pair[1], rnd(i) > 0.5 ? 'cup' : 'stand', true); }
-    else { const [a, b] = [p.at(Math.max(0, p.f - 0.02)), p.p]; put(b[0], b[1], 'walk', screenDx(a, b) < 0); }
+    const o = { tone: Math.floor(rnd(i + 7) * 4), h: 0.95 + rnd(i + 1) * 0.1 };
+    const put = (pose, x, y, a) => world.add(crowd.make(pose, o).place(x, y, a).root);
+    if (p.kind === 'seated') {
+      const r = D.rooms.find((r) => inPoly(r.poly, p.p[0], p.p[1])), [cx, cy] = r ? centroid(r.poly) : [p.p[0] + 1, p.p[1]];
+      const a = Math.atan2(cy - p.p[1], cx - p.p[0]); // facing into the room: desks are not drawn in the fixture
+      put(rnd(i + 3) > 0.4 ? 'type' : 'sit', p.p[0] - Math.cos(a) * 0.1, p.p[1] - Math.sin(a) * 0.1, a);
+    } else if (p.kind === 'talking') {
+      const [u, w] = p.pair, a = Math.atan2(w[1] - u[1], w[0] - u[0]);
+      put('talk', u[0], u[1], a); put(rnd(i) > 0.5 ? 'cup' : 'stand', w[0], w[1], a + Math.PI);
+    } else {
+      const b = p.p, n = p.at(Math.min(1, p.f + 0.02));
+      put(i % 2 ? 'walkA' : 'walkB', b[0], b[1], Math.atan2(n[1] - b[1], n[0] - b[0]));
+    }
   });
 }
-// which way a walker faces on screen, so the stride points along its path
-const screenDx = (a, b) => { const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], 0).applyQuaternion(cam.quaternion.clone().invert()); return v.x; };
 
 // ---------- camera: true isometric from four sides ----------
 const controls = new OrbitControls(cam, canvas); controls.enableRotate = true; controls.enableDamping = true; controls.screenSpacePanning = true;
@@ -254,9 +232,8 @@ document.getElementById('list').addEventListener('click', (e) => { const it = e.
 document.getElementById('list').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
 
 function legend() {
-  const items = [['stand', 'Standing'], ['walk', 'Walking'], ['sit', 'Seated']];
-  document.getElementById('legend').innerHTML = items.map(([p, l]) => `<figure><canvas data-p="${p}" width="${CW}" height="${CH}"></canvas><figcaption>${l}</figcaption></figure>`).join('') + `<figure><div class="sw"></div><figcaption>Finding</figcaption></figure>`;
-  document.querySelectorAll('#legend canvas').forEach((c) => c.getContext('2d').drawImage(figureCanvas(c.dataset.p, pal.ink, false), 0, 0));
+  document.getElementById('legend').innerHTML = `<figure><div class="sw"></div><figcaption>Finding</figcaption></figure>` +
+    `<figure><svg width="34" height="14" aria-hidden="true"><line x1="1" y1="7" x2="33" y2="7" stroke="${pal.accent}" stroke-width="2" stroke-dasharray="5 3"/></svg><figcaption>Through-route</figcaption></figure>`;
 }
 function applyPalette(name) {
   pal = PAL[name]; const r = document.documentElement.style;
@@ -295,7 +272,7 @@ renderer.setAnimationLoop((now) => {
   const ax = px < W / 2 ? cx - 6 : cx + 256, ay = cy + 12;
   lead.setAttribute('x1', px); lead.setAttribute('y1', py); lead.setAttribute('x2', ax); lead.setAttribute('y2', ay);
   dot.setAttribute('cx', px); dot.setAttribute('cy', py);
-  renderer.render(scene, cam);
+  effect.render(scene, cam);
 });
 </script>
 </body>
