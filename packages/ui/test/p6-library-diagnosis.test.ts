@@ -37,8 +37,9 @@ const isVal = (o: unknown): o is Record<string, any> => isObj(o) && Object.proto
 const CARD = ['id', 'kind', 'findings', 'title', 'tag', 'short', 'where', 'why', 'people', 'perPerson_s', 'score', 'code', 'rankBasis', 'bench', 'moves', 'seeds', 'level', 'pin', 'rooms', 'desks', 'rowKeys', 'rank'] as const;
 const cards = (d: Diagnosis) => enc({ capacity: d.capacity, works: d.works, seeds: d.seeds, simulated: d.simulated, problems: d.problems.map((p: any) => Object.fromEntries(CARD.map((k) => [k, p[k]]))) });
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
-/** A text with every number replaced by #: the wording (incl. its provenance words) without the values. */
-const shape = (s: string) => s.replace(/\d+(?:\.\d+)?/g, '#');
+/** A text with every number replaced by # and visit(s) / walk(s) singular: the wording (incl. its provenance words)
+ *  without the values (a builder may pluralise "2 meeting-room visits"). */
+const shape = (s: string) => s.replace(/\d+(?:\.\d+)?/g, '#').replace(/\bvisits\b/g, 'visit').replace(/\bwalks\b/g, 'walk');
 /** The numbers written in a text. */
 const numbersIn = (s: string) => [...s.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
 const hasNumber = (s: string, x: number) => numbersIn(s).some((y) => Math.abs(y - x) <= 1e-9);
