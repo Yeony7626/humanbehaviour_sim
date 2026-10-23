@@ -47,6 +47,9 @@
   .legend figure { margin: 0; display: grid; justify-items: center; gap: 2px; font-size: 11.5px; }
   .legend canvas { width: 20px; height: 40px; }
   .legend .sw { width: 22px; height: 14px; background: var(--accent); margin-bottom: 4px; }
+  .cut { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; font-size: 12.5px; color: var(--ink); margin-bottom: 14px; }
+  .cut output { justify-self: end; font-variant-numeric: tabular-nums; color: var(--ink2); }
+  .cut input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 0; }
   .pal { display: flex; border: 1px solid var(--rule); width: max-content; margin-bottom: 12px; }
   .pal button + button { border-left: 1px solid var(--rule); }
   .pal button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
@@ -81,6 +84,7 @@
     <div class="list" id="list"></div>
     <div class="foot">
       <div class="legend" id="legend"></div>
+      <label class="cut">Wall cut <output id="cutV">2.4 m</output><input id="cut" type="range" min="0.6" max="4.0" step="0.1" value="2.4" aria-label="Wall cut height in metres"></label>
       <div class="pal" role="group" aria-label="Palette" id="pal"><button data-p="orange" aria-pressed="true">Orange</button><button data-p="forest" aria-pressed="false">Forest</button><button data-p="red" aria-pressed="false">Red</button></div>
       <div class="fine">Findings come from the plan diagnosis, 5 simulated days. The people drawn here are an illustrative frame, not simulation output.</div>
     </div>
@@ -101,7 +105,7 @@ const PAL = {
   forest: { bg: '#5a6b4c', panel: '#eef0e8', ink: '#22301c', ink2: '#56634d', accent: '#e8a317', top: '#eef0e8', sideA: '#dfe3d6', sideB: '#cfd5c4', cap: '#9aa58d', edge: '#7d8a72', floor: '#e9ece2', tint: '#f6e3b4', fig: '#3f5236' },
   red: { bg: '#f4f4f4', panel: '#ffffff', ink: '#232323', ink2: '#6e6e6e', accent: '#e8412c', top: '#ffffff', sideA: '#e9e9e9', sideB: '#d6d6d6', cap: '#bdbdbd', edge: '#3a3a3a', floor: '#ffffff', tint: '#fbd9d3', fig: '#2a2a2a' },
 };
-let pal = PAL.orange, current = 1, angle = 0, zoomTo = null;
+let pal = PAL.orange, current = 1, angle = 0, zoomTo = null, wallH = 2.4; // wall cut height, m (walls only; people keep their size)
 
 // ---------- flat diagram tones: colour each face by which way it faces ----------
 const col = (h) => new THREE.Color(h);
@@ -150,7 +154,7 @@ function build() {
     m.position.z = 0.01; world.add(m);
   }
   // walls, cut at 2.4 m: poché caps
-  const H = 2.4;
+  const H = wallH;
   for (const w of walls) {
     const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), t = w.ext ? 0.32 : 0.12;
     // interior ends stop just inside the wall they meet, so their edges are hidden instead of drawing a seam on its face
@@ -246,6 +250,12 @@ function applyPalette(name) {
   legend(); build();
 }
 document.getElementById('pal').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#pal button').forEach((x) => x.setAttribute('aria-pressed', x === b)); applyPalette(b.dataset.p); });
+// wall cut: rebuild at most once a frame while dragging (people geometry is cached, so this stays quick)
+let cutQueued = false;
+document.getElementById('cut').addEventListener('input', (e) => {
+  wallH = +e.target.value; document.getElementById('cutV').textContent = `${wallH.toFixed(1)} m`;
+  if (!cutQueued) { cutQueued = true; requestAnimationFrame(() => { cutQueued = false; build(); }); }
+});
 
 // ---------- frame ----------
 function size() {
@@ -267,7 +277,7 @@ renderer.setAnimationLoop((now) => {
   document.getElementById('northG').setAttribute('transform', `rotate(${(-Math.atan2(n.x, n.y) * 180) / Math.PI} 17 17)`);
   // leader from the finding room to its callout
   const id = findingRooms(FINDINGS[current - 1])[0], [x, y] = centroid(roomById.get(id).poly);
-  const v = new THREE.Vector3(x, y, 2.4).project(cam), W = stage.clientWidth, Hh = stage.clientHeight;
+  const v = new THREE.Vector3(x, y, wallH).project(cam), W = stage.clientWidth, Hh = stage.clientHeight;
   const px = (v.x * 0.5 + 0.5) * W, py = (-v.y * 0.5 + 0.5) * Hh;
   const cx = px < W / 2 ? Math.min(W - 270, px + 160) : Math.max(20, px - 410), cy = Math.max(20, Math.min(Hh - 140, py - 120));
   callout.style.left = `${cx}px`; callout.style.top = `${cy}px`;
