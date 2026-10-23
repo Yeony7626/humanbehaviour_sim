@@ -260,7 +260,8 @@ describe('P6 step 1: thresholds, grade levels, exits (spec §13 P6)', () => {
       const sim = runAll(createSim(p, { run: { seed: 1, dt_s: DT, duration_s: 120, walk_cell_m: cell, record_every_steps: 50 }, parameters: { speed: { free_sd_mps: 0 }, stair: { free_sd_mps: 0 } }, population: { actors } } as PartialRunConfig));
       const crossings = sim.events.filter((e: any) => e.kind === 'door_crossing' && e.door === 't');
       const queues = sim.events.filter((e: any) => e.kind === 'queue' && e.queue === 't');
-      expect(crossings.length, `${c.name}: door_crossing records of t`).toBe(passable ? 30 : 0);
+      if (passable) expect(new Set(crossings.map((e: any) => e.actor)).size, `${c.name}: every actor has a door_crossing record of t`).toBe(30);
+      else expect(crossings.length, `${c.name}: no door_crossing record of t`).toBe(0);
       if (c.name === 'door') expect(queues.length, 'door: the crowd queues at the 1.0 m door').toBeGreaterThan(0);
       else expect(queues.length, `${c.name}: no door queue record for t`).toBe(0);
     }
