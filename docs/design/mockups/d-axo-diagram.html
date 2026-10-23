@@ -31,8 +31,16 @@
   .note { position: absolute; font-size: 10px; font-weight: 600; color: var(--accentText); background: var(--panel); padding: 2px 6px; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .note.ink { color: var(--ink); font-weight: 500; }
   .note.grey { color: var(--ink2); font-weight: 500; }
-  .rl { position: absolute; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-size: 9.5px; line-height: 1.2; color: var(--ink2); white-space: nowrap; }
-  .rl b { display: block; font-weight: 600; font-size: 9px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); }
+  .rl { position: absolute; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-size: 9.5px; line-height: 1.25; color: var(--ink2); white-space: nowrap; text-shadow: 0 0 2px var(--panel), 0 0 2px var(--panel), 0 0 3px var(--panel); }
+  .rl b { display: block; font-weight: 600; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+  .rl b:empty { display: none; }
+  .schedule { margin: 10px 26px 0; padding-top: 10px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .schedule .grp { grid-column: 1 / -1; font-size: 10.5px; color: var(--ink2); margin-bottom: 2px; }
+  .schedule b { font-weight: 500; text-align: right; }
+  .schedule .t { border-top: 0.75px solid var(--ink); padding-top: 3px; font-weight: 600; }
+  .schedule .note2 { grid-column: 1 / -1; font-size: 10.5px; color: var(--ink2); line-height: 1.4; margin-top: 4px; }
+  .titleblock { position: absolute; left: 20px; bottom: 52px; font-size: 11px; color: var(--ink2); background: var(--panel); padding: 2px 8px; }
+  .dim { position: absolute; transform: translate(-50%, -50%); font-size: 10px; color: var(--ink); background: var(--panel); padding: 0 3px; font-variant-numeric: tabular-nums; pointer-events: none; }
   .scale { position: absolute; left: 20px; bottom: 12px; background: var(--panel); padding: 6px 8px 4px; font-size: 10.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
   .scale .b { height: 5px; border: 0.8px solid var(--ink); display: flex; }
   .scale .b i { flex: 1; }
@@ -99,6 +107,8 @@
       <svg class="overlay" id="ov"><polyline id="lead" fill="none" stroke-width="0.75"/></svg>
       <div id="tags"></div>
       <div id="labels"></div>
+      <div id="dims"></div>
+      <div class="titleblock" id="title" hidden>Seagram, floors 2–4 · Option A · typical floor plan (floors 2–4 assumed identical) · 2026-10-23</div>
       <div id="notes"></div>
       <div class="callout" id="callout"></div>
       <div class="caption" id="caption"></div>
@@ -164,10 +174,16 @@ const wallOutline = polygonClipping.union(...walls.map(rect));
 const routes = { 1: throughRoute(findingRooms(FINDINGS[0])[0]), 2: serviceRoute(findingRooms(FINDINGS[1])[0], 'L02-counter-cafe'), 3: throughRoute(findingRooms(FINDINGS[2])[0]), 4: null };
 const segD = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y); };
 const polyD = (P, [x, y]) => { let d = Infinity; for (let k = 0; k < P.length; k++) d = Math.min(d, segD(x, y, P[k], P[(k + 1) % P.length])); return d; };
+const area = (P) => Math.abs(P.reduce((s, [x, y], k) => { const [x2, y2] = P[(k + 1) % P.length]; return s + x * y2 - x2 * y; }, 0) / 2);
+// floor area inside the plate that no room covers: shafts or voids (an assumption: the fixture does not say)
+const voids = polygonClipping.union(...D.rooms.map((r) => [[...r.poly, r.poly[0]]])).flatMap(([, ...holes]) => holes.map((h) => h.slice(0, -1))).filter((h) => area(h) > 2);
+let dimLabels = [];
 const deskObstacles = new Set(D.obstacles.filter((o) => D.targets.some((t) => t.type === 'desk' && polyD(o.poly, t.p) < 0.9)).map((o) => o.id));
 // the Move: a 1.6 m band along the main route; furniture it hits is what the Move costs
 const MOVE_W = 1.6;
-const moveTrunk = (r) => (r ? r.trunk.slice(1, r.counter ? undefined : -1) : []);
+// the Move as an architect would sketch it: an orthogonal aisle (each leg along x or y), snapped to the route's corners
+const ortho = (t) => { const o = [t[0]]; for (let k = 1; k < t.length; k++) { const a = o[o.length - 1], b = t[k]; if (Math.abs(b[0] - a[0]) > 0.05 && Math.abs(b[1] - a[1]) > 0.05) o.push(Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? [b[0], a[1]] : [a[0], b[1]]); o.push(b); } return o; };
+const moveTrunk = (r) => (r ? ortho(r.trunk.slice(1, r.counter ? undefined : -1)) : []);
 const inBand = (o, t) => t.length > 1 && (o.poly.some(([x, y]) => t.some((p, k) => k && segD(x, y, t[k - 1], p) < MOVE_W / 2)) || t.some((p) => inPoly(o.poly, p[0], p[1])));
 const moveHits = Object.fromEntries(Object.entries(routes).map(([n, r]) => [n, r ? D.obstacles.filter((o) => o.id !== r.counter?.id && inBand(o, moveTrunk(r))) : []]));
 let pal = PAL[PRE.palette], current = PRE.finding, angle = 0, zoomTo = null, wallH = 1.2;
@@ -189,7 +205,7 @@ const canvas = document.getElementById('c'), wrap = document.getElementById('wra
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
-const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000); cam.up.set(0, 0, 1);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000); cam.up.set(...(PRE.plan ? [0, 1, 0] : [0, 0, 1])); // set before the orbit controls are built: they cache the up axis
 const effect = new OutlineEffect(renderer, { defaultThickness: 0.0011, defaultColor: [0.42, 0.42, 0.42] });
 const kit = figureKit(THREE, mergeGeometries);
 const lineMats = [];
@@ -235,7 +251,7 @@ function build() {
 
   for (const r of D.rooms) {
     const s = new THREE.Shape(r.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    const fl = ids.has(r.id) ? pal.tintOn : CORE.has(r.tag) ? pal.core : (r.circ || CIRC.has(r.tag)) ? pal.circ : pal.floor;
+    const fl = ids.has(r.id) ? pal.tintOn : CORE.has(r.tag) ? (PRE.plan ? col(pal.core).lerp(col(pal.top), 0.55).getStyle() : pal.core) : (r.circ || CIRC.has(r.tag)) ? pal.circ : pal.floor;
     add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.35), fl, pal.cap, pal.cap), 'slab');
     if (r.tag === 'stair' && inFocus(...centroid(r.poly))) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of r.poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -286,13 +302,38 @@ function build() {
     if (L[cls].length) world.add(fatLines(L[cls], w, ink.clone().lerp(paper, fade)));
   }
 
+  // ---- plan-only drawing: shafts, proposed rooms, overall dimensions ----
+  dimLabels = [];
+  if (PRE.plan) {
+    const sh = [], shX = [];
+    for (const h of voids) {
+      const tris = THREE.ShapeUtils.triangulateShape(h.map(([x, y]) => new THREE.Vector2(x, y)), []);
+      for (const [a, b, c] of tris) sh.push(h[a][0], h[a][1], 0.012, h[b][0], h[b][1], 0.012, h[c][0], h[c][1], 0.012);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of h) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      shX.push(x0, y0, 0.02, x1, y1, 0.02, x1, y0, 0.02, x0, y1, 0.02);
+    }
+    if (sh.length) world.add(flatMesh(sh, col(pal.core).getStyle()));
+    if (shX.length) world.add(fatLines(shX, 0.6, ink.clone().lerp(paper, 0.3)));
+    // rooms the fixture marks as proposed: the black dotted proposal outline
+    const prop = []; for (const r of D.rooms) if (/^Proposed /.test(r.label)) ringSeg(r.poly.map(([x, y]) => { const [cx, cy] = centroid(r.poly); return [x + Math.sign(cx - x) * 0.2, y + Math.sign(cy - y) * 0.2]; }), 0.03, prop);
+    if (prop.length) world.add(fatLines(prop, 1.0, ink, { dash: [0.12, 0.18] }));
+    // overall dimensions, outside the plate on the north and west sides
+    const dim = [], { x0, x1, y0, y1 } = bbox, oy = y1 + 2.4, ox = x0 - 2.4, t = 0.25;
+    dim.push(x0, oy, 0.02, x1, oy, 0.02, x0 - t, oy - t, 0.02, x0 + t, oy + t, 0.02, x1 - t, oy - t, 0.02, x1 + t, oy + t, 0.02, x0, y1 + 0.4, 0.02, x0, oy + 0.4, 0.02, x1, y1 + 0.4, 0.02, x1, oy + 0.4, 0.02);
+    dim.push(ox, y0, 0.02, ox, y1, 0.02, ox - t, y0 - t, 0.02, ox + t, y0 + t, 0.02, ox - t, y1 - t, 0.02, ox + t, y1 + t, 0.02, x0 - 0.4, y0, 0.02, ox - 0.4, y0, 0.02, x0 - 0.4, y1, 0.02, ox - 0.4, y1, 0.02);
+    world.add(fatLines(dim, 0.6, ink));
+    dimLabels.push({ p: [(x0 + x1) / 2, oy], text: `${(x1 - x0).toFixed(1)} m` }, { p: [ox, (y0 + y1) / 2], text: `${(y1 - y0).toFixed(1)} m` });
+  }
+  document.getElementById('dims').innerHTML = dimLabels.map((d) => `<span class="dim">${d.text}</span>`).join('');
+
   // ---- the findings. Colour rule: accent fill = simulated; accent lines = plan geometry; black dotted = proposal ----
   world.add(fatLines(allIds.reduce((o, id) => ringSeg(roomById.get(id).poly, 0.03, o), []), 1.5, acc));
   const tri = [], dots = [];
   if (route && !PRE.after) {
     const seg = [];
-    for (const b of route.branches) { polySeg(b.pts, 0.05, seg); if (b.join) discTris(b.join, 0.16, 0.06, dots); }
-    world.add(fatLines(seg, 2.2, acc, { dash: [0.8, 0.4] }));
+    const trunkSeg = []; route.branches.forEach((b, k) => { polySeg(b.pts, 0.05, k === 0 ? trunkSeg : seg); if (b.join) discTris(b.join, 0.16, 0.06, dots); }); // first branch = the longest walk, drawn heavier
+    if (trunkSeg.length) world.add(fatLines(trunkSeg, 2.6, acc, { dash: [0.8, 0.4] }));
+    if (seg.length) world.add(fatLines(seg, 1.4, acc, { dash: [0.6, 0.35] }));
     for (const b of route.branches) { if (route.counter) continue; const [a, c] = [b.pts[1], b.pts[0]], ang = Math.atan2(c[1] - a[1], c[0] - a[0]), s = 0.6; tri.push(c[0], c[1], 0.06, c[0] - Math.cos(ang) * s - Math.sin(ang) * s * 0.5, c[1] - Math.sin(ang) * s + Math.cos(ang) * s * 0.5, 0.06, c[0] - Math.cos(ang) * s + Math.sin(ang) * s * 0.5, c[1] - Math.sin(ang) * s - Math.cos(ang) * s * 0.5, 0.06); }
     if (route.counter) { const p = route.pts ?? route.trunk, [a, c] = [p[p.length - 2], p[p.length - 1]], ang = Math.atan2(c[1] - a[1], c[0] - a[0]), s = 0.6; tri.push(c[0], c[1], 0.06, c[0] - Math.cos(ang) * s - Math.sin(ang) * s * 0.5, c[1] - Math.sin(ang) * s + Math.cos(ang) * s * 0.5, 0.06, c[0] - Math.cos(ang) * s + Math.sin(ang) * s * 0.5, c[1] - Math.sin(ang) * s - Math.cos(ang) * s * 0.5, 0.06); }
     // clear widths as dimension strings across the gap (ticks at 45°); accent under 1.1 m, ink to 1.5 m
@@ -304,7 +345,7 @@ function build() {
     if (dimA.length) world.add(fatLines(dimA, 1.2, acc));
     if (dimI.length) world.add(fatLines(dimI, 1.0, ink));
     const worst = route.pinches[0];
-    if (worst) notes.push({ p: [(worst.a[0] + worst.b[0]) / 2, (worst.a[1] + worst.b[1]) / 2], z: 0.1, text: `${worst.w.toFixed(1)} → ${MOVE_W.toFixed(1)} m clear`, cls: '', pri: 2 });
+    if (worst) notes.push({ p: [(worst.a[0] + worst.b[0]) / 2, (worst.a[1] + worst.b[1]) / 2], z: 0.1, text: `tightest ≈${worst.w.toFixed(1)} m clear (0.25 m grid)`, cls: '', pri: 2 });
     // rooms with no other way to a corridor: a thin inset on their door wall, and a tick across the door
     const only = new Set(route.only), inset = [], tick = [];
     for (const d of route.doorsBeyond) {
@@ -334,13 +375,13 @@ function build() {
     if (t.length > 1) {
       const l = offset(t, MOVE_W / 2), r = offset(t, -MOVE_W / 2), band = [];
       for (let k = 1; k < t.length; k++) band.push(l[k - 1][0], l[k - 1][1], 0.015, r[k - 1][0], r[k - 1][1], 0.015, l[k][0], l[k][1], 0.015, l[k][0], l[k][1], 0.015, r[k - 1][0], r[k - 1][1], 0.015, r[k][0], r[k][1], 0.015);
-      world.add(flatMesh(band, pal.ink, 0.07));
+      world.add(flatMesh(band, pal.top, 0.82)); // paper-white aisle over the tint
       world.add(fatLines(polySeg(r, 0.045, polySeg(l, 0.045)), 1.0, ink, { dash: [0.12, 0.18] }));
       const gh = []; for (const o of hits) ringSeg(o.poly, PRE.after ? 0.02 : Math.min(o.h ?? 0.74, 1.4) + 0.02, gh);
       if (gh.length) world.add(fatLines(gh, 1.0, ink, { dash: [0.25, 0.2] }));
       if (PRE.after) world.add(fatLines(polySeg(t, 0.05), 2.0, ink, { dash: [0.5, 0.35] }));
       const mid = l[Math.floor(l.length / 2)];
-      notes.push({ p: mid, z: 0.1, text: `Move: ${MOVE_W} m clear · ${hits.length} ${hits.length === 1 ? 'desk or table' : 'desks and tables'} in the way · not simulated`, cls: 'ink', pri: 1 });
+      notes.push({ p: mid, z: 0.1, text: `Move (sketch, not simulated): ${MOVE_W} m aisle · ${hits.length} ${hits.length === 1 ? 'desk' : 'desks'} re-planned`, cls: 'ink', pri: 1 });
     }
   }
   if (tri.length) world.add(flatMesh(tri, acc));
@@ -374,6 +415,7 @@ function build() {
 }
 
 // ---------- camera ----------
+
 const controls = new OrbitControls(cam, canvas); controls.enableRotate = true; controls.enableDamping = true; controls.screenSpacePanning = true;
 controls.minZoom = 0.6; controls.maxZoom = 8;
 const AZ = [-135, -45, 45, 135].map((d) => (d * Math.PI) / 180), EL = Math.atan(1 / Math.SQRT2);
@@ -384,7 +426,7 @@ const frameZoom = () => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const id of findingRooms(FINDINGS[current - 1])) for (const [x, y] of roomById.get(id).poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   return Math.max(1, Math.min(4, ((cam.right - cam.left) * (PRE.ghost ? 0.5 : 0.42)) / Math.hypot(x1 - x0, y1 - y0)));
 };
-if (PRE.plan) { cam.up.set(0, 1, 0); controls.enableRotate = false; }
+if (PRE.plan) controls.enableRotate = false;
 function setAngle(i, instant) {
   angle = i; const az = AZ[i], R = 200, t = PRE.plan ? new THREE.Vector3(bbox.cx, bbox.cy, 0) : focusPt();
   const to = PRE.plan ? t.clone().add(new THREE.Vector3(0, 0, R)) : t.clone().add(new THREE.Vector3(R * Math.cos(EL) * Math.cos(az), R * Math.cos(EL) * Math.sin(az), R * Math.sin(EL)));
@@ -460,13 +502,33 @@ function size() {
   for (const m of lineMats) m.resolution.copy(res);
 }
 size(); drawList(); setAngle(0, true); applyPalette(PRE.palette);
-if (PRE.plan) { // room names and areas, as on a plan; small rooms carry the name only
-  const area = (P) => Math.abs(P.reduce((s, [x, y], k) => { const [x2, y2] = P[(k + 1) % P.length]; return s + x * y2 - x2 * y; }, 0) / 2);
-  const short = (r) => r.label.replace(/\s*\(.*\)\s*/g, '').replace('Proposed ', '');
-  document.getElementById('labels').innerHTML = D.rooms.filter((r) => area(r.poly) > 4 && r.tag !== 'cellular').map((r) => { const [x, y] = centroid(r.poly), a = area(r.poly); return `<div class="rl" data-x="${x}" data-y="${y}"><b>${short(r)}</b>${a > 12 ? `${Math.round(a)} m²` : ''}</div>`; }).join('');
+if (PRE.plan) {
+  // room labels at each room's most open point (furthest from walls and furniture), fitted or abbreviated
+  const ABBR = { 'Conference': 'CONF', 'Meeting Room': 'MTG', 'Furniture Storage': 'STOR', 'Vestibule': 'VEST', 'Copy / Pantry': 'COPY', 'Copy / Support': 'COPY', 'Coat / Storage': 'COAT', 'Elevator Lobby': 'LIFTS', 'Open Plan': 'OPEN', 'Reception': 'RECEP', 'Corridor': 'CORR', 'Support': 'SUPP', 'Coffee Bar': 'CAFÉ', "Women's Room": 'WOMEN', "Men's Room": 'MEN' };
+  const name = (r) => { const base = r.label.replace(/\s*\(.*\)\s*/g, '').trim(); return /^Proposed /.test(base) ? `${base.replace('Proposed ', '')} (proposed)` : base; };
+  const CAP = { 'Open Plan (west wing, west half)': '6 places · peak 8.2', 'Open Plan (west wing, east half)': '6 places · peak 8.2', 'Open Plan (east wing south)': '16 places · peak 17.4', 'Open Plan (east wing north)': '16 places · peak 16.8' };
+  const pole = (P) => { // pole of inaccessibility on a 0.25 m grid, with furniture counted as obstacles
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    let best = centroid(P), bd = -1;
+    for (let x = x0 + 0.125; x < x1; x += 0.25) for (let y = y0 + 0.125; y < y1; y += 0.25) { if (!inPoly(P, x, y)) continue; const d = Math.min(polyD(P, [x, y]), nearestObstacle([x, y]).d + 0.2); if (d > bd) { bd = d; best = [x, y]; } }
+    return { p: best, r: bd };
+  };
+  const roomsAll = D.rooms.filter((r) => r.tag !== 'cellular').map((r) => ({ r, ...pole(r.poly), a: area(r.poly), n: name(r) }));
+  document.getElementById('labels').innerHTML = roomsAll.map(({ r, p, r: rad, a, n }) => `<div class="rl" data-x="${p[0]}" data-y="${p[1]}" data-rad="${rad}" data-full="${n}" data-abbr="${ABBR[n.replace(/ \(proposed\)$/, '')] ?? ''}${/proposed/.test(n) ? ' (P)' : ''}" title="${r.label}"><b>${n}</b><span>${a > 12 ? `${Math.round(a)} m²` : ''}${CAP[r.label] && !current ? `<br>${CAP[r.label]}` : ''}</span></div>`).join('');
   document.querySelectorAll('.bar button[data-a]').forEach((b) => (b.style.display = 'none'));
   document.querySelector('.bar button[data-fit]').textContent = 'Plan, north up';
+  document.querySelector('.cut').style.display = 'none';
+  document.querySelector('.scale .l span:last-child').textContent = '10 m';
+  document.getElementById('title').hidden = false;
   document.title = 'D · Floor Plan';
+  // area schedule: computed from the fixture's room polygons, not measured to a standard
+  const groups = [['Open plan', ['open-plan']], ['Private offices', ['cellular']], ['Meeting and conference', ['meeting']], ['Café', ['cafe-kitchen']], ['Circulation', ['corridor', 'elevator-lobby', 'reception']], ['Core and support', ['stair', 'wc', 'print-aux', 'other']]];
+  const sum = (tags) => D.rooms.filter((r) => tags.includes(r.tag)).reduce((s, r) => s + area(r.poly), 0);
+  const rows = groups.map(([g, t]) => [g, sum(t)]), total = rows.reduce((s, [, v]) => s + v, 0);
+  const circ = sum(['corridor', 'elevator-lobby', 'reception']);
+  const sch = document.createElement('div'); sch.className = 'schedule';
+  sch.innerHTML = `<div class="grp">Area schedule (computed)</div>${rows.map(([g, v]) => `<span>${g}</span><b>${Math.round(v).toLocaleString()} m²</b>`).join('')}<span class="t">Total of room polygons</span><b class="t">${Math.round(total).toLocaleString()} m²</b><span>Stated net in the brief</span><b>2,734 m²</b><span>Per desk (91)</span><b>${(total / 91).toFixed(1)} m²</b><span>Circulation share</span><b>${Math.round((circ / total) * 100)} %</b><div class="note2">Shoelace areas of the fixture's room polygons (traced boundaries), not BOMA or IPMS measured; ${Math.abs(total - 2734) < 5 ? 'the total matches the brief because both come from these polygons' : `${Math.round(total - 2734)} m² from the brief, unreconciled`}. One typical floor shown; floors 2–4 assumed identical.</div>`;
+  document.querySelector('.legend').after(sch);
 }
 if (PRE.view === 'fit') document.querySelectorAll('.bar button').forEach((x) => x.setAttribute('aria-pressed', x.hasAttribute('data-fit')));
 new ResizeObserver(size).observe(wrap); // also catches frames (the twin) that lay out after load
@@ -483,21 +545,33 @@ renderer.setAnimationLoop((now) => {
   document.getElementById('northG').setAttribute('transform', `rotate(${(-Math.atan2(n.x, n.y) * 180) / Math.PI} 14 14)`);
   const [ax0, ay0] = toScreen(bbox.cx, bbox.cy, 0), [ax1, ay1] = toScreen(bbox.cx + 10, bbox.cy, 0);
   document.getElementById('scale').style.width = `${Math.hypot(ax1 - ax0, ay1 - ay0) + 16}px`;
-  if (PRE.plan) document.querySelectorAll('.rl').forEach((el) => { const [px, py] = toScreen(+el.dataset.x, +el.dataset.y, 0); el.style.left = `${px}px`; el.style.top = `${py}px`; });
+  if (PRE.plan) { // labels: full name if it fits the room's open circle, else the abbreviation, else the area alone, else nothing
+    const pxm = Math.hypot(ax1 - ax0, ay1 - ay0) / 10;
+    document.querySelectorAll('.rl').forEach((el) => {
+      const [px, py] = toScreen(+el.dataset.x, +el.dataset.y, 0), room = 2 * +el.dataset.rad * pxm - 6, b = el.querySelector('b'), s = el.querySelector('span');
+      const fits = (t) => t.length * 6.3 <= room;
+      b.textContent = fits(el.dataset.full) ? el.dataset.full : el.dataset.abbr && fits(el.dataset.abbr) ? el.dataset.abbr : '';
+      s.style.display = room > 34 ? '' : 'none';
+      el.style.display = b.textContent || s.style.display === '' ? '' : 'none';
+      el.style.left = `${px}px`; el.style.top = `${py}px`;
+    });
+  }
   let activeTag = null;
-  document.querySelectorAll('.tag').forEach((t) => { const [x, y] = centroid(roomById.get(t.dataset.room).poly), [px, py] = toScreen(x, y, wallH + 0.6); t.style.left = `${px}px`; t.style.top = `${py}px`; if (t.classList.contains('on') && !activeTag) activeTag = [px, py]; });
+  document.querySelectorAll('.dim').forEach((el, k) => { const [px, py] = toScreen(dimLabels[k].p[0], dimLabels[k].p[1], 0); el.style.left = `${px}px`; el.style.top = `${py}px`; });
+  document.querySelectorAll('.tag').forEach((t) => { const P = roomById.get(t.dataset.room).poly, [x, y] = PRE.plan ? [Math.min(...P.map((q) => q[0])) + 0.9, Math.max(...P.map((q) => q[1])) - 0.9] : centroid(P), [px, py] = toScreen(x, y, wallH + 0.6); /* plan: the room's top-left corner, clear of its label */ t.style.left = `${px}px`; t.style.top = `${py}px`; if (t.classList.contains('on') && !activeTag) activeTag = [px, py]; });
   // notes: higher priority keeps its place; a colliding note steps down a line
   const placed = [];
   document.querySelectorAll('.note').forEach((el, k) => { let [px, py] = toScreen(notes[k].p[0], notes[k].p[1], notes[k].z); px += 10; py -= 9; const w = el.offsetWidth || 160; while (placed.some(([qx, qy, qw]) => px < qx + qw && qx < px + w && Math.abs(qy - py) < 18)) py += 19; placed.push([px, py, w]); el.style.left = `${px}px`; el.style.top = `${py}px`; });
   // callout: docked top-left on the whole floor, otherwise beside the finding room; the leader goes to the room's tag
   let cx = 16, cy = 64;
-  if (current && cam.zoom > 1.2 && activeTag) {
+  if (current && (cam.zoom > 1.2 || PRE.plan) && activeTag) {
     let sx0 = Infinity, sx1 = -Infinity, sy0 = Infinity; for (const id of findingRooms(FINDINGS[current - 1])) for (const [x, y] of roomById.get(id).poly) { const [qx, qy] = toScreen(x, y, 0); sx0 = Math.min(sx0, qx); sx1 = Math.max(sx1, qx); sy0 = Math.min(sy0, qy); }
-    cx = sx0 - 252 > 16 ? sx0 - 252 : Math.min(W - 252, sx1 + 16); cy = Math.max(64, Math.min(Hh - 160, sy0 - 40));
+    cx = PRE.plan && W - sx1 > 268 ? sx1 + 16 : sx0 - 252 > 16 ? sx0 - 252 : Math.min(W - 252, sx1 + 16); // plan: east of the room first cy = Math.max(64, Math.min(Hh - 160, sy0 - 40));
   }
   callout.style.display = PRE.embed ? 'none' : ''; callout.style.left = `${cx}px`; callout.style.top = `${cy}px`;
   if (activeTag && !PRE.embed && current) { const lx = activeTag[0] < cx ? cx : cx + 236, ly = cy + 22; lead.setAttribute('points', `${lx},${ly} ${lx + (activeTag[0] < cx ? -12 : 12)},${ly} ${activeTag[0]},${activeTag[1]}`); }
   else lead.setAttribute('points', '');
+  renderer.clear(); // the outline pass does not clear, and the buffer is preserved: clear or zooming leaves ghosts
   effect.render(scene, cam);
 });
 </script>
