@@ -19,7 +19,7 @@ export default defineConfig({
     deviceScaleFactor: 1, // 1 CSS px = 1 device px: the ≤ 0.5 px tolerance is in canvas CSS px
   },
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    command: `node ../../node_modules/vite/bin/vite.js --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,
