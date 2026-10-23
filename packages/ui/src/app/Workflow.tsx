@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { Question } from './design/model';
 
-type View = Question | 'flow' | 'replay' | 'gaze' | 'whatif';
+type View = Question | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whatif';
 const WELCOME_KEY = 'behavior-sim.welcome.dismissed.v1';
 
 export function WorkflowStrip({ tab, view, setTab, goTab, model, simulated, done, restored, busy, abDone }: {
@@ -11,17 +11,17 @@ export function WorkflowStrip({ tab, view, setTab, goTab, model, simulated, done
   /** Geometry answers in (findings readable). */ model: boolean; simulated: boolean; done: boolean; restored: boolean; busy: boolean; abDone: boolean;
 }) {
   const [where, setWhere] = useState(false);
-  const findingsTab = tab === 'review' && typeof view === 'number';
+  const findingsTab = tab === 'review' && (view === 'diagnosis' || typeof view === 'number');
   const testing = tab === 'ab' || view === 'whatif';
   const steps = [
     { n: 1, label: 'Plan', state: 'done', title: 'pick the plan and scenario in the header' },
     { n: 2, label: restored ? 'Simulate a day · restored' : done ? 'Simulate a day · done' : busy ? 'Simulate a day · running' : 'Simulate a day', state: done || restored ? 'done' : busy ? 'current' : '', title: 'the simulated days run in the background; the Jobs panel shows how long' },
-    { n: 3, label: 'Read findings', state: findingsTab ? 'current' : model ? 'done' : '', title: 'Design review, questions 1–4: what works, what does not, and the change that would help' },
+    { n: 3, label: 'Read findings', state: findingsTab ? 'current' : model ? 'done' : '', title: 'Plan diagnosis: the recommendation, the problems ranked worst first with the design moves, and what already works' },
     { n: 4, label: 'Test changes', state: testing ? 'current' : abDone ? 'done' : '', title: 'What-if (edit walls, screens, furniture) or Compare two plans (A/B)' },
     { n: 5, label: 'Export', state: '', title: 'CSV, plan PNG and a one-image summary, at the bottom of the plan' },
   ] as const;
   const click = (n: number) => {
-    if (n === 3) { setTab('review'); if (typeof view !== 'number') goTab(1); }
+    if (n === 3) { setTab('review'); if (view !== 'diagnosis' && typeof view !== 'number') goTab('diagnosis'); }
     if (n === 5) { setTab('review'); requestAnimationFrame(() => document.getElementById('exports')?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }
   };
   return (

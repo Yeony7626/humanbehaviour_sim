@@ -3,7 +3,8 @@
 import { QUESTIONS, type Question } from './design/model';
 
 export const VIEW_ANSWERS = {
-  review: 'what this plan does well and badly on four design questions (core and lifts, circulation, amenities, collaboration), each with the change that would help.',
+  review: 'what to decide about this plan: the recommendation first (against its partner plan when there is one), the problems ranked by people affected × time lost a day, each with a benchmark and design moves to test, and what already works.',
+  diagnosis: 'what to decide about this plan: the recommendation first (against its partner plan when there is one), the problems ranked by people affected × time lost a day, each with a benchmark and design moves to test, and what already works.',
   ab: 'which of two plans works better for the same people on the same days, question by question, and where on the floor the difference comes from.',
   flow: 'where and which way people walk: flow lines, door counts, walker trails, destination ribbons and a time-lapse of the day.',
   replay: 'what one simulated day looks like moment by moment: who is where, queues, crowding and encounters at the time on the clock.',
@@ -14,7 +15,7 @@ export const VIEW_ANSWERS = {
 } as const;
 
 /** The line for a design-review tab: a question tab answers its question. */
-export function viewAnswer(view: Question | 'flow' | 'replay' | 'gaze' | 'whatif'): string {
-  if (typeof view === 'number') return `${QUESTIONS[view].ask} The answer is drawn on the plan, with the change that would help (${QUESTIONS[view].lever}).`;
+export function viewAnswer(view: Question | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whatif'): string {
+  if (typeof view === 'number') return `Details, metric table ${view}: ${QUESTIONS[view].ask} The numbers behind the Plan diagnosis, drawn on the plan (${QUESTIONS[view].lever}).`;
   return VIEW_ANSWERS[view];
 }

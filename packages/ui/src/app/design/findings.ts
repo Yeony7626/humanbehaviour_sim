@@ -57,6 +57,8 @@ export interface Finding {
   noLever?: string;
   /** Q1 egress (item 8): desks over the code limit, ringed on the plan. */
   ring?: Pt[];
+  /** Pin text instead of "Q1-2" / "#9" (Plan diagnosis pins: "1 Coffee Bar"). */
+  pinText?: string;
 }
 
 /** "Q1-2" on a question tab, "#9" when all questions are listed by rank (R4-FIX2b). */

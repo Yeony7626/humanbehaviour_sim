@@ -6,7 +6,7 @@
 import { holdVisible } from '../app/flow/clock';
 import { drawFocusRing, usePlanFocus } from './focusStore';
 import { useEffect, useRef, useState } from 'react';
-import type { Pt } from '@behavior-sim/sim-core';
+import type { Plan, Pt } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
 import { PlanRenderer, type DesignOverlay, type LayerState, type Legend } from './PlanRenderer';
 import { fitView, levelBox, toWorld, type View } from './transform';
@@ -53,12 +53,17 @@ export function PlanView(props: {
   title?: string[];
   /** People on a question tab as small dark ticks (R4-FIX1d). */
   peopleTicks?: boolean;
+  /** Draw this plan instead of the session's (Plan diagnosis, owner 2026-10-22: the A/B partner's plan, no replay of it;
+   *  people, fields and replay layers stay off there). */
+  plan?: Plan;
 }) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const r = useRef<PlanRenderer | null>(null);
   const fitted = useRef(false);
   const raf = useRef(0), anim = useRef(0);
   const { session, level } = props;
+  const planRef = useRef(props.plan); planRef.current = props.plan;
+  const planNow = (): RunSession['plan'] => planRef.current ?? session.plan;
   const tips = usePlanTips();
   const tipsRef = useRef(tips); tipsRef.current = tips;
   const pickRef = useRef(props.onPick); pickRef.current = props.onPick;
@@ -67,7 +72,7 @@ export function PlanView(props: {
   const gutterRef = useRef(props.gutter ?? 0); gutterRef.current = props.gutter ?? 0;
   const viewRef = useRef(props.onViewChange); viewRef.current = props.onViewChange;
   // The title strip and the scale bar sit under the plan: fit above them (R4-FIX8c).
-  const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(session.plan, id), Math.max(200, ren.width - gutterRef.current), Math.max(120, ren.height - (ren.title.length ? 22 : 0)), 1);
+  const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(planNow(), id), Math.max(200, ren.width - gutterRef.current), Math.max(120, ren.height - (ren.title.length ? 22 : 0)), 1);
   const [w, setW] = useState(800);
   // Numbered room key (R5-FIX7): rooms whose name did not fit get a number on the plan, listed here under the plan.
   const [roomKey, setRoomKey] = useState('');
@@ -75,7 +80,7 @@ export function PlanView(props: {
   const atFit = useRef(true);
   /** Report whether the view is at fit (R4-FIX1b), only on a change. */
   const report = () => {
-    const ren = r.current, lv = session.plan?.levels[level];
+    const ren = r.current, lv = planNow()?.levels[level];
     if (!ren || !lv) return;
     const f = fitBox(ren, lv.id);
     ren.fitScale = f.scale;
@@ -91,7 +96,7 @@ export function PlanView(props: {
   const { focus: pf, pulse } = usePlanFocus();
   const pfRef = useRef(pf); pfRef.current = pf; const pulseRef = useRef(pulse); pulseRef.current = pulse;
   const ringNow = () => {
-    const ren = r.current, lv = session.plan?.levels[level], f = pfRef.current;
+    const ren = r.current, lv = planNow()?.levels[level], f = pfRef.current;
     if (!ren || !lv || !f || f.level !== lv.id) return;
     const ctx = ren.canvas.getContext('2d'); if (!ctx) return;
     const dpr = ren.canvas.width / Math.max(1, ren.width);
@@ -99,12 +104,12 @@ export function PlanView(props: {
   };
   useEffect(() => { if (pf) paint(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [pf?.key, pulse]);
   useEffect(() => {
-    const ren = r.current, lv = session.plan?.levels[level], fv = fitScale();
+    const ren = r.current, lv = planNow()?.levels[level], fv = fitScale();
     if (!ren || !pf || !lv || !fv || pf.level !== lv.id) return;
     animateTo(focusView([pf.point], ren.width, ren.height, fv.scale));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pf?.key]);
-  const fitScale = () => { const ren = r.current, lv = session.plan?.levels[level]; return ren && lv ? fitBox(ren, lv.id) : null; };
+  const fitScale = () => { const ren = r.current, lv = planNow()?.levels[level]; return ren && lv ? fitBox(ren, lv.id) : null; };
   /** Animate the view to `to` over FOCUS_MS (ease-out). */
   const animateTo = (to: View, ms = FOCUS_MS) => {
     const ren = r.current; if (!ren) return;
@@ -134,7 +139,7 @@ export function PlanView(props: {
     // Guarded: the ResizeObserver can fire after unmount or while a scene with fewer levels is loading (the old
     // null-ref: clientWidth / levels[level] read on a detached box or a missing level).
     const doFit = () => {
-      const el = box.current, lv = session.plan?.levels[level];
+      const el = box.current, lv = planNow()?.levels[level];
       if (!alive || !el || !cv.current) return;
       ren.resize(el.clientWidth, el.clientHeight); setW(el.clientWidth);
       if (lv) ren.view = fitBox(ren, lv.id);
@@ -145,7 +150,7 @@ export function PlanView(props: {
     };
     const ro = new ResizeObserver(() => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(doFit); });
     if (box.current) ro.observe(box.current);
-    const offR = session.replay.onChange(paint), offS = session.onChange(() => { if (!fitted.current && session.plan) doFit(); paint(); });
+    const offR = session.replay.onChange(paint), offS = session.onChange(() => { if (!fitted.current && planNow()) doFit(); paint(); });
     return () => { alive = false; ro.disconnect(); cancelAnimationFrame(fitRaf); cancelAnimationFrame(anim.current); offR(); offS(); props.register?.(level, null); cancelAnimationFrame(raf.current); r.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, level]);
@@ -153,16 +158,16 @@ export function PlanView(props: {
   useEffect(() => {
     const ren = r.current;
     if (!ren) return;
-    ren.session = session; ren.level = level; ren.layers = props.layers; ren.highlightRoom = props.highlightRoom; ren.vga = props.vga;
+    ren.session = session; ren.plan = props.plan ?? null; ren.level = level; ren.layers = props.layers; ren.highlightRoom = props.highlightRoom; ren.vga = props.vga;
     if (props.design) ren.design = props.design;
     ren.peopleTicks = !!props.peopleTicks;
     const had = ren.title.length > 0;
     ren.title = props.title ?? [];
     // A title strip appearing or going changes the fit area: refit when the view was at fit.
-    if (had !== ren.title.length > 0 && atFit.current && fitted.current) { const lv = session.plan?.levels[level]; if (lv) ren.view = fitBox(ren, lv.id); }
+    if (had !== ren.title.length > 0 && atFit.current && fitted.current) { const lv = planNow()?.levels[level]; if (lv) ren.view = fitBox(ren, lv.id); }
     paint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level, props.title?.join('|'), props.peopleTicks]);
+  }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level, props.title?.join('|'), props.peopleTicks, props.plan]);
 
   // Animated flow: hold the clock and repaint on every tick while on.
   useEffect(() => {
@@ -179,7 +184,7 @@ export function PlanView(props: {
   // Frame a finding on this level: its pin and members + FOCUS_PAD_M, ≤ FOCUS_MAX_K × fit, animated (R2F7a).
   useEffect(() => {
     const ren = r.current, f = props.focus, fv = fitScale();
-    if (!ren || !f || !fv || session.plan?.levels[level]?.id !== f.level) return;
+    if (!ren || !f || !fv || planNow()?.levels[level]?.id !== f.level) return;
     animateTo(focusView([f.point, ...(f.extent ?? [])], ren.width, ren.height, fv.scale));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus?.key]);
@@ -244,7 +249,7 @@ export function PlanView(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, level]);
 
-  const lv = session.plan?.levels[level];
+  const lv = planNow()?.levels[level];
   return (
     <div className="planview-outer">
       <div className="planview" style={{ height: props.height }}>
@@ -252,7 +257,7 @@ export function PlanView(props: {
           <button className="fitbtn" onClick={() => fit(true)} title="Fit the whole level (Esc, double-click)">Fit plan</button>
           <span className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</span>
         </div>
-        <div ref={box} className="planview-box"><canvas ref={cv} role="img" aria-label={lv ? `Plan of ${lv.id}${lv.name ? ` (${lv.name})` : ''}: ${session.plan?.rooms.filter((x) => x.level === lv.id).length ?? 0} rooms, ${session.plan?.targets.filter((x) => x.level === lv.id && x.type === 'desk').length ?? 0} desks. The findings list and the tables in the evidence drawer reach the same places by keyboard.` : 'plan'} /></div>
+        <div ref={box} className="planview-box"><canvas ref={cv} role="img" aria-label={lv ? `Plan of ${lv.id}${lv.name ? ` (${lv.name})` : ''}: ${planNow()?.rooms.filter((x) => x.level === lv.id).length ?? 0} rooms, ${planNow()?.targets.filter((x) => x.level === lv.id && x.type === 'desk').length ?? 0} desks. The findings list and the tables in the evidence drawer reach the same places by keyboard.` : 'plan'} /></div>
         <PlanTips t={tips} width={w} />
       </div>
       {/* The numbered room key under the title block (R5-FIX7): rooms whose name did not fit carry a number on the plan. */}

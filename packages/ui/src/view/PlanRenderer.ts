@@ -17,6 +17,7 @@ import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
 import { clusterHint, drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawnClusters, drawPins, drawScaleBar, designRects, pinHead, pinRects, resetLabels, walkScaleFor, walkValues, type Hit } from '../layers/design';
 import type { DesignModel, Question } from '../app/design/model';
+import { drawDiagnosisMarks, drawDiagnosisRooms, type DiagnosisHighlight } from '../layers/diagnosis';
 import { clockOf, perRun, type Finding } from '../app/design/findings';
 import { displayName } from '../app/names';
 import { fmtStat } from '../app/design/stats';
@@ -69,6 +70,8 @@ export interface DesignOverlay {
   relBins?: boolean;
   /** Rooms the Answer line names (R5-FIX7): always labelled, with the rooms of the pins drawn. */
   labelRooms?: readonly string[];
+  /** Plan diagnosis (owner 2026-10-22): the selected problem's rooms and shaded desks; absent on every other view. */
+  diagnosis?: DiagnosisHighlight | null;
 }
 
 /** Replay opens on the plan with people, queues and labels and no field (R2F5); fields are one click away. */
@@ -229,7 +232,9 @@ export class PlanRenderer {
     if (L.field === 'vga') { const r = this.vga.get(lvl.id); if (r) this.legend.vga = drawVga(ctx, v, r); }
 
     if (this.movement.on && this.movement.show.heat) drawPresence(ctx, v, lvl.id, this.movement);
+    if (this.design.diagnosis) drawDiagnosisRooms(ctx, v, plan, lvl.id, this.design.diagnosis);
     drawWalls(ctx, v, plan, lvl.id, { ...L, labels: false, conventions: this.conventions });
+    if (this.design.diagnosis) drawDiagnosisMarks(ctx, v, plan, lvl.id, this.design.diagnosis);
     const hr = this.highlightRoom ? plan.rooms.find((r) => r.id === this.highlightRoom && r.level === lvl.id) : undefined;
     if (hr) {
       ctx.beginPath();

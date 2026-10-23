@@ -18,6 +18,8 @@
 //   gazeHeat         G map (owner 2026-10-20, gaze): look-s per m², one green sequential ramp, floor and wall bands
 //   exposure         E map (owner 2026-10-20, gaze): passer exposure per desk / room / zone cell, one rose ramp
 //   gazeRef          gaze reference marks: sign-height lines, the 50 % peak band box, the gaze-cone outline
+//   diagnosis        Plan diagnosis (owner 2026-10-22): the selected problem's rooms, the amenity rooms it names, the
+//                    far desks it shades
 
 export const COLOUR_ROLES = {
   neutral: {
@@ -47,6 +49,7 @@ export const COLOUR_ROLES = {
   gazeHeat: ['#f1f6ec', '#d7ead0', '#b3d8a6', '#86bf78', '#5ca151', '#3a8236', '#1f5e22'],
   exposure: ['#f9ecf1', '#f0cddc', '#e3a6c1', '#d17ba1', '#b9527f', '#93335f', '#621a3d'],
   gazeRef: { line: '#2f5d8a', band: '#11120f', cone: '#d44a1c' },
+  diagnosis: { problemFill: '#f6dfe3', amenityFill: '#d3e1e6', deskShade: '#d9813a' },
 } as const;
 export type ColourRole = keyof typeof COLOUR_ROLES;
 
@@ -119,6 +122,8 @@ export const DELTA_WORSE = COLOUR_ROLES.delta[9];
 export const SELECTION = COLOUR_ROLES.selection;
 /** Gaze reference marks (sign-height lines, peak band, gaze cone). */
 export const GAZE_REF = COLOUR_ROLES.gazeRef;
+/** Plan diagnosis: selected problem's rooms, the amenity rooms it names, its shaded desks. */
+export const DIAGNOSIS = COLOUR_ROLES.diagnosis;
 /** Line-chart series inks and their dash patterns (SVG stroke-dasharray). */
 export const CHART_SERIES = [...COLOUR_ROLES.chartSeries];
 export const CHART_DASH = ['', '6 3', '2 2', '8 3 2 3', '1 3'];

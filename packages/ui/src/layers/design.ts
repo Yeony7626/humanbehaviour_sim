@@ -579,7 +579,7 @@ export const chipWords = (more: number) => `+${more} more pin${more === 1 ? '' :
 export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Finding[], level: string, selected: string | null, q: number | null = null, _hover: readonly [number, number] | null = null, expanded: ReadonlySet<string> = new Set()): Hit[] {
   drawnClusters.length = 0; pinRects.length = 0;
   const byQ = q !== null;
-  const lab = (f: Finding) => pinLabel(f, byQ);
+  const lab = (f: Finding) => f.pinText ?? pinLabel(f, byQ);
   const pins = fs.filter((f) => f.pin && f.pin.level === level).map((f) => ({ f, p: toScreen(v, f.pin!.point[0], f.pin!.point[1]), active: q === null || f.q === q || f.id === selected }));
   // Greedy clusters by rank order (fs is sorted by rank); active and inactive pins never share a chip.
   const clusters: { x: number; y: number; m: typeof pins }[] = [];

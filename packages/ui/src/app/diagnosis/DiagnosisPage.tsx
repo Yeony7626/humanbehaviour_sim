@@ -1,0 +1,139 @@
+// Plan diagnosis page (owner decisions 2026-10-21 / 2026-10-22; approved mockup "diagnosis.html"): recommendation first,
+// ranked problem cards with benchmarks and design moves, "Test this →" into the What-if, what already works, details
+// behind a link. Presentation only: every number comes from diagnosis/derive.ts.
+import type { ReactNode } from 'react';
+import type { Diagnosis, Header, Move, Problem, CurvePoint, ConfWord } from './derive';
+import { fx } from './derive';
+import { CONFIDENCE_LABEL, type Confidence } from '../design/confidence';
+import { hhmm } from '../../charts/core';
+
+export interface DiagSide { key: 'self' | 'other'; /** "B · open-plan benching". */ name: string; diag: Diagnosis; header: Header }
+
+/** "**29 people**" → <b>29 people</b>. */
+export function Rich({ text }: { text: string }) {
+  const parts = text.split('**');
+  return <>{parts.map((p, i) => (i % 2 ? <b key={i}>{p}</b> : <span key={i}>{p}</span>))}</>;
+}
+
+const CONF_CLASS: Record<Confidence['cls'], string> = { geometry: 'geo', sourced: 'src', assumption: 'asm', artefact: 'art' };
+function Chip({ c }: { c: Confidence }) {
+  return <span className={`dchip ${CONF_CLASS[c.cls]}`} data-confidence={c.cls} title={c.tip}>{CONFIDENCE_LABEL[c.cls]}</span>;
+}
+function Robust({ r }: { r: Problem['robust'] }) {
+  if (!r) return <span className="drob nt">robustness not checked yet (A/B → Check robustness)</span>;
+  return <span className={`drob ${r.status === 'holds' ? 'ok' : r.status === 'depends' ? 'dep' : 'nt'}`}>{r.status === 'holds' ? '✓ ' : r.status === 'depends' ? '△ ' : ''}{r.text}</span>;
+}
+function Word({ w }: { w: ConfWord }) { return w ? <b className={`cw ${w}`}>{w}</b> : null; }
+
+/** People in a room through the day, bars over the seat line (red = more people than seats). */
+export function OccupancyChart({ curve, seats, start_s, duration_s }: { curve: readonly CurvePoint[]; seats: number; start_s: number; duration_s: number }) {
+  const w = 300, h = 74, max = Math.max(seats * 1.6, ...curve.map((p) => p.n)), bw = w / Math.max(1, curve.length), y = (v: number) => h - (v / max) * h;
+  const ticks = [9, 12, 15, 18].map((hr) => ({ hr, x: ((hr * 3600 - start_s) / duration_s) * w })).filter((t) => t.x > 0 && t.x < w);
+  return (
+    <svg className="dchart" viewBox={`0 -4 ${w} ${h + 18}`} width={w} height={h + 22} role="img" aria-label={`People in the room through the day against ${seats} seats`}>
+      <line x1={0} x2={w} y1={y(seats)} y2={y(seats)} className="seatline" />
+      <text x={w} y={y(seats) - 4} textAnchor="end">{seats} seats</text>
+      {curve.map((p, i) => <rect key={i} x={i * bw + 0.5} y={y(p.n)} width={Math.max(0.5, bw - 1)} height={h - y(p.n)} className={p.n > seats ? 'over' : 'bar'}><title>{`${hhmm(start_s + p.t_s)}: ${fx(p.n, 1)} people`}</title></rect>)}
+      <line x1={0} x2={w} y1={h} y2={h} className="axis" />
+      {ticks.map((t) => <text key={t.hr} x={t.x} y={h + 12} textAnchor="middle">{t.hr}:00</text>)}
+    </svg>
+  );
+}
+
+function MoveRow({ mv, onTest }: { mv: Move; onTest: (m: Move) => void }) {
+  return (
+    <li>
+      <div><b>{mv.title}</b><span className="eff">{mv.effect}</span></div>
+      {mv.action && <button className="test" onClick={(e) => { e.stopPropagation(); onTest(mv); }}
+        title={mv.action.kind === 'element' ? 'Opens What-if with this element placed on the plan' : `Opens What-if: ${mv.action.note}`}>Test this →</button>}
+    </li>
+  );
+}
+
+export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number }) {
+  return (
+    <article className={`dcard${selected ? ' sel' : ''}`} data-rank={p.rank} data-testid={`diag-card-${p.rank}`} tabIndex={0} aria-label={`Problem ${p.rank}: ${p.title}`}
+      onClick={() => onSelect(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(p.id); } }}>
+      <header><span className="num">{p.rank}</span><h3>{p.title}</h3></header>
+      <p className="where"><span className="lbl">Where</span><Rich text={p.where} /></p>
+      <p className="why"><span className="lbl">Why it matters</span><Rich text={p.why} /></p>
+      {p.chart && (
+        <figure className="cf">
+          <OccupancyChart curve={p.chart.curve} seats={p.chart.seats} start_s={start_s} duration_s={duration_s} />
+          <figcaption>People in the room through the day, {p.chart.seeds > 1 ? `${p.chart.seeds}-seed mean` : '1 simulated day'} · red = more people than seats</figcaption>
+        </figure>
+      )}
+      <div className="bench"><span className="lbl">Compared with</span><ul>{p.bench.map((b) => <li key={b}>{b}</li>)}</ul></div>
+      <div className="moves"><span className="lbl">Design moves</span><ol>{p.moves.map((m) => <MoveRow key={m.title} mv={m} onTest={(mv) => onTest(p, mv)} />)}</ol></div>
+      <footer>
+        <Chip c={p.confidence} />
+        {p.confidence.assumptions.length > 0 && <span className="asm-t">assumes {p.confidence.assumptions.map((a) => a.replace(/\s*\(.*$/, '').replace(/:.*/, '')).join('; ')}</span>}
+        <Robust r={p.robust} />
+        <span className="seeds">{p.seeds}</span>
+      </footer>
+      <p className="basis">{p.code ? 'Ranked first: a building-code failure.' : p.score !== null ? `Ranked on ${fx(p.score / 60)} person-minutes a day (${fx(p.people)} ${p.people === 1 ? 'person' : 'people'} × ${fx(p.perPerson_s ?? 0, 1)} s) — ${p.rankBasis}.` : `Ranked after the quantified problems: ${p.rankBasis}.`}</p>
+    </article>
+  );
+}
+
+export interface DiagnosisPageProps {
+  title: string; subtitle: string;
+  sides: { self: DiagSide; other: DiagSide | null };
+  shown: 'self' | 'other'; setShown: (s: 'self' | 'other') => void;
+  selected: string | null; onSelect: (id: string) => void;
+  plan: ReactNode; planHead: string;
+  onTest: (p: Problem, m: Move) => void;
+  onDetails: () => void; onWhatIf: () => void;
+  /** Without a partner: what to do to get one (button or note). */
+  partner?: ReactNode;
+  start_s: number; duration_s: number;
+  foot: string;
+}
+
+export function DiagnosisPage(props: DiagnosisPageProps) {
+  const { sides, shown } = props, side = shown === 'other' && sides.other ? sides.other : sides.self, d = side.diag, h = side.header, two = !!sides.other;
+  const opt = (k: 'self' | 'other') => (k === 'self' ? sides.self : sides.other!);
+  const sel = props.selected ?? d.problems[0]?.id ?? null;
+  return (
+    <div className="diagnosis" data-testid="diagnosis">
+      <div className="dtop">
+        <h2>{props.title}</h2><span className="sub">{props.subtitle}</span>
+        {two && <div className="dseg" role="group" aria-label="Plan shown">{(['self', 'other'] as const).map((k) => <button key={k} aria-pressed={shown === k} onClick={() => props.setShown(k)}>{opt(k).name}</button>)}</div>}
+        <span className="dlinks"><button className="linkish" onClick={props.onWhatIf}>What-if</button><button className="linkish" onClick={props.onDetails} data-testid="diag-details">Details: metric tables →</button></span>
+      </div>
+      <section className={`drec${two ? '' : ' single'}`} aria-label="recommendation">
+        <div className="head">
+          <div className="eyebrow">{two ? `${sides.self.name.split(' · ')[0]} vs ${sides.other!.name.split(' · ')[0]} · recommendation` : 'This plan'}</div>
+          <p className="big">{h.capacity}</p>
+          <p>{h.recommendation}</p>
+          {h.levels.length > 0 && <ul className="confw">{h.levels.map((l) => <li key={l.text}><Word w={l.word} /><span>{l.text}</span></li>)}</ul>}
+          {props.partner}
+        </div>
+        {two && h.trades.length > 0 && (
+          <table className="trade">
+            <thead><tr><th>Trade-off</th><th>What {side.name.split(' · ')[0]} gives or costs</th><th>Lever</th><th>Confidence · robustness</th></tr></thead>
+            <tbody>{h.trades.map((t) => <tr key={t.key}><td>{t.topic}</td><td>{t.costs}</td><td className="l">{t.lever}</td><td className="c"><Word w={t.word} /> <Chip c={t.confidence} /><br /><Robust r={t.robust} /></td></tr>)}</tbody>
+          </table>
+        )}
+        {two && !h.trades.length && <p className="muted">No material difference between the two options carries a verdict yet.</p>}
+      </section>
+      <div className="dmain">
+        <div className="planpane">
+          <div className="planhead"><b>{side.name}</b><span>{props.planHead}</span></div>
+          {props.plan}
+          <div className="dlegend"><span><i className="pinx sel" />selected problem: its rooms and {d.capacity.noun} are coloured</span><span><i className="pinx" />other problems by rank — click a card or a pin</span><span>drawn to true scale</span></div>
+        </div>
+        <div className="dcards">
+          <div className="cardshead"><h3>{d.problems.length ? `${d.problems.length} problem${d.problems.length > 1 ? 's' : ''} on ${side.name.split(' · ')[0]}, worst first` : `No ranked problem on ${side.name.split(' · ')[0]}`}</h3><span>ranked by people affected × time lost a day, then by how sure we are</span></div>
+          {!d.simulated && <p className="muted pad">Showing the plan geometry (walks, exits) now; queues, crowding and the café appear when the simulated days are in.</p>}
+          {d.problems.map((p) => <ProblemCard key={p.id} p={p} selected={p.id === sel} onSelect={props.onSelect} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s} />)}
+        </div>
+      </div>
+      <details className="works" data-testid="diag-works">
+        <summary><b>What already works on {side.name.split(' · ')[0]}</b>{d.works.map((w) => <span key={w.head} className="ok">✓ {w.head}</span>)}</summary>
+        <ul>{d.works.map((w) => <li key={w.head}>✓ <b>{w.head}</b> — {w.detail}</li>)}</ul>
+      </details>
+      <div className="dfoot"><span>{props.foot}</span><button className="linkish strong" onClick={props.onDetails}>Details: all metric tables →</button></div>
+    </div>
+  );
+}
