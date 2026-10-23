@@ -1,0 +1,287 @@
+// P6 gate, "Programme library" (owner 2026-10-22, D1–D10, step 2; spec §13 P6, §1.3 rules 9 and 14, §1.4, §2, §2.3,
+// §2.6, §11, §11.5; tolerances §12). Lines here: library.office_unchanged (sim-core part), library.schema_valid,
+// library.provenance_on_every_value. The ui part of library.office_unchanged (diagnose, THRESHOLDS, robustness variants,
+// ADD_ROOM) and diagnosis.trip_rates_from_library are packages/ui/test/p6-library-diagnosis.test.ts; the synonym lines are
+// p6-synonyms.test.ts. library.office_unchanged passes only when BOTH of its tests (same name, two packages) pass.
+// Gate-author file (test agent): the coding agent builds against it and may not edit it or `fixtures/programmes/*`.
+//
+// API assumed (spec §6 names; shapes as read here, recorded in the gate-author report):
+//   LIBRARY: ProgrammeLibrary (§11.5 shape: library_version, sources [{id, cite, read?}], entries [{id, name, status, who,
+//     what_where: {spaces}, when: {activities}, who_may_enter, judge, decision_points?}], presets, generic).
+//   validateLibrary(lib): LibraryError[] with LibraryError = { code: string, ... }.
+//   resolveConfig(partial, lib?) · loadPlan(json, lib?) — optional last argument, default LIBRARY.
+//   A "record" (§11.5) = an object carrying a `read_by` array; `legacy: true` marks a legacy record. A `Val` = an object
+//   with a `v` key. Numbers allowed outside a Val's `v`: identifier keys `legacy_index` and `id` only (A).
+import { readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import {
+  LIBRARY, validateLibrary, PURPOSES, PURPOSE_LABEL, purposeOfTag, loadPlan, hashOf, walkHash, resolveConfig, configHash,
+  createSim, canonicalJson, type LoaderError, type Plan, type Sim,
+} from '../src/index';
+
+// ---------- fixtures ----------
+const FX = new URL('../../../fixtures/', import.meta.url);
+const fx = (rel: string): any => JSON.parse(readFileSync(new URL(rel, FX), 'utf8'));
+/** Pins decode: {"$nonfinite": "Infinity"} → Infinity (JSON cannot hold non-finite numbers). */
+const dec = (v: unknown) => JSON.parse(JSON.stringify(v), (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 1 && typeof x.$nonfinite === 'string' ? Number(x.$nonfinite) : x));
+const PINS = fx('programmes/pins.json');
+const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
+const isErrors = (r: unknown): r is LoaderError[] => Array.isArray(r);
+const errText = (r: unknown) => (isErrors(r) ? r.map((e) => `${e.code} ${e.message}`).join('; ') : '');
+const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+const runAll = (s: Sim) => { while (!s.done) s.step(); return s; };
+const LIB = () => LIBRARY as any;
+
+const TAGS = ['lobby', 'reception', 'open-plan', 'cellular', 'meeting', 'cafe-kitchen', 'print-aux', 'wc', 'corridor', 'stair', 'elevator-lobby', 'parcel-room', 'amenity', 'unit', 'retail', 'parkade-lobby', 'loading', 'other'];
+/** §11.5 "what_where": each §1.4 tag is owned by exactly this entry. */
+const OWNER: Record<string, string> = {
+  'open-plan': 'office', cellular: 'office', meeting: 'office', 'cafe-kitchen': 'office', 'print-aux': 'office', wc: 'office', reception: 'office',
+  unit: 'residential', 'parcel-room': 'residential', amenity: 'residential',
+  retail: 'retail-food',
+  lobby: 'shared', 'elevator-lobby': 'shared', corridor: 'shared', stair: 'shared', 'parkade-lobby': 'shared', other: 'shared',
+  loading: 'service',
+};
+const ENTRY_ORDER = ['office', 'residential', 'retail-food', 'shared', 'service'];
+const RUNS = ['office-floor.json', 'office-floor-cafe-moved.json', 'typical-floor-no-entrance.json', 'typical-floor-single.json', 'arch540-a-private-offices.json', 'arch540-b-open-benching.json', 'residential-floor.json'];
+const RECORD_DROP = ['run_id', 'started_at', 'finished_at', 'build_hash', 'engine'];
+
+// ---------- the patch format of fixtures/programmes/library-invalid/*.json (meta.format) ----------
+type Seg = { key: string; sel?: { k: string; v: string; neg: boolean } | { i: number } };
+function parsePath(path: string): Seg[] {
+  return path.split('.').map((s) => {
+    const m = /^([^[\]]+)(?:\[(.+)\])?$/.exec(s);
+    if (!m) throw new Error(`bad path segment ${s}`);
+    if (m[2] === undefined) return { key: m[1] };
+    if (/^-?\d+$/.test(m[2])) return { key: m[1], sel: { i: Number(m[2]) } };
+    const q = /^([^!=]+)(!?)=(.*)$/.exec(m[2]);
+    if (!q) throw new Error(`bad selector ${m[2]}`);
+    return { key: m[1], sel: { k: q[1], v: q[3], neg: q[2] === '!' } };
+  });
+}
+function pick(arr: unknown, sel: NonNullable<Seg['sel']>, path: string): number {
+  if (!Array.isArray(arr)) throw new Error(`${path}: not an array`);
+  const i = 'i' in sel ? (sel.i < 0 ? arr.length + sel.i : sel.i)
+    : arr.findIndex((e) => isObj(e) && (sel.neg ? String(e[sel.k]) !== sel.v : String(e[sel.k]) === sel.v));
+  if (i < 0 || i >= arr.length) throw new Error(`${path}: no element matches`);
+  return i;
+}
+/** The container and key / index of the last segment. */
+function locate(root: any, path: string): { parent: any; key: string | number } {
+  const segs = parsePath(path);
+  let cur = root;
+  segs.forEach((s, n) => {
+    const last = n === segs.length - 1;
+    if (!isObj(cur)) throw new Error(`${path}: ${s.key} on a non-object`);
+    if (!s.sel) { if (last) { cur = { parent: cur, key: s.key }; return; } if (!has(cur, s.key)) throw new Error(`${path}: no field ${s.key}`); cur = cur[s.key]; return; }
+    const arr = cur[s.key], i = pick(arr, s.sel, path);
+    if (last) { cur = { parent: arr, key: i }; return; }
+    cur = arr[i];
+  });
+  return cur as any;
+}
+function applyOps(lib: any, ops: any[]): any {
+  for (const op of ops) {
+    const { parent, key } = locate(lib, op.path);
+    if (op.op === 'set') parent[key] = structuredClone(op.value);
+    else if (op.op === 'remove') {
+      if (Array.isArray(parent)) parent.splice(key as number, 1);
+      else { if (!has(parent, key as string)) throw new Error(`${op.path}: nothing to remove`); delete parent[key]; }
+    } else if (op.op === 'push' || op.op === 'push-copy') {
+      const arr = parent[key];
+      if (!Array.isArray(arr)) throw new Error(`${op.path}: not an array`);
+      if (op.op === 'push') arr.push(structuredClone(op.value));
+      else { const f = locate(lib, op.from); arr.push(structuredClone(f.parent[f.key])); }
+    } else throw new Error(`unknown op ${op.op}`);
+  }
+  return lib;
+}
+const invalid = (name: string) => fx(`programmes/library-invalid/${name}.json`);
+const codesOfLib = (errs: unknown) => [...new Set((errs as { code: string }[]).map((e) => e.code))].sort();
+
+// ---------- library walks ----------
+const isVal = (o: unknown): o is Record<string, any> => isObj(o) && has(o, 'v');
+/** Every Val in the library with its path. */
+function vals(root: unknown): { path: string; val: Record<string, any> }[] {
+  const out: { path: string; val: Record<string, any> }[] = [];
+  const go = (o: unknown, p: string) => {
+    if (isVal(o)) { out.push({ path: p, val: o }); return; }
+    if (Array.isArray(o)) o.forEach((x, i) => go(x, `${p}[${i}]`));
+    else if (isObj(o)) for (const [k, x] of Object.entries(o)) go(x, `${p}.${k}`);
+  };
+  go(root, '');
+  return out;
+}
+/** Every number outside the `v` of a Val (identifier keys legacy_index and id exempt). */
+function bareNumbers(root: unknown): string[] {
+  const out: string[] = [];
+  const go = (o: unknown, p: string, key: string) => {
+    if (typeof o === 'number') { if (key !== 'legacy_index' && key !== 'id') out.push(p); return; }
+    if (isVal(o)) { for (const [k, x] of Object.entries(o)) if (k !== 'v') go(x, `${p}.${k}`, k); const v = o.v; if (!(typeof v === 'number' || (Array.isArray(v) && v.every((x) => typeof x === 'number')))) out.push(`${p}.v (not a number or number[])`); return; }
+    if (Array.isArray(o)) o.forEach((x, i) => go(x, `${p}[${i}]`, key));
+    else if (isObj(o)) for (const [k, x] of Object.entries(o)) go(x, `${p}.${k}`, k);
+  };
+  go(root, '', '');
+  return out;
+}
+/** A copy of the library with every number inside a record without `legacy: true` changed (×2, or +1 where 0). */
+function mutateNonLegacy(lib: any): { lib: any; changed: number; records: number } {
+  const out = structuredClone(lib);
+  let changed = 0, records = 0;
+  const bump = (x: number) => { changed++; return x === 0 ? 1 : 2 * x; };
+  const go = (o: any, inNonLegacy: boolean, key: string): any => {
+    if (typeof o === 'number') return inNonLegacy && key !== 'legacy_index' && key !== 'id' ? bump(o) : o;
+    if (Array.isArray(o)) return o.map((x) => go(x, inNonLegacy, key));
+    if (!isObj(o)) return o;
+    let nl = inNonLegacy;
+    if (Array.isArray(o.read_by)) { nl = o.legacy !== true; if (nl) records++; }
+    for (const k of Object.keys(o)) o[k] = go(o[k], nl, k);
+    return o;
+  };
+  go(out, false, '');
+  return { lib: out, changed, records };
+}
+
+describe('P6 programme library (spec §13 P6, §11.5)', () => {
+  it('library.office_unchanged', { timeout: 1_800_000 }, () => {
+    // (a) Every fixtures/plans/*.json: plan.hash and walkHash equal the pins (no-entrance keeps its error list).
+    const dir = new URL('plans/', FX);
+    const files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+    expect(files, 'every fixtures/plans/*.json is pinned (a new plan needs a gate-author amendment)').toEqual(Object.keys(PINS.plans).sort());
+    for (const f of files) {
+      const pin = PINS.plans[f], r = loadPlan(fx('plans/' + f));
+      if (pin.errors) { expect(isErrors(r) ? r.map((e) => e.code) : [], `${f}: error list`).toEqual(pin.errors); continue; }
+      expect(isErrors(r), `${f}: loads (${errText(r)})`).toBe(false);
+      expect(hashOf(r as Plan), `${f}: plan.hash`).toBe(pin.plan_hash);
+      expect(walkHash(r as Plan), `${f}: walkHash`).toBe(pin.walk_hash);
+      // The built-in library passed explicitly gives the same plan.
+      const r2 = loadPlan(fx('plans/' + f), LIBRARY);
+      expect(isErrors(r2) ? errText(r2) : hashOf(r2 as Plan), `${f}: loadPlan(json, LIBRARY) plan.hash`).toBe(pin.plan_hash);
+    }
+
+    // (b) Presets and each pinned run config: resolveConfig deep-equals the pinned resolved config; configHash equals its pin.
+    for (const [p, pin] of Object.entries<any>(PINS.presets)) {
+      const rc = resolveConfig(structuredClone(pin.partial));
+      expect(rc, `preset ${p}: resolved config`).toEqual(dec(pin.resolved));
+      expect(configHash(rc), `preset ${p}: config.hash`).toBe(pin.config_hash);
+      expect(configHash(resolveConfig(structuredClone(pin.partial), LIBRARY)), `preset ${p}: config.hash with LIBRARY passed`).toBe(pin.config_hash);
+    }
+    expect(Object.keys(PINS.presets).sort()).toEqual(['mixed-use', 'office', 'residential']);
+    expect(Object.keys(PINS.runs).sort(), 'the seven §13 runs are pinned').toEqual([...RUNS].sort());
+    for (const f of RUNS) {
+      const pin = PINS.runs[f], rc = resolveConfig(structuredClone(pin.config));
+      expect(rc, `${f}: resolved run config`).toEqual(dec(pin.resolved));
+      expect(configHash(rc), `${f}: config.hash`).toBe(pin.config_hash);
+    }
+
+    // (c) Seed 1, 1 h: frames + events and the canonical run record (without run_id, started_at, finished_at, build_hash,
+    // engine) equal the pins.
+    for (const f of RUNS) {
+      const pin = PINS.runs[f];
+      const sim = runAll(createSim(loadPlan(fx('plans/' + f)) as Plan, structuredClone(pin.config)));
+      expect([sim.log.count, sim.events.length], `${f}: frames, events`).toEqual([pin.frames, pin.events]);
+      expect(sha(Buffer.from(sim.log.bytes())), `${f}: SHA-256 of frames`).toBe(pin.frames_sha256);
+      expect(sha(Buffer.from(JSON.stringify(sim.events))), `${f}: SHA-256 of events`).toBe(pin.events_sha256);
+      const rec: any = structuredClone(sim.runRecord());
+      for (const k of RECORD_DROP) delete rec[k];
+      const canon = canonicalJson(rec);
+      if (sha(canon) !== pin.run_record_sha256) expect(JSON.parse(canon), `${f}: canonical run record`).toEqual(pin.run_record);
+      expect(sha(canon), `${f}: SHA-256 of the canonical run record`).toBe(pin.run_record_sha256);
+    }
+
+    // (d) PURPOSES, PURPOSE_LABEL and purposeOfTag of every §1.4 tag equal the pins.
+    expect([...PURPOSES]).toEqual(PINS.purposes);
+    expect(PURPOSE_LABEL).toEqual(PINS.purpose_label);
+    expect(Object.keys(PINS.purpose_of_tag).sort()).toEqual([...TAGS].sort());
+    for (const t of TAGS) expect(purposeOfTag(t as any), `purposeOfTag(${t})`).toBe(PINS.purpose_of_tag[t]);
+
+    // (e) Every numeric value on a record without `legacy: true` changed (×2, or +1 where 0): the seven runs' frames +
+    // events still equal the pins. A library enters a run only through loadPlan and resolveConfig (§2.6 rule 1).
+    expect(LIBRARY, 'LIBRARY is exported').toBeTruthy();
+    const M = mutateNonLegacy(LIB());
+    expect(M.records, 'the library has records without legacy: true (skeleton values, §11.5)').toBeGreaterThan(0);
+    expect(M.changed, 'numbers changed on non-legacy records').toBeGreaterThan(0);
+    for (const f of RUNS) {
+      const pin = PINS.runs[f];
+      const plan = loadPlan(fx('plans/' + f), M.lib);
+      expect(isErrors(plan), `${f}: loads with the changed library (${errText(plan)})`).toBe(false);
+      const sim = runAll(createSim(plan as Plan, resolveConfig(structuredClone(pin.config), M.lib)));
+      expect(sha(Buffer.from(sim.log.bytes())), `${f}, non-legacy values changed: SHA-256 of frames`).toBe(pin.frames_sha256);
+      expect(sha(Buffer.from(JSON.stringify(sim.events))), `${f}, non-legacy values changed: SHA-256 of events`).toBe(pin.events_sha256);
+    }
+  });
+
+  it('library.schema_valid', () => {
+    const lib = LIB();
+    expect(lib, 'LIBRARY is exported').toBeTruthy();
+    expect(validateLibrary(LIBRARY), 'validateLibrary(LIBRARY)').toEqual([]);
+    expect(lib.library_version).toBe('1.0');
+    // Entries in D8 order.
+    expect(lib.entries.map((e: any) => e.id), 'entries in D8 order').toEqual(ENTRY_ORDER);
+    // The 18 §1.4 tags, each owned by exactly one entry (the §11.5 table).
+    const owners: Record<string, string[]> = {};
+    for (const e of lib.entries) for (const s of e.what_where.spaces) if (s.tag !== null && s.tag !== undefined) (owners[s.tag] ??= []).push(e.id);
+    expect(Object.keys(owners).sort(), 'the tags owned by space records are exactly the 18 §1.4 tags').toEqual([...TAGS].sort());
+    for (const t of TAGS) expect(owners[t], `owner of ${t}`).toEqual([OWNER[t]]);
+    // Skeleton space records carry a step2_tag.
+    for (const e of lib.entries) for (const s of e.what_where.spaces) if (s.tag === null) expect(TAGS, `${e.id} ${s.name}: step2_tag`).toContain(s.step2_tag);
+    // Reserved: who_may_enter null, decision_points absent, in every entry.
+    for (const e of lib.entries) {
+      expect(has(e, 'who_may_enter') && e.who_may_enter === null, `${e.id}: who_may_enter is null`).toBe(true);
+      expect(has(e, 'decision_points'), `${e.id}: decision_points absent`).toBe(false);
+    }
+    // Each invalid case returns exactly its code.
+    const CASES: Record<string, string> = {
+      'schema-missing-field': 'L_SCHEMA', 'dup-entry-id': 'L_DUP_ID', 'tag-in-two-entries': 'L_TAG_OWNER', 'tag-in-no-entry': 'L_TAG_OWNER',
+      'synonym-regex-invalid': 'L_SYNONYM_REGEX', 'reserved-who-may-enter': 'L_RESERVED', 'reserved-decision-points': 'L_RESERVED', 'read-by-sim-not-legacy': 'L_READ_BY',
+    };
+    for (const [name, code] of Object.entries(CASES)) {
+      const c = invalid(name);
+      expect(c.code, `${name}: fixture code`).toBe(code);
+      const bad = applyOps(structuredClone(lib), c.ops);
+      expect(codesOfLib(validateLibrary(bad)), `${name}: ${c.meta.why}`).toEqual([code]);
+    }
+  });
+
+  it('library.provenance_on_every_value', () => {
+    const lib = LIB();
+    expect(lib, 'LIBRARY is exported').toBeTruthy();
+    // Every number is inside the `v` of a Val.
+    expect(bareNumbers(lib), 'numbers outside a Val (legacy_index and id exempt)').toEqual([]);
+    const all = vals(lib);
+    expect(all.length, 'the library holds Vals').toBeGreaterThan(0);
+    const srcIds: string[] = lib.sources.map((s: any) => s.id);
+    const names = (ref: string) => srcIds.filter((id) => new RegExp(`(^|[^A-Za-z0-9-])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^0-9])`).test(ref));
+    const RM = fx('programmes/rm-sources.json');
+    const rmIds = new Set<string>(RM.sources.map((s: any) => s.id));
+    const rmRead = new Map<string, string>(RM.sources.map((s: any) => [s.id, s.read]));
+    const usedRm = new Set<string>();
+    for (const { path, val } of all) {
+      expect(typeof val.unit === 'string', `${path}: unit`).toBe(true);
+      expect(['sourced', 'derived', 'assumption'], `${path}: prov`).toContain(val.prov);
+      const ref = typeof val.ref === 'string' ? val.ref : '';
+      for (const m of ref.matchAll(/RM-\d+/g)) usedRm.add(m[0]);
+      if (val.prov === 'sourced') {
+        expect(ref.trim().length > 0, `${path}: sourced has a ref`).toBe(true);
+        expect(names(ref).length > 0, `${path}: sourced ref "${ref}" names an id in LIBRARY.sources`).toBe(true);
+        const rms = [...ref.matchAll(/RM-\d+/g)].map((m) => m[0]);
+        if (rms.length) {
+          expect(val.read, `${path}: sourced RM ref has read "v"`).toBe('v');
+          for (const id of rms) expect(rmRead.get(id), `${path}: ${id} was read on the page ([v]) in the research note`).toBe('v');
+        }
+      }
+      if (val.prov === 'derived') expect(ref.trim().length > 0, `${path}: derived has a non-empty ref`).toBe(true);
+      if (val.read === 's') expect(val.prov, `${path}: a read "s" value is never sourced`).not.toBe('sourced');
+    }
+    for (const id of srcIds) if (/^RM-/.test(id)) usedRm.add(id);
+    for (const id of usedRm) expect(rmIds.has(id), `${id} is listed in fixtures/programmes/rm-sources.json`).toBe(true);
+    // The three provenance cases each return L_PROVENANCE.
+    for (const name of ['provenance-bare-number', 'provenance-sourced-no-ref', 'provenance-sourced-read-s']) {
+      const c = invalid(name);
+      expect(c.code).toBe('L_PROVENANCE');
+      const bad = applyOps(structuredClone(lib), c.ops);
+      expect(codesOfLib(validateLibrary(bad)), `${name}: ${c.meta.why}`).toEqual(['L_PROVENANCE']);
+    }
+  });
+});

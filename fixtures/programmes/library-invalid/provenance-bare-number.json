@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "gate": "library.provenance_on_every_value",
+    "format": "Each file is a patch applied by the test to structuredClone(LIBRARY) (the library does not exist before the build, so a full invalid library cannot be written; A). Paths use the §11.5 field names, dot-separated; a segment `name[k=v]` selects the first array element whose field k equals v (string compare), `name[k!=v]` the first whose field k differs from v (absent counts as different), `name[n]` an index (negative from the end). Ops: set (create or replace the field / element), remove (delete the field or splice out the element), push (append value to the array), push-copy (append a structuredClone of the element at `from`). An op whose path does not resolve fails the test (the library does not have the §11.5 shape). validateLibrary of the patched copy must return exactly `code` (the set of codes = [code]).",
+    "why": "the office wc trip rate becomes the bare number 2.8 instead of a Val"
+  },
+  "code": "L_PROVENANCE",
+  "ops": [
+    {
+      "op": "set",
+      "path": "entries[id=office].when.activities[to=wc].per_day",
+      "value": 2.8
+    }
+  ]
+}

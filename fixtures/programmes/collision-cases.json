@@ -1,0 +1,2515 @@
+{
+  "meta": {
+    "gate": "synonyms.collisions_resolved_warned_chosen (spec §13 P6 \"Programme library\"; §11.5 \"Synonyms and collisions\", §1.3 rules 9 and 14)",
+    "author": "test agent (gate-author), 2026-10-23; hand values from the §11.5 table, not computed by any implementation",
+    "layout": "six levels, each with the three colliding labels (no stated tag) in 6 × 6 m rooms at x = 0, 6, 12, a stated wc at x = 18 (not an anchor), and stated anchor rooms from x = 24 (open-plan / cellular = office anchor, unit = residential anchor, bedrooms 1). L0 is the ground level with a lobby and the street entrance; the other levels are typical and are not linked (loader rule 3 holds through the entrance).",
+    "context_rule": "O = rooms on the level whose STATED tag is open-plan or cellular; R = rooms whose stated tag is unit. The colliding rooms themselves never count (their tag comes from a colliding label). O > 0, R = 0 → office sense (context); R > 0, O = 0 → first non-office sense (context); both > 0 → the larger side (majority); O = R = 0 or a tie → legacy (= matchLabel = the office sense for these three labels).",
+    "hand_table": {
+      "Lounge": {
+        "office": "cafe-kitchen",
+        "residential": "amenity",
+        "none": "cafe-kitchen (legacy)",
+        "mixed-office": "cafe-kitchen (majority)",
+        "mixed-unit": "amenity (majority)",
+        "tie": "cafe-kitchen (legacy)"
+      },
+      "Office": {
+        "office": "open-plan",
+        "residential": "other",
+        "none": "open-plan (legacy)",
+        "mixed-office": "open-plan (majority)",
+        "mixed-unit": "other (majority)",
+        "tie": "open-plan (legacy)"
+      },
+      "Café": {
+        "office": "cafe-kitchen",
+        "residential": "other",
+        "none": "cafe-kitchen (legacy)",
+        "mixed-office": "cafe-kitchen (majority)",
+        "mixed-unit": "other (majority)",
+        "tie": "cafe-kitchen (legacy)"
+      }
+    },
+    "plan_entry": "plan_entry is the same drawing with plan-level synonyms Lounge → meeting, Office → cellular, Café → retail (tags no sense gives, so rule 1 is visibly first): every colliding room takes its plan tag on every level, rule \"plan\", and labelReport raises nothing.",
+    "warning_shape": "W_SYNONYM_AMBIGUOUS { room, label, senses: [{ entry, tag, step2_tag }], chosen, rule } (§11.5); chosen = the step-2 tag the room loads with (A); an active sense has tag = step2_tag, a skeleton sense tag null (A)."
+  },
+  "plan": {
+    "schema_version": "1.0",
+    "id": "collision-contexts",
+    "name": "collision-contexts",
+    "source": {
+      "kind": "fixture"
+    },
+    "units": "m",
+    "frame": "rhino-world-xy-zup",
+    "levels": [
+      {
+        "id": "L0",
+        "name": "no anchors (ground)",
+        "elevation_m": 0,
+        "floor_to_floor_m": 3,
+        "kind": "ground"
+      },
+      {
+        "id": "L1",
+        "name": "office context",
+        "elevation_m": 3,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L2",
+        "name": "residential context",
+        "elevation_m": 6,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L3",
+        "name": "mixed, more office anchors",
+        "elevation_m": 9,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L4",
+        "name": "mixed, more units",
+        "elevation_m": 12,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L5",
+        "name": "mixed, tie",
+        "elevation_m": 15,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "L0-lounge",
+        "level": "L0",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-office",
+        "level": "L0",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-cafe",
+        "level": "L0",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-wc",
+        "level": "L0",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-lobby",
+        "level": "L0",
+        "label": "Lobby",
+        "tag": "lobby",
+        "polygon": [
+          [
+            -6,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            -6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-lounge",
+        "level": "L1",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-office",
+        "level": "L1",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-cafe",
+        "level": "L1",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-wc",
+        "level": "L1",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-a1",
+        "level": "L1",
+        "label": "Workspace",
+        "tag": "open-plan",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-a2",
+        "level": "L1",
+        "label": "Workspace",
+        "tag": "cellular",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-lounge",
+        "level": "L2",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-office",
+        "level": "L2",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-cafe",
+        "level": "L2",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-wc",
+        "level": "L2",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-a1",
+        "level": "L2",
+        "label": "Suite 1",
+        "tag": "unit",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L2-a2",
+        "level": "L2",
+        "label": "Suite 2",
+        "tag": "unit",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L3-lounge",
+        "level": "L3",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-office",
+        "level": "L3",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-cafe",
+        "level": "L3",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-wc",
+        "level": "L3",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-a1",
+        "level": "L3",
+        "label": "Workspace",
+        "tag": "open-plan",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-a2",
+        "level": "L3",
+        "label": "Workspace",
+        "tag": "cellular",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-a3",
+        "level": "L3",
+        "label": "Suite 3",
+        "tag": "unit",
+        "polygon": [
+          [
+            36,
+            0
+          ],
+          [
+            42,
+            0
+          ],
+          [
+            42,
+            6
+          ],
+          [
+            36,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L4-lounge",
+        "level": "L4",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-office",
+        "level": "L4",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-cafe",
+        "level": "L4",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-wc",
+        "level": "L4",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-a1",
+        "level": "L4",
+        "label": "Workspace",
+        "tag": "open-plan",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-a2",
+        "level": "L4",
+        "label": "Suite 2",
+        "tag": "unit",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L4-a3",
+        "level": "L4",
+        "label": "Suite 3",
+        "tag": "unit",
+        "polygon": [
+          [
+            36,
+            0
+          ],
+          [
+            42,
+            0
+          ],
+          [
+            42,
+            6
+          ],
+          [
+            36,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L5-lounge",
+        "level": "L5",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-office",
+        "level": "L5",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-cafe",
+        "level": "L5",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-wc",
+        "level": "L5",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-a1",
+        "level": "L5",
+        "label": "Workspace",
+        "tag": "cellular",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-a2",
+        "level": "L5",
+        "label": "Suite 2",
+        "tag": "unit",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      }
+    ],
+    "zones": [],
+    "targets": [],
+    "obstacles": [],
+    "doors": [
+      {
+        "id": "L0-d-street",
+        "level": "L0",
+        "segment": [
+          [
+            -6,
+            2
+          ],
+          [
+            -6,
+            3
+          ]
+        ]
+      }
+    ],
+    "entrances": [
+      {
+        "id": "e-street",
+        "level": "L0",
+        "door": "L0-d-street",
+        "kind": "street",
+        "arrival_share": 1
+      }
+    ],
+    "service_points": [],
+    "vertical_links": []
+  },
+  "plan_entry": {
+    "schema_version": "1.0",
+    "id": "collision-contexts-plan-entry",
+    "name": "collision-contexts-plan-entry",
+    "source": {
+      "kind": "fixture"
+    },
+    "units": "m",
+    "frame": "rhino-world-xy-zup",
+    "synonyms": {
+      "^Lounge$": "meeting",
+      "^Office$": "cellular",
+      "^Café$": "retail"
+    },
+    "levels": [
+      {
+        "id": "L0",
+        "name": "no anchors (ground)",
+        "elevation_m": 0,
+        "floor_to_floor_m": 3,
+        "kind": "ground"
+      },
+      {
+        "id": "L1",
+        "name": "office context",
+        "elevation_m": 3,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L2",
+        "name": "residential context",
+        "elevation_m": 6,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L3",
+        "name": "mixed, more office anchors",
+        "elevation_m": 9,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L4",
+        "name": "mixed, more units",
+        "elevation_m": 12,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      },
+      {
+        "id": "L5",
+        "name": "mixed, tie",
+        "elevation_m": 15,
+        "floor_to_floor_m": 3,
+        "kind": "typical"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "L0-lounge",
+        "level": "L0",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-office",
+        "level": "L0",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-cafe",
+        "level": "L0",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-wc",
+        "level": "L0",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L0-lobby",
+        "level": "L0",
+        "label": "Lobby",
+        "tag": "lobby",
+        "polygon": [
+          [
+            -6,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            -6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-lounge",
+        "level": "L1",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-office",
+        "level": "L1",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-cafe",
+        "level": "L1",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-wc",
+        "level": "L1",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-a1",
+        "level": "L1",
+        "label": "Workspace",
+        "tag": "open-plan",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L1-a2",
+        "level": "L1",
+        "label": "Workspace",
+        "tag": "cellular",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-lounge",
+        "level": "L2",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-office",
+        "level": "L2",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-cafe",
+        "level": "L2",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-wc",
+        "level": "L2",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L2-a1",
+        "level": "L2",
+        "label": "Suite 1",
+        "tag": "unit",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L2-a2",
+        "level": "L2",
+        "label": "Suite 2",
+        "tag": "unit",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L3-lounge",
+        "level": "L3",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-office",
+        "level": "L3",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-cafe",
+        "level": "L3",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-wc",
+        "level": "L3",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-a1",
+        "level": "L3",
+        "label": "Workspace",
+        "tag": "open-plan",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-a2",
+        "level": "L3",
+        "label": "Workspace",
+        "tag": "cellular",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L3-a3",
+        "level": "L3",
+        "label": "Suite 3",
+        "tag": "unit",
+        "polygon": [
+          [
+            36,
+            0
+          ],
+          [
+            42,
+            0
+          ],
+          [
+            42,
+            6
+          ],
+          [
+            36,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L4-lounge",
+        "level": "L4",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-office",
+        "level": "L4",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-cafe",
+        "level": "L4",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-wc",
+        "level": "L4",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-a1",
+        "level": "L4",
+        "label": "Workspace",
+        "tag": "open-plan",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L4-a2",
+        "level": "L4",
+        "label": "Suite 2",
+        "tag": "unit",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L4-a3",
+        "level": "L4",
+        "label": "Suite 3",
+        "tag": "unit",
+        "polygon": [
+          [
+            36,
+            0
+          ],
+          [
+            42,
+            0
+          ],
+          [
+            42,
+            6
+          ],
+          [
+            36,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      },
+      {
+        "id": "L5-lounge",
+        "level": "L5",
+        "label": "Lounge",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-office",
+        "level": "L5",
+        "label": "Office",
+        "polygon": [
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-cafe",
+        "level": "L5",
+        "label": "Café",
+        "polygon": [
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            12,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-wc",
+        "level": "L5",
+        "label": "WC",
+        "tag": "wc",
+        "polygon": [
+          [
+            18,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            24,
+            6
+          ],
+          [
+            18,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-a1",
+        "level": "L5",
+        "label": "Workspace",
+        "tag": "cellular",
+        "polygon": [
+          [
+            24,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            24,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "L5-a2",
+        "level": "L5",
+        "label": "Suite 2",
+        "tag": "unit",
+        "polygon": [
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            30,
+            6
+          ]
+        ],
+        "unit": {
+          "bedrooms": 1
+        }
+      }
+    ],
+    "zones": [],
+    "targets": [],
+    "obstacles": [],
+    "doors": [
+      {
+        "id": "L0-d-street",
+        "level": "L0",
+        "segment": [
+          [
+            -6,
+            2
+          ],
+          [
+            -6,
+            3
+          ]
+        ]
+      }
+    ],
+    "entrances": [
+      {
+        "id": "e-street",
+        "level": "L0",
+        "door": "L0-d-street",
+        "kind": "street",
+        "arrival_share": 1
+      }
+    ],
+    "service_points": [],
+    "vertical_links": []
+  },
+  "expected": [
+    {
+      "room": "L0-lounge",
+      "level": "L0",
+      "label": "Lounge",
+      "context": "none",
+      "O": 0,
+      "R": 0,
+      "tag": "cafe-kitchen",
+      "rule": "legacy",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "residential",
+          "tag": "amenity",
+          "step2_tag": "amenity"
+        }
+      ]
+    },
+    {
+      "room": "L0-office",
+      "level": "L0",
+      "label": "Office",
+      "context": "none",
+      "O": 0,
+      "R": 0,
+      "tag": "open-plan",
+      "rule": "legacy",
+      "chosen": "open-plan",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "open-plan",
+          "step2_tag": "open-plan"
+        },
+        {
+          "entry": "service",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L0-cafe",
+      "level": "L0",
+      "label": "Café",
+      "context": "none",
+      "O": 0,
+      "R": 0,
+      "tag": "cafe-kitchen",
+      "rule": "legacy",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "retail-food",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L1-lounge",
+      "level": "L1",
+      "label": "Lounge",
+      "context": "office",
+      "O": 2,
+      "R": 0,
+      "tag": "cafe-kitchen",
+      "rule": "context",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "residential",
+          "tag": "amenity",
+          "step2_tag": "amenity"
+        }
+      ]
+    },
+    {
+      "room": "L1-office",
+      "level": "L1",
+      "label": "Office",
+      "context": "office",
+      "O": 2,
+      "R": 0,
+      "tag": "open-plan",
+      "rule": "context",
+      "chosen": "open-plan",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "open-plan",
+          "step2_tag": "open-plan"
+        },
+        {
+          "entry": "service",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L1-cafe",
+      "level": "L1",
+      "label": "Café",
+      "context": "office",
+      "O": 2,
+      "R": 0,
+      "tag": "cafe-kitchen",
+      "rule": "context",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "retail-food",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L2-lounge",
+      "level": "L2",
+      "label": "Lounge",
+      "context": "residential",
+      "O": 0,
+      "R": 2,
+      "tag": "amenity",
+      "rule": "context",
+      "chosen": "amenity",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "residential",
+          "tag": "amenity",
+          "step2_tag": "amenity"
+        }
+      ]
+    },
+    {
+      "room": "L2-office",
+      "level": "L2",
+      "label": "Office",
+      "context": "residential",
+      "O": 0,
+      "R": 2,
+      "tag": "other",
+      "rule": "context",
+      "chosen": "other",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "open-plan",
+          "step2_tag": "open-plan"
+        },
+        {
+          "entry": "service",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L2-cafe",
+      "level": "L2",
+      "label": "Café",
+      "context": "residential",
+      "O": 0,
+      "R": 2,
+      "tag": "other",
+      "rule": "context",
+      "chosen": "other",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "retail-food",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L3-lounge",
+      "level": "L3",
+      "label": "Lounge",
+      "context": "mixed-office",
+      "O": 2,
+      "R": 1,
+      "tag": "cafe-kitchen",
+      "rule": "majority",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "residential",
+          "tag": "amenity",
+          "step2_tag": "amenity"
+        }
+      ]
+    },
+    {
+      "room": "L3-office",
+      "level": "L3",
+      "label": "Office",
+      "context": "mixed-office",
+      "O": 2,
+      "R": 1,
+      "tag": "open-plan",
+      "rule": "majority",
+      "chosen": "open-plan",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "open-plan",
+          "step2_tag": "open-plan"
+        },
+        {
+          "entry": "service",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L3-cafe",
+      "level": "L3",
+      "label": "Café",
+      "context": "mixed-office",
+      "O": 2,
+      "R": 1,
+      "tag": "cafe-kitchen",
+      "rule": "majority",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "retail-food",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L4-lounge",
+      "level": "L4",
+      "label": "Lounge",
+      "context": "mixed-unit",
+      "O": 1,
+      "R": 2,
+      "tag": "amenity",
+      "rule": "majority",
+      "chosen": "amenity",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "residential",
+          "tag": "amenity",
+          "step2_tag": "amenity"
+        }
+      ]
+    },
+    {
+      "room": "L4-office",
+      "level": "L4",
+      "label": "Office",
+      "context": "mixed-unit",
+      "O": 1,
+      "R": 2,
+      "tag": "other",
+      "rule": "majority",
+      "chosen": "other",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "open-plan",
+          "step2_tag": "open-plan"
+        },
+        {
+          "entry": "service",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L4-cafe",
+      "level": "L4",
+      "label": "Café",
+      "context": "mixed-unit",
+      "O": 1,
+      "R": 2,
+      "tag": "other",
+      "rule": "majority",
+      "chosen": "other",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "retail-food",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L5-lounge",
+      "level": "L5",
+      "label": "Lounge",
+      "context": "tie",
+      "O": 1,
+      "R": 1,
+      "tag": "cafe-kitchen",
+      "rule": "legacy",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "residential",
+          "tag": "amenity",
+          "step2_tag": "amenity"
+        }
+      ]
+    },
+    {
+      "room": "L5-office",
+      "level": "L5",
+      "label": "Office",
+      "context": "tie",
+      "O": 1,
+      "R": 1,
+      "tag": "open-plan",
+      "rule": "legacy",
+      "chosen": "open-plan",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "open-plan",
+          "step2_tag": "open-plan"
+        },
+        {
+          "entry": "service",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    },
+    {
+      "room": "L5-cafe",
+      "level": "L5",
+      "label": "Café",
+      "context": "tie",
+      "O": 1,
+      "R": 1,
+      "tag": "cafe-kitchen",
+      "rule": "legacy",
+      "chosen": "cafe-kitchen",
+      "senses": [
+        {
+          "entry": "office",
+          "tag": "cafe-kitchen",
+          "step2_tag": "cafe-kitchen"
+        },
+        {
+          "entry": "retail-food",
+          "tag": null,
+          "step2_tag": "other"
+        }
+      ]
+    }
+  ],
+  "plan_entry_expected": [
+    {
+      "room": "L0-lounge",
+      "label": "Lounge",
+      "tag": "meeting",
+      "rule": "plan"
+    },
+    {
+      "room": "L0-office",
+      "label": "Office",
+      "tag": "cellular",
+      "rule": "plan"
+    },
+    {
+      "room": "L0-cafe",
+      "label": "Café",
+      "tag": "retail",
+      "rule": "plan"
+    },
+    {
+      "room": "L1-lounge",
+      "label": "Lounge",
+      "tag": "meeting",
+      "rule": "plan"
+    },
+    {
+      "room": "L1-office",
+      "label": "Office",
+      "tag": "cellular",
+      "rule": "plan"
+    },
+    {
+      "room": "L1-cafe",
+      "label": "Café",
+      "tag": "retail",
+      "rule": "plan"
+    },
+    {
+      "room": "L2-lounge",
+      "label": "Lounge",
+      "tag": "meeting",
+      "rule": "plan"
+    },
+    {
+      "room": "L2-office",
+      "label": "Office",
+      "tag": "cellular",
+      "rule": "plan"
+    },
+    {
+      "room": "L2-cafe",
+      "label": "Café",
+      "tag": "retail",
+      "rule": "plan"
+    },
+    {
+      "room": "L3-lounge",
+      "label": "Lounge",
+      "tag": "meeting",
+      "rule": "plan"
+    },
+    {
+      "room": "L3-office",
+      "label": "Office",
+      "tag": "cellular",
+      "rule": "plan"
+    },
+    {
+      "room": "L3-cafe",
+      "label": "Café",
+      "tag": "retail",
+      "rule": "plan"
+    },
+    {
+      "room": "L4-lounge",
+      "label": "Lounge",
+      "tag": "meeting",
+      "rule": "plan"
+    },
+    {
+      "room": "L4-office",
+      "label": "Office",
+      "tag": "cellular",
+      "rule": "plan"
+    },
+    {
+      "room": "L4-cafe",
+      "label": "Café",
+      "tag": "retail",
+      "rule": "plan"
+    },
+    {
+      "room": "L5-lounge",
+      "label": "Lounge",
+      "tag": "meeting",
+      "rule": "plan"
+    },
+    {
+      "room": "L5-office",
+      "label": "Office",
+      "tag": "cellular",
+      "rule": "plan"
+    },
+    {
+      "room": "L5-cafe",
+      "label": "Café",
+      "tag": "retail",
+      "rule": "plan"
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "meta": {
+    "gate": "library.provenance_on_every_value (spec §13 P6 \"Programme library\"; §11.5 \"Value and provenance\")",
+    "copied_from": "docs side-session note research-residential-mixed-use.md §4 \"Sources (RM)\" (Researcher B, 2026-10-22), every line verbatim in `cite`",
+    "read_rule": "`flags` = the [v] / [s] marks on the source line in order. `read` = \"v\" when at least one link of the source was read on the page ([v]), else \"s\" (every number from it was read only in a search summary). Decisions.md row \"Research done: residential / mixed-use numbers\" and §11.5: a value from an [s] read is never `sourced`; the library Val carries its own `read` per value.",
+    "v_ids": [
+      "RM-1",
+      "RM-3",
+      "RM-5",
+      "RM-7",
+      "RM-8",
+      "RM-15"
+    ]
+  },
+  "sources": [
+    {
+      "id": "RM-1",
+      "read": "v",
+      "flags": [
+        "v"
+      ],
+      "cite": "Ranjbari A., Diehl C., Dalla Chiara G., Goodchild A. (2023). What is the right size for a residential building parcel locker? *Transportation Research Record* 2677(3), 1397–1407. https://doi.org/10.1177/03611981221123807 ; numbers from the authors' slides, https://urbanfreightlab.com/wp-content/uploads/2023/04/andisheh_ranjbari-0.pdf [v]"
+    },
+    {
+      "id": "RM-2",
+      "read": "s",
+      "flags": [
+        "s",
+        "s"
+      ],
+      "cite": "Seattle SDCI (2022-09-27). *Residential Loading Berth and Delivery Activity and Standards Research* (SE21-0771), with Urban Freight Lab estimates. https://seattle.gov/documents/departments/sdci/codes/changestocodes/residentialloadingberthdeliveriesstudy/residentialloadingberthstudy.pdf (404 at access, [s]); UFL \"final 50 feet\" pages https://www.urbanfreightlab.com/research_keywords/dwell-time [s]"
+    },
+    {
+      "id": "RM-3",
+      "read": "v",
+      "flags": [
+        "v"
+      ],
+      "cite": "Carson Data Team (May 2026). *Multifamily Delivery Data Report*, Apr 2025–Apr 2026. https://go.carson.live/multifamily-delivery-data-report-may-2026 [v]. Vendor data; 24/7 remote-doorman buildings only."
+    },
+    {
+      "id": "RM-4",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Capital One Shopping Research, *Package delivery statistics* (compiling the Pitney Bowes Parcel Shipping Index): US 22.4 bn parcels in 2024, ≈ 66 per person. https://capitaloneshopping.com/research/package-delivery-statistics [s]"
+    },
+    {
+      "id": "RM-5",
+      "read": "v",
+      "flags": [
+        "v"
+      ],
+      "cite": "U.S. BLS, *American Time Use Survey 2024*, Table A-1. https://www.bls.gov/tus/tables/a1-2024.pdf [v]"
+    },
+    {
+      "id": "RM-6",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Canada Post, parcel lockers for apartments and condos. https://www.canadapost-postescanada.ca/cpc/en/personal/mailboxes-and-lockers/parcel-lockers.page [s]"
+    },
+    {
+      "id": "RM-7",
+      "read": "v",
+      "flags": [
+        "v"
+      ],
+      "cite": "Regional District of Okanagan-Similkameen (2016). *Best Practice Guidelines for Design of Storage and Collection Space of Waste in MF, Commercial and Mixed Use Buildings*, §3.1 Tables 2–3, §9.2(c), App. C (compiles BC sources including City of Vancouver 2016). https://rec.rdos.bc.ca/assets/Solid-Waste/RDOS-Best-Practice-Guidelines-for-Design-of-Storage-and-Collection-Space-of-Waste-in-MF-Commercial-and-Mixed-Use-Buildings-final.pdf [v]"
+    },
+    {
+      "id": "RM-8",
+      "read": "v",
+      "flags": [
+        "v"
+      ],
+      "cite": "U.S. DOE (2022). Energy Conservation Program: Test Procedures for Residential and Commercial Clothes Washers, final rule, 87 FR (June 1 2022), FR Doc. 2022-10715 (annual cycles 295 → 234, from RECS 2015). https://www.govinfo.gov/content/pkg/FR-2022-06-01/html/2022-10715.htm [v]"
+    },
+    {
+      "id": "RM-9",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Multi-Family Laundry Association, *Water conservation* (summarising a national multifamily water-use study: 57 vs 221 gal/unit/week). https://www.mla-online.com/resources-blog/water-conservation [s]"
+    },
+    {
+      "id": "RM-10",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "NRDC (Osann), *Proposed coin-op washer efficiency standard is short on change* (DOE finding: top-load 30 min, front-load 34 min). https://www.nrdc.org/experts/ed-osann/proposed-coin-op-washer-efficiency-standard-short-change [s]"
+    },
+    {
+      "id": "RM-11",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "City of Vancouver, *2024 Transportation Survey Report* (3.0 trips/person in 2023; mode shares 2024: transit 17 %, walk 29 %, bicycle 6 %). https://vancouver.ca/files/cov/2024-transportation-survey-report.pdf [s] (404 at access)"
+    },
+    {
+      "id": "RM-12",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "City of Vancouver news release (2023-05-31), \"Vancouver streets see increase in post-pandemic travel volumes\" (cycling 7 %, walking 28 %). https://vancouver.ca/news-calendar/vancouver-streets-see-increase-in-post-pandemic-travel-volumes-and-public-space-use.aspx [s]"
+    },
+    {
+      "id": "RM-13",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Statistics Canada, *The Daily*, 2025-06-17, Time Use Survey 2022 (19.3 % saw friends on an average day; 3.8 h). https://www150.statcan.gc.ca/n1/daily-quotidien/250617/dq250617d-eng.htm [s]"
+    },
+    {
+      "id": "RM-14",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Placer.ai, *The State of Grocery* (Q1 2025: 23.6 min per trip; > 40 % of visits < 15 min). https://www.placer.ai/blog/the-state-of-grocery [s]"
+    },
+    {
+      "id": "RM-15",
+      "read": "v",
+      "flags": [
+        "v",
+        "v"
+      ],
+      "cite": "Placer.ai (2025-01-21), *Coffee Fix: Starbucks and Dunkin' in 2024*. https://placer.ai/blog/coffee-fix-starbucks-and-dunkin-in-2024 [v]; NACS 2025-01-22 summary [v]"
+    },
+    {
+      "id": "RM-16",
+      "read": "s",
+      "flags": [
+        "s",
+        "s"
+      ],
+      "cite": "JLL, *A coffee comeback* (Placer.ai Starbucks median visit 34 → 26 min, 2020) https://www.us.jll.com/en/views/a-coffee-comeback [s]; Bloomberg via secondary reports (> 10 min share > 40 % → ≈ ⅓) [s]"
+    },
+    {
+      "id": "RM-17",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Circana (NPD) press release, full-service on-premise 80 % / off-premise 20 % pre-COVID. https://www.circana.com/post/u-s-restaurant-industry-continues-to-recover-pandemic-related-visit-losses [s]"
+    },
+    {
+      "id": "RM-18",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "NPD Group (CREST), \"Solo diners represent the largest share of U.S. restaurant visits\", year ending Dec 2019. https://www.qsrmagazine.com/news/npd-solo-diners-rise [s]"
+    },
+    {
+      "id": "RM-19",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "NAICS 722515 establishment / employment counts (aggregators of Census CBP). https://data.mewayz.com/industry/722515 ; https://vantainsights.com/reports/722515-snack-nonalcoholic-beverage-bars [s]"
+    },
+    {
+      "id": "RM-20",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Freight TAILS (URBACT), Cross River Partnership (2018). *The Parma Freight Survey* https://crossriverpartnership.org/wp-content/uploads/2019/04/freight-tails-case-study-the-parma-freight-survey-april-2018.pdf ; Gdynia City Centre freight survey (2017) https://keep.eu/api/project-attachment/2052/get_file [s]"
+    },
+    {
+      "id": "RM-21",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "Chalmers, *Modeling Urban Freight Generation: A Study of Commercial Establishments' Freight Needs* (Gothenburg). https://research.chalmers.se/en/publication/240062 [s]"
+    },
+    {
+      "id": "RM-22",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "City of Vancouver, *Private waste hauler* collection hours. https://vancouver.ca/home-property-development/garbage-trucks.aspx [s]"
+    },
+    {
+      "id": "RM-23",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "CIBSE Guide D, flats 5–7 % / 5 min, as quoted in Peters Research papers. https://wordpress.peters-research.com/?p=939 [s]"
+    },
+    {
+      "id": "RM-24",
+      "read": "s",
+      "flags": [
+        "s",
+        "s"
+      ],
+      "cite": "Siikonen M.-L. (2013). Traffic patterns in hotels and residential buildings. *3rd Symposium on Lift and Escalator Technologies*. https://liftescalatorlibrary.org/paper_indexing/papers/00000051.pdf [s]; Strakosch 1976 apartment profile as summarised in https://elevatorworld.com/?p=36126 [s]"
+    },
+    {
+      "id": "RM-25",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "NextHome, \"Condo designs adapt to popularity of online shopping\" (Wesgroup, Bosa). https://nexthome.ca/news/condo-designs-adapt-to-popularity-of-online-shopping/1268424 [s]"
+    },
+    {
+      "id": "RM-26",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "City of Vancouver, *Garbage and Recycling Storage Amenity Design Supplement*. https://guidelines.vancouver.ca/guidelines-garbage-recycling-storage-facility-design.pdf (403 at access) [s]"
+    },
+    {
+      "id": "RM-27",
+      "read": "s",
+      "flags": [
+        "s"
+      ],
+      "cite": "City of Vancouver, *2019 Parking By-law Update Summary*. https://vancouver.ca/files/cov/city-of-vancouver-2019-parking-bylaw-update-summary.pdf [s]"
+    }
+  ]
+}
