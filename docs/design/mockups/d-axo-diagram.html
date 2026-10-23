@@ -91,7 +91,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
-import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly } from './shared.js';
+import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly, nearestObstacle } from './shared.js';
 import { figureKit } from './scalefigures.js';
 
 const D = window.SEAGRAM;
@@ -122,7 +122,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true 
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000); cam.up.set(0, 0, 1);
-const effect = new OutlineEffect(renderer, { defaultThickness: 0.0021, defaultColor: [0.12, 0.12, 0.12] });
+const effect = new OutlineEffect(renderer, { defaultThickness: 0.0011, defaultColor: [0.2, 0.2, 0.2] });
 const kit = figureKit(THREE, mergeGeometries);
 let world;
 
@@ -153,7 +153,8 @@ function build() {
   const H = 2.4;
   for (const w of walls) {
     const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), t = w.ext ? 0.32 : 0.12;
-    add(tone(place(new THREE.BoxGeometry(L + t, t, H), (w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2, H / 2, Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0])), pal.cap, pal.sideA, pal.sideB));
+    // interior ends stop just inside the wall they meet, so their edges are hidden instead of drawing a seam on its face
+    add(tone(place(new THREE.BoxGeometry(L + (w.ext ? t : t * 0.9), t, H), (w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2, H / 2, Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0])), pal.cap, pal.sideA, pal.sideB));
   }
   // furniture: the fixture's obstacles; accent where the finding is
   for (const o of D.obstacles) {
@@ -193,9 +194,11 @@ function build() {
   people.forEach((p, i) => {
     const put = (pose, x, y, a, k = 0) => world.add(kit.make(pose, i * 2 + k).place(x, y, a).root);
     if (p.kind === 'seated') {
-      const r = D.rooms.find((r) => inPoly(r.poly, p.p[0], p.p[1])), [cx, cy] = r ? centroid(r.poly) : [p.p[0] + 1, p.p[1]];
-      const a = Math.atan2(cy - p.p[1], cx - p.p[0]); // facing into the room: desks are not drawn in the fixture
-      put(rnd(i + 3) > 0.4 ? 'type' : 'sit', p.p[0] - Math.cos(a) * 0.1, p.p[1] - Math.sin(a) * 0.1, a);
+      // face the nearest table; with none within 1.2 m, face into the room (the fixture has no desk geometry)
+      const t = nearestObstacle(p.p), r = D.rooms.find((r) => inPoly(r.poly, p.p[0], p.p[1])), [cx, cy] = r ? centroid(r.poly) : [p.p[0] + 1, p.p[1]];
+      const atTable = t.d > 0 && t.d < 1.2, a = atTable ? Math.atan2(t.p[1] - p.p[1], t.p[0] - p.p[0]) : Math.atan2(cy - p.p[1], cx - p.p[0]);
+      const back = atTable ? Math.max(0, 0.32 - t.d) : 0; // keep the body out of the table edge
+      put(atTable && rnd(i + 3) > 0.35 ? 'type' : 'sit', p.p[0] - Math.cos(a) * back, p.p[1] - Math.sin(a) * back, a);
     } else if (p.kind === 'talking') {
       const [u, w] = p.pair, a = Math.atan2(w[1] - u[1], w[0] - u[0]);
       put('talk', u[0], u[1], a); put(rnd(i) > 0.5 ? 'cup' : 'phone', w[0], w[1], a + Math.PI, 1);

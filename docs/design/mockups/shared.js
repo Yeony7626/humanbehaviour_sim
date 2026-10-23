@@ -60,8 +60,33 @@ export const walls = (() => {
       piece(s, L);
     }
   }
-  return out;
+  return mergeRuns(out);
 })();
+
+// Neighbouring rooms each draw their side of a shared wall, and doors split walls into pieces. Merge collinear
+// pieces that touch or overlap into one run, so a wall face carries no seams except at real ends (corners, jambs).
+function mergeRuns(pieces) {
+  const lines = new Map();
+  for (const w of pieces) {
+    let ux = w.b[0] - w.a[0], uy = w.b[1] - w.a[1]; const L = Math.hypot(ux, uy); ux /= L; uy /= L;
+    if (ux < -1e-6 || (Math.abs(ux) < 1e-6 && uy < 0)) { ux = -ux; uy = -uy; }
+    const off = -uy * w.a[0] + ux * w.a[1], key = `${Math.round(Math.atan2(uy, ux) * 360)}|${Math.round(off / 0.03)}`;
+    const t0 = ux * w.a[0] + uy * w.a[1], t1 = ux * w.b[0] + uy * w.b[1];
+    if (!lines.has(key)) lines.set(key, { ux, uy, off, iv: [] });
+    lines.get(key).iv.push([Math.min(t0, t1), Math.max(t0, t1), w.ext]);
+  }
+  const out = [];
+  for (const { ux, uy, off, iv } of lines.values()) {
+    iv.sort((p, q) => p[0] - q[0]);
+    let cur = null;
+    const flush = () => cur && out.push({ a: [ux * cur[0] - uy * off, uy * cur[0] + ux * off], b: [ux * cur[1] - uy * off, uy * cur[1] + ux * off], ext: cur[2] });
+    for (const [s, e, ext] of iv) {
+      if (cur && s <= cur[1] + 0.03) { cur[1] = Math.max(cur[1], e); cur[2] = cur[2] || ext; } else { flush(); cur = [s, e, ext]; }
+    }
+    flush();
+  }
+  return out;
+}
 
 // Door leaves, following the tool's own rule (layers/plan.ts drawSwing): hinge at the segment's first end, leaf opens
 // into the room `swing` names; "both"/missing open into the non-circulation room; over 3 m is an open edge.
@@ -93,6 +118,18 @@ export const doorsOnto = (roomId) => doors.filter((d) => d.rooms.includes(roomId
 // ---------- illustrative people (NOT a simulation result) ----------
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const roomOf = (x, y) => rooms.find((r) => inPoly(r.poly, x, y));
+// furniture clearance: nearest point on any obstacle outline, so people are not placed inside desks or tables
+const nearestOnSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)); return [a[0] + dx * t, a[1] + dy * t]; };
+export function nearestObstacle([x, y]) {
+  let best = null, bd = Infinity;
+  for (const o of D.obstacles) {
+    if (inPoly(o.poly, x, y)) return { p: [x, y], d: 0 };
+    for (let i = 0; i < o.poly.length; i++) { const q = nearestOnSeg(x, y, o.poly[i], o.poly[(i + 1) % o.poly.length]), d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = q; } }
+  }
+  return { p: best, d: bd };
+}
+const clearOf = (p, buf) => nearestObstacle(p).d >= buf;
+const segClear = (a, b, buf) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25); for (let i = 1; i < n; i++) if (!clearOf([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], buf)) return false; return true; };
 export const people = (() => {
   const rnd = mulberry(540), out = [];
   for (const t of D.targets) {
@@ -106,8 +143,11 @@ export const people = (() => {
     for (let i = 0; i < k; i++) {
       const a = ds[Math.floor(rnd() * ds.length)], b = ds[Math.floor(rnd() * ds.length)];
       if (a === b) continue;
-      const poly = roomById.get(roomId).poly, c = centroid(poly), j = () => (rnd() - 0.5) * 6;
-      let m = c; for (let k = 0; k < 12; k++) { const q = [c[0] + j(), c[1] + j()]; if (inPoly(poly, q[0], q[1])) { m = q; break; } }
+      // a turning point inside the room whose two legs keep clear of the furniture; no clear route, no walker
+      const poly = roomById.get(roomId).poly, c = centroid(poly), j = () => (rnd() - 0.5) * 7;
+      let m = null;
+      for (let k = 0; k < 40 && !m; k++) { const q = [c[0] + j(), c[1] + j()]; if (inPoly(poly, q[0], q[1]) && clearOf(q, 0.4) && segClear(a.mid, q, 0.3) && segClear(q, b.mid, 0.3)) m = q; }
+      if (!m) continue;
       const path = [a.mid, m, b.mid], f = 0.25 + rnd() * 0.6;
       res.push({ kind: 'walking', path, f, through: true });
     }
@@ -117,9 +157,11 @@ export const people = (() => {
   out.push(...route(f1, 9));
   for (const r of rooms.filter((r) => r.tag === 'corridor' || r.tag === 'elevator-lobby')) out.push(...route(r.id, 3).map((w) => ({ ...w, through: false })));
   for (const r of rooms.filter((r) => r.tag === 'open-plan' || r.tag === 'cafe-kitchen')) {
-    const c = centroid(r.poly); let x, y, tries = 0;
-    do { x = c[0] + (rnd() - 0.5) * 6; y = c[1] + (rnd() - 0.5) * 4; } while (!inPoly(r.poly, x, y) && ++tries < 20);
-    if (tries < 20) { const h = rnd() * Math.PI; out.push({ kind: 'talking', pair: [[x, y], [x + Math.cos(h) * 1.1, y + Math.sin(h) * 1.1]] }); }
+    const c = centroid(r.poly);
+    for (let tries = 0; tries < 60; tries++) { // both people inside the room and clear of the furniture
+      const x = c[0] + (rnd() - 0.5) * 7, y = c[1] + (rnd() - 0.5) * 5, h = rnd() * Math.PI, w = [x + Math.cos(h) * 1.1, y + Math.sin(h) * 1.1];
+      if (inPoly(r.poly, x, y) && inPoly(r.poly, ...w) && clearOf([x, y], 0.35) && clearOf(w, 0.35)) { out.push({ kind: 'talking', pair: [[x, y], w] }); break; }
+    }
   }
   for (const w of out.filter((o) => o.kind === 'walking')) {
     const seg = [], P = w.path; let tot = 0;
