@@ -1,0 +1,2102 @@
+{
+ "note": "Tier-2 plan-edit gate cases (test agent, gate-author; spec 11.2 plan edits, derived rules 1-5, validation; 13 P6 planedit.apply_exact / planedit.validation_errors / whatif.tier2_classification / whatif.tier2_run_equals_fresh_plan). Each valid case: the expected stated file = the base file with every entry of expect.set (full entry, by id; new ids are added) and without every id of expect.removed; all other entries and every other top-level field exactly as in the base. Coordinates <= 1e-9 m (spec 12). Polygons compare as counter-clockwise cyclic vertex sequences after dropping collinear vertices, except the rooms in expect.strict, whose stated vertex order is kept by move_edge. dropped_targets = the ids W_VARIANT_TARGET_DROPPED must list. reasons = what classifyVariant(...).reasons must name. Invalid cases: code = the error code that must be returned (stated: none = applyVariant without a stated file; mismatch = the base file with rooms A capacity 5). Hand calculations in each hand field.",
+ "valid": [
+  {
+   "name": "move-edge-shared-wall",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "move_edge shared wall",
+    "door on the wall translated",
+    "rule 1",
+    "rule 2"
+   ],
+   "edits": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "A",
+     "edge": 1,
+     "offset_m": 1
+    }
+   ],
+   "hand": "A edge 1 = (8,3)->(8,9), outward normal (+1,0); A x 0-9. B edge 3 (8,9)->(8,3) is collinear and overlaps it fully (6 m), so B vertices 3 and 0 move to x = 9 (B loses the 1 m strip). d-ab lies on edge 1: translated to x = 9, its segment changed so width_m is unset; it lies on an edge of a changed room so rooms is unset. d-a (on A) and d-b (on B) lose rooms (rule 2), keep width_m. A and B lose area_m2 (rule 1); A keeps capacity 4.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Café",
+       "tag": "cafe-kitchen",
+       "capacity": 4,
+       "polygon": [
+        [
+         0,
+         3
+        ],
+        [
+         9,
+         3
+        ],
+        [
+         9,
+         9
+        ],
+        [
+         0,
+         9
+        ]
+       ]
+      },
+      "B": {
+       "id": "B",
+       "level": "L00",
+       "label": "Meeting Room",
+       "tag": "meeting",
+       "polygon": [
+        [
+         9,
+         3
+        ],
+        [
+         16,
+         3
+        ],
+        [
+         16,
+         9
+        ],
+        [
+         9,
+         9
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "d-ab": {
+       "id": "d-ab",
+       "level": "L00",
+       "segment": [
+        [
+         9,
+         5
+        ],
+        [
+         9,
+         6
+        ]
+       ]
+      },
+      "d-a": {
+       "id": "d-a",
+       "level": "L00",
+       "segment": [
+        [
+         3,
+         3
+        ],
+        [
+         4,
+         3
+        ]
+       ],
+       "width_m": 1
+      },
+      "d-b": {
+       "id": "d-b",
+       "level": "L00",
+       "segment": [
+        [
+         11,
+         3
+        ],
+        [
+         12,
+         3
+        ]
+       ],
+       "width_m": 1
+      }
+     }
+    },
+    "strict": [
+     "A"
+    ]
+   },
+   "reasons": [
+    "rooms/A.polygon",
+    "rooms/B.polygon",
+    "doors/d-ab.segment"
+   ]
+  },
+  {
+   "name": "move-edge-outside-wall",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "move_edge outside wall",
+    "collinear neighbour touching at a point is not moved"
+   ],
+   "edits": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "A",
+     "edge": 3,
+     "offset_m": 1
+    }
+   ],
+   "hand": "A edge 3 = (0,9)->(0,3), outward normal (-1,0); A x -1-8. C edge 3 (0,3)->(0,0) is collinear but overlaps it only at (0,3) (not > epsilon): C unchanged. d-a and d-ab lie on edges of A: rooms unset, width_m kept.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Café",
+       "tag": "cafe-kitchen",
+       "capacity": 4,
+       "polygon": [
+        [
+         -1,
+         3
+        ],
+        [
+         8,
+         3
+        ],
+        [
+         8,
+         9
+        ],
+        [
+         -1,
+         9
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "d-a": {
+       "id": "d-a",
+       "level": "L00",
+       "segment": [
+        [
+         3,
+         3
+        ],
+        [
+         4,
+         3
+        ]
+       ],
+       "width_m": 1
+      },
+      "d-ab": {
+       "id": "d-ab",
+       "level": "L00",
+       "segment": [
+        [
+         8,
+         5
+        ],
+        [
+         8,
+         6
+        ]
+       ],
+       "width_m": 1
+      }
+     }
+    },
+    "strict": [
+     "A"
+    ]
+   },
+   "reasons": [
+    "rooms/A.polygon"
+   ]
+  },
+  {
+   "name": "split-meeting",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "split",
+    "new room tag defaults to the parent",
+    "door add"
+   ],
+   "edits": [
+    {
+     "op": "split",
+     "kind": "room",
+     "id": "B",
+     "line": [
+      [
+       13,
+       9.5
+      ],
+      [
+       13,
+       2.5
+      ]
+     ],
+     "room": {
+      "id": "B2",
+      "label": "Meeting Room 2"
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "d-b2",
+      "level": "L00",
+      "segment": [
+       [
+        14,
+        3
+       ],
+       [
+        15,
+        3
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "line direction (0,-7): left of it is +x, so x 13-16 becomes B2 (tag = parent meeting, label given), B keeps x 8-13 and loses area_m2. d-b and d-ab lie on edges of B: rooms unset. d-b2 appended as given.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "B": {
+       "id": "B",
+       "level": "L00",
+       "label": "Meeting Room",
+       "tag": "meeting",
+       "polygon": [
+        [
+         8,
+         3
+        ],
+        [
+         13,
+         3
+        ],
+        [
+         13,
+         9
+        ],
+        [
+         8,
+         9
+        ]
+       ]
+      },
+      "B2": {
+       "id": "B2",
+       "level": "L00",
+       "label": "Meeting Room 2",
+       "tag": "meeting",
+       "polygon": [
+        [
+         13,
+         3
+        ],
+        [
+         16,
+         3
+        ],
+        [
+         16,
+         9
+        ],
+        [
+         13,
+         9
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "d-b2": {
+       "id": "d-b2",
+       "level": "L00",
+       "segment": [
+        [
+         14,
+         3
+        ],
+        [
+         15,
+         3
+        ]
+       ]
+      },
+      "d-b": {
+       "id": "d-b",
+       "level": "L00",
+       "segment": [
+        [
+         11,
+         3
+        ],
+        [
+         12,
+         3
+        ]
+       ],
+       "width_m": 1
+      },
+      "d-ab": {
+       "id": "d-ab",
+       "level": "L00",
+       "segment": [
+        [
+         8,
+         5
+        ],
+        [
+         8,
+         6
+        ]
+       ],
+       "width_m": 1
+      }
+     }
+    }
+   },
+   "reasons": [
+    "rooms/B.polygon",
+    "rooms/B2",
+    "doors/d-b2"
+   ]
+  },
+  {
+   "name": "merge-a-b",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "merge",
+    "joining door removed"
+   ],
+   "edits": [
+    {
+     "op": "merge",
+     "kind": "room",
+     "ids": [
+      "A",
+      "B"
+     ]
+    }
+   ],
+   "hand": "A u B = x 0-16, y 3-9 (one simple polygon; collinear vertices at x = 8 may be kept or dropped). A keeps id, label, tag, capacity 4; loses area_m2. B and d-ab (joins A-B) removed. d-a, d-b lie on edges of A: rooms unset.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Café",
+       "tag": "cafe-kitchen",
+       "capacity": 4,
+       "polygon": [
+        [
+         0,
+         3
+        ],
+        [
+         16,
+         3
+        ],
+        [
+         16,
+         9
+        ],
+        [
+         0,
+         9
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "d-a": {
+       "id": "d-a",
+       "level": "L00",
+       "segment": [
+        [
+         3,
+         3
+        ],
+        [
+         4,
+         3
+        ]
+       ],
+       "width_m": 1
+      },
+      "d-b": {
+       "id": "d-b",
+       "level": "L00",
+       "segment": [
+        [
+         11,
+         3
+        ],
+        [
+         12,
+         3
+        ]
+       ],
+       "width_m": 1
+      }
+     }
+    },
+    "removed": {
+     "rooms": [
+      "B"
+     ],
+     "doors": [
+      "d-ab"
+     ]
+    }
+   },
+   "reasons": [
+    "rooms/A.polygon",
+    "rooms/B",
+    "doors/d-ab"
+   ]
+  },
+  {
+   "name": "door-ops",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "door add",
+    "door modify segment",
+    "door remove",
+    "rule 2 width_m"
+   ],
+   "edits": [
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "d-a2",
+      "level": "L00",
+      "segment": [
+       [
+        6,
+        3
+       ],
+       [
+        7,
+        3
+       ]
+      ]
+     }
+    },
+    {
+     "op": "modify",
+     "kind": "door",
+     "id": "d-b",
+     "set": {
+      "segment": [
+       [
+        11,
+        3
+       ],
+       [
+        12.5,
+        3
+       ]
+      ]
+     }
+    },
+    {
+     "op": "remove",
+     "kind": "door",
+     "id": "d-ab"
+    }
+   ],
+   "hand": "d-a2 appended as given; d-b segment changed so width_m unset (no room changed, so its stated rooms stay); d-ab removed.",
+   "expect": {
+    "set": {
+     "doors": {
+      "d-a2": {
+       "id": "d-a2",
+       "level": "L00",
+       "segment": [
+        [
+         6,
+         3
+        ],
+        [
+         7,
+         3
+        ]
+       ]
+      },
+      "d-b": {
+       "id": "d-b",
+       "level": "L00",
+       "segment": [
+        [
+         11,
+         3
+        ],
+        [
+         12.5,
+         3
+        ]
+       ],
+       "rooms": [
+        "B",
+        "C"
+       ]
+      }
+     }
+    },
+    "removed": {
+     "doors": [
+      "d-ab"
+     ]
+    }
+   },
+   "reasons": [
+    "doors/d-a2",
+    "doors/d-b.segment",
+    "doors/d-ab"
+   ]
+  },
+  {
+   "name": "target-ops",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "target add",
+    "target remove"
+   ],
+   "edits": [
+    {
+     "op": "add",
+     "kind": "target",
+     "entity": {
+      "id": "A-s5",
+      "level": "L00",
+      "point": [
+       4,
+       6.25
+      ],
+      "type": "seat",
+      "assignment": "shared"
+     }
+    },
+    {
+     "op": "remove",
+     "kind": "target",
+     "id": "A-s4"
+    }
+   ],
+   "hand": "A-s5 appended as given, A-s4 removed; nothing else changes.",
+   "expect": {
+    "set": {
+     "targets": {
+      "A-s5": {
+       "id": "A-s5",
+       "level": "L00",
+       "point": [
+        4,
+        6.25
+       ],
+       "type": "seat",
+       "assignment": "shared"
+      }
+     }
+    },
+    "removed": {
+     "targets": [
+      "A-s4"
+     ]
+    }
+   },
+   "reasons": [
+    "targets/"
+   ]
+  },
+  {
+   "name": "regenerate-targets",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "regenerate_targets"
+   ],
+   "edits": [
+    {
+     "op": "regenerate_targets",
+     "kind": "room",
+     "id": "A",
+     "capacity": 6
+    }
+   ],
+   "hand": "A stated seats A-s1..4 removed, capacity set to 6; polygon unchanged so area_m2 48 stays.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Café",
+       "tag": "cafe-kitchen",
+       "area_m2": 48,
+       "capacity": 6,
+       "polygon": [
+        [
+         0,
+         3
+        ],
+        [
+         8,
+         3
+        ],
+        [
+         8,
+         9
+        ],
+        [
+         0,
+         9
+        ]
+       ]
+      }
+     }
+    },
+    "removed": {
+     "targets": [
+      "A-s1",
+      "A-s2",
+      "A-s3",
+      "A-s4"
+     ]
+    }
+   },
+   "reasons": [
+    "rooms/A.capacity",
+    "targets/"
+   ]
+  },
+  {
+   "name": "room-modify",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "room modify tag",
+    "room modify capacity",
+    "room modify label"
+   ],
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "B",
+     "set": {
+      "tag": "cellular",
+      "capacity": 2
+     }
+    },
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "A",
+     "set": {
+      "capacity": 6,
+      "label": "Kitchen"
+     }
+    }
+   ],
+   "hand": "fields set in place; polygons unchanged so area_m2 stays; B has no stated targets, A keeps its tag so its seats stay.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "B": {
+       "id": "B",
+       "level": "L00",
+       "label": "Meeting Room",
+       "tag": "cellular",
+       "area_m2": 48,
+       "capacity": 2,
+       "polygon": [
+        [
+         8,
+         3
+        ],
+        [
+         16,
+         3
+        ],
+        [
+         16,
+         9
+        ],
+        [
+         8,
+         9
+        ]
+       ]
+      },
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Kitchen",
+       "tag": "cafe-kitchen",
+       "area_m2": 48,
+       "capacity": 6,
+       "polygon": [
+        [
+         0,
+         3
+        ],
+        [
+         8,
+         3
+        ],
+        [
+         8,
+         9
+        ],
+        [
+         0,
+         9
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "reasons": [
+    "rooms/B.tag",
+    "rooms/B.capacity",
+    "rooms/A.capacity",
+    "rooms/A.label"
+   ]
+  },
+  {
+   "name": "room-tag-drops-targets",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "room modify tag",
+    "rule 3 (containing room tag changed)"
+   ],
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "A",
+     "set": {
+      "tag": "meeting"
+     }
+    }
+   ],
+   "hand": "A tag cafe-kitchen -> meeting: its four stated seats sit in a room whose tag differs from the base containing room: dropped (rule 3).",
+   "expect": {
+    "set": {
+     "rooms": {
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Café",
+       "tag": "meeting",
+       "area_m2": 48,
+       "capacity": 4,
+       "polygon": [
+        [
+         0,
+         3
+        ],
+        [
+         8,
+         3
+        ],
+        [
+         8,
+         9
+        ],
+        [
+         0,
+         9
+        ]
+       ]
+      }
+     }
+    },
+    "removed": {
+     "targets": [
+      "A-s1",
+      "A-s2",
+      "A-s3",
+      "A-s4"
+     ]
+    },
+    "dropped_targets": [
+     "A-s1",
+     "A-s2",
+     "A-s3",
+     "A-s4"
+    ]
+   },
+   "reasons": [
+    "rooms/A.tag",
+    "targets/"
+   ]
+  },
+  {
+   "name": "grow-regenerate",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "move_edge outside wall",
+    "regenerate_targets",
+    "rule 1",
+    "rule 2"
+   ],
+   "edits": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "A",
+     "edge": 2,
+     "offset_m": 1
+    },
+    {
+     "op": "regenerate_targets",
+     "kind": "room",
+     "id": "A",
+     "capacity": 5
+    }
+   ],
+   "hand": "A edge 2 = (8,9)->(0,9), outward normal (0,+1): A y 3-10, area 56 (area_m2 unset). B edge 2 (16,9)->(8,9) touches it only at (8,9): unchanged. Seats removed, capacity 5. d-a, d-ab on edges of A: rooms unset.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Café",
+       "tag": "cafe-kitchen",
+       "capacity": 5,
+       "polygon": [
+        [
+         0,
+         3
+        ],
+        [
+         8,
+         3
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         0,
+         10
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "d-a": {
+       "id": "d-a",
+       "level": "L00",
+       "segment": [
+        [
+         3,
+         3
+        ],
+        [
+         4,
+         3
+        ]
+       ],
+       "width_m": 1
+      },
+      "d-ab": {
+       "id": "d-ab",
+       "level": "L00",
+       "segment": [
+        [
+         8,
+         5
+        ],
+        [
+         8,
+         6
+        ]
+       ],
+       "width_m": 1
+      }
+     }
+    },
+    "removed": {
+     "targets": [
+      "A-s1",
+      "A-s2",
+      "A-s3",
+      "A-s4"
+     ]
+    },
+    "strict": [
+     "A"
+    ]
+   },
+   "reasons": [
+    "rooms/A.polygon",
+    "rooms/A.capacity",
+    "targets/"
+   ]
+  },
+  {
+   "name": "shrink-regenerate-too-many",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "covers": [
+    "move_edge inward",
+    "regenerate_targets",
+    "door remove"
+   ],
+   "edits": [
+    {
+     "op": "remove",
+     "kind": "door",
+     "id": "d-ab"
+    },
+    {
+     "op": "regenerate_targets",
+     "kind": "room",
+     "id": "A",
+     "capacity": 5
+    },
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "A",
+     "edge": 2,
+     "offset_m": -4.9
+    }
+   ],
+   "hand": "A edge 2 moves 4.9 m inward: A y 3-4.1 (1.1 m deep < 2 x 0.6 m inset, so no target fits). d-ab removed first (it would be left off A).",
+   "expect": {
+    "set": {
+     "rooms": {
+      "A": {
+       "id": "A",
+       "level": "L00",
+       "label": "Café",
+       "tag": "cafe-kitchen",
+       "capacity": 5,
+       "polygon": [
+        [
+         0,
+         3
+        ],
+        [
+         8,
+         3
+        ],
+        [
+         8,
+         4.1
+        ],
+        [
+         0,
+         4.1
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "d-a": {
+       "id": "d-a",
+       "level": "L00",
+       "segment": [
+        [
+         3,
+         3
+        ],
+        [
+         4,
+         3
+        ]
+       ],
+       "width_m": 1
+      }
+     }
+    },
+    "removed": {
+     "doors": [
+      "d-ab"
+     ],
+     "targets": [
+      "A-s1",
+      "A-s2",
+      "A-s3",
+      "A-s4"
+     ]
+    },
+    "strict": [
+     "A"
+    ]
+   },
+   "reasons": [
+    "rooms/A.polygon",
+    "doors/d-ab",
+    "targets/"
+   ]
+  },
+  {
+   "name": "cafe-grow-into-corridor",
+   "base": "plan-edits/office-floor-stated.json",
+   "covers": [
+    "move_edge shared wall with inserted vertices",
+    "door on the wall translated",
+    "rule 1",
+    "rule 2"
+   ],
+   "edits": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "L00-cafe",
+     "edge": 2,
+     "offset_m": 1
+    }
+   ],
+   "hand": "cafe edge 2 = (20,6)->(10,6), outward normal (0,+1): cafe y 0-7, area 70 (stated area_m2 60 unset). L00-corr edge 0 (10,6)->(30,6) overlaps it over x 10-20 (> epsilon): (10,6) is already a corridor vertex, (20,6) is inserted; the overlapping part moves to y = 7, so the corridor becomes (10,7),(20,7),(20,6),(30,6),(30,10),(10,10) (loses the 10 x 1 strip; one simple polygon). L00-d-cafe lies on edge 2: translated to y = 7; rooms and width_m unset. L00-wc edge (30,6)->(20,6) touches only at (20,6): unchanged.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "L00-cafe": {
+       "id": "L00-cafe",
+       "level": "L00",
+       "label": "Café",
+       "tag": "cafe-kitchen",
+       "polygon": [
+        [
+         10,
+         0
+        ],
+        [
+         20,
+         0
+        ],
+        [
+         20,
+         7
+        ],
+        [
+         10,
+         7
+        ]
+       ]
+      },
+      "L00-corr": {
+       "id": "L00-corr",
+       "level": "L00",
+       "label": "Corridor",
+       "tag": "corridor",
+       "polygon": [
+        [
+         10,
+         7
+        ],
+        [
+         20,
+         7
+        ],
+        [
+         20,
+         6
+        ],
+        [
+         30,
+         6
+        ],
+        [
+         30,
+         10
+        ],
+        [
+         10,
+         10
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "L00-d-cafe": {
+       "id": "L00-d-cafe",
+       "level": "L00",
+       "segment": [
+        [
+         14,
+         7
+        ],
+        [
+         15,
+         7
+        ]
+       ]
+      }
+     }
+    },
+    "strict": [
+     "L00-cafe"
+    ]
+   },
+   "reasons": [
+    "rooms/L00-cafe.polygon",
+    "rooms/L00-corr.polygon",
+    "doors/L00-d-cafe.segment"
+   ]
+  },
+  {
+   "name": "carve-meeting",
+   "base": "plan-edits/office-floor-stated.json",
+   "covers": [
+    "carve against a wall",
+    "door add",
+    "rule 3 (desks inside the carved room dropped)"
+   ],
+   "edits": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L01-work",
+     "room": {
+      "id": "L01-meet2",
+      "level": "L01",
+      "label": "Meeting Room 2",
+      "tag": "meeting",
+      "polygon": [
+       [
+        3,
+        0
+       ],
+       [
+        6.6,
+        0
+       ],
+       [
+        6.6,
+        3
+       ],
+       [
+        3,
+        3
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "L01-d-meet2",
+      "level": "L01",
+      "segment": [
+       [
+        4.35,
+        3
+       ],
+       [
+        5.25,
+        3
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "meeting room x 3-6.6, y 0-3 (10.8 m2) against the south wall of L01-work; L01-work - room = (0,0),(3,0),(3,3),(6.6,3),(6.6,0),(10,0),(10,16),(0,16), area 149.2. L01-desk-02 (4,1.5) and L01-desk-03 (5.6,1.5) now lie in a meeting room (base: open-plan): dropped. Door 0.9 m centred on the room edge y = 3.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "L01-work": {
+       "id": "L01-work",
+       "level": "L01",
+       "label": "Workstations",
+       "tag": "open-plan",
+       "polygon": [
+        [
+         0,
+         0
+        ],
+        [
+         3,
+         0
+        ],
+        [
+         3,
+         3
+        ],
+        [
+         6.6,
+         3
+        ],
+        [
+         6.6,
+         0
+        ],
+        [
+         10,
+         0
+        ],
+        [
+         10,
+         16
+        ],
+        [
+         0,
+         16
+        ]
+       ]
+      },
+      "L01-meet2": {
+       "id": "L01-meet2",
+       "level": "L01",
+       "label": "Meeting Room 2",
+       "tag": "meeting",
+       "polygon": [
+        [
+         3,
+         0
+        ],
+        [
+         6.6,
+         0
+        ],
+        [
+         6.6,
+         3
+        ],
+        [
+         3,
+         3
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "L01-d-meet2": {
+       "id": "L01-d-meet2",
+       "level": "L01",
+       "segment": [
+        [
+         4.35,
+         3
+        ],
+        [
+         5.25,
+         3
+        ]
+       ]
+      }
+     }
+    },
+    "removed": {
+     "targets": [
+      "L01-desk-02",
+      "L01-desk-03"
+     ]
+    },
+    "dropped_targets": [
+     "L01-desk-02",
+     "L01-desk-03"
+    ]
+   },
+   "reasons": [
+    "rooms/L01-work.polygon",
+    "rooms/L01-meet2",
+    "doors/L01-d-meet2",
+    "targets/"
+   ]
+  },
+  {
+   "name": "carve-coffee-from-print",
+   "base": "plan-edits/office-floor-stated.json",
+   "covers": [
+    "carve against two walls (corner)",
+    "door add"
+   ],
+   "edits": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L01-print",
+     "room": {
+      "id": "L01-coffee",
+      "level": "L01",
+      "label": "Kitchenette",
+      "tag": "cafe-kitchen",
+      "capacity": 4,
+      "polygon": [
+       [
+        22.6,
+        0
+       ],
+       [
+        25,
+        0
+       ],
+       [
+        25,
+        3
+       ],
+       [
+        22.6,
+        3
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "L01-d-coffee",
+      "level": "L01",
+      "segment": [
+       [
+        22.6,
+        1.05
+       ],
+       [
+        22.6,
+        1.95
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "coffee point x 22.6-25, y 0-3 in the south-east corner of L01-print (x 20-25, y 0-6); print becomes (20,0),(22.6,0),(22.6,3),(25,3),(25,6),(20,6). Door 0.9 m on the coffee room west edge x = 22.6, centred y = 1.5.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "L01-print": {
+       "id": "L01-print",
+       "level": "L01",
+       "label": "Print",
+       "tag": "print-aux",
+       "polygon": [
+        [
+         20,
+         0
+        ],
+        [
+         22.6,
+         0
+        ],
+        [
+         22.6,
+         3
+        ],
+        [
+         25,
+         3
+        ],
+        [
+         25,
+         6
+        ],
+        [
+         20,
+         6
+        ]
+       ]
+      },
+      "L01-coffee": {
+       "id": "L01-coffee",
+       "level": "L01",
+       "label": "Kitchenette",
+       "tag": "cafe-kitchen",
+       "capacity": 4,
+       "polygon": [
+        [
+         22.6,
+         0
+        ],
+        [
+         25,
+         0
+        ],
+        [
+         25,
+         3
+        ],
+        [
+         22.6,
+         3
+        ]
+       ]
+      }
+     },
+     "doors": {
+      "L01-d-coffee": {
+       "id": "L01-d-coffee",
+       "level": "L01",
+       "segment": [
+        [
+         22.6,
+         1.05
+        ],
+        [
+         22.6,
+         1.95
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "reasons": [
+    "rooms/L01-print.polygon",
+    "rooms/L01-coffee",
+    "doors/L01-d-coffee"
+   ]
+  },
+  {
+   "name": "remove-desk",
+   "base": "plan-edits/office-floor-stated.json",
+   "covers": [
+    "target remove"
+   ],
+   "edits": [
+    {
+     "op": "remove",
+     "kind": "target",
+     "id": "L01-desk-14"
+    }
+   ],
+   "hand": "one drawn desk of L01-work removed; 13 desks remain >= P 12.",
+   "expect": {
+    "removed": {
+     "targets": [
+      "L01-desk-14"
+     ]
+    }
+   },
+   "reasons": [
+    "targets/"
+   ]
+  },
+  {
+   "name": "rename-label-only",
+   "base": "plan-edits/office-floor-stated.json",
+   "covers": [
+    "room modify label (neutral)"
+   ],
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "L01-meet",
+     "set": {
+      "label": "Meeting Room 3"
+     }
+    }
+   ],
+   "hand": "label only; L01-meet states tag meeting, and \"Meeting Room 3\" matches the same synonym anyway.",
+   "expect": {
+    "set": {
+     "rooms": {
+      "L01-meet": {
+       "id": "L01-meet",
+       "level": "L01",
+       "label": "Meeting Room 3",
+       "tag": "meeting",
+       "polygon": [
+        [
+         10,
+         0
+        ],
+        [
+         20,
+         0
+        ],
+        [
+         20,
+         6
+        ],
+        [
+         10,
+         6
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "reasons": [
+    "rooms/L01-meet.label"
+   ]
+  },
+  {
+   "name": "widen-door",
+   "base": "plan-edits/office-floor-stated.json",
+   "covers": [
+    "door modify segment",
+    "rule 2 width_m"
+   ],
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "door",
+     "id": "L00-d-cafe",
+     "set": {
+      "segment": [
+       [
+        13.85,
+        6
+       ],
+       [
+        15.15,
+        6
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "segment changed: width_m unset; no room changed, so the stated rooms stay.",
+   "expect": {
+    "set": {
+     "doors": {
+      "L00-d-cafe": {
+       "id": "L00-d-cafe",
+       "level": "L00",
+       "segment": [
+        [
+         13.85,
+         6
+        ],
+        [
+         15.15,
+         6
+        ]
+       ],
+       "rooms": [
+        "L00-cafe",
+        "L00-corr"
+       ]
+      }
+     }
+    }
+   },
+   "reasons": [
+    "doors/L00-d-cafe.segment"
+   ]
+  }
+ ],
+ "invalid": [
+  {
+   "name": "stated-missing",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "stated": "none",
+   "code": "E_VARIANT_STATED",
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "A",
+     "set": {
+      "capacity": 6
+     }
+    }
+   ],
+   "hand": "applyVariant with a plan edit and no stated file"
+  },
+  {
+   "name": "stated-mismatch",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "stated": "mismatch",
+   "code": "E_VARIANT_STATED",
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "A",
+     "set": {
+      "capacity": 6
+     }
+    }
+   ],
+   "hand": "stated file = the base file with rooms A capacity 5: hashOf(loadPlan(stated)) differs from base.plan_hash"
+  },
+  {
+   "name": "geometry-self-intersecting",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_GEOMETRY",
+   "edits": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "L",
+     "edge": 3,
+     "offset_m": -5
+    }
+   ],
+   "hand": "L edge 3 (19.5,12)->(19.5,6), outward normal (-1,0); -5 moves it to x = 24.5, past the east wall x = 24: edges (24,3)-(24,12) and (24.5,6)-(16.5,6) cross at (24,6)"
+  },
+  {
+   "name": "overlap",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_OVERLAP",
+   "edits": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "B",
+     "edge": 1,
+     "offset_m": 1
+    }
+   ],
+   "hand": "B east wall x 16 -> 17 crosses the 0.5 m gap (no shared wall, nothing yields) and overlaps L over x 16.5-17, y 3-6 = 1.5 m2 > epsilon^2"
+  },
+  {
+   "name": "carve-island",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_CARVE",
+   "edits": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L",
+     "room": {
+      "id": "L-pod",
+      "level": "L00",
+      "label": "Meeting Room",
+      "tag": "meeting",
+      "polygon": [
+       [
+        17,
+        3.5
+       ],
+       [
+        18,
+        3.5
+       ],
+       [
+        18,
+        5
+       ],
+       [
+        17,
+        5
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "x 17-18, y 3.5-5 inside L, at least 0.5 m from every L edge: no shared boundary (island)"
+  },
+  {
+   "name": "carve-outside-parent",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_CARVE",
+   "edits": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L",
+     "room": {
+      "id": "L-pod",
+      "level": "L00",
+      "label": "Meeting Room",
+      "tag": "meeting",
+      "polygon": [
+       [
+        23,
+        4
+       ],
+       [
+        25,
+        4
+       ],
+       [
+        25,
+        5
+       ],
+       [
+        23,
+        5
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "x 23-25 crosses the L east wall x = 24: not inside the parent"
+  },
+  {
+   "name": "split-crosses-once",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_SPLIT",
+   "edits": [
+    {
+     "op": "split",
+     "kind": "room",
+     "id": "L",
+     "line": [
+      [
+       18,
+       7
+      ],
+      [
+       22,
+       7
+      ]
+     ],
+     "room": {
+      "id": "L2"
+     }
+    }
+   ],
+   "hand": "at y = 7 L spans x 19.5-24: the line crosses x = 19.5 once and ends inside"
+  },
+  {
+   "name": "split-crosses-three-times",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_SPLIT",
+   "edits": [
+    {
+     "op": "split",
+     "kind": "room",
+     "id": "L",
+     "line": [
+      [
+       16.2,
+       4.2
+      ],
+      [
+       21,
+       9
+      ]
+     ],
+     "room": {
+      "id": "L2"
+     }
+    }
+   ],
+   "hand": "direction (4.8,4.8): enters at x 16.5 (y 4.5), leaves the lower arm at y 6 (x 18), re-enters the upper arm at x 19.5 (y 7.5), ends inside at (21,9): three crossings"
+  },
+  {
+   "name": "merge-not-adjacent",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_MERGE",
+   "edits": [
+    {
+     "op": "merge",
+     "kind": "room",
+     "ids": [
+      "A",
+      "L"
+     ]
+    }
+   ],
+   "hand": "A (x 0-8) and L (x >= 16.5) share no edge"
+  },
+  {
+   "name": "door-moved-off-wall",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_DOOR",
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "door",
+     "id": "d-ab",
+     "set": {
+      "segment": [
+       [
+        6,
+        5
+       ],
+       [
+        6,
+        6
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "x = 6 is inside A, on no room boundary"
+  },
+  {
+   "name": "door-added-inside-room",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_DOOR",
+   "edits": [
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "d-x",
+      "level": "L00",
+      "segment": [
+       [
+        2,
+        5.5
+       ],
+       [
+        3,
+        5.5
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "y = 5.5 is inside A, on no room boundary"
+  },
+  {
+   "name": "carve-without-door",
+   "base": "plan-edits/office-floor-stated.json",
+   "code": "E_VARIANT_UNREACHABLE",
+   "edits": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L01-work",
+     "room": {
+      "id": "L01-meet2",
+      "level": "L01",
+      "label": "Meeting Room 2",
+      "tag": "meeting",
+      "polygon": [
+       [
+        3,
+        0
+       ],
+       [
+        6.6,
+        0
+       ],
+       [
+        6.6,
+        3
+       ],
+       [
+        3,
+        3
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "the carved meeting room auto-generates seats and has no door"
+  },
+  {
+   "name": "remove-service-counter",
+   "base": "plan-edits/office-floor-stated.json",
+   "code": "E_VARIANT_REF",
+   "edits": [
+    {
+     "op": "remove",
+     "kind": "target",
+     "id": "L00-counter"
+    }
+   ],
+   "hand": "sp-reception refers to L00-counter"
+  },
+  {
+   "name": "unknown-room",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_ID",
+   "edits": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "nope",
+     "edge": 0,
+     "offset_m": 1
+    }
+   ],
+   "hand": "no room nope"
+  },
+  {
+   "name": "unknown-door",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_ID",
+   "edits": [
+    {
+     "op": "remove",
+     "kind": "door",
+     "id": "nope"
+    }
+   ],
+   "hand": "no door nope"
+  },
+  {
+   "name": "room-modify-polygon",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_VARIANT_EDIT",
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "A",
+     "set": {
+      "polygon": [
+       [
+        0,
+        3
+       ],
+       [
+        9,
+        3
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        0,
+        9
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "a room modify may never set polygon (spec 11.2 table)"
+  },
+  {
+   "name": "loader-unit-without-bedrooms",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_UNIT",
+   "loader": true,
+   "edits": [
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "B",
+     "set": {
+      "tag": "unit"
+     }
+    }
+   ],
+   "hand": "tag unit without unit.bedrooms breaks loader rule 8 (E_UNIT)"
+  },
+  {
+   "name": "loader-door-width",
+   "base": "plan-edits/two-rooms-corridor.json",
+   "code": "E_DOOR_WIDTH",
+   "loader": true,
+   "edits": [
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "d-x",
+      "level": "L00",
+      "segment": [
+       [
+        6,
+        3
+       ],
+       [
+        7,
+        3
+       ]
+      ],
+      "width_m": 3
+     }
+    }
+   ],
+   "hand": "stated width_m 3 vs segment length 1 (loader E_DOOR_WIDTH)"
+  }
+ ],
+ "grow": {
+  "auto": [
+   {
+    "case": "cafe-grow-into-corridor",
+    "room": "L00-cafe",
+    "area_m2": 70,
+    "rho_m2_per_person": 10,
+    "count": 7,
+    "inset": [
+     [
+      10.6,
+      0.6
+     ],
+     [
+      19.4,
+      0.6
+     ],
+     [
+      19.4,
+      6.4
+     ],
+     [
+      10.6,
+      6.4
+     ]
+    ],
+    "hand": "no stated targets, no stated capacity: capacity = floor(A_new / 10 m2 per person) = floor(70 / 10) = 7 auto seats (base: floor(60 / 10) = 6); inset 0.6 m of x 10-20, y 0-7"
+   },
+   {
+    "case": "grow-regenerate",
+    "room": "A",
+    "area_m2": 56,
+    "N": 5,
+    "count": 5,
+    "inset": [
+     [
+      0.6,
+      3.6
+     ],
+     [
+      7.4,
+      3.6
+     ],
+     [
+      7.4,
+      9.4
+     ],
+     [
+      0.6,
+      9.4
+     ]
+    ],
+    "hand": "stated seats removed by regenerate_targets, capacity 5: 5 auto seats fit in the 6.8 x 5.8 m inset of x 0-8, y 3-10"
+   }
+  ],
+  "fewer": [
+   {
+    "case": "shrink-regenerate-too-many",
+    "room": "A",
+    "area_m2": 8.8,
+    "N": 5,
+    "warning": "W_TARGETS",
+    "hand": "A is 1.1 m deep, less than twice the 0.6 m inset: fewer than 5 targets fit (none), so the loader warns W_TARGETS rooms/A"
+   }
+  ],
+  "carve": {
+   "case": "carve-meeting",
+   "room": "L01-work",
+   "area_m2": 149.2,
+   "dropped": [
+    "L01-desk-02",
+    "L01-desk-03"
+   ],
+   "anchors_base": [
+    {
+     "room": "L01-work",
+     "P": 12
+    },
+    {
+     "room": "L01-office",
+     "P": 8
+    }
+   ],
+   "anchors": [
+    {
+     "room": "L01-work",
+     "P": 11
+    },
+    {
+     "room": "L01-office",
+     "P": 8
+    }
+   ],
+   "hand": "config: office preset, seed 1, 09:00-10:00, k_meas 1, k_user L01-work 1.5 / L01-office 8/3 (meta.p3.k_user). Base P(L01-work) = floor(160 x 1/20 x 1 x 1.5) = 12; after the carve A = 160 - 3.6 x 3.0 = 149.2, P = floor(149.2 x 1/20 x 1.5) = floor(11.19) = 11. P(L01-office) = floor(60 x 1/20 x 8/3) = 8 both sides. Anchors in generator order (rooms[] order): L01-work, L01-office; the carved meeting room is not an anchor."
+  }
+ }
+}

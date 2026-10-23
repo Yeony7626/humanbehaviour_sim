@@ -1,0 +1,332 @@
+{
+ "note": "diagnosis.move_templates_and_variant_cards, card statuses (test agent, gate-author; spec 11.2 Compare on the diagnosis). Cards matched by id. Geometry cards (exact): gone / smaller / larger when |variant - base| >= 60 person-s a day (1 person-minute), else unchanged. Simulated cards: gone; smaller / larger when the paired 95 % CI of the per-seed score excludes 0, else within noise; one paired seed (quick look): 1 seed — direction only. Variant-only cards: new, listed after the base cards. per_seed maps seed -> score (person-s a day).",
+ "base": {
+  "cards": [
+   {
+    "id": "g-gone",
+    "exact": true,
+    "score": 600
+   },
+   {
+    "id": "g-smaller",
+    "exact": true,
+    "score": 600
+   },
+   {
+    "id": "g-larger",
+    "exact": true,
+    "score": 600
+   },
+   {
+    "id": "g-unchanged",
+    "exact": true,
+    "score": 600
+   },
+   {
+    "id": "g-edge-larger",
+    "exact": true,
+    "score": 600
+   },
+   {
+    "id": "g-edge-unchanged",
+    "exact": true,
+    "score": 600
+   },
+   {
+    "id": "s-gone",
+    "exact": false,
+    "score": 120,
+    "per_seed": {
+     "1": 100,
+     "2": 110,
+     "3": 120,
+     "4": 130,
+     "5": 140
+    }
+   },
+   {
+    "id": "s-smaller",
+    "exact": false,
+    "score": 120,
+    "per_seed": {
+     "1": 100,
+     "2": 110,
+     "3": 120,
+     "4": 130,
+     "5": 140
+    }
+   },
+   {
+    "id": "s-larger",
+    "exact": false,
+    "score": 120,
+    "per_seed": {
+     "1": 100,
+     "2": 110,
+     "3": 120,
+     "4": 130,
+     "5": 140
+    }
+   },
+   {
+    "id": "s-noise",
+    "exact": false,
+    "score": 120,
+    "per_seed": {
+     "1": 100,
+     "2": 110,
+     "3": 120,
+     "4": 130,
+     "5": 140
+    }
+   }
+  ]
+ },
+ "variant": {
+  "cards": [
+   {
+    "id": "g-smaller",
+    "exact": true,
+    "score": 500
+   },
+   {
+    "id": "g-larger",
+    "exact": true,
+    "score": 700
+   },
+   {
+    "id": "g-unchanged",
+    "exact": true,
+    "score": 630
+   },
+   {
+    "id": "g-edge-larger",
+    "exact": true,
+    "score": 660
+   },
+   {
+    "id": "g-edge-unchanged",
+    "exact": true,
+    "score": 541
+   },
+   {
+    "id": "s-smaller",
+    "exact": false,
+    "score": 70,
+    "per_seed": {
+     "1": 50,
+     "2": 62,
+     "3": 68,
+     "4": 81,
+     "5": 89
+    }
+   },
+   {
+    "id": "s-larger",
+    "exact": false,
+    "score": 151.4,
+    "per_seed": {
+     "1": 130,
+     "2": 145,
+     "3": 148,
+     "4": 163,
+     "5": 171
+    }
+   },
+   {
+    "id": "s-noise",
+    "exact": false,
+    "score": 120.8,
+    "per_seed": {
+     "1": 90,
+     "2": 122,
+     "3": 112,
+     "4": 139,
+     "5": 141
+    }
+   },
+   {
+    "id": "v-new",
+    "exact": false,
+    "score": 300,
+    "per_seed": {
+     "1": 300,
+     "2": 300,
+     "3": 300,
+     "4": 300,
+     "5": 300
+    }
+   },
+   {
+    "id": "v-new-geom",
+    "exact": true,
+    "score": 120
+   }
+  ]
+ },
+ "quick": {
+  "cards": [
+   {
+    "id": "g-smaller",
+    "exact": true,
+    "score": 500
+   },
+   {
+    "id": "g-larger",
+    "exact": true,
+    "score": 700
+   },
+   {
+    "id": "g-unchanged",
+    "exact": true,
+    "score": 630
+   },
+   {
+    "id": "g-edge-larger",
+    "exact": true,
+    "score": 660
+   },
+   {
+    "id": "g-edge-unchanged",
+    "exact": true,
+    "score": 541
+   },
+   {
+    "id": "s-smaller",
+    "exact": false,
+    "score": 50,
+    "per_seed": {
+     "1": 50
+    }
+   },
+   {
+    "id": "s-larger",
+    "exact": false,
+    "score": 130,
+    "per_seed": {
+     "1": 130
+    }
+   },
+   {
+    "id": "s-noise",
+    "exact": false,
+    "score": 90,
+    "per_seed": {
+     "1": 90
+    }
+   },
+   {
+    "id": "v-new",
+    "exact": false,
+    "score": 300,
+    "per_seed": {
+     "1": 300
+    }
+   }
+  ]
+ },
+ "expect": {
+  "full": [
+   [
+    "g-gone",
+    "gone"
+   ],
+   [
+    "g-smaller",
+    "smaller"
+   ],
+   [
+    "g-larger",
+    "larger"
+   ],
+   [
+    "g-unchanged",
+    "unchanged"
+   ],
+   [
+    "g-edge-larger",
+    "larger"
+   ],
+   [
+    "g-edge-unchanged",
+    "unchanged"
+   ],
+   [
+    "s-gone",
+    "gone"
+   ],
+   [
+    "s-smaller",
+    "smaller"
+   ],
+   [
+    "s-larger",
+    "larger"
+   ],
+   [
+    "s-noise",
+    "within noise"
+   ],
+   [
+    "v-new",
+    "new"
+   ],
+   [
+    "v-new-geom",
+    "new"
+   ]
+  ],
+  "quick": [
+   [
+    "g-gone",
+    "gone"
+   ],
+   [
+    "g-smaller",
+    "smaller"
+   ],
+   [
+    "g-larger",
+    "larger"
+   ],
+   [
+    "g-unchanged",
+    "unchanged"
+   ],
+   [
+    "g-edge-larger",
+    "larger"
+   ],
+   [
+    "g-edge-unchanged",
+    "unchanged"
+   ],
+   [
+    "s-gone",
+    "gone"
+   ],
+   [
+    "s-smaller",
+    "1 seed — direction only"
+   ],
+   [
+    "s-larger",
+    "1 seed — direction only"
+   ],
+   [
+    "s-noise",
+    "1 seed — direction only"
+   ],
+   [
+    "v-new",
+    "new"
+   ]
+  ]
+ },
+ "hand": {
+  "g-*": "base 600; variant 500 (-100), 700 (+100), 630 (+30 < 60), 660 (+60 = 1 person-minute, >= so larger), 541 (-59 < 60)",
+  "s-smaller": "delta -50,-48,-52,-49,-51: mean -50, s^2 = (0+4+4+1+1)/4 = 2.5, CI = 2.7764 x 1.5811 / 2.2361 = 1.963: [-51.96, -48.04] excludes 0",
+  "s-larger": "delta 30,35,28,33,31: mean 31.4, s^2 = (1.96+12.96+11.56+2.56+0.16)/4 = 7.3, CI = 2.7764 x 2.7019 / 2.2361 = 3.355: [28.05, 34.75] excludes 0",
+  "s-noise": "delta -10,12,-8,9,1: mean 0.8, s^2 = (116.64+125.44+77.44+67.24+0.04)/4 = 96.7, CI = 2.7764 x 9.8336 / 2.2361 = 12.21: [-11.4, 13.0] includes 0"
+ }
+}

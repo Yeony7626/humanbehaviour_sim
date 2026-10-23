@@ -1,0 +1,476 @@
+{
+ "note": "runset.paired_difference_ci (test agent, gate-author; spec 11.2 Paired difference, 12 <= 1e-12 relative). 6 base records (seeds 3,1,6,5,2,4 in file order) and 5 variant records (seeds 5..1): seed 6 is on the base side only, carries 1000 for every metric, and must be left out and named. Delta = variant - base per seed; mean over the 5 paired seeds; CI half-width = t(0.975,4) x s_delta / sqrt(5). The two sides have different plan.hash on purpose (a variant is another plan).",
+ "base": [
+  {
+   "record_version": "1.0",
+   "run_id": "base-seed-3",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-base"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 3,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 30,
+     "utilisation_average": 0.75,
+     "copresence_share": 5,
+     "queue_wait_p95_s": 6
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "base-seed-1",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-base"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 1,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 10,
+     "utilisation_average": 0.5,
+     "copresence_share": 5,
+     "queue_wait_p95_s": 2
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "base-seed-6",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-base"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 6,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 1000,
+     "utilisation_average": 1000,
+     "copresence_share": 1000,
+     "queue_wait_p95_s": 1000
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "base-seed-5",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-base"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 5,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 50,
+     "utilisation_average": 0.125,
+     "copresence_share": 5,
+     "queue_wait_p95_s": 10
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "base-seed-2",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-base"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 2,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 20,
+     "utilisation_average": 0.25,
+     "copresence_share": 5,
+     "queue_wait_p95_s": 4
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "base-seed-4",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-base"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 4,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 40,
+     "utilisation_average": 0.5,
+     "copresence_share": 5,
+     "queue_wait_p95_s": 8
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  }
+ ],
+ "variant": [
+  {
+   "record_version": "1.0",
+   "run_id": "variant-seed-5",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-variant"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 5,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 56,
+     "utilisation_average": 0.375,
+     "copresence_share": 7,
+     "queue_wait_p95_s": 11
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "variant-seed-4",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-variant"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 4,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 41,
+     "utilisation_average": 0.75,
+     "copresence_share": 6,
+     "queue_wait_p95_s": 10
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "variant-seed-3",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-variant"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 3,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 31,
+     "utilisation_average": 1,
+     "copresence_share": 5,
+     "queue_wait_p95_s": 5.5
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "variant-seed-2",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-variant"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 2,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 21,
+     "utilisation_average": 0.5,
+     "copresence_share": 4,
+     "queue_wait_p95_s": 5.5
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  },
+  {
+   "record_version": "1.0",
+   "run_id": "variant-seed-1",
+   "plan": {
+    "id": "two-rooms-corridor",
+    "hash": "plan-hash-variant"
+   },
+   "config": {
+    "hash": "config-hash-1"
+   },
+   "seed": 1,
+   "build_hash": "build-hash-1",
+   "engine": "v8-test",
+   "started_at": "2026-10-22T00:00:00Z",
+   "finished_at": "2026-10-22T00:01:00Z",
+   "duration_s": 3600,
+   "steps": 36000,
+   "headless": true,
+   "event_manager": "v1",
+   "levels_in_run": [
+    "L00"
+   ],
+   "population": {
+    "generated": 10,
+    "arrived": 10,
+    "departed": 0
+   },
+   "summary": {
+    "metrics": {
+     "queue_wait_mean_s": 11,
+     "utilisation_average": 0.75,
+     "copresence_share": 3,
+     "queue_wait_p95_s": 2.5
+    },
+    "per_space": {},
+    "per_role": {}
+   },
+   "warnings": []
+  }
+ ],
+ "expect": {
+  "n": 5,
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "unpaired": [
+   6
+  ],
+  "t_0975_4": 2.776445105197799,
+  "metrics": {
+   "queue_wait_mean_s": {
+    "mean": 2,
+    "sd": 2.23606797749979,
+    "ci": 2.776445105197799,
+    "hand": "delta 1,1,1,1,6: mean 10/5 = 2; squares of deviations 1+1+1+1+16 = 20, s^2 = 20/4 = 5; CI = t x sqrt(5)/sqrt(5) = t"
+   },
+   "utilisation_average": {
+    "mean": 0.25,
+    "sd": 0,
+    "ci": 0,
+    "hand": "delta 0.25 on every seed: mean 0.25, s = 0, CI = 0"
+   },
+   "copresence_share": {
+    "mean": 0,
+    "sd": 1.5811388300841898,
+    "ci": 1.9632431614775612,
+    "hand": "delta -2,-1,0,1,2: mean 0; 4+1+0+1+4 = 10, s^2 = 2.5; CI = t x sqrt(2.5/5) = t x sqrt(0.5)"
+   },
+   "queue_wait_p95_s": {
+    "mean": 0.9,
+    "sd": 0.9617692030835673,
+    "ci": 1.1941941940499925,
+    "hand": "delta 0.5,1.5,-0.5,2,1: mean 4.5/5 = 0.9; deviations -0.4,0.6,-1.4,1.1,0.1, squares 0.16+0.36+1.96+1.21+0.01 = 3.7, s^2 = 3.7/4 = 0.925; CI = t x sqrt(0.925/5) = t x sqrt(0.185)"
+   }
+  }
+ }
+}

@@ -1,0 +1,309 @@
+{
+  "schema_version": "1.0",
+  "id": "two-rooms-corridor",
+  "name": "Two rooms (shared wall) + an L-shaped room on a corridor, everything stated",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "Tier-2 gate fixture (test agent, gate-author). One ground level. Corridor C y 0-3, x 0-24, street door on its west wall. Cafe A (x 0-8) and meeting room B (x 8-16) above it share the wall x = 8 (door d-ab). L-shaped open office L: x 16.5-24 by y 3-6 plus x 19.5-24 by y 6-12; a 0.5 m gap (> epsilon) separates it from B, so B and L share no wall. Every room states tag and area_m2; every door states rooms and width_m; A states capacity 4 and four seats; L has two drawn desks.",
+    "hand_calc": {
+      "areas": "C 24 x 3 = 72; A 8 x 6 = 48; B 8 x 6 = 48; L 7.5 x 3 + 4.5 x 6 = 22.5 + 27 = 49.5",
+      "L edges": "0 (16.5,3)-(24,3) | 1 (24,3)-(24,12) | 2 (24,12)-(19.5,12) | 3 (19.5,12)-(19.5,6) | 4 (19.5,6)-(16.5,6) | 5 (16.5,6)-(16.5,3)"
+    }
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "elevation_m": 0,
+      "floor_to_floor_m": 4,
+      "kind": "ground"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "C",
+      "level": "L00",
+      "label": "Corridor",
+      "tag": "corridor",
+      "area_m2": 72,
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "A",
+      "level": "L00",
+      "label": "Café",
+      "tag": "cafe-kitchen",
+      "area_m2": 48,
+      "capacity": 4,
+      "polygon": [
+        [
+          0,
+          3
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          0,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "B",
+      "level": "L00",
+      "label": "Meeting Room",
+      "tag": "meeting",
+      "area_m2": 48,
+      "polygon": [
+        [
+          8,
+          3
+        ],
+        [
+          16,
+          3
+        ],
+        [
+          16,
+          9
+        ],
+        [
+          8,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "L",
+      "level": "L00",
+      "label": "Open Office",
+      "tag": "open-plan",
+      "area_m2": 49.5,
+      "polygon": [
+        [
+          16.5,
+          3
+        ],
+        [
+          24,
+          3
+        ],
+        [
+          24,
+          12
+        ],
+        [
+          19.5,
+          12
+        ],
+        [
+          19.5,
+          6
+        ],
+        [
+          16.5,
+          6
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "targets": [
+    {
+      "id": "A-s1",
+      "level": "L00",
+      "point": [
+        2,
+        5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "A-s2",
+      "level": "L00",
+      "point": [
+        6,
+        5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "A-s3",
+      "level": "L00",
+      "point": [
+        2,
+        7.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "A-s4",
+      "level": "L00",
+      "point": [
+        6,
+        7.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "L-d1",
+      "level": "L00",
+      "point": [
+        22,
+        9
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "L-d2",
+      "level": "L00",
+      "point": [
+        18,
+        4.5
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    }
+  ],
+  "obstacles": [],
+  "doors": [
+    {
+      "id": "d-street",
+      "level": "L00",
+      "segment": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "rooms": [
+        "C",
+        "outside"
+      ],
+      "width_m": 1
+    },
+    {
+      "id": "d-a",
+      "level": "L00",
+      "segment": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "rooms": [
+        "A",
+        "C"
+      ],
+      "width_m": 1
+    },
+    {
+      "id": "d-b",
+      "level": "L00",
+      "segment": [
+        [
+          11,
+          3
+        ],
+        [
+          12,
+          3
+        ]
+      ],
+      "rooms": [
+        "B",
+        "C"
+      ],
+      "width_m": 1
+    },
+    {
+      "id": "d-ab",
+      "level": "L00",
+      "segment": [
+        [
+          8,
+          5
+        ],
+        [
+          8,
+          6
+        ]
+      ],
+      "rooms": [
+        "A",
+        "B"
+      ],
+      "width_m": 1
+    },
+    {
+      "id": "d-l",
+      "level": "L00",
+      "segment": [
+        [
+          21,
+          3
+        ],
+        [
+          22,
+          3
+        ]
+      ],
+      "rooms": [
+        "L",
+        "C"
+      ],
+      "width_m": 1
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e-street",
+      "level": "L00",
+      "door": "d-street",
+      "kind": "street",
+      "arrival_share": 1
+    }
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

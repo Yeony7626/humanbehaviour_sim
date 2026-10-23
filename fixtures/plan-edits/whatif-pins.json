@@ -1,0 +1,106 @@
+{
+ "note": "whatif.tier2_classification: every fixtures/whatif/edit-lists.json list keeps its tier, sim_tier and variant_hash. Pinned by the test agent (gate-author) on b672122, whose sim-core equals the build that passed the full gate on c2757c3 (the element / tier-1 build after gate-author commit 5ac67b7). variant_hash = SHA-256 of canonical JSON {base_plan_hash, edits}; base_plan_hash = plan.hash of fixtures/whatif/office-floor-furnished.json.",
+ "base_plan_hash": "941476f5d6ad137e1b5f2efb7051ce223af0a7481492bd4c8e776c38474e4449",
+ "lists": {
+  "height-blocking": {
+   "variant_hash": "37e0c4e4b6d5d91917a7e37fcb8161260caa6e143bd6cd83034166a9a2c26d2f",
+   "tier": 1,
+   "sim_tier": 1,
+   "error": null
+  },
+  "solid-to-glazed": {
+   "variant_hash": "63219a37c21ea1fd1c643b8b0dffd9914b3d5098e59b7df6f97d797c7db94e4c",
+   "tier": 1,
+   "sim_tier": 1,
+   "error": null
+  },
+  "add-passable-raised-screen": {
+   "variant_hash": "af0d3f6b7a63b23f68a37a7c680cd8fbdbab478f056d80c187dd78a30edaeff4",
+   "tier": 1,
+   "sim_tier": 1,
+   "error": null
+  },
+  "move-passable": {
+   "variant_hash": "29e47cb223a961af2ba05de0a4e7d410ff18c06739ca3e7452559c28d642da35",
+   "tier": 1,
+   "sim_tier": 1,
+   "error": null
+  },
+  "name-only": {
+   "variant_hash": "029975f2ca0f9a9ce2658417b25d7f157b37a28232b5d2bc6057c9e69703ea2e",
+   "tier": 1,
+   "sim_tier": 1,
+   "error": null
+  },
+  "unset-height": {
+   "variant_hash": "91172f860665ad36bdfe804ef718055118c31841f1415c499fa94f1ec356930e",
+   "tier": 1,
+   "sim_tier": 1,
+   "error": null
+  },
+  "glazed-to-frosted": {
+   "variant_hash": "9ac56b0ebd6f429701a7e5c81c8dced45b6b91cca40dfcaab293e1a8064c50ae",
+   "tier": 1,
+   "sim_tier": 1,
+   "error": null
+  },
+  "add-then-remove": {
+   "variant_hash": "b77ac4d3e441a6ad52f8c927fffe1b99a386380db45eb5687487bc2cb85610e0",
+   "tier": 0,
+   "sim_tier": 0,
+   "error": null
+  },
+  "move-blocking": {
+   "variant_hash": "73ac1f5c741fec300911927b1b4feac5186f02ab634f4400466148d34f141755",
+   "tier": 2,
+   "sim_tier": 2,
+   "error": null
+  },
+  "move-blocking-segment": {
+   "variant_hash": "4f262040cb3b0b27ec44c77feb6c5e571f5c2028fec197783ba523157fa75135",
+   "tier": 2,
+   "sim_tier": 2,
+   "error": null
+  },
+  "blocks-to-passable": {
+   "variant_hash": "5a72be14047bba80ccc8cf2c89c1ed480d394f3ed3adbd1294f11839af06dc80",
+   "tier": 2,
+   "sim_tier": 2,
+   "error": null
+  },
+  "add-blocking-couch": {
+   "variant_hash": "9dceddb3c53065ac04b11730dbb0f3c9ccb357054fc6dc121538961ac6bee715",
+   "tier": 2,
+   "sim_tier": 2,
+   "error": null
+  },
+  "add-seat": {
+   "variant_hash": "ebbd2650dfc21d6ec09e4520361d245b27c927c8ca70bfc7b23381fe389b958a",
+   "tier": 3,
+   "sim_tier": 2,
+   "error": null
+  },
+  "use-gathering": {
+   "variant_hash": "797afce2c88c180a518f2b2623d7dd052c9ca4beff2416b4ecb66041edf7ac2e",
+   "tier": 3,
+   "sim_tier": 1,
+   "error": null
+  },
+  "wrong-base-hash": {
+   "variant_hash": "fb4cc18ec94647eb8e3a1ffc68ab1d25f225453a35892e6f7f395e546e24388d",
+   "tier": null,
+   "sim_tier": null,
+   "error": [
+    "E_VARIANT_BASE"
+   ]
+  },
+  "unknown-id": {
+   "variant_hash": "5cb9eca3ad0c8d62a3ae9219321ac0dcfe59a1af5a170c6d6112c8c95654e697",
+   "tier": null,
+   "sim_tier": null,
+   "error": [
+    "E_VARIANT_ID"
+   ]
+  }
+ }
+}

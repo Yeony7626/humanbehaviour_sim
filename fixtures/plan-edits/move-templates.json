@@ -1,0 +1,492 @@
+{
+ "note": "diagnosis.move_templates_and_variant_cards, templates (test agent, gate-author; spec 11.2 Preloaded moves). Each case: expandTemplate(template, stated plan, params) must equal expected (as a multiset of edits; numbers <= 1e-9, polygons as counter-clockwise cyclic sequences, door segments in either direction) and applyEditsStated(stated, expected) must return no error. The params are the gate author's (every placement choice the spec leaves open is a parameter). new_plan: the titles whose move must be {kind: \"new-plan\", note} with no edit list. title_templates: the template each plan-edit move title must carry (spec 11.2 table).",
+ "cases": [
+  {
+   "name": "grow-cafe-stated-seats",
+   "problem_kind": "cafe",
+   "move": "Grow the café to about N seats",
+   "template": "grow-room",
+   "plan": "plan-edits/two-rooms-corridor.json",
+   "params": {
+    "room": "A",
+    "N": 5
+   },
+   "expected": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "A",
+     "edge": 1,
+     "offset_m": 2
+    },
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "A",
+     "set": {
+      "capacity": 5
+     }
+    },
+    {
+     "op": "regenerate_targets",
+     "kind": "room",
+     "id": "A"
+    }
+   ],
+   "hand": "seats = 4 (stated capacity 4, four stated seats); drawn m2 per seat = 48 / 4 = 12. Edge = the edge shared longest with a non-circulation room: e1 (8,3)-(8,9) with B (meeting, 6 m); e0 is shared with the corridor C (circulation), e2 and e3 with nothing. offset = (5 - 4) x 12 / 6 = 2 m. Targets are stated, so modify capacity 5 + regenerate_targets. Applied: A x 0-10, B x 10-16 (d-b at x 11-12 stays on B)."
+  },
+  {
+   "name": "add-meeting-room",
+   "problem_kind": "amenity",
+   "move": "Turn part of a zone into 4–6 seat meeting rooms",
+   "template": "add-room",
+   "plan": "plan-edits/office-floor-stated.json",
+   "params": {
+    "level": "L01",
+    "pin": [
+     4.8,
+     1
+    ],
+    "tag": "meeting",
+    "label": "Meeting Room 2",
+    "w": 3.6,
+    "d": 3,
+    "capacity": 6,
+    "id": "L01-meet2",
+    "door_id": "L01-d-meet2"
+   },
+   "expected": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L01-work",
+     "room": {
+      "id": "L01-meet2",
+      "level": "L01",
+      "label": "Meeting Room 2",
+      "tag": "meeting",
+      "capacity": 6,
+      "polygon": [
+       [
+        3,
+        0
+       ],
+       [
+        6.6,
+        0
+       ],
+       [
+        6.6,
+        3
+       ],
+       [
+        3,
+        3
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "L01-d-meet2",
+      "level": "L01",
+      "segment": [
+       [
+        4.35,
+        3
+       ],
+       [
+        5.25,
+        3
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "room under the pin (4.8, 1) on L01: L01-work (open-plan). Nearest wall: y = 0 (1.0 m; x = 0 is 4.8, x = 10 is 5.2, y = 16 is 15). Rectangle w 3.6 along that wall centred on the pin projection x 4.8: x 3.0-6.6, depth d 3.0: y 0-3. Door 0.9 m centred on the edge facing the parent (y = 3): x 4.35-5.25. No elements to remove."
+  },
+  {
+   "name": "add-wc",
+   "problem_kind": "amenity",
+   "move": "Add a WC near …",
+   "template": "add-room",
+   "plan": "plan-edits/office-floor-stated.json",
+   "params": {
+    "level": "L01",
+    "pin": [
+     1,
+     12
+    ],
+    "tag": "wc",
+    "label": "WC 2",
+    "w": 1.8,
+    "d": 2.2,
+    "capacity": 1,
+    "id": "L01-wc2",
+    "door_id": "L01-d-wc2"
+   },
+   "expected": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L01-work",
+     "room": {
+      "id": "L01-wc2",
+      "level": "L01",
+      "label": "WC 2",
+      "tag": "wc",
+      "capacity": 1,
+      "polygon": [
+       [
+        0,
+        11.1
+       ],
+       [
+        2.2,
+        11.1
+       ],
+       [
+        2.2,
+        12.9
+       ],
+       [
+        0,
+        12.9
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "L01-d-wc2",
+      "level": "L01",
+      "segment": [
+       [
+        2.2,
+        11.55
+       ],
+       [
+        2.2,
+        12.45
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "pin (1, 12) in L01-work; nearest wall x = 0 (1.0 m; y = 16 is 4). Rectangle w 1.8 along the wall centred on y 12: y 11.1-12.9, depth 2.2: x 0-2.2. Door 0.9 m centred on the edge x = 2.2: y 11.55-12.45. No desk inside (nearest desks y 10 and 14)."
+  },
+  {
+   "name": "add-coffee-point",
+   "problem_kind": "amenity",
+   "move": "Add a second coffee point near …",
+   "template": "add-room",
+   "plan": "plan-edits/office-floor-stated.json",
+   "params": {
+    "level": "L01",
+    "pin": [
+     9.2,
+     14.5
+    ],
+    "tag": "cafe-kitchen",
+    "label": "Kitchenette",
+    "w": 2.4,
+    "d": 3,
+    "capacity": 4,
+    "id": "L01-coffee",
+    "door_id": "L01-d-coffee"
+   },
+   "expected": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "L01-work",
+     "room": {
+      "id": "L01-coffee",
+      "level": "L01",
+      "label": "Kitchenette",
+      "tag": "cafe-kitchen",
+      "capacity": 4,
+      "polygon": [
+       [
+        7,
+        13.3
+       ],
+       [
+        10,
+        13.3
+       ],
+       [
+        10,
+        15.7
+       ],
+       [
+        7,
+        15.7
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "L01-d-coffee",
+      "level": "L01",
+      "segment": [
+       [
+        7,
+        14.05
+       ],
+       [
+        7,
+        14.95
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "pin (9.2, 14.5) in L01-work; nearest wall x = 10 (0.8 m; y = 16 is 1.5). Rectangle w 2.4 along the wall centred on y 14.5: y 13.3-15.7, depth 3.0: x 7-10. Door 0.9 m centred on the edge x = 7: y 14.05-14.95. No desk inside (desk 14 at x 6.5)."
+  },
+  {
+   "name": "widen-cafe-door",
+   "problem_kind": "queue",
+   "move": "Widen the door, or add a second opening",
+   "template": "widen-door",
+   "plan": "plan-edits/office-floor-stated.json",
+   "params": {
+    "door": "L00-d-cafe",
+    "by": 0.3
+   },
+   "expected": [
+    {
+     "op": "modify",
+     "kind": "door",
+     "id": "L00-d-cafe",
+     "set": {
+      "segment": [
+       [
+        13.85,
+        6
+       ],
+       [
+        15.15,
+        6
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "door x 14-15 widened by 0.3 m about its centre 14.5: x 13.85-15.15 (gate author: centred)."
+  },
+  {
+   "name": "merge-small-rooms",
+   "problem_kind": "rooms",
+   "move": "Merge two of the small rooms into one",
+   "template": "merge-rooms",
+   "plan": "plan-edits/two-rooms-corridor.json",
+   "params": {
+    "rooms": [
+     "A",
+     "B"
+    ]
+   },
+   "expected": [
+    {
+     "op": "merge",
+     "kind": "room",
+     "ids": [
+      "A",
+      "B"
+     ]
+    },
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "A",
+     "set": {
+      "capacity": 13
+     }
+    }
+   ],
+   "hand": "capacity = sum: A stated 4 + B derived floor(48 / 5) = 9 = 13."
+  },
+  {
+   "name": "second-service-point",
+   "problem_kind": "queue",
+   "move": "Add a second service point",
+   "template": "add-service-point",
+   "plan": "plan-edits/office-floor-stated.json",
+   "params": {
+    "service_point": "sp-reception",
+    "along": [
+     1,
+     0
+    ],
+    "target_id": "L00-counter-2",
+    "id": "sp-reception-2"
+   },
+   "expected": [
+    {
+     "op": "add",
+     "kind": "target",
+     "entity": {
+      "id": "L00-counter-2",
+      "level": "L00",
+      "point": [
+       16.2,
+       14
+      ],
+      "type": "counter",
+      "assignment": "shared"
+     }
+    },
+    {
+     "op": "add",
+     "kind": "service_point",
+     "entity": {
+      "id": "sp-reception-2",
+      "level": "L00",
+      "target": "L00-counter-2",
+      "servers": 1,
+      "service_time": {
+       "dist": "exp",
+       "mean_s": 45
+      }
+     }
+    }
+   ],
+   "hand": "existing counter L00-counter (15, 14); 1.2 m along (1, 0): (16.2, 14). New service point: servers 1, the same service time (exp, mean 45 s)."
+  },
+  {
+   "name": "clear-walkway",
+   "problem_kind": "held",
+   "move": "Keep a clear 1.5–1.8 m walkway through the room",
+   "template": "clear-walkway",
+   "plan": "plan-edits/office-floor-stated.json",
+   "params": {
+    "room": "L01-work",
+    "width": 1.6,
+    "route": [
+     [
+      10,
+      8
+     ],
+     [
+      6.5,
+      8
+     ],
+     [
+      6.5,
+      10.5
+     ],
+     [
+      0.5,
+      10.5
+     ]
+    ]
+   },
+   "expected": [
+    {
+     "op": "remove",
+     "kind": "target",
+     "id": "L01-desk-09"
+    },
+    {
+     "op": "remove",
+     "kind": "target",
+     "id": "L01-desk-10"
+    },
+    {
+     "op": "remove",
+     "kind": "target",
+     "id": "L01-desk-11"
+    }
+   ],
+   "hand": "half width 0.8 m. Desk 09 (1.5,10) and 10 (4,10) are 0.5 m from the leg y = 10.5; desk 11 (6.5,10) lies on the leg x = 6.5. Every other desk is >= 2.5 m from the route; no elements."
+  }
+ ],
+ "new_plan": {
+  "note": "needs a new plan option (not a what-if)",
+  "titles": [
+   "^Add an exit stair",
+   "^Move the core",
+   "^Add a stair nearer",
+   "^Make the plate shallower",
+   "^Widen the stair or add a second one",
+   "^Or add a corridor in front of the rooms"
+  ]
+ },
+ "title_templates": [
+  [
+   "^Grow the ",
+   [
+    "grow-room"
+   ]
+  ],
+  [
+   "^Enlarge the room",
+   [
+    "grow-room"
+   ]
+  ],
+  [
+   "^Turn part of ",
+   [
+    "add-room"
+   ]
+  ],
+  [
+   "^Split the largest ",
+   [
+    "add-room"
+   ]
+  ],
+  [
+   "^Add a second coffee point",
+   [
+    "add-room"
+   ]
+  ],
+  [
+   "^Add a second service point",
+   [
+    "add-service-point"
+   ]
+  ],
+  [
+   "^Keep a clear ",
+   [
+    "clear-walkway"
+   ]
+  ],
+  [
+   "^Widen the door",
+   [
+    "widen-door",
+    "add-door"
+   ]
+  ],
+  [
+   "^Add 2–3 touch-down",
+   [
+    "add-places"
+   ]
+  ],
+  [
+   "^Merge two of ",
+   [
+    "merge-rooms"
+   ]
+  ],
+  [
+   "^Add an? .* near ",
+   [
+    "add-room"
+   ]
+  ]
+ ]
+}
