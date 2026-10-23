@@ -3,7 +3,9 @@ import type { AccessClass, ProgrammeTag } from './plan/schema';
 import type { PlannedEvent } from './events/types';
 import { hashOf } from './hash';
 import { DT_DEFAULT_S } from './clock';
-import { PRESET_PROFILES } from './population/presets';
+import { LIBRARY } from './programmes/library';
+import type { ProgrammeLibrary } from './programmes/types';
+import { dwellOf, num, pair, paramOf, activityOf, presetProfiles } from './programmes/views';
 import { checkGaze, defaultGaze, type GazeConfig } from './metrics/gazeConfig';
 
 export type Preset = 'office' | 'residential' | 'mixed-use';
@@ -124,8 +126,15 @@ export interface RunConfig {
 type Deep<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? Deep<T[K]> : T[K] };
 export type PartialRunConfig = Deep<RunConfig> & { run: { seed: number } & Deep<RunConfig['run']> };
 
-/** Defaults per spec §2.1–2.6 (sources cited there). */
-export function defaultConfig(preset: Preset = 'office'): RunConfig {
+/**
+ * Defaults per spec §2.1–2.6 (sources cited there). Owner 2026-10-22, D1–D10, step 2: the programme values come from the
+ * programme library (§11.5; `lib`, default the built-in `LIBRARY`); the physical parameters stay here. The object is
+ * written in today's key order so every reader (and every `Object.entries` loop of the sim) sees today's order.
+ */
+export function defaultConfig(preset: Preset = 'office', lib: ProgrammeLibrary = LIBRARY): RunConfig {
+  const P = (id: string, k: string) => num(paramOf(lib, 'office', id, k)), PP = (id: string, k: string) => pair(paramOf(lib, 'office', id, k));
+  const E = (k: string) => paramOf(lib, 'office', 'elevator', k), ER = (k: string) => paramOf(lib, 'residential', 'elevator', k);
+  const rate = (id: string) => num(activityOf(lib, 'office', id).per_day), gap = (id: string) => num(activityOf(lib, 'office', id).min_gap_s);
   return {
     config_version: '1.0',
     preset,
@@ -141,34 +150,35 @@ export function defaultConfig(preset: Preset = 'office'): RunConfig {
       door: { rate_p_per_m_s: 2.25, rate_impaired: 2.0, rate_leaf_into_path: 2.2, ceiling: 3.1 }, // S8
       lanes: { widths_m: { '1': [0.5, 0.7], '2': [0.8, 1.1], '3': [1.2, 1.4] } }, // S9
       elevator: {
-        office: { interval_s: 25, wait_fraction: [0.5, 0.6], up_peak_5min: 0.07, lunch_5min: [0.03, 0.05] }, // S10 S11
-        residential: { interval_s: 60, awt_s: [25, 42], two_way_5min: [0.05, 0.08] }, // S12
+        office: { interval_s: num(E('interval_s')), wait_fraction: pair(E('wait_fraction')), up_peak_5min: num(E('up_peak_5min')), lunch_5min: pair(E('lunch_5min')) }, // library: office (S10 S11)
+        residential: { interval_s: num(ER('interval_s')), awt_s: pair(ER('awt_s')), two_way_5min: pair(ER('two_way_5min')) }, // library: residential (S12)
         boarding: { board_s: 1.2, alight_s: 1.0, door_open_s: 2, door_close_s: 3, travel_s_per_level: 1.5 }, // S12; travel A
         wait_factor: 0.55, // D
       },
       vertical: { stair_share: { up: { '1': 0.5, '2': 0.2, '3+': 0 }, down: { '1': 0.6, '2': 0.3, '3+': 0 }, impaired_always_lift: true } }, // S10; A
       encounter: { r_m: 1.5, T_s: 20, facing_deg: 60, p_recruit: 0 }, // S41 S42 S38
-      dwell_per_visit: { wc: 155, meeting: 3600, 'cafe-kitchen': 166, 'print-aux': 60, reception: 90, 'parcel-room': 120, amenity: 2700, lobby: 0 }, // T17 T15 S20; rest A
+      // Programme values from the library space records and the office activities (§11.5; values and sources there).
+      dwell_per_visit: { wc: dwellOf(lib, 'wc'), meeting: dwellOf(lib, 'meeting'), 'cafe-kitchen': dwellOf(lib, 'cafe-kitchen'), 'print-aux': dwellOf(lib, 'print-aux'), reception: dwellOf(lib, 'reception'), 'parcel-room': dwellOf(lib, 'parcel-room'), amenity: dwellOf(lib, 'amenity'), lobby: dwellOf(lib, 'lobby') },
       intermediate: {
-        per_day: { wc: 2.8, 'cafe-kitchen': 3.8, 'print-aux': 1.5 }, // S20 Tables 9.5, 9.6; print-aux A
-        min_gap_s: { wc: 3600, 'print-aux': 300 }, // S20 pp. 58, 81, 201 (mindistance read as minutes, A)
-        cafe_urge: { first_mean_s: 3600, gamma_shape: 3 }, // shape A (decisions.md); S20 pp. 51–57, 135
+        per_day: { wc: rate('wc'), 'cafe-kitchen': rate('cafe-kitchen'), 'print-aux': rate('print-aux') },
+        min_gap_s: { wc: gap('wc'), 'print-aux': gap('print-aux') },
+        cafe_urge: { first_mean_s: P('cafe-kitchen', 'first_mean_s'), gamma_shape: P('cafe-kitchen', 'gamma_shape') },
       },
       lunch: {
-        p: 0.9, start_mean_s: 44100, start_sd_s: 1500, start_clip_s: [41400, 48600], // S20 p. 126; N(12:15, 25 min) in 11:30–13:30 (A)
-        duration_mean_s: 1680, duration_sd_s: 600, duration_clip_s: [480, 2880], // S20 p. 123; truncation ± 2 sd (A)
-        location: { desk: 0.45, 'cafe-kitchen': 0.3, out: 0.25 }, // A
+        p: P('lunch', 'p'), start_mean_s: P('lunch', 'start_mean_s'), start_sd_s: P('lunch', 'start_sd_s'), start_clip_s: PP('lunch', 'start_clip_s'),
+        duration_mean_s: P('lunch', 'duration_mean_s'), duration_sd_s: P('lunch', 'duration_sd_s'), duration_clip_s: PP('lunch', 'duration_clip_s'),
+        location: { desk: P('lunch', 'location_desk'), 'cafe-kitchen': P('lunch', 'location_cafe_kitchen'), out: P('lunch', 'location_out') },
       },
-      visitor: { wait_s: [120, 300] }, // A
-      hybrid: { k_meas: { default: 0.34, peak: 0.6 }, day: { mon: 0.95, tue: 1.18, wed: 1.15, thu: 1.05, fri: 0.63 } }, // Kastle / CBRE / Spacewell; mon, thu A
-      meeting: { duration_s: 3600, size: [3, 7], random_window: [32400, 41400], fixed_s: 50400 }, // S16
-      desk: { hot_desk_score: { w_window: 1.0, w_quiet: 0.5, noise_scale: 0.25 } }, // A (owner 2026-10-20: weights are the coding agent's choice)
+      visitor: { wait_s: PP('visitor-wait', 'wait_s') },
+      hybrid: { k_meas: { default: P('hybrid', 'k_meas_default'), peak: P('hybrid', 'k_meas_peak') }, day: { mon: P('hybrid', 'day_mon'), tue: P('hybrid', 'day_tue'), wed: P('hybrid', 'day_wed'), thu: P('hybrid', 'day_thu'), fri: P('hybrid', 'day_fri') } },
+      meeting: { duration_s: P('meetings', 'duration_s'), size: PP('meetings', 'size'), random_window: PP('meetings', 'random_window'), fixed_s: P('meetings', 'fixed_s') },
+      desk: { hot_desk_score: { w_window: P('desk', 'w_window'), w_quiet: P('desk', 'w_quiet'), noise_scale: P('desk', 'noise_scale') } },
     },
-    profiles: PRESET_PROFILES[preset],
+    profiles: presetProfiles(lib, preset),
     scenario: { day_type: 'weekday', weekday: 'wed', window: { start_s: 25200, end_s: 68400 }, occupancy_fraction: 1, levels_in_run: [], arrival_share: {}, population_surge: 1, hybrid: false },
     occupancy: {
-      density_source: 'necb2020', schedules: {}, office_reshape: { peak_hours: [14, 16], mon: 1.05, fri: 0.85 },
-      k_meas: { default: 0.41, peak: 0.68 }, k_user: {}, ceiling_source: 'ashrae62.1', desk_policy: 'assigned', // owner 2026-10-20
+      density_source: 'necb2020', schedules: {}, office_reshape: { peak_hours: PP('office_reshape', 'peak_hours'), mon: P('office_reshape', 'mon'), fri: P('office_reshape', 'fri') },
+      k_meas: { default: P('k_meas', 'default'), peak: P('k_meas', 'peak') }, k_user: {}, ceiling_source: 'ashrae62.1', desk_policy: activityOf(lib, 'office', 'desk').setting as DeskPolicy, // owner 2026-10-20
     },
     population: { actors: [], events: [] },
     run: {
@@ -189,8 +199,8 @@ function merge<T>(base: T, over: unknown): T {
 }
 
 /** Partial config over the preset defaults. `run.seed` is required (spec §2.6). Throws RangeError on invalid run control. */
-export function resolveConfig(partial: PartialRunConfig): RunConfig {
-  const c = merge(defaultConfig(partial.preset ?? 'office'), partial);
+export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary = LIBRARY): RunConfig {
+  const c = merge(defaultConfig(partial.preset ?? 'office', lib), partial);
   if (partial.profiles) c.profiles = partial.profiles as Profile[]; // arrays replace, never merge by index
   // An explicitly empty `intermediate.per_day` silences every trip incl. the café urge (spec §9 "per_day is emptied"); a
   // non-empty one still merges over the defaults (A).

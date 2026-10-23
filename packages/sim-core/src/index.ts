@@ -70,3 +70,10 @@ export { populationHash, type PopulationHash } from './population/populationHash
 export { resolveThreshold, thresholdElement, isGrade, isExit, isPassable, isDoorKind, thresholdKind, checkThreshold, PASSABLE_KINDS, KIND_FIELDS, KIND_ONLY_FIELDS, THRESHOLD_NOUN, HALF_HEIGHT_M, RAMP_SPEED_FACTOR, type Threshold } from './plan/thresholds';
 export { createCountLines, countLineBuffers, crossing as countLineCrossing, COUNT_BIN_S, type CountLines, type CountLineOutput, type CountLineResult } from './metrics/countLines';
 export { isCrossLeg, type CrossLeg } from './actor/route';
+// Step 2 (owner 2026-10-22, D1–D10; spec §6, §11.5): the programme library (pure data), its validator and the
+// context-aware label resolver. `LIBRARY_HASH` is outside config.hash, plan.hash, walkHash and the run record (§2.6).
+export { LIBRARY, LIBRARY_HASH, THRESHOLD_RECORDS, type ThresholdKey as LibraryThresholdKey } from './programmes/library';
+export { validateLibrary } from './programmes/validate';
+export { resolveLabel, labelReport, programmesOf, sensesOf, legacyList, legacyMatch, collisionText, choiceEntry, type LabelContext } from './programmes/labels';
+export { tagDefaults, ceilings, scheduleLetters, entryOf, activityOf, paramOf, num as valNum, pair as valPair } from './programmes/views';
+export { ENTRY_IDS, type ProgrammeLibrary, type ProgrammeEntry, type Val, type Prov, type Reader, type Rec, type EntryId, type SpaceRecord, type ActivityRecord, type PopulationRecord, type MoveRecord, type ThresholdRecord, type VariantRecord, type PresetRecord, type Judge, type LibraryError, type Sense, type LabelRule, type LabelResolution, type SynonymAmbiguous, type SourceRef } from './programmes/types';

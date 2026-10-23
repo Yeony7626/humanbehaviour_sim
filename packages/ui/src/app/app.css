@@ -506,3 +506,11 @@ tr.rowlink:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .importerr ul, .importwarn ul { margin: 6px 0; padding-left: 18px; }
 .importerr code, .importwarn code { font-size: 11.5px; white-space: pre-wrap; }
 .layoutbanner { margin: 4px 16px 0; padding: 5px 10px; font-size: 12.5px; background: #fff8e6; border: 1px solid #e7cf8f; border-radius: 6px; }
+/* Programme library footer and read-only panel; labels read in context (owner 2026-10-22, D1–D10, step 2; spec §2.6, §11.5). */
+.app .libfoot { padding: 6px 12px; font-size: 11px; }
+.app .libfoot table { border-collapse: collapse; font-size: 11px; }
+.app .libfoot td, .app .libfoot th { padding: 1px 6px; text-align: left; border-bottom: 1px solid var(--grid); }
+.app .label-choices { display: inline-block; font-size: 12px; }
+.app .label-choices ul { position: absolute; z-index: 20; background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; padding: 6px 10px; margin: 2px 0; list-style: none; max-width: 520px; }
+.app .label-choices li { margin: 4px 0; }
+.app .label-choices button.on { border-color: var(--accent); }

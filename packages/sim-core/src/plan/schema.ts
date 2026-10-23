@@ -1,5 +1,7 @@
 // Contract 1 — plan.json (spec §1). Types are the loaded (defaults-filled) form.
 import type { Pt, Seg } from '../geom';
+import { tagDefaults, type TagDefault } from '../programmes/views';
+import { LIBRARY } from '../programmes/library';
 export type { Pt, Seg };
 
 export const PROGRAMME_TAGS = [
@@ -20,37 +22,10 @@ export type TargetType = 'desk' | 'seat' | 'counter' | 'equipment' | 'bed';
 export type LevelKind = 'ground' | 'typical' | 'parkade' | 'roof';
 export type EntranceKind = 'street' | 'parkade-elevator' | 'loading' | 'elevator' | 'stair';
 
-interface TagDefault {
-  access: AccessClass;
-  circ: boolean;
-  bookable: boolean;
-  role: 'anchor' | 'transient';
-  target?: TargetType;
-  /** NECB 2020 Table A-8.4.3.3 m²/person (brief §2b, T9); A where the table has no row. */
-  density: number;
-}
-
-// Spec §1.4 tag-defaults table; densities brief §2b.
-export const TAG_DEFAULTS: Record<ProgrammeTag, TagDefault> = {
-  lobby: { access: 'public', circ: true, bookable: false, role: 'transient', density: 10 },
-  'elevator-lobby': { access: 'public', circ: true, bookable: false, role: 'transient', density: 10 },
-  corridor: { access: 'public', circ: true, bookable: false, role: 'transient', density: 100 },
-  stair: { access: 'public', circ: true, bookable: false, role: 'transient', density: 100 }, // A
-  'parkade-lobby': { access: 'public', circ: true, bookable: false, role: 'transient', density: 10 },
-  reception: { access: 'public', circ: false, bookable: false, role: 'transient', target: 'counter', density: 10 }, // A: lobby value
-  retail: { access: 'public', circ: false, bookable: false, role: 'transient', target: 'counter', density: 30 },
-  'open-plan': { access: 'occupant', circ: false, bookable: false, role: 'anchor', target: 'desk', density: 20 },
-  cellular: { access: 'occupant', circ: false, bookable: false, role: 'anchor', target: 'desk', density: 20 },
-  meeting: { access: 'occupant', circ: false, bookable: true, role: 'transient', target: 'seat', density: 5 },
-  'cafe-kitchen': { access: 'occupant', circ: false, bookable: false, role: 'transient', target: 'seat', density: 10 },
-  amenity: { access: 'occupant', circ: false, bookable: false, role: 'transient', target: 'seat', density: 10 },
-  'print-aux': { access: 'occupant', circ: false, bookable: false, role: 'transient', target: 'equipment', density: 100 },
-  wc: { access: 'occupant', circ: false, bookable: false, role: 'transient', target: 'equipment', density: 30 },
-  unit: { access: 'invited', circ: false, bookable: false, role: 'anchor', target: 'seat', density: 25 }, // capacity by CoV rule, not density
-  'parcel-room': { access: 'occupant', circ: false, bookable: false, role: 'transient', target: 'equipment', density: 100 },
-  loading: { access: 'staff', circ: false, bookable: false, role: 'transient', target: 'equipment', density: 100 },
-  other: { access: 'occupant', circ: false, bookable: false, role: 'transient', density: 100 }, // A
-};
+// Spec §1.4 tag-defaults table (owner 2026-10-22, D1–D10, step 2): a view of the programme library's space records
+// (§11.5); the values are today's (densities brief §2b). The loader reads the library it is given (§2.6 rule 1).
+export type { TagDefault } from '../programmes/views';
+export const TAG_DEFAULTS: Record<ProgrammeTag, TagDefault> = tagDefaults(LIBRARY);
 
 /** Tags whose rooms get auto-generated targets when they have none (spec §1.2). */
 export const AUTO_TARGET_TAGS: ProgrammeTag[] = ['open-plan', 'cellular', 'meeting', 'cafe-kitchen', 'amenity', 'retail', 'unit'];

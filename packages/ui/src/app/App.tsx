@@ -29,6 +29,8 @@ import { ENCOUNTER_STYLE, LOS_COLOUR, RAMPS, STATE_GROUPS } from '../view/theme'
 import { fmt, hhmm } from '../charts/core';
 import { PLANS, SCENES, addImportedScene, sceneNameParts } from './scenes';
 import { OpenPlanButton, type OpenedPlan } from '../import/OpenPlan';
+import { LabelChoices } from './LabelChoices';
+import { LibraryPanel } from './LibraryPanel';
 import { LayoutBanner } from '../import/LayoutBanner';
 import { listImported, saveImported } from '../import/db';
 import { browserSession, clock, type RunSession } from './session';
@@ -44,7 +46,7 @@ import { durText, FlowBar, FlowClock, FlowLegend, FlowStrip, flowStripText, useF
 import { etaMin, RunProgress } from './RunProgress';
 import { AnswerShows, captionOf, FlowShows, ReplayShows, type Spot } from './ViewPanels';
 import { WakeLabel } from './WakeLabel';
-import { answerOf, answerText, perRun, pinLabel } from './design/findings';
+import { anchorOne, answerOf, answerText, perRun, pinLabel } from './design/findings';
 import { answerConfidence } from './design/confidence';
 import { flowAnswer, replayAnswer } from './ViewPanels';
 import { amenityLabel, elementName } from './design/model';
@@ -79,7 +81,7 @@ import './diagnosis/diagnosis.css';
 import { scorecardRows } from '../ab/scorecard';
 import { findings as deriveFindings } from './design/findings';
 import { refreshModel, type DesignModel } from './design/model';
-import { loadPlan, type Plan } from '@behavior-sim/sim-core';
+import { hashOf, loadPlan, type Plan } from '@behavior-sim/sim-core';
 import { presetOf } from '../whatif/presets';
 import { nextElementId, placeSegment } from '../whatif/model';
 
@@ -210,6 +212,12 @@ export function App() {
     void saveImported({ hash: p.hash, name, file: p.file, rawPlan: p.rawPlan, imported_at: new Date().toISOString() }).catch(() => { /* kept for this session only */ });
     setSceneId(id); start(id);
     toast(`Opened ${p.file}: ${name}${p.warnings.length ? ` · ${p.warnings.length} loader warning${p.warnings.length > 1 ? 's' : ''}` : ''}`, 5000);
+  };
+  // A one-time label choice (§11.5): the stated file with the plan-level synonym, opened as its own plan.
+  const chooseLabel = (raw: unknown, label: string, tag: string) => {
+    const l = loadPlan(raw);
+    if (Array.isArray(l)) { toast(`Could not apply "${label}" → ${tag}: ${l.map((e) => e.code).join(', ')}`, 6000); return; }
+    openImported({ plan: l, rawPlan: raw, hash: hashOf(l), file: `"${label}" read as ${tag}`, warnings: l.warnings });
   };
   useEffect(() => {
     if (!session) return;
@@ -652,6 +660,7 @@ export function App() {
           <div className="runbar">
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <OpenPlanButton onOpen={openImported} current={set ? { rawPlan: set.rawPlan, id: plan?.id ?? 'plan' } : undefined} />
+            {set && <LabelChoices rawPlan={set.rawPlan} onChoose={chooseLabel} />}
             <label className="seeds" title="How many different days to simulate (different arrivals and choices each day); 1 = one day, no range">simulated days <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></label>
             <DeskPolicySelect value={deskPolicy} onChange={setDeskPolicy} />
             {/* Never a disabled primary with only a tooltip (R3-FIX1a): a "results current" chip and an enabled Re-run, or
@@ -688,7 +697,7 @@ export function App() {
                 subtitle={[sceneOf(ran?.sceneId ?? sceneId).project, `${fx(diagSide.diag.capacity.nia_m2)} m² net`, `${sceneOf(ran?.sceneId ?? sceneId).scenario || 'scenario'} ${cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : ''}`].filter(Boolean).join(' · ')}
                 sides={{ self: diagData.self, other: diagData.other }} shown={diagShown} setShown={(k) => { setDiagShown(k); setDiagSel(null); }}
                 selected={diagSelId} onSelect={setDiagSel}
-                planHead={`${diagSide.diag.capacity.desks} ${diagSide.diag.capacity.noun} · ${fx(diagSide.diag.capacity.m2PerDesk, 1)} m² per ${diagSide.diag.capacity.noun === 'units' ? 'unit' : 'desk'} · ${fx(diagSide.diag.capacity.nia_m2)} m² net`}
+                planHead={`${diagSide.diag.capacity.desks} ${diagSide.diag.capacity.noun} · ${fx(diagSide.diag.capacity.m2PerDesk, 1)} m² per ${anchorOne(diagSide.diag.capacity.noun)} · ${fx(diagSide.diag.capacity.nia_m2)} m² net`}
                 plan={<div className={`plans n${diagSide.model.plan.levels.length}`}>{diagSide.model.plan.levels.map((_, i) => (
                   <PlanView key={`diag-${diagShown}-${session.client.runId}-${i}`} session={session} plan={diagShown === 'other' ? diagSide.model.plan : undefined} level={i} layers={{ ...effLayers, actors: false }} highlightRoom={null} vga={vga} version={vga.size}
                     height={diagSide.model.plan.levels.length > 1 ? 420 : 720} design={overlay} focus={null} fitKey={fitKey} onPick={(id) => setDiagSel(id)}
@@ -880,6 +889,7 @@ export function App() {
           </div>
         </main>
       )}
+      <footer className="libfoot muted" data-testid="library-footer"><LibraryPanel /></footer>
       <Toasts />
     </div>
   );

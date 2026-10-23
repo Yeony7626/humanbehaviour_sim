@@ -2,13 +2,13 @@
 // variant of ab/robustness.ts (3 paired seeds each, lean run sets: no flows, no quick look), a few variants at a time in
 // the background, each variant side cached like any run set (the config hash differs per variant, so each is its own
 // entry), with progress, a time estimate and cancel. The rows of each variant feed `robustness()`.
-import type { PartialRunConfig } from '@behavior-sim/sim-core';
+import { LIBRARY_HASH, loadPlan, resolveConfig, type PartialRunConfig, type Plan } from '@behavior-sim/sim-core';
 import { aggregate } from '../runset/aggregate';
 import { cacheKey, loadCached, saveCached } from '../runset/cache';
 import { SeedSet } from '../app/design/seedSet';
 import { buildModel, type DesignModel } from '../app/design/model';
 import { scorecardRows, type Row } from './scorecard';
-import { robustness, ROBUSTNESS, variantConfig, variantLabel, type RowRobustness, type Variant } from './robustness';
+import { robustness, ROBUSTNESS, variantConfig, variantLabel, variantsFor, type RowRobustness, type Variant } from './robustness';
 
 export interface VariantState { v: Variant; label: string; phase: 'queued' | 'running' | 'done' | 'cached' | 'error'; progress: number; rows: Row[] | null; error?: string; models?: [DesignModel, DesignModel]; wall_s?: number }
 export interface CheckState { phase: 'idle' | 'running' | 'done' | 'cancelled' | 'error'; startedAt: number; elapsed_s: number; progress: number; eta_s: number | null; estimate_s: number | null; message: string }
@@ -38,6 +38,15 @@ export function controlModel(m: DesignModel, n = ROBUSTNESS.seeds.length): Desig
   return buildModel(m.plan, m.config, m.static, m.runs.slice(0, n), m.records.slice(0, n), m.people.present_peak.slice(0, n));
 }
 
+/** The variants of a stated plan pair (§11.5 selection by `applies_to`); all nine when a side does not load. */
+export function pairVariants(planA: unknown, planB: unknown, base: PartialRunConfig): Variant[] {
+  try {
+    const a = loadPlan(planA), b = loadPlan(planB);
+    if (Array.isArray(a) || Array.isArray(b)) return [...ROBUSTNESS.variants];
+    return variantsFor(a as Plan, b as Plan, resolveConfig(base));
+  } catch { return [...ROBUSTNESS.variants]; }
+}
+
 export class RobustnessCheck {
   variants: VariantState[];
   state: CheckState = { phase: 'idle', startedAt: 0, elapsed_s: 0, progress: 0, eta_s: null, estimate_s: null, message: '' };
@@ -55,7 +64,7 @@ export class RobustnessCheck {
 
   /** `baseWall_s`: wall time of the base A/B full sets (the larger side), for the first time estimate. */
   constructor(readonly planA: unknown, readonly planB: unknown, readonly base: PartialRunConfig, readonly baseA: DesignModel, readonly baseB: DesignModel, private env: { build_hash: string; engine: string }, baseWall_s?: number, readonly lanes = simLanes()) {
-    this.variants = ROBUSTNESS.variants.map((v) => ({ v, label: variantLabel(v, base), phase: 'queued', progress: 0, rows: null }));
+    this.variants = pairVariants(planA, planB, base).map((v) => ({ v, label: variantLabel(v, base), phase: 'queued', progress: 0, rows: null }));
     const ca = controlModel(baseA), cb = controlModel(baseB);
     this.controlRows = ca && cb ? scorecardRows(ca, cb) : null;
     // First estimate (before any progress): the base A/B ran its 2 × N simulated days side by side in about `baseWall_s`,
@@ -108,7 +117,9 @@ export class RobustnessCheck {
 
   private async one(x: VariantState) {
     const cfg = variantConfig(this.base, x.v), seeds = [...ROBUSTNESS.seeds], t0 = Date.now();
-    const keys = [cacheKey(this.planA, cfg, seeds, this.env.build_hash), cacheKey(this.planB, cfg, seeds, this.env.build_hash)];
+    // The robustness cache key carries the library hash (§2.6 "Library hash"; owner 2026-10-22, D1–D10, step 2).
+    const build = `${this.env.build_hash}|lib:${LIBRARY_HASH}`;
+    const keys = [cacheKey(this.planA, cfg, seeds, build), cacheKey(this.planB, cfg, seeds, build)];
     try {
       const hit = await Promise.all(keys.map((k) => loadCached(k)));
       if (this.cancelled) return;

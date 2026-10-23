@@ -2,11 +2,14 @@
 // D1–D10, step 1 — kept as stated, rule 13, read through plan/thresholds.ts).
 import { area, centroid, edges, pointInPolygon, segLength, segOnSeg, type Pt, type Seg } from '../geom';
 import {
-  ACCESS_CLASSES, AUTO_TARGET_TAGS, PROGRAMME_TAGS, TAG_DEFAULTS, ZONE_TAGS,
+  ACCESS_CLASSES, AUTO_TARGET_TAGS, PROGRAMME_TAGS, ZONE_TAGS,
   type Door, type ElevatorSpec, type Entrance, type LoaderError, type Plan, type ProgrammeTag, type Room,
   type Target, type VerticalLink,
 } from './schema';
-import { matchLabel } from './synonyms';
+import { resolveRooms, hasActiveMatch } from '../programmes/labels';
+import { tagDefaults } from '../programmes/views';
+import { LIBRARY } from '../programmes/library';
+import type { ProgrammeLibrary } from '../programmes/types';
 import { checkElements } from './elements';
 import { checkThreshold, isGrade, isPassable, statedThresholdFields } from './thresholds';
 import { hexLattice } from './targets';
@@ -19,7 +22,19 @@ const isPoly = (p: any): p is Pt[] => Array.isArray(p) && p.length >= 3 && p.eve
 
 export interface LoadOptions { /** Rule 4 stair share for promoted typical-floor entrances (preset +1-floor share, §2.1). */ stair_share?: number }
 
-export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | LoaderError[] {
+const isLibrary = (x: unknown): x is ProgrammeLibrary => !!x && typeof x === 'object' && Array.isArray((x as any).entries);
+const defaultsCache = new WeakMap<object, ReturnType<typeof tagDefaults>>();
+const defaultsOf = (lib: ProgrammeLibrary) => { let d = defaultsCache.get(lib); if (!d) { d = tagDefaults(lib); defaultsCache.set(lib, d); } return d; };
+
+/**
+ * Load a stated plan (spec §1, §6). The optional last argument is the programme library (owner 2026-10-22, D1–D10,
+ * step 2; default the built-in `LIBRARY`): tag defaults come from its space records and labels resolve through it
+ * (§1.3 rules 9 and 14, §11.5). A `LoadOptions` object is still accepted in that place (rule 4 stair share).
+ */
+export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOptions = {}): Plan | LoaderError[] {
+  const lib = isLibrary(libOrOptions) ? libOrOptions : LIBRARY;
+  const options: LoadOptions = isLibrary(libOrOptions) ? {} : libOrOptions;
+  const TAG_DEFAULTS = defaultsOf(lib);
   const errs: LoaderError[] = [];
   const err = (code: string, message: string) => errs.push({ code, message });
   const j = json as any;
@@ -62,15 +77,17 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
   const gradeIds = new Set<string>(levels.filter((l) => isGrade(l)).map((l) => l.id));
   const anyGrade = gradeIds.size > 0;
 
-  // Rooms: tag from label (rule 9), defaults by tag, area check, capacity.
+  // Rooms: tag from label (rule 9 via the §11.5 resolver; a collision is reported beside the plan by labelReport, never
+  // here — rule 14), defaults by tag, area check, capacity.
+  const resolved = resolveRooms(j, lib);
   const rooms: Room[] = [];
   for (const r of j.rooms) {
     if (!isPoly(r.polygon)) { err('E_SCHEMA', `rooms/${r.id}: polygon needs ≥ 3 [x,y]`); continue; }
     let tag: ProgrammeTag | undefined = r.tag;
     if (tag === undefined) {
       if (typeof r.label !== 'string') { err('E_SCHEMA', `rooms/${r.id}: tag or label required`); continue; }
-      tag = matchLabel(r.label, j.synonyms);
-      if (!tag) { tag = 'other'; warnings.push(`W_UNKNOWN_LABEL rooms/${r.id}: label "${r.label}" matched no synonym → other`); }
+      if (!hasActiveMatch(r.label, j.synonyms ?? {}, lib)) { tag = 'other'; warnings.push(`W_UNKNOWN_LABEL rooms/${r.id}: label "${r.label}" matched no synonym → other`); }
+      else tag = resolved.get(r.id)!.tag;
     }
     if (!PROGRAMME_TAGS.includes(tag)) { err('E_SCHEMA', `rooms/${r.id}: unknown tag "${tag}"`); continue; }
     const d = TAG_DEFAULTS[tag];

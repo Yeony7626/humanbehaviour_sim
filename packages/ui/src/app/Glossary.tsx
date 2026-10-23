@@ -2,6 +2,10 @@
 // itself on hover, in plain words. Round 5 (R5-FIX9): first-read text no longer uses "p·s", "p/min/m" or "pp"; the
 // remaining terms explain themselves on hover.
 import { useState, type ReactNode } from 'react';
+import { LIBRARY } from '@behavior-sim/sim-core';
+
+/** "per working day": the office entry's `nouns.day` (programme library, §11.5; owner 2026-10-22, D1–D10, step 2). */
+const OFFICE_DAY = LIBRARY.entries.find((e) => e.id === 'office')!.judge.nouns.day;
 
 export const GLOSSARY: Record<string, string> = {
   'person-seconds': 'time lost waiting, added up over people (10 people waiting 3 s each = 30 person-seconds)',
@@ -36,7 +40,7 @@ export const HEADER_GLOSSARY: [string, string][] = [
   ['✓ Pass', 'a check that needs no change: within its limit, or too close to it to matter.'],
   ['crowding grade A–F', 'how much space each person has where people stand: A = free walking … F = jammed (Fruin walkway levels).'],
   ['seconds looked at per m²', 'how long eyes rest on each square metre of floor or wall, per 100 hours of people on the floor.'],
-  ["minutes in passers' view", 'how long a desk or room is seen by people walking or standing nearby, per working day.'],
+  ["minutes in passers' view", `how long a desk or room is seen by people walking or standing nearby, per ${OFFICE_DAY}.`],
   ['◆ exact · ● measured · ○ assumed · △ model note', 'what a number rests on: the plan geometry (exact), measured behaviour from published studies, an assumption (hover the pill for which), or a model artefact. Hover any pill for its sources.'],
   ['Base / Variant', 'in What-if: Base is the plan as drawn; Variant is your edited copy of it.'],
   ['plan A / plan B', 'in Compare two plans: two different plans, simulated with the same people on the same days.'],

@@ -27,8 +27,8 @@
 //   rooms over places:      people = extra people at the peak (Σ peak − places); time = the room kind's time per visit
 //                           (dwell_per_visit) when the config has one, else not quantified;
 //   egress over the code:   people = desks over the limit; code failure (rank 1).
-import { centroid, sharedBoundary, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
-import { egressOf, exitWords, findings as deriveFindings, sideOf, zonesOf, roomIdAt, clockOf, anchorNoun, type Finding } from '../design/findings';
+import { centroid, configHash, hashOf, sharedBoundary, LIBRARY, LIBRARY_HASH, programmesOf, type EntryId, type MoveRecord, type Plan, type ProgrammeLibrary, type Pt, type RunConfig, type Val } from '@behavior-sim/sim-core';
+import { egressOf, exitWords, findings as deriveFindings, sideOf, zonesOf, roomIdAt, clockOf, anchorNoun, anchorOne, type Finding } from '../design/findings';
 import { amenityLabel, designElements, seatsOf, type DesignModel } from '../design/model';
 import { findingConfidence, metricConfidence, rowConfidence, type Confidence, type ConfidenceClass } from '../design/confidence';
 import { THRESHOLDS as T, liftInterval, material } from '../design/thresholds';
@@ -40,26 +40,76 @@ import { displayName, roomName } from '../names';
 // ---------------------------------------------------------------------------------------------------------------------
 // Trip rates of the ranking
 
-/** Meeting-room visits a day per person (A): the generator books two meetings a day per floor (S16), which says nothing
- *  about how often a person walks to a meeting room; one visit a day is the ranking's assumption, named on the card. */
-export const MEETING_VISITS_PER_DAY = 1;
-/** Visits a day to an amenity kind the config has no rate for (A). */
-export const OTHER_VISITS_PER_DAY = 1;
+// Owner 2026-10-22, D1–D10, step 2 (spec §11.5 "Diagnosis, thresholds, wording"): every rate comes from the programme
+// library. A rate the sim reads (`intermediate.per_day`, `lunch`) is the RESOLVED RUN CONFIG value (what the run did; it
+// equals the library value unless overridden) with the library Val's provenance, and "run config" when overridden. The
+// diagnosis-only rates (`meeting_visits_per_day`, `other_visits_per_day`, `core_walks_base`) are the library values of
+// the plan's programme (`programmesOf`), falling back to the office records when the programme has none (A).
+
 
 export interface TripRate { perDay: number; /** One-way walks (core) instead of round trips (amenities). */ oneWay: boolean; source: string; assumption: boolean }
 
-/** Walks a day per person behind the "time lost" of a walk problem, with the source of each rate. */
-export function tripRate(config: RunConfig, kind: string): TripRate {
+const isVal = (x: unknown): x is Val => !!x && typeof x === 'object' && 'v' in (x as object);
+/** A library activity of the first entry (in `entries`, then office) that has it. */
+function libActivity(lib: ProgrammeLibrary, entries: readonly EntryId[], id: string) {
+  for (const e of [...entries, 'office' as EntryId]) {
+    const a = lib.entries.find((x) => x.id === e)?.when.activities.find((x) => x.id === id);
+    if (a) return a;
+  }
+  return undefined;
+}
+/** The rate Val of a library activity: its `per_day`, else its only Val. */
+function rateValOf(lib: ProgrammeLibrary, entries: readonly EntryId[], id: string): Val | undefined {
+  const a = libActivity(lib, entries, id);
+  if (!a) return undefined;
+  if (isVal(a.per_day)) return a.per_day;
+  const vs = Object.values(a).filter(isVal);
+  return vs.length === 1 ? vs[0] : undefined;
+}
+const scalar = (v: Val | undefined, dflt: number) => (v && typeof v.v === 'number' ? v.v : dflt);
+/** Provenance words of a Val: "assumption", "derived", or the short citation of its source ("Tabak 2008"). */
+function provWords(lib: ProgrammeLibrary, v: Val | undefined): string {
+  if (!v || v.prov === 'assumption') return 'assumption';
+  if (v.prov === 'derived') return 'derived';
+  const src = lib.sources.find((x) => new RegExp(`(^|[^A-Za-z0-9-])${x.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^0-9])`).test(v.ref ?? ''));
+  return src ? src.cite.split(',')[0] : (v.ref ?? 'sourced');
+}
+const visits = (n: number, one = 'visit') => `${one}${n === 1 ? '' : 's'}`;
+
+/**
+ * Walks a day per person behind the "time lost" of a walk problem, with the source of each rate (§11.5). `entries` =
+ * the plan's programmes (`programmesOf`); default the run preset's entries.
+ */
+export function tripRate(config: RunConfig, kind: string, lib: ProgrammeLibrary = LIBRARY, entries?: readonly EntryId[]): TripRate {
   const per = config.parameters.intermediate.per_day, L = config.parameters.lunch;
+  const ents = entries ?? (lib.presets as Record<string, { entries: EntryId[] }>)[config.preset]?.entries ?? ['office'];
+  const office = lib.entries.find((e) => e.id === 'office');
+  const simVal = (id: string): Val | undefined => office?.when.activities.find((a) => a.id === id)?.per_day;
+  const lunchVal = (k: string): Val | undefined => office?.when.activities.find((a) => a.id === 'lunch')?.params?.[k];
+  /** Provenance of a sim-read rate: the library Val's, or "run config" when the run's value differs from it. */
+  const simProv = (id: string, v: number) => { const lv = simVal(id); return lv && lv.v !== v ? 'run config' : provWords(lib, lv); };
   const lunchCafe = L.p * (L.location['cafe-kitchen'] ?? 0), lunchOut = L.p * (L.location.out ?? 0);
-  if (kind === 'core') return { perDay: 2 + 2 * lunchOut, oneWay: true, source: `arrive and leave (2 walks) + lunch out of the building ${fx(L.p, 2)} × ${fx(L.location.out ?? 0, 2)} × 2 walks (lunch shares: assumption)`, assumption: true };
-  if (kind === 'wc') return { perDay: per.wc ?? 0, oneWay: false, source: `${fx(per.wc ?? 0, 1)} WC visits a day (Tabak 2008)`, assumption: false };
-  if (kind === 'cafe-kitchen') return { perDay: (per['cafe-kitchen'] ?? 0) + lunchCafe, oneWay: false, source: `${fx(per['cafe-kitchen'] ?? 0, 1)} drinks a day (Tabak 2008) + lunch in the café ${fx(L.p, 2)} × ${fx(L.location['cafe-kitchen'] ?? 0, 2)} (assumption)`, assumption: true };
-  if (kind === 'print-aux') return { perDay: per['print-aux'] ?? 0, oneWay: false, source: `${fx(per['print-aux'] ?? 0, 1)} print visits a day (assumption)`, assumption: true };
-  if (kind === 'meeting') return { perDay: MEETING_VISITS_PER_DAY, oneWay: false, source: `${MEETING_VISITS_PER_DAY} meeting-room visit a day (assumption)`, assumption: true };
+  const lunchAssumed = lunchVal('location_out')?.prov === 'assumption';
+  if (kind === 'core') {
+    const bv = rateValOf(lib, ents, 'core_walks_base'), base = scalar(bv, 0);
+    // Lunch out of the building: walks out and back through a stair or lift (the core record's `lunch_out_walks`).
+    const outWalks = scalar(libActivity(lib, ents, 'core_walks_base')?.params?.lunch_out_walks, 0);
+    return { perDay: base + outWalks * lunchOut, oneWay: true, source: `arrive and leave (${base} ${visits(base, 'walk')}) + lunch out of the building ${fx(L.p, 2)} × ${fx(L.location.out ?? 0, 2)} × ${outWalks} walks (lunch shares: ${lunchAssumed ? 'assumption' : provWords(lib, lunchVal('location_out'))})`, assumption: bv?.prov === 'assumption' || lunchAssumed };
+  }
+  if (kind === 'wc') return { perDay: per.wc ?? 0, oneWay: false, source: `${fx(per.wc ?? 0, 1)} WC visits a day (${simProv('wc', per.wc ?? 0)})`, assumption: simVal('wc')?.prov === 'assumption' };
+  if (kind === 'cafe-kitchen') {
+    const lc = lunchVal('location_cafe_kitchen');
+    return { perDay: (per['cafe-kitchen'] ?? 0) + lunchCafe, oneWay: false, source: `${fx(per['cafe-kitchen'] ?? 0, 1)} drinks a day (${simProv('cafe-kitchen', per['cafe-kitchen'] ?? 0)}) + lunch in the café ${fx(L.p, 2)} × ${fx(L.location['cafe-kitchen'] ?? 0, 2)} (${provWords(lib, lc)})`, assumption: simVal('cafe-kitchen')?.prov === 'assumption' || lc?.prov === 'assumption' };
+  }
+  if (kind === 'print-aux') return { perDay: per['print-aux'] ?? 0, oneWay: false, source: `${fx(per['print-aux'] ?? 0, 1)} print visits a day (${simProv('print-aux', per['print-aux'] ?? 0)})`, assumption: simVal('print-aux')?.prov === 'assumption' };
+  if (kind === 'meeting') {
+    const mv = rateValOf(lib, ents, 'meeting_visits_per_day'), n = scalar(mv, 0);
+    return { perDay: n, oneWay: false, source: `${n} meeting-room ${visits(n)} a day (${provWords(lib, mv)})`, assumption: mv?.prov === 'assumption' };
+  }
   const own = per[kind as keyof typeof per];
-  return own !== undefined ? { perDay: own, oneWay: false, source: `${fx(own, 1)} visits a day (run config)`, assumption: false }
-    : { perDay: OTHER_VISITS_PER_DAY, oneWay: false, source: `${OTHER_VISITS_PER_DAY} visit a day (assumption)`, assumption: true };
+  if (own !== undefined) return { perDay: own, oneWay: false, source: `${fx(own, 1)} visits a day (run config)`, assumption: false };
+  const ov = rateValOf(lib, ents, 'other_visits_per_day'), n = scalar(ov, 0);
+  return { perDay: n, oneWay: false, source: `${n} ${visits(n)} a day (${provWords(lib, ov)})`, assumption: ov?.prov === 'assumption' };
 }
 /** Walks a day of a rate: round trips count two one-way walks. */
 export const walksPerDay = (r: TripRate) => (r.oneWay ? r.perDay : 2 * r.perDay);
@@ -123,7 +173,9 @@ export interface Problem {
 }
 export interface Works { head: string; detail: string }
 export interface Capacity { desks: number; nia_m2: number; m2PerDesk: number; noun: string }
-export interface Diagnosis { capacity: Capacity; problems: Problem[]; works: Works[]; seeds: string; simulated: boolean }
+/** What the diagnosis was computed from (§2.6 "Library hash"; owner 2026-10-22, D1–D10, step 2). */
+export interface DiagnosisHeader { plan_hash: string; config_hash: string; library_hash: string }
+export interface Diagnosis { capacity: Capacity; problems: Problem[]; works: Works[]; seeds: string; simulated: boolean; header?: DiagnosisHeader }
 
 export interface Side { model: DesignModel; findings?: readonly Finding[]; /** "A · private offices". */ name: string }
 export interface DiagInput extends Side {
@@ -133,6 +185,8 @@ export interface DiagInput extends Side {
   robust?: ReadonlyMap<string, RowRobustness> | null;
   /** People in the café room per snapshot through the day (occupancyCurve), when the seeds kept their snapshots. */
   cafeCurve?: { curve: CurvePoint[]; seeds: number } | null;
+  /** The programme library of the diagnosis-only rates and wording (§11.5; default the built-in `LIBRARY`). */
+  library?: ProgrammeLibrary;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -147,8 +201,9 @@ const pctOf = (v: number) => `${fx(100 * v)} %`;
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const plural = (n: number, one: string, many = `${one}s`) => (Math.round(n) === 1 ? one : many);
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const deskWord = (m: DesignModel) => (anchorNoun(m) === 'units' ? 'units' : 'desks');
-const oneDesk = (m: DesignModel) => (anchorNoun(m) === 'units' ? 'unit' : 'desk');
+/** Anchor nouns from the library (`judge.nouns`; anchorNoun keeps its rule). */
+const deskWord = (m: DesignModel) => anchorNoun(m);
+const oneDesk = (m: DesignModel) => anchorOne(anchorNoun(m));
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Ranking
@@ -229,6 +284,28 @@ function longAxisSegment(pg: readonly Pt[], len: number): [Pt, Pt] {
   const L = Math.min(len, 0.6 * Math.max(w, h)), r = (v: number) => Math.round(v * 1000) / 1000;
   return w >= h ? [[r(c[0] - L / 2), r(c[1])], [r(c[0] + L / 2), r(c[1])]] : [[r(c[0]), r(c[1] - L / 2)], [r(c[0]), r(c[1] + L / 2)]];
 }
+/** A move record of the plan's programme (first entry in `entries` that has it, else office: A, step 2 — only the office
+ *  entry has moves until step 3, D9). */
+function moveRecord(lib: ProgrammeLibrary, entries: readonly EntryId[], id: string): MoveRecord {
+  for (const e of [...entries, 'office' as EntryId]) {
+    const m = lib.entries.find((x) => x.id === e)?.judge.moves.find((x) => x.id === id);
+    if (m) return m;
+  }
+  throw new RangeError(`programme library: no move ${id}`);
+}
+/** Fill a move template's `{name}` slots; an unfilled slot is a bug, never shown on a card. */
+function fillText(t: string, vars: Record<string, string | number>): string {
+  const out = t.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all));
+  if (/\{\w+\}/.test(out)) throw new RangeError(`move text with an unfilled slot: ${out}`);
+  return out;
+}
+/** The words of a library move (§11.5 `moves`): its title and effect with the card's values filled in. */
+function moveWords(lib: ProgrammeLibrary, entries: readonly EntryId[], id: string, vars: Record<string, string | number> = {}): { title: string; effect: string; rec: MoveRecord } {
+  const rec = moveRecord(lib, entries, id);
+  return { title: fillText(rec.text, vars), effect: fillText(rec.effect ?? '', vars), rec };
+}
+/** A numeric param of a library move. */
+const moveParam = (m: MoveRecord, k: string): number => { const v = m.params?.[k]?.v; if (typeof v !== 'number') throw new RangeError(`programme library: move ${m.id} has no param ${k}`); return v; };
 /** A plan-edit move that preloads a template (§11.2 table). */
 const planEdit = (title: string, effect: string, template: string, params: Record<string, unknown>): Move => ({ title, effect, action: { kind: 'plan-edit', template, params } });
 /** A move the what-if cannot test (§11.2 `new-plan` row). */
@@ -243,11 +320,9 @@ function freshId(ids: Iterable<string>, base: string): string {
   if (!used.has(base)) return base;
   for (let n = 2; ; n++) if (!used.has(`${base}-${n}`)) return `${base}-${n}`;
 }
-const ADD_ROOM: Record<'meeting' | 'wc' | 'cafe-kitchen', { key: string; label: string; w: number; d: number; capacity: number }> = {
-  meeting: { key: 'meet', label: 'Meeting Room', w: 3.6, d: 3.0, capacity: 6 },
-  wc: { key: 'wc', label: 'WC', w: 1.8, d: 2.2, capacity: 1 },
-  'cafe-kitchen': { key: 'coffee', label: 'Kitchenette', w: 2.4, d: 3.0, capacity: 4 },
-};
+/** add-room sizes per tag: the office entry's add-room moves (library, §11.5; owner 2026-10-22, D1–D10, step 2). */
+export const ADD_ROOM = Object.fromEntries((LIBRARY.entries.find((e) => e.id === 'office')?.judge.moves ?? []).filter((m) => m.add_room).map((m) => [m.add_room!.tag,
+  { key: m.add_room!.key, label: m.add_room!.label, w: m.params!.w.v as number, d: m.params!.d.v as number, capacity: m.params!.capacity.v as number }])) as Record<'meeting' | 'wc' | 'cafe-kitchen', { key: string; label: string; w: number; d: number; capacity: number }>;
 /** add-room parameters: a room of `tag` against the wall nearest `pin` (a point in the room it is carved from). */
 function addRoomParams(p: Plan, tag: keyof typeof ADD_ROOM, level: string, pin: Pt): Record<string, unknown> {
   const d = ADD_ROOM[tag], id = freshId(p.rooms.map((r) => r.id), `${level}-${d.key}-new`);
@@ -310,6 +385,9 @@ export function diagnose(input: DiagInput): Diagnosis {
   const rows = new Map((input.rows ?? []).map((r) => [r.key, r]));
   const robust = input.robust ?? null;
   const simulated = m.n > 0, arrived = arrivedOf(m), seeds = seedsText(m), noun = deskWord(m), one = oneDesk(m);
+  const lib = input.library ?? LIBRARY, ents = programmesOf(plan, cfg, lib);
+  const W = (id: string, vars: Record<string, string | number> = {}) => moveWords(lib, ents, id, vars);
+  const np = (id: string, vars?: Record<string, string | number>) => { const w = W(id, vars); return newPlan(w.title, w.effect); };
   const out: Problem[] = [];
   const worse = (key: string) => { const r = rows.get(key); return !!r && rowVerdict(r) === 'worse'; };
   const base = (p: Omit<Problem, 'rank' | 'robust' | 'seeds'> & { seeds?: string }): Problem => ({ ...p, rank: 0, robust: robustOf(p.rowKeys, robust), seeds: p.seeds ?? seeds });
@@ -326,13 +404,13 @@ export function diagnose(input: DiagInput): Diagnosis {
       why: `The farthest ${one} is **${fx(far.exit!.m, 1)} m** from ${exitWords(m.plan)}; the code allows ${eg.limit} m with sprinklers (sprinklers assumed) and ${eg.limit40} m without. A building-code failure ranks first.`,
       people: eg.over.length, perPerson_s: null, score: null, code: true, rankBasis: 'building-code failure: ranked first',
       bench: [codeLine(true), ...(oeg ? [`${other!.name}: farthest ${fx(oeg.max, 1)} m`] : [])],
-      moves: [newPlan(`Add an exit stair near ${side}`, `brings the ${noun} under ${eg.limit} m (estimated)`), newPlan(`Move the core toward ${side}`, 'shortens every route on that side (estimated)')],
+      moves: [np('egress-add-stair', { side, noun, limit: eg.limit }), np('egress-move-core', { side })],
       confidence: findingConfidence(fe, m), seeds: EXACT, level: lv, pin: groupPin(plan, lv, eg.over.filter((r) => r.level === lv).map((r) => r.point)),
       rooms: [], desks: eg.over.map((r) => ({ level: r.level, point: r.point })), rowKeys: ['egress_max_m', 'egress_over_sprinklered'] }));
   }
 
   // (2) Far from a stair or lift (relative core rule), per level; the plate-crossing rule when it fires alone.
-  const core = tripRate(cfg, 'core'), coreWalks = walksPerDay(core);
+  const core = tripRate(cfg, 'core', lib, ents), coreWalks = walksPerDay(core);
   for (const lv of m.static.core.levels) {
     const f = fs.find((x) => x.id === `core-far-${lv.level}`) ?? fs.find((x) => x.id === `core-cross-${lv.level}`);
     if (!f) continue;
@@ -349,8 +427,8 @@ export function diagnose(input: DiagInput): Diagnosis {
       why: `About **${fx(g)} s** to the nearest stair or lift, against **${fx(avg)} s** on average.${codeOk ? ` A comfort cost, not a code one: the farthest ${one} is **${fx(eg!.max, 1)} m** from ${exitWords(m.plan)}.` : ''}`,
       people: group.length, perPerson_s: dt, score: dt * group.length, code: false, rankBasis: `${fx(coreWalks, 2)} walks a day through a stair or lift: ${core.source}`,
       bench: [...(eg ? [codeLine(eg.over.length > 0)] : []), `Floor average: ${fx(avg)} s`, ...(om ? [`${other!.name}: ${fx(oc)} s average${oeg ? `, farthest exit ${fx(oeg.max, 1)} m` : ''}`] : [])],
-      moves: f.noLever && codeOk ? [{ title: 'No change needed at this density', effect: `a comfort cost only; revisit if ${zone} gains ${noun}`, action: null }]
-        : [newPlan(`Add a stair nearer ${side}`, `brings these ${noun} to about the floor average (estimated)`), newPlan('Make the plate shallower on that side', 'shorter routes to the core (estimated)')],
+      moves: f.noLever && codeOk ? [(() => { const w = W('core-no-change', { zone, noun }); return { title: w.title, effect: w.effect, action: null }; })()]
+        : [np('core-add-stair', { side, noun }), np('core-shallower')],
       confidence: findingConfidence(f, m), seeds: EXACT, level: lv.level, pin, rooms: [], desks: group.map((r) => ({ level: r.level, point: r.point })), rowKeys: ['core_walk_p90_s', 'core_walk_mean_s'] }));
   }
 
@@ -361,7 +439,7 @@ export function diagnose(input: DiagInput): Diagnosis {
     const fFar = fs.find((x) => x.id === `amenity-far-${a.tag}`), fLvl = fs.find((x) => x.id === `amenity-level-${a.tag}`);
     const key = `amenity_${a.tag}_mean_s`, vsOther = !!om && !!om.static.amenity.find((x) => x.tag === a.tag)?.rows.some((r) => r.trip) && worse(key);
     if (!fFar && !fLvl && !vsOther) continue;
-    const label = amenityLabel(a.tag), rate = tripRate(cfg, a.tag), walks = walksPerDay(rate);
+    const label = amenityLabel(a.tag), rate = tripRate(cfg, a.tag, lib, ents), walks = walksPerDay(rate);
     const oa = om?.static.amenity.find((x) => x.tag === a.tag);
     const orows = oa?.rows.filter((r) => r.trip) ?? [], omax = orows.length ? Math.max(...orows.map((r) => r.trip!.s)) : NaN;
     let group = rowsA, ref = a.s.mean, mode: 'far' | 'level' | 'other' = 'far';
@@ -381,12 +459,14 @@ export function diagnose(input: DiagInput): Diagnosis {
       ? `Every ${one} in ${other!.name} is within **${fx(omax)} s** of a ${label}. Here **${group.length} ${noun} (${pctOf(share)})** are farther than that: the average walk is **${fx(a.s.mean)} s** against ${fx(oa!.s.mean)} s, and the far tenth walk **${fx(a.s.p90)} s** each way.${seatLine}`
       : mode === 'level' ? `These ${noun} walk about **${fx(g)} s** each way, changing floor, against ${fx(ref)} s for the rest.`
       : `These ${noun} walk about **${fx(g)} s** each way to a ${label}, against **${fx(a.s.mean)} s** for the floor on average — on every trip, every day.${seatLine}`;
+    const wAdd = W('amenity-meeting-add', { zone, label, noun, s: fx(oa ? oa.s.mean : a.s.mean) }), wSplit = W('amenity-meeting-split', { label, side });
+    const wCafe = W('amenity-cafe-add', { side, noun }), wWc = W('amenity-wc-add', { label, side, n: group.length, noun }), wOther = W('amenity-other-add', { label, side, n: group.length, noun });
     const moves: Move[] = a.tag === 'meeting'
-      ? [planEdit(`Turn part of ${zone} into 4–6 seat ${label}s`, `brings most shaded ${noun} back to about ${fx(oa ? oa.s.mean : a.s.mean)} s; costs some ${noun} (estimated)`, 'add-room', addRoomParams(plan, 'meeting', lv, pin)),
-        ...(a.rooms.some((id) => seatsOf(plan, id) >= 10) ? [manual(`Split the largest ${label} and move half toward ${side}`, 'same seats, shorter average walk (estimated)')] : [])]
-      : a.tag === 'cafe-kitchen' ? [planEdit(`Add a second coffee point near ${side}`, `the shaded ${noun} walk about the floor average (estimated)`, 'add-room', addRoomParams(plan, 'cafe-kitchen', lv, pin))]
-      : a.tag === 'wc' ? [planEdit(`Add a ${label} near ${side}`, `the ${group.length} ${noun} drop to about the floor average (estimated)`, 'add-room', addRoomParams(plan, 'wc', lv, pin))]
-      : [manual(`Add a ${label} near ${side}`, `the ${group.length} ${noun} drop to about the floor average (estimated)`)];
+      ? [planEdit(wAdd.title, wAdd.effect, 'add-room', addRoomParams(plan, 'meeting', lv, pin)),
+        ...(a.rooms.some((id) => seatsOf(plan, id) >= moveParam(wSplit.rec, 'min_seats')) ? [manual(wSplit.title, wSplit.effect)] : [])]
+      : a.tag === 'cafe-kitchen' ? [planEdit(wCafe.title, wCafe.effect, 'add-room', addRoomParams(plan, 'cafe-kitchen', lv, pin))]
+      : a.tag === 'wc' ? [planEdit(wWc.title, wWc.effect, 'add-room', addRoomParams(plan, 'wc', lv, pin))]
+      : [manual(wOther.title, wOther.effect)];
     out.push(base({ id: `amenity-${a.tag}`, kind: 'amenity', findings: [fFar?.id, fLvl?.id].filter((x): x is string => !!x), title,
       tag: mode === 'other' ? `${cap(label)}s` : `Far from ${a.tag === 'wc' ? 'WC' : label}`, short: mode === 'other' ? `most ${noun} are far from a ${label}` : `${zone} ${/ and /.test(zone) ? 'are' : 'is'} far from the ${label}${a.tag === 'wc' ? 's' : ''}`,
       where: `${group.length} of ${rowsA.length} ${noun} (shaded) · ${a.rooms.length} ${plural(a.rooms.length, label, `${label}s`)}${seatsHere ? `, ${seatsHere} seats` : ''}`,
@@ -421,10 +501,10 @@ export function diagnose(input: DiagInput): Diagnosis {
         rankBasis: per !== null ? 'held-in-a-crowd time in the room ÷ people who arrived' : 'people without a seat at the peak; time lost not quantified',
         bench: [...(oc ? [`${other!.name}: ${fx(oc.peak.mean)} people for ${oc.seats} seats (${pctOf(oc.ratio)})`] : []), `This plan: ${pctOf(cafe.ratio)} of seats`, 'Aim: peak ≤ seats'],
         moves: over
-          ? [(statedSeats(plan, cafe.room) ? planEdit : manual)(`Grow the ${name} to about ${Math.ceil(cafe.peak.mean)} seats`, `+${add} seats, ≈ +${fx(add * m2seat)} m² at the drawn ${fx(m2seat, 1)} m² per seat; peak ≈ seats (estimated)`, 'grow-room', { room: cafe.room, N: Math.ceil(cafe.peak.mean) }),
-            planEdit(`Add a second coffee point near ${placeWords(plan, cafe.level, farthestFrom(m, cafe.point))}`, `splits the peak across two rooms; the far ${noun} walk less (estimated)`, 'add-room', addRoomParams(plan, 'cafe-kitchen', cafe.level, farthestFrom(m, cafe.point))),
-            planEdit('Keep a clear 1.5–1.8 m walkway past the counter', 'cuts the stop-and-wait time, not the seat shortfall (estimated)', 'clear-walkway', { room: cafe.room, width: 1.6, route: walkwayRoute(m, cafe.room) })]
-          : [planEdit('Keep a clear 1.5–1.8 m path from the door past the counter', 'cuts the stop-and-wait time (estimated)', 'clear-walkway', { room: cafe.room, width: 1.6, route: walkwayRoute(m, cafe.room) })],
+          ? [(() => { const w = W('cafe-grow', { name, n: Math.ceil(cafe.peak.mean), add, m2: fx(add * m2seat), m2seat: fx(m2seat, 1) }); return (statedSeats(plan, cafe.room) ? planEdit : manual)(w.title, w.effect, 'grow-room', { room: cafe.room, N: Math.ceil(cafe.peak.mean) }); })(),
+            (() => { const w = W('cafe-second', { side: placeWords(plan, cafe.level, farthestFrom(m, cafe.point)), noun }); return planEdit(w.title, w.effect, 'add-room', addRoomParams(plan, 'cafe-kitchen', cafe.level, farthestFrom(m, cafe.point))); })(),
+            (() => { const w = W('cafe-walkway'); return planEdit(w.title, w.effect, 'clear-walkway', { room: cafe.room, width: moveParam(w.rec, 'width'), route: walkwayRoute(m, cafe.room) }); })()]
+          : [(() => { const w = W('cafe-path'); return planEdit(w.title, w.effect, 'clear-walkway', { room: cafe.room, width: moveParam(w.rec, 'width'), route: walkwayRoute(m, cafe.room) }); })()],
         confidence: conf, level: cafe.level, pin: cafe.point, rooms: [{ id: cafe.room, role: 'selected' }], desks: [], ...(curve ? { chart: { room: cafe.room, seats: cafe.seats, curve: curve.curve, seeds: curve.seeds } } : {}),
         rowKeys: ['cafe_peak_per_seat', 'held_cafe_ps__per_arrived_person'] }));
     }
@@ -438,7 +518,7 @@ export function diagnose(input: DiagInput): Diagnosis {
     const work = ['open-plan', 'cellular', 'workspace'].includes(room.tag);
     const next = (m.held ?? []).find((h) => h.room && h.room !== z.room && !['wc', 'reception'].includes(roomById(plan, h.room)?.tag ?? ''));
     const oz = om ? (om.held ?? []).find((h) => h.room === z.room) : undefined;
-    const seg = longAxisSegment(room.polygon, 3.2);
+    const wScreen = W('held-screen'), wWalk = W('held-walkway'), seg = longAxisSegment(room.polygon, moveParam(wScreen.rec, 'length'));
     out.push(base({ id: f.id, kind: 'held', findings: [f.id],
       title: work ? `The ${name} works as a through-route, and people get held up in it` : `People get held up in the ${name}`,
       tag: name, short: `people get held up in the ${name}`,
@@ -447,10 +527,10 @@ export function diagnose(input: DiagInput): Diagnosis {
       ...(Number.isFinite(arrived) && arrived > 0 && Number.isFinite(per) ? { people: arrived, perPerson_s: per, score: per * arrived } : { people: 0, perPerson_s: null, score: null }), code: false, rankBasis: 'held-in-a-crowd time in the room ÷ people who arrived',
       bench: [...(om ? [oz ? `${other!.name}, same room: ${fx(oz.perPerson.mean, 1)} s per person` : `${other!.name}: no hold-up in this room`] : []), ...(next ? [`Next room here: ${next.name}, ${fx(next.perPerson.mean)} s per person`] : [])],
       moves: [
-        { title: 'Screen the seated people from the walkway with 1.5 m screens', effect: 'separates through-traffic from the desks; What-if shows who stays in view and, once simulated, the walk (estimated)',
+        { title: wScreen.title, effect: wScreen.effect,
           action: { kind: 'element', preset: 'screen', level: room.level, segment: seg, note: `A 1.5 m screen is placed along the middle of the ${name}: drag it to where the walkway meets the desks.` } },
-        planEdit('Keep a clear 1.5–1.8 m walkway through the room', 'through-traffic stops clashing with seated people (estimated)', 'clear-walkway', { room: room.id, width: 1.6, route: walkwayRoute(m, room.id) }),
-        newPlan('Or add a corridor in front of the rooms that open onto it', 'removes the crossing; costs floor area (estimated)'),
+        planEdit(wWalk.title, wWalk.effect, 'clear-walkway', { room: room.id, width: moveParam(wWalk.rec, 'width'), route: walkwayRoute(m, room.id) }),
+        np('held-corridor'),
       ],
       confidence: findingConfidence(f, m), level: room.level, pin: centroid(room.polygon), rooms: [{ id: room.id, role: 'selected' }], desks: [],
       rowKeys: [worst ? 'held_worst_ps__per_arrived_person' : 'held_total_ps__per_arrived_person'] }));
@@ -466,9 +546,9 @@ export function diagnose(input: DiagInput): Diagnosis {
       why: `**${fx(waits)} people a day** wait here, **${fx(per, 1)} s** each${Number.isFinite(e.worst_queue_t) ? `; the longest queue is ${fx(e.worst_queue)} at ${clockOf(cfg, e.worst_queue_t)}` : ''}.`,
       people: waits, perPerson_s: per, score: e.delay.mean, code: false, rankBasis: 'queueing time ÷ people who waited',
       bench: [...(w ? [`A ${fx(w, 1)} m door passes ${fx(w * T.door_rate.value, 1)} people a second`] : []), ...(om ? [(() => { const oe = designElements(om).find((x) => x.id === e.id); return oe ? `${other!.name}: ${fx(oe.delay.mean / 60)} person-minutes a day here` : `${other!.name}: no queue here`; })()] : [])],
-      moves: e.kind === 'door' ? [planEdit(`Widen the door${w ? ` to about ${fx(w + 0.3, 1)} m` : ''}, or add a second opening`, 'the queue clears faster (estimated)', 'widen-door', { door: e.members[0].id, by: 0.3 })]
-        : e.kind === 'stair' ? [newPlan('Widen the stair or add a second one', 'shorter waits at the stair (estimated)')]
-        : [(() => { const sp = servicePointParams(plan, e.members[0].id); return sp ? planEdit('Add a second service point', 'halves the queue at the busiest time (estimated)', 'add-service-point', sp) : manual('Add a second service point', 'halves the queue at the busiest time (estimated)'); })()],
+      moves: e.kind === 'door' ? [(() => { const by = moveParam(moveRecord(lib, ents, 'queue-door'), 'by'), wd = W('queue-door', { to: w ? ` to about ${fx(w + by, 1)} m` : '' }); return planEdit(wd.title, wd.effect, 'widen-door', { door: e.members[0].id, by }); })()]
+        : e.kind === 'stair' ? [np('queue-stair')]
+        : [(() => { const sp = servicePointParams(plan, e.members[0].id), ws = W('queue-service'); return sp ? planEdit(ws.title, ws.effect, 'add-service-point', sp) : manual(ws.title, ws.effect); })()],
       confidence: findingConfidence(f, m), level: e.level, pin: e.point, rooms: f.rooms?.length ? [{ id: f.rooms[0], role: 'selected' }] : [], desks: [],
       rowKeys: isWorst ? ['queue_delay_worst_ps__per_arrived_person'] : [] }));
   }
@@ -490,8 +570,8 @@ export function diagnose(input: DiagInput): Diagnosis {
       people, perPerson_s: per, score: per !== null ? per * people : null, code: false,
       rankBasis: per !== null ? `extra people at the peak × ${fx(per / 60)} min a visit (run config)` : 'extra people at the peak; time lost not quantified',
       bench: ['Places as drawn', ...(oro !== undefined ? [`${other!.name}: ${fx(oro, 1)} rooms over at peak`] : [])],
-      moves: [manual('Add 2–3 touch-down places next to each room', 'the peak fits the places (estimated)'), (() => {
-        const title = items.length > 1 ? 'Merge two of the small rooms into one' : 'Enlarge the room', effect = 'one larger room absorbs the peak (estimated)';
+      moves: [(() => { const w = W('rooms-touchdown'); return manual(w.title, w.effect); })(), (() => {
+        const w = W(items.length > 1 ? 'rooms-merge' : 'rooms-enlarge'), title = w.title, effect = w.effect;
         if (items.length > 1) { const pair = mergePair(plan, items.map((x) => x.c.room)); return pair ? planEdit(title, effect, 'merge-rooms', { rooms: pair }) : manual(title, effect); }
         return statedSeats(plan, first.room) ? planEdit(title, effect, 'grow-room', { room: first.room, N: Math.ceil(first.peak.mean) }) : manual(title, effect);
       })()],
@@ -499,7 +579,8 @@ export function diagnose(input: DiagInput): Diagnosis {
   }
 
   const ranked = rankProblems(out);
-  return { capacity: capacityOf(m), problems: ranked, works: worksOf(m, ranked, eg), seeds, simulated };
+  const header: DiagnosisHeader = { plan_hash: hashOf(plan), config_hash: configHash(cfg), library_hash: lib === LIBRARY ? LIBRARY_HASH : hashOf(lib) };
+  return { capacity: capacityOf(m), problems: ranked, works: worksOf(m, ranked, eg), seeds, simulated, header };
 }
 
 /** The desk farthest from a point (a second coffee point goes toward it). */
@@ -595,9 +676,9 @@ export function abHeader(self: Side & { diag: Diagnosis }, other: Side & { diag:
   const a = self.diag.capacity, b = other.diag.capacity, n = self.model.people.desks ? a.desks / Math.max(1, b.desks) : NaN;
   const samePlate = Math.abs(a.nia_m2 - b.nia_m2) <= 0.03 * Math.max(a.nia_m2, b.nia_m2);
   const plate = samePlate ? 'on the same plate' : `on ${fx(a.nia_m2)} vs ${fx(b.nia_m2)} m²`;
-  const per = `${fx(a.m2PerDesk, 1)} vs ${fx(b.m2PerDesk, 1)} m² per ${a.noun === 'units' ? 'unit' : 'desk'}`;
+  const per = `${fx(a.m2PerDesk, 1)} vs ${fx(b.m2PerDesk, 1)} m² per ${anchorOne(a.noun)}`;
   const capacity = n >= 1.05 ? `${self.name} fits ${fx(n, 1)}× the ${a.noun} ${plate} — ${a.desks} vs ${b.desks}, ${per}.`
-    : n <= 0.95 ? `${self.name} gives each ${a.noun === 'units' ? 'unit' : 'desk'} ${fx(a.m2PerDesk / b.m2PerDesk, 1)}× the floor area ${plate} — ${per}, ${a.desks} vs ${b.desks} ${a.noun}.`
+    : n <= 0.95 ? `${self.name} gives each ${anchorOne(a.noun)} ${fx(a.m2PerDesk / b.m2PerDesk, 1)}× the floor area ${plate} — ${per}, ${a.desks} vs ${b.desks} ${a.noun}.`
     : `Both fit about the same ${a.noun} ${plate} — ${a.desks} vs ${b.desks}, ${per}.`;
   // Trade-offs: material rows with a verdict, the topics of this plan's ranked problems first, then the largest differences.
   const verdictRows = rows.filter((r) => { const v = rowVerdict(r); return (v === 'better' || v === 'worse') && topicOf(r.key); });
@@ -641,7 +722,7 @@ function sizeOf(r: Row): number {
 /** Header of a plan without a partner: its capacity and its top issue. */
 export function singleHeader(name: string, d: Diagnosis): Header {
   const c = d.capacity, top = d.problems[0];
-  return { capacity: `${name}: ${c.desks} ${c.noun} · ${fx(c.m2PerDesk, 1)} m² per ${c.noun === 'units' ? 'unit' : 'desk'} · ${fx(c.nia_m2)} m² net.`,
+  return { capacity: `${name}: ${c.desks} ${c.noun} · ${fx(c.m2PerDesk, 1)} m² per ${anchorOne(c.noun)} · ${fx(c.nia_m2)} m² net.`,
     recommendation: top ? `Top issue: ${top.title.replace(/^./, (x) => x.toLowerCase())}. ${d.problems.length} ${plural(d.problems.length, 'problem')} ranked below; ${d.works.length} ${plural(d.works.length, 'check')} already work.` : `No ranked problem; ${d.works.length} ${plural(d.works.length, 'check')} already work.`,
     levels: [], trades: [] };
 }

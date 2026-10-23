@@ -5,29 +5,25 @@ import type { Plan, ProgrammeTag } from '../plan/schema';
 import { STATE, type Actor } from '../actor/fsm';
 import { Q } from '../movement/queue';
 import type { EventKind } from '../events/types';
+import { LIBRARY } from '../programmes/library';
+import { entryOf, purposeNames } from '../programmes/views';
 
 /** Purpose codes (index = code). 0 = not on the floor. */
 export const PURPOSES = ['none', 'desk', 'cafe', 'wc', 'meeting', 'core', 'out', 'visitor', 'other'] as const;
 export type Purpose = (typeof PURPOSES)[number];
 export const PURPOSE = Object.fromEntries(PURPOSES.map((p, i) => [p, i])) as Record<Purpose, number>;
 
-/** Legend wording per purpose. */
-export const PURPOSE_LABEL: Record<Purpose, string> = {
-  none: '—', desk: 'to desk', cafe: 'to café / kitchen', wc: 'to WC', meeting: 'to meeting',
-  core: 'core: lift / stair (level change)', out: 'out of building / lunch', visitor: 'visitor (or host collecting one)', other: 'other (print, amenity, chat …)',
-};
+/** Legend wording per purpose: the office entry's `purpose_label` (owner 2026-10-22, D1–D10, step 2; §11.5: PURPOSE_LABEL
+ *  stays the office table). */
+export const PURPOSE_LABEL: Record<Purpose, string> = Object.fromEntries(PURPOSES.map((p) => [p, entryOf(LIBRARY, 'office').judge.purpose_label[p]])) as Record<Purpose, string>;
 
+/** Purpose per tag from the built-in library's space records (A; today's map). */
+const TAG_PURPOSE = purposeNames(LIBRARY);
 /** Destination room tag → purpose (A). */
 export function purposeOfTag(tag: ProgrammeTag | undefined): number {
-  switch (tag) {
-    case 'open-plan': case 'cellular': case 'unit': return PURPOSE.desk;
-    case 'cafe-kitchen': return PURPOSE.cafe;
-    case 'wc': return PURPOSE.wc;
-    case 'meeting': return PURPOSE.meeting;
-    case 'stair': case 'elevator-lobby': return PURPOSE.core;
-    case undefined: return PURPOSE.out;
-    default: return PURPOSE.other;
-  }
+  if (tag === undefined) return PURPOSE.out;
+  const p = TAG_PURPOSE[tag];
+  return p !== undefined && p in PURPOSE ? PURPOSE[p as Purpose] : PURPOSE.other;
 }
 
 /** Event kind → purpose (A): lunch counts as "out / lunch" wherever it is eaten; a host's `visit` as visitor. */

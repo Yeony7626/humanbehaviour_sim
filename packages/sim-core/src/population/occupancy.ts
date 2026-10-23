@@ -2,12 +2,12 @@
 import type { RunConfig } from '../config';
 import { TAG_DEFAULTS, type ProgrammeTag, type Room } from '../plan/schema';
 import { fraction } from './schedules';
+import { LIBRARY } from '../programmes/library';
+import { ceilings } from '../programmes/views';
 
 /** ASHRAE 62.1 Table 6-1 ceilings [m²/p] (T5); tags without a row fall back to the NECB density (A). */
-export const CEILING_M2_PER_PERSON: Partial<Record<ProgrammeTag, number>> = {
-  meeting: 1.9, 'cafe-kitchen': 3.7, lobby: 9.3, reception: 3.1, 'open-plan': 18.6, cellular: 18.6, amenity: 3.7, 'elevator-lobby': 9.3,
-  wc: 5, 'print-aux': 10, 'parcel-room': 10, // A: no 62.1 row; one fixture / station per 5–10 m²
-};
+// Owner 2026-10-22, D1–D10, step 2: read from the built-in library's space records (§8, §11.5); values unchanged.
+export const CEILING_M2_PER_PERSON: Partial<Record<ProgrammeTag, number>> = ceilings(LIBRARY);
 
 export const isAnchor = (r: Room) => TAG_DEFAULTS[r.tag].role === 'anchor';
 

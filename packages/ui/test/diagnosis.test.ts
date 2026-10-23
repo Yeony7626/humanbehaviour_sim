@@ -14,7 +14,7 @@ import type { Confidence } from '../src/app/design/confidence';
 import type { RowRobustness } from '../src/ab/robustness';
 import {
   abHeader, compareProblems, confWord, diagnose, occupancyCurve, occupancySpan, rankProblems, robustOf, singleHeader, tripRate, walksPerDay,
-  MEETING_VISITS_PER_DAY, TIER2_NOTE, NEW_PLAN_NOTE,
+  TIER2_NOTE, NEW_PLAN_NOTE,
 } from '../src/app/diagnosis/derive';
 
 const raw = (name: string) => JSON.parse(readFileSync(new URL(`../../../fixtures/plans/${name}.json`, import.meta.url), 'utf8'));
@@ -97,7 +97,8 @@ describe('ranking rule: people affected × time lost a day, then confidence', ()
     }
     expect(tripRate(CFG, 'wc')).toMatchObject({ perDay: 2.8, assumption: false });
     expect(tripRate(CFG, 'cafe-kitchen').perDay).toBeCloseTo(3.8 + 0.9 * 0.3, 9);
-    expect(tripRate(CFG, 'meeting').perDay).toBe(MEETING_VISITS_PER_DAY);
+    // Step 2 (§11.5): the meeting rate is the office library's diagnosis-only `meeting_visits_per_day` (1, A).
+    expect(tripRate(CFG, 'meeting').perDay).toBe(1);
     expect(tripRate(CFG, 'core')).toMatchObject({ perDay: 2 + 2 * 0.9 * 0.25, oneWay: true });
     expect(walksPerDay(tripRate(CFG, 'wc'))).toBeCloseTo(5.6, 9);
   });

@@ -22,7 +22,7 @@ export function RobustnessPanel({ check, rows, a, onStart, disabled }: { check: 
   const [, setTick] = useState(0);
   useEffect(() => (check ? check.onChange(() => setTick((n) => n + 1)) : undefined), [check]);
   const s = check?.state, busy = s?.phase === 'running';
-  const n = ROBUSTNESS.variants.length, seeds = ROBUSTNESS.seeds.length;
+  const n = check?.variants.length ?? ROBUSTNESS.variants.length, seeds = ROBUSTNESS.seeds.length;
   const res = useMemo(() => (check ? check.result(rows) : null), [check, rows, check?.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const verdictRows = rows.filter((x) => { const r = res?.get(x.key); return r && (r.base || !/descriptive|n\/a/.test(r.reason ?? '')); });
   const count = (st: RowRobustness['status']) => verdictRows.filter((x) => res!.get(x.key)!.status === st).length;

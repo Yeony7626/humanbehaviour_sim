@@ -1,6 +1,8 @@
 // Hourly presence fractions (spec §8, brief §2b T9): NECB 2015 schedules A / B / C / G / H by programme tag.
 import type { ProgrammeTag } from '../plan/schema';
 import type { RunConfig } from '../config';
+import { LIBRARY } from '../programmes/library';
+import { scheduleLetters } from '../programmes/views';
 
 export type DayType = 'weekday' | 'saturday' | 'sunday';
 export interface Schedule { weekday: number[]; saturday: number[]; sunday: number[] }
@@ -23,13 +25,8 @@ export const NECB: Record<'A' | 'B' | 'C' | 'G' | 'H', Schedule> = {
   H: { weekday: H_DAY, saturday: H_DAY, sunday: H_DAY },
 };
 
-export const SCHEDULE_OF_TAG: Record<ProgrammeTag, keyof typeof NECB> = {
-  'open-plan': 'A', cellular: 'A', 'print-aux': 'A', wc: 'A', other: 'A', 'parcel-room': 'A',
-  lobby: 'C', reception: 'C', meeting: 'C', 'elevator-lobby': 'C', 'parkade-lobby': 'C', retail: 'C', amenity: 'C', loading: 'C',
-  'cafe-kitchen': 'B',
-  unit: 'G',
-  corridor: 'H', stair: 'H',
-};
+/** Owner 2026-10-22, D1–D10, step 2: read from the built-in library's space records (§8, §11.5); values unchanged. */
+export const SCHEDULE_OF_TAG: Record<ProgrammeTag, keyof typeof NECB> = scheduleLetters(LIBRARY);
 
 /** Hourly fraction s_tag,d(h); `occupancy.schedules[tag]` overrides the NECB default. */
 export function fraction(config: RunConfig, tag: ProgrammeTag, hour: number): number {

@@ -1,6 +1,6 @@
 // Design model of one plan option over N seeds: the seed-independent geometry metrics (exact) plus every per-seed metric
 // reduced to mean ± CI. One registry of metrics serves the question panels, the findings, the A/B scorecard and the CSV.
-import { TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type Pt, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
+import { LIBRARY, TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type Pt, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
 import { exactStat, statOf, type Stat } from './stats';
 import { Q4_INTERIM, Q4_VERDICT_BASIS, THRESHOLDS } from './thresholds';
 import { carName, displayName, roomName, verticalName } from '../names';
@@ -12,12 +12,8 @@ export const isWc = (tag: string) => tag === 'wc';
 export const seatedTag = (tag: string) => { const t = TAG_DEFAULTS[tag as keyof typeof TAG_DEFAULTS]?.target; return t === 'seat' || t === 'desk'; };
 
 export type Question = 1 | 2 | 3 | 4;
-export const QUESTIONS: Record<Question, { title: string; ask: string; lever: string }> = {
-  1: { title: 'Core & vertical placement', ask: 'How far is every desk from a stair or lift, and how long do people wait?', lever: 'move the core, change plate depth or shape, add a second stair' },
-  2: { title: 'Circulation sizing', ask: 'Where do people lose time queueing, and how much?', lever: 'widen the door, corridor or stair, reroute, add an opening' },
-  3: { title: 'Amenity & programme placement', ask: 'How far is each amenity from the desks, and is it crowded?', lever: 'relocate, resize, duplicate or re-mix programme' },
-  4: { title: 'Collaboration potential', ask: 'Where do people meet by chance or work side by side?', lever: 'shape shared spaces, overlap circulation with amenities' },
-};
+/** The four questions: the office entry's `judge.questions` (programme library, §11.5; owner 2026-10-22, D1–D10, step 2). */
+export const QUESTIONS = Object.fromEntries(LIBRARY.entries.find((e) => e.id === 'office')!.judge.questions.map((q) => [Number(q.id), { title: q.text, ask: q.ask ?? '', lever: q.lever ?? '' }])) as Record<Question, { title: string; ask: string; lever: string }>;
 
 export interface MetricDef {
   key: string; q: Question; label: string; unit: string;

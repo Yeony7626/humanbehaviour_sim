@@ -1,0 +1,148 @@
+// Programme library types (spec §11.5; owner 2026-10-22, D1–D10, step 2). Pure types: no I/O, no clock, no randomness.
+//
+// Every number in the library is a `Val` (gate `library.provenance_on_every_value`). Every record carries `read_by`
+// (who reads it today; [] = skeleton, read by nothing). Only a record with `legacy: true` may be read by `sim`, `config`
+// or `loader` in step 2 (`L_READ_BY`), so no new or [s] value can reach a run.
+import type { AccessClass, ProgrammeTag, TargetType } from '../plan/schema';
+
+export type Prov = 'sourced' | 'derived' | 'assumption';
+/** One value with its provenance (§11.5 "Value and provenance"). */
+export interface Val {
+  v: number | [number, number] | number[];
+  unit: string;
+  prov: Prov;
+  /** sourced: a brief id with page / table, or an RM-n id read on the page; derived: the derivation; assumption: optional. */
+  ref?: string;
+  /** "v" = read on the page, "s" = read only in a search summary (never `sourced`). */
+  read?: 'v' | 's';
+  note?: string;
+}
+
+export type Reader = 'sim' | 'config' | 'loader' | 'diagnosis' | 'ui' | 'robustness';
+/** A record: who reads it today, and whether it holds a value that exists today (§11.5 `legacy`). */
+export interface Rec { read_by: Reader[]; legacy?: true }
+
+export type EntryId = 'office' | 'residential' | 'retail-food' | 'shared' | 'service';
+export const ENTRY_IDS: readonly EntryId[] = ['office', 'residential', 'retail-food', 'shared', 'service'];
+
+/** §2.2 Profile with every number a Val. */
+export interface ProfileVals {
+  role: 'occupant' | 'visitor' | 'staff'; share: Val; mobility: { impaired_share: Val }; speed_class: string;
+  presence: { own: Val; other: Val; aux: Val; out: Val }; access: AccessClass; host_required: boolean;
+}
+export interface PopulationRecord extends Rec {
+  id: string;
+  role: 'occupant' | 'visitor' | 'staff' | 'resident' | 'customer' | 'courier';
+  from: 'anchor' | 'street' | 'lane' | 'reception';
+  anchor_tags: ProgrammeTag[];
+  /** Today's profile (legacy records); absent on skeleton populations. */
+  profile?: ProfileVals;
+  note?: string;
+}
+
+export interface Synonym { pattern: string; legacy_index?: number }
+export interface SpaceRecord extends Rec {
+  /** The §1.4 tag this record owns; null = a skeleton space (a tag from step 3–4 on). */
+  tag: ProgrammeTag | null;
+  /** The tag a label of this space resolves to in step 2 (required when `tag` is null). */
+  step2_tag?: ProgrammeTag;
+  name: string;
+  synonyms: Synonym[];
+  role: 'anchor' | 'transient' | 'circulation';
+  access: AccessClass;
+  circulation: boolean;
+  bookable: boolean;
+  target_type: TargetType | null;
+  /** NECB 2020 Table A-8.4.3.3 (T9); A where the table has no row. */
+  density_m2_per_person: Val;
+  /** ASHRAE 62.1 Table 6-1 (T5) / A: the transient-room ceiling (§8). */
+  ceiling_m2_per_person?: Val;
+  schedule: 'A' | 'B' | 'C' | 'G' | 'H';
+  dwell_per_visit?: Val;
+  /** Reserved: read by nothing until step 3. */
+  exposure: 'sensitive' | 'wanted' | 'neutral';
+  /** Trip purpose code of a walk to this tag (`metrics/purpose.ts` `purposeOfTag`; A, today's map). */
+  purpose?: string;
+  note?: string;
+}
+
+export interface ActivityRecord extends Rec {
+  id: string;
+  to: ProgrammeTag | string;
+  per_day?: Val;
+  per_unit_day?: Val;
+  per_m2_h?: Val;
+  timing: 'constant-rate' | 'urge' | 'window' | 'meeting' | 'lunch' | 'visit';
+  min_gap_s?: Val;
+  params?: Record<string, Val>;
+  /** A non-numeric setting of the record (e.g. the default desk policy). */
+  setting?: string;
+  /** The §2.1 label of the value. */
+  label?: string;
+  note?: string;
+}
+
+export interface Question { id: string; text: string; ask?: string; lever?: string }
+export interface BenchmarkRecord extends Rec { key: string; value: Val; applies_to: string; note?: string }
+/** A design move. `text` / `effect` are templates: `{name}` is filled by the card (diagnosis/derive.ts). */
+export interface MoveRecord extends Rec {
+  id: string;
+  problem_kind: string;
+  text: string;
+  effect?: string;
+  /** The §11.2 plan-edit template it preloads, or "new-plan" / "manual" / "none". */
+  template?: string;
+  params?: Record<string, Val>;
+  /** add-room: the tag, id key and label of the added room (`ADD_ROOM`). */
+  add_room?: { tag: ProgrammeTag; key: string; label: string };
+}
+export interface Judge {
+  nouns: { anchor: string; anchors: string; place: string; places: string; day: string };
+  questions: Question[];
+  benchmarks: BenchmarkRecord[];
+  moves: MoveRecord[];
+  egress_origins: TargetType[] | 'all';
+  purpose_label: Record<string, string>;
+  /** VariantRecord ids of the assumptions this programme is checked against. */
+  assumed: string[];
+}
+
+export interface ProgrammeEntry {
+  id: EntryId;
+  name: string;
+  status: 'active' | 'skeleton';
+  who: { populations: PopulationRecord[] };
+  what_where: { spaces: SpaceRecord[] };
+  when: { activities: ActivityRecord[] };
+  /** Reserved (D3 access groups, step 3): null in step 2 (`L_RESERVED`). */
+  who_may_enter: null;
+  judge: Judge;
+  // `decision_points` (Layer 1 / Layer 2, decisions.md row "Owner direction 2026-10-22: rate-anchored AI choices") is
+  // reserved and ABSENT in step 2 (`L_RESERVED` if present). Furniture kits (suggest layouts) join the entries later.
+}
+
+export interface PresetRecord extends Rec {
+  entries: EntryId[];
+  profiles_from: EntryId | 'office+unit-invited';
+  elevator: 'office' | 'residential';
+  entrance_share?: Record<string, Val>;
+}
+export interface ThresholdRecord extends Rec { value: Val; unit: string; meaning: string; source: string }
+export interface VariantRecord extends Rec { id: string; assumption: string; label: string; applies_to: EntryId | 'all' }
+export interface SourceRef { id: string; cite: string; read?: 'v' | 's' }
+
+export interface ProgrammeLibrary {
+  library_version: '1.0';
+  sources: SourceRef[];
+  entries: ProgrammeEntry[];
+  presets: { office: PresetRecord; residential: PresetRecord; 'mixed-use': PresetRecord };
+  generic: { thresholds: Record<string, ThresholdRecord>; robustness: VariantRecord[] };
+}
+
+export interface LibraryError { code: 'L_SCHEMA' | 'L_DUP_ID' | 'L_TAG_OWNER' | 'L_SYNONYM_REGEX' | 'L_RESERVED' | 'L_READ_BY' | 'L_PROVENANCE'; path: string; message: string }
+
+/** A meaning of a label: the entry whose pattern matches it, the tag it owns (null = skeleton) and its step-2 tag. */
+export interface Sense { entry: EntryId; tag: ProgrammeTag | null; step2_tag: ProgrammeTag }
+export type LabelRule = 'plan' | 'single' | 'context' | 'majority' | 'legacy';
+export interface LabelResolution { tag: ProgrammeTag; rule: LabelRule; senses: Sense[] }
+export interface SynonymAmbiguous { code: 'W_SYNONYM_AMBIGUOUS'; room: string; level: string; label: string; senses: Sense[]; chosen: ProgrammeTag; rule: LabelRule }

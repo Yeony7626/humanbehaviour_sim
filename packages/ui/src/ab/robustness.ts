@@ -8,7 +8,7 @@
 // compare), so a CI-based verdict would turn to "= same" from the seed count alone (A). The base's own first 3 seeds are
 // the control: a row whose class at seeds 1–3 already differs from its 5-seed class is "not tested" (too close to call at
 // 3 seeds), so a reported flip is the assumption's doing, not the smaller sample's.
-import { resolveConfig, type PartialRunConfig } from '@behavior-sim/sim-core';
+import { LIBRARY, programmesOf, resolveConfig, type EntryId, type PartialRunConfig, type Plan, type RunConfig } from '@behavior-sim/sim-core';
 import { rowVerdict, type Row } from './scorecard';
 
 /** Assumptions varied (label A: the orchestrator's proposal of 2026-10-20, owner to confirm). */
@@ -21,25 +21,26 @@ export const ASSUMPTIONS: Record<AssumptionId, string> = {
   desk: 'desk policy',
 };
 
-export interface Variant { id: string; assumption: AssumptionId; /** "trip rates × 0.7" */ label: string }
+export interface Variant { id: string; assumption: AssumptionId; /** "trip rates × 0.7" */ label: string; /** Programme entry it applies to, or "all" (§11.5). */ applies_to?: EntryId | 'all' }
 
 /** THE variant set (A) and the run settings of the check. */
 export const ROBUSTNESS = {
   /** Paired seeds per variant (A): the base's first three, so the base's own seeds 1–3 are the control. */
   seeds: [1, 2, 3],
-  variants: [
-    { id: 'trips-0.7', assumption: 'trips', label: 'trip rates × 0.7' },
-    { id: 'trips-1.3', assumption: 'trips', label: 'trip rates × 1.3' },
-    { id: 'lunch-out-0.15', assumption: 'lunch_out', label: 'lunch out of the building 0.15' },
-    { id: 'lunch-out-0.35', assumption: 'lunch_out', label: 'lunch out of the building 0.35' },
-    { id: 'radius-1.2', assumption: 'radius', label: 'encounter radius 1.2 m' },
-    { id: 'radius-1.8', assumption: 'radius', label: 'encounter radius 1.8 m' },
-    { id: 'speed-0.9', assumption: 'speed', label: 'walking speed × 0.9' },
-    { id: 'speed-1.1', assumption: 'speed', label: 'walking speed × 1.1' },
-    { id: 'desk-other', assumption: 'desk', label: 'the other desk policy' },
-  ] as Variant[],
+  /** The library's ordered list (`LIBRARY.generic.robustness`; owner 2026-10-22, D1–D10, step 2, §11.5), all nine. A
+   *  plan pair runs the ones `variantsFor` selects by `applies_to`. */
+  variants: LIBRARY.generic.robustness.map((r) => ({ id: r.id, assumption: r.assumption as AssumptionId, label: r.label, applies_to: r.applies_to })) as Variant[],
   source: 'A (orchestrator proposal 2026-10-20, owner to confirm)',
 } as const;
+
+/**
+ * The variants of a plan pair (§11.5 "Generic part"): the library records whose `applies_to` is "all" or a programme of
+ * plan A or plan B (`programmesOf`), in list order. ARCH540 A / B keep all nine; `residential-floor` gets the four "all".
+ */
+export function variantsFor(planA: Pick<Plan, 'rooms'>, planB: Pick<Plan, 'rooms'>, config: Pick<RunConfig, 'preset' | 'scenario'>): Variant[] {
+  const ps = new Set<string>([...programmesOf(planA, config), ...programmesOf(planB, config)]);
+  return ROBUSTNESS.variants.filter((v) => v.applies_to === undefined || v.applies_to === 'all' || ps.has(v.applies_to));
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 function merge<T>(base: T, over: unknown): T {

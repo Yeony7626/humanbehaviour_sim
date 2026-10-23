@@ -3,7 +3,7 @@
 // number is (1 = at the threshold); findings are ranked by severity, informational notes (severity < 1) last.
 // P6 visual review round 5: one worst element (a lift bank counts as one, R5-FIX1); model notes (artefact chips) after
 // every real finding, so pin Qn-1 is always the finding the Answer quotes; the Answer is "Found … → Change …" (R5-FIX2).
-import { centroid, isExit, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
+import { centroid, isExit, type Plan, type Pt, type RunConfig, LIBRARY } from '@behavior-sim/sim-core';
 import { fmt, fmtNum, formatMeanCI } from '../../charts/format';
 import { amenityLabel, CHIP_PITCH, designElements, PER_PH, heldZones, isWc, QUESTIONS, seatedTag, seatsOf, worstElement, type DesignElement, type DesignModel, type Question } from './model';
 import { statOf, type Stat } from './stats';
@@ -122,7 +122,24 @@ export function clockOf(config: RunConfig, t_s: number): string {
 /** What an anchor is called in sentences: units on a residential floor, desks otherwise. */
 /** "1 desk", "3 desks" (UX loop 1, R6f). */
 export const nounN = (n: number, noun: string) => (n === 1 ? noun.replace(/s$/, '') : noun);
-export const anchorNoun = (m: DesignModel) => (m.static.anchors.length && m.static.anchors.every((a) => a.kind === 'unit-door') ? 'units' : 'desks');
+/** The anchor nouns of a programme entry (library `judge.nouns`; owner 2026-10-22, D1–D10, step 2, §11.5). */
+const nounsOf = (entry: 'office' | 'residential') => LIBRARY.entries.find((e) => e.id === entry)!.judge.nouns;
+/**
+ * Plural anchor noun of a plan: units only when every anchor is a unit (today's rule), "desks and units" when its anchors
+ * belong to two entries (office desks and residential units; A, §11.5), else desks — words from the library entries.
+ */
+export const anchorNoun = (m: DesignModel): string => {
+  const off = nounsOf('office'), res = nounsOf('residential'), as = m.static.anchors;
+  if (as.length && as.every((a) => a.kind === 'unit-door')) return res.anchors;
+  const tagOf = (id: string) => m.plan.rooms.find((r) => r.id === id)?.tag;
+  if (as.some((a) => tagOf(a.room) === 'unit') && as.some((a) => tagOf(a.room) === 'open-plan' || tagOf(a.room) === 'cellular')) return `${off.anchors} and ${res.anchors}`;
+  return off.anchors;
+};
+/** Singular of an anchor noun ("desk", "unit", "desk or unit"). */
+export const anchorOne = (noun: string): string => {
+  const off = nounsOf('office'), res = nounsOf('residential');
+  return noun === res.anchors ? res.anchor : noun === off.anchors ? off.anchor : `${off.anchor} or ${res.anchor}`;
+};
 
 /** The room a door element serves (its non-circulation side), for the label priority. */
 const doorRoom = (plan: Plan, id: string) => { const d = plan.doors.find((x) => x.id === id); const rs = d?.rooms.map((r) => plan.rooms.find((x) => x.id === r)); return (rs?.find((r) => r && !r.is_circulation) ?? rs?.[0])?.id; };
@@ -154,7 +171,7 @@ export function findings(m: DesignModel): Finding[] {
       // A code maximum is pass / fail: no materiality band on it (A).
       lever: `Add an exit stair or move the core nearer the ${sideOf(plan, lv, far.point)}.`, thresholds: ['egress_travel_m_sprinklered', 'egress_travel_m'], evidence: 'ev-core' });
   }
-  const noCodeLever = eg && !eg.over.length ? `No code-based lever: every ${anchorNoun(m) === 'units' ? 'unit' : 'desk'} is within ${eg.limit} m of ${exitWords(plan)} (farthest ${s1(eg.max)} m; sprinklered assumed).` : undefined;
+  const noCodeLever = eg && !eg.over.length ? `No code-based lever: every ${anchorOne(anchorNoun(m))} is within ${eg.limit} m of ${exitWords(plan)} (farthest ${s1(eg.max)} m; sprinklered assumed).` : undefined;
   // Core: desks above the level's 90th percentile (p90) vs level mean; plate crossing; lift wait.
   for (const lv of m.static.core.levels) {
     const rows = m.static.core.rows.filter((r) => r.level === lv.level && r.core);
@@ -250,7 +267,7 @@ export function findings(m: DesignModel): Finding[] {
         text: `${pct(a.other_level_share)} of ${noun} (${lvls}) must change floor to reach the ${name}: ${s1(mean)} s on average, ${s1(a.s.p90)} s for the slowest tenth.`,
         found: `${pct(a.other_level_share)} of ${noun} must change floor to reach the ${name}, ${s1(mean)} s on average`,
         number: `${s1(mean)} s (from the drawing)`, pin: room ? { level: room.level, point: centroid(room.polygon) } : undefined, tag: a.tag, rooms: a.rooms,
-        lever: `Bring a ${name} onto the ${noun === 'units' ? 'unit' : 'desk'} floor, or put it next to the core.`, thresholds: ['amenity_other_level', 'amenity_far_min_s'], evidence: 'ev-amenity',
+        lever: `Bring a ${name} onto the ${anchorOne(noun)} floor, or put it next to the core.`, thresholds: ['amenity_other_level', 'amenity_far_min_s'], evidence: 'ev-amenity',
         value: mean, limit: T.amenity_far_min_s.value, mkind: 'seconds' });
     } else if (g / mean >= T.amenity_far_ratio.value && g >= T.amenity_far_min_s.value) {
       const pin = deskPin(plan, group[0].level, group), where = zonesOf(plan, group.map((r) => roomIdAt(plan, r.level, r.point)));
@@ -282,7 +299,7 @@ export function findings(m: DesignModel): Finding[] {
     const extra = onePlace.reduce((s, f) => s + (f.value ?? 0) - (f.limit ?? 0), 0);
     const peakMax = Math.max(...onePlace.map((f) => m.crowd.find((c) => `crowd-${c.room}` === f.id)?.peak_max ?? 0));
     out.push({ id: 'crowd-one-place', q: 3, severity: extra, certainty: 'note', artefact: 'not crowding',
-      text: `${onePlace.length} one-${noun === 'units' ? 'unit' : 'desk'} room${onePlace.length > 1 ? 's' : ''} sometimes ${onePlace.length > 1 ? 'have' : 'has'} a visitor (up to ${fmt(peakMax, 0)} people at once): ${fmt(extra, 1)} extra people in all at their peaks — a visit, not crowding.`,
+      text: `${onePlace.length} one-${anchorOne(noun)} room${onePlace.length > 1 ? 's' : ''} sometimes ${onePlace.length > 1 ? 'have' : 'has'} a visitor (up to ${fmt(peakMax, 0)} people at once): ${fmt(extra, 1)} extra people in all at their peaks — a visit, not crowding.`,
       number: `${fmt(extra, 1)} extra people`, rooms: onePlace.flatMap((f) => f.rooms ?? []), extent: onePlace.flatMap((f) => (f.pin ? [f.pin.point] : [])), pin: onePlace[0].pin,
       lever: 'None: a one-place office with a visitor is how it is meant to be used.', thresholds: ['capacity'], evidence: 'ev-amenity',
       members: onePlace.map((f) => ({ ...f, text: f.text.replace(/ \(.*\)\.$/, '.') })) });
@@ -432,7 +449,7 @@ const changeOf = (f: Finding) => (f.noLever ? `No change needed — ${f.noLever.
  *  (Q3 amenity tag, Q4 encounter kinds) and the run-set means; null when the model cannot say. */
 export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], tag = '', encKinds: 'pc' | 'co' = 'pc'): Answer | null {
   const real = fs.filter((f) => f.q === q && !f.artefact), top = real[0];
-  const arrived = statOf(m.people?.arrived_distinct ?? []).mean, noun = anchorNoun(m), one = noun === 'units' ? 'unit' : 'desk';
+  const arrived = statOf(m.people?.arrived_distinct ?? []).mean, noun = anchorNoun(m), one = anchorOne(noun);
   const quote = (f: Finding): Answer => ({ found: f.found ?? f.text.replace(/\.$/, ''), change: changeOf(f), finding: f.id, element: f.element, rooms: f.rooms ?? [] });
   if (q === 1) {
     // Leads with metres to the nearest exit-stair door against the code limit (owner decision 2026-10-20, item 8).
