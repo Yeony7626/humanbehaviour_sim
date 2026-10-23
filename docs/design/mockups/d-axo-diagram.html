@@ -31,6 +31,8 @@
   .note { position: absolute; font-size: 10px; font-weight: 600; color: var(--accentText); background: var(--panel); padding: 2px 6px; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .note.ink { color: var(--ink); font-weight: 500; }
   .note.grey { color: var(--ink2); font-weight: 500; }
+  .rl { position: absolute; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-size: 9.5px; line-height: 1.2; color: var(--ink2); white-space: nowrap; }
+  .rl b { display: block; font-weight: 600; font-size: 9px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); }
   .scale { position: absolute; left: 20px; bottom: 12px; background: var(--panel); padding: 6px 8px 4px; font-size: 10.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
   .scale .b { height: 5px; border: 0.8px solid var(--ink); display: flex; }
   .scale .b i { flex: 1; }
@@ -96,6 +98,7 @@
       <canvas id="c"></canvas>
       <svg class="overlay" id="ov"><polyline id="lead" fill="none" stroke-width="0.75"/></svg>
       <div id="tags"></div>
+      <div id="labels"></div>
       <div id="notes"></div>
       <div class="callout" id="callout"></div>
       <div class="caption" id="caption"></div>
@@ -142,6 +145,9 @@ const PRESETS = {
   before: { finding: 1, palette: 'orange', view: 'close', embed: true, caption: ['Option A as drawn', 'People going to the 17 rooms beyond cut through the desks', 'Route from plan geometry · 28 person-min a day held up (simulated, 5-day mean)'] },
   after: { finding: 1, palette: 'orange', view: 'close', embed: true, after: true, caption: ['Option A with a 1.6 m clear walkway', 'The route keeps to the walkway; the desks in its way move', 'Geometry only, not simulated'] },
   vignette: { finding: 2, palette: 'forest', view: 'close', ghost: true },
+  // the floor plan: the same model seen straight down, north up; walls cut at 1.2 m read as poché
+  plan: { finding: 1, palette: 'orange', view: 'fit', plan: true },
+  'plan-key': { finding: 0, palette: 'orange', view: 'fit', plan: true, peopleEvery: 2 },
 };
 const Q = new URLSearchParams(location.search), PRE = PRESETS[Q.get('v')] ?? PRESETS.sheet;
 if (PRE.embed) document.body.classList.add('embed');
@@ -378,9 +384,10 @@ const frameZoom = () => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const id of findingRooms(FINDINGS[current - 1])) for (const [x, y] of roomById.get(id).poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   return Math.max(1, Math.min(4, ((cam.right - cam.left) * (PRE.ghost ? 0.5 : 0.42)) / Math.hypot(x1 - x0, y1 - y0)));
 };
+if (PRE.plan) { cam.up.set(0, 1, 0); controls.enableRotate = false; }
 function setAngle(i, instant) {
-  angle = i; const az = AZ[i], R = 200, t = focusPt();
-  const to = t.clone().add(new THREE.Vector3(R * Math.cos(EL) * Math.cos(az), R * Math.cos(EL) * Math.sin(az), R * Math.sin(EL)));
+  angle = i; const az = AZ[i], R = 200, t = PRE.plan ? new THREE.Vector3(bbox.cx, bbox.cy, 0) : focusPt();
+  const to = PRE.plan ? t.clone().add(new THREE.Vector3(0, 0, R)) : t.clone().add(new THREE.Vector3(R * Math.cos(EL) * Math.cos(az), R * Math.cos(EL) * Math.sin(az), R * Math.sin(EL)));
   if (instant) { cam.position.copy(to); controls.target.copy(t); cam.zoom = frameZoom(); cam.updateProjectionMatrix(); tw.k = 1; return; }
   tw.from = cam.position.clone(); tw.to = to; tw.tf = controls.target.clone(); tw.tt = t; tw.zf = cam.zoom; tw.zt = frameZoom(); tw.k = 0;
 }
@@ -453,6 +460,14 @@ function size() {
   for (const m of lineMats) m.resolution.copy(res);
 }
 size(); drawList(); setAngle(0, true); applyPalette(PRE.palette);
+if (PRE.plan) { // room names and areas, as on a plan; small rooms carry the name only
+  const area = (P) => Math.abs(P.reduce((s, [x, y], k) => { const [x2, y2] = P[(k + 1) % P.length]; return s + x * y2 - x2 * y; }, 0) / 2);
+  const short = (r) => r.label.replace(/\s*\(.*\)\s*/g, '').replace('Proposed ', '');
+  document.getElementById('labels').innerHTML = D.rooms.filter((r) => area(r.poly) > 4 && r.tag !== 'cellular').map((r) => { const [x, y] = centroid(r.poly), a = area(r.poly); return `<div class="rl" data-x="${x}" data-y="${y}"><b>${short(r)}</b>${a > 12 ? `${Math.round(a)} m²` : ''}</div>`; }).join('');
+  document.querySelectorAll('.bar button[data-a]').forEach((b) => (b.style.display = 'none'));
+  document.querySelector('.bar button[data-fit]').textContent = 'Plan, north up';
+  document.title = 'D · Floor Plan';
+}
 if (PRE.view === 'fit') document.querySelectorAll('.bar button').forEach((x) => x.setAttribute('aria-pressed', x.hasAttribute('data-fit')));
 new ResizeObserver(size).observe(wrap); // also catches frames (the twin) that lay out after load
 const callout = document.getElementById('callout'), lead = document.getElementById('lead');
@@ -468,6 +483,7 @@ renderer.setAnimationLoop((now) => {
   document.getElementById('northG').setAttribute('transform', `rotate(${(-Math.atan2(n.x, n.y) * 180) / Math.PI} 14 14)`);
   const [ax0, ay0] = toScreen(bbox.cx, bbox.cy, 0), [ax1, ay1] = toScreen(bbox.cx + 10, bbox.cy, 0);
   document.getElementById('scale').style.width = `${Math.hypot(ax1 - ax0, ay1 - ay0) + 16}px`;
+  if (PRE.plan) document.querySelectorAll('.rl').forEach((el) => { const [px, py] = toScreen(+el.dataset.x, +el.dataset.y, 0); el.style.left = `${px}px`; el.style.top = `${py}px`; });
   let activeTag = null;
   document.querySelectorAll('.tag').forEach((t) => { const [x, y] = centroid(roomById.get(t.dataset.room).poly), [px, py] = toScreen(x, y, wallH + 0.6); t.style.left = `${px}px`; t.style.top = `${py}px`; if (t.classList.contains('on') && !activeTag) activeTag = [px, py]; });
   // notes: higher priority keeps its place; a colliding note steps down a line
