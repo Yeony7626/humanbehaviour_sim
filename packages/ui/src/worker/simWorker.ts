@@ -25,7 +25,7 @@ export function attachSim(io: WorkerIO) {
   let mvRec: MovementRecorder | null = null, trRec: TrajectoryRecorder | null = null, hdRec: HeldRecorder | null = null, observedTo = -1, purp = new Uint8Array(0), movementSent = false;
   // Counting lines (spec §3 `done.count_lines`, §11; owner 2026-10-22, D1–D10, step 1): the same read-only guard, at every
   // record tick fed sim.frame() and the run's door_crossing records (events up to the tick first); never a seek's re-simulation.
-  let cl: CountLines | null = null, clTo = -1, clEv = 0;
+  let cl: CountLines | null = null, clTo = -1, clEv = 0, clDrawn = false;
 
   // Gaze pass (spec §3 `gaze`, §11.1; owner 2026-10-20): when `config.gaze.enabled`, a read-only observer of the first
   // forward pass at every gaze.sample_s tick (events up to the tick fed first), never of a seek's re-simulation; its
@@ -96,13 +96,15 @@ export function attachSim(io: WorkerIO) {
       hdRec?.observe(s.t, s.actors);
       if (mvRec || trRec) { const p = s.purposes(purp); mvRec?.observe(s.t, s.actors, p); trRec?.observe(s.t, s.actors, p); }
     }
-    if (cl && n > clTo && n % s.config.run.record_every_steps === 0) {
+    // Threshold lines need only the records (fed at done); frames are read only when the plan draws count lines.
+    let fr: Float32Array | null = null;
+    if (cl && clDrawn && n > clTo && n % s.config.run.record_every_steps === 0) {
       clTo = n;
       for (; clEv < s.events.length; clEv++) cl.event(s.events[clEv]);
-      cl.observe(s.t, s.frame());
+      cl.observe(s.t, (fr = s.frame()));
     }
     if (!headless) {
-      if (n % s.config.run.record_every_steps === 0) { if (!frames.length) frameT0 = s.t; frames.push(s.frame()); framesSinceBatch++; }
+      if (n % s.config.run.record_every_steps === 0) { if (!frames.length) frameT0 = s.t; frames.push(fr ?? s.frame()); framesSinceBatch++; }
       if (kfEvery && n % kfEvery === 0) {
         const state = s.keyframe(), copy = state.slice(0);
         keyframes[n / kfEvery] = state; // kept for seek (§3.2); the UI gets its own copy
@@ -148,7 +150,7 @@ export function attachSim(io: WorkerIO) {
           trRec = mo.trajectories ? new TrajectoryRecorder(sim.max_actors) : null;
           hdRec = mo.held === false ? null : new HeldRecorder(sim.levels, sim.max_actors, sim.config.run.duration_s!, sim.config.run.record_every_steps * sim.config.run.dt_s);
           observedTo = -1; purp = new Uint8Array(sim.max_actors); movementSent = false;
-          cl = mo.count_lines === false ? null : createCountLines(plan); clTo = -1; clEv = 0;
+          cl = mo.count_lines === false ? null : createCountLines(plan); clTo = -1; clEv = 0; clDrawn = (plan.count_lines?.length ?? 0) > 0;
           gz = sim.config.gaze.enabled ? createGaze(plan, sim.config, { build_hash: msg.env?.build_hash }) : null;
           gzTo = -1; gzEv = 0; gzSent = false; gzEvery = Math.max(1, Math.round(sim.config.gaze.sample_s / sim.dt));
           gzStore = gz ? createSampleStoreWriter({
