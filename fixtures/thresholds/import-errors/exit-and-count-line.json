@@ -1,0 +1,303 @@
+{
+ "schema_version": "1.0",
+ "id": "import-exit-and-count-line",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "levels": [
+  {
+   "id": "L03",
+   "elevation_m": 12,
+   "floor_to_floor_m": 4,
+   "kind": "typical"
+  },
+  {
+   "id": "L04",
+   "elevation_m": 16,
+   "floor_to_floor_m": 4,
+   "kind": "typical"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "L03-corr",
+   "level": "L03",
+   "tag": "corridor",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     10
+    ],
+    [
+     0,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "L03-elev",
+   "level": "L03",
+   "tag": "elevator-lobby",
+   "polygon": [
+    [
+     16,
+     0
+    ],
+    [
+     22,
+     0
+    ],
+    [
+     22,
+     10
+    ],
+    [
+     16,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "L03-stair",
+   "level": "L03",
+   "tag": "stair",
+   "polygon": [
+    [
+     22,
+     0
+    ],
+    [
+     26,
+     0
+    ],
+    [
+     26,
+     10
+    ],
+    [
+     22,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "L04-corr",
+   "level": "L04",
+   "tag": "corridor",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     10
+    ],
+    [
+     0,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "L04-elev",
+   "level": "L04",
+   "tag": "elevator-lobby",
+   "polygon": [
+    [
+     16,
+     0
+    ],
+    [
+     22,
+     0
+    ],
+    [
+     22,
+     10
+    ],
+    [
+     16,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "L04-stair",
+   "level": "L04",
+   "tag": "stair",
+   "polygon": [
+    [
+     22,
+     0
+    ],
+    [
+     26,
+     0
+    ],
+    [
+     26,
+     10
+    ],
+    [
+     22,
+     10
+    ]
+   ]
+  }
+ ],
+ "zones": [],
+ "targets": [],
+ "obstacles": [],
+ "doors": [
+  {
+   "id": "L03-d-corr",
+   "level": "L03",
+   "segment": [
+    [
+     16,
+     4
+    ],
+    [
+     16,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "L03-d-stair",
+   "level": "L03",
+   "segment": [
+    [
+     22,
+     4.5
+    ],
+    [
+     22,
+     5.5
+    ]
+   ]
+  },
+  {
+   "id": "L04-d-corr",
+   "level": "L04",
+   "segment": [
+    [
+     16,
+     4
+    ],
+    [
+     16,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "L04-d-stair",
+   "level": "L04",
+   "segment": [
+    [
+     22,
+     4.5
+    ],
+    [
+     22,
+     5.5
+    ]
+   ]
+  }
+ ],
+ "entrances": [
+  {
+   "id": "e-el1",
+   "level": "L03",
+   "vertical_link": "el1",
+   "kind": "elevator",
+   "arrival_share": 1,
+   "exit": true
+  }
+ ],
+ "service_points": [],
+ "vertical_links": [
+  {
+   "id": "el1",
+   "level": "L03",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "L03",
+     "point": [
+      19,
+      5
+     ]
+    },
+    {
+     "level": "L04",
+     "point": [
+      19,
+      5
+     ]
+    }
+   ],
+   "elevator": {
+    "interval_s": 25,
+    "car_capacity": 13
+   }
+  },
+  {
+   "id": "s1",
+   "level": "L03",
+   "type": "stair",
+   "exit": true,
+   "stops": [
+    {
+     "level": "L03",
+     "point": [
+      24,
+      5
+     ]
+    },
+    {
+     "level": "L04",
+     "point": [
+      24,
+      5
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.2
+   }
+  }
+ ],
+ "count_lines": [
+  {
+   "id": "cl-short",
+   "level": "L03",
+   "segment": [
+    [
+     2,
+     2
+    ],
+    [
+     2.005,
+     2
+    ]
+   ]
+  }
+ ]
+}

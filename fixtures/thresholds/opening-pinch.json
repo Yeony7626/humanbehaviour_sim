@@ -1,0 +1,342 @@
+{
+ "meta": {
+  "gate": "thresholds.opening_no_cap (spec §13 P6 step 1; §1.2 opening row; §7; tol §12 opening flow ± 10 %, door flow as P4)",
+  "note": "Three drawings of fixtures/plans/corridor-pinch.json (10 × 10 m holding lobby, 10 × 10 m run room, pinch at x = 10, y 4.5..5.5): door = the pinch as a 1.0 m door (kind door, stated); opening = the same segment as kind opening; one_room = ONE lobby room 20 × 10 m with the shared wall drawn as two solid full-height segment elements w-s (10, 0)-(10, 4.5) and w-n (10, 5.5)-(10, 10), i.e. a 1.0 m pinch with no threshold (§1.2: an opening is a gap between two segments). The pinch ends y = 4.5 and 5.5 lie on 0.25 m walk-cell boundaries (4.5 / 0.25 = 18, 5.5 / 0.25 = 22, grid origin (0, 0)), so neither end cuts a cell row.",
+  "scenario": "100 actors, arrive 0.1 s apart at the street door, stop (dwell 0) at a staging point in the east half of the holding lobby, then walk to distinct points in the run room (the P4 corridor-pinch scenario of p4-scenarios.ts, restated inline); speed.free_sd_mps 0; dt 0.1; 150 s; walk cell 0.25; frames every step; snapshots every 5 s from t = 0.",
+  "flow": "door: (n − 1) / (t_last − t_first) over the 100 door_crossing records of t-pinch, as P4 door.throughput_1m_100_actors, in [2.0, 2.25] p/s. opening and one_room: the same rate from the frames: per actor, the first recorded frame with x >= 10 after a frame with x < 10 (both active); (n − 1) / (t_last − t_first) over the 100 actors. |opening − one_room| <= 0.10 × one_room.",
+  "pinch_width_m": 1,
+  "actors": 100,
+  "door_band_p_per_s": [
+   2,
+   2.25
+  ],
+  "tolerance_rel": 0.1,
+  "walk_cell_m": 0.25,
+  "threshold": "t-pinch",
+  "pre_build_estimate": "Test agent, HEAD abfcdcb (not a gate value): the door with its token bucket switched off (parameters.door rates 1000) gives 3.08 p/s by the frame method, the one-room pinch 3.22 p/s (4.4 % apart); the capped door 2.10 p/s."
+ },
+ "door": {
+  "schema_version": "1.0",
+  "id": "opening-pinch-door",
+  "source": {
+   "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+   {
+    "id": "L00",
+    "elevation_m": 0,
+    "floor_to_floor_m": 3.5,
+    "kind": "ground"
+   }
+  ],
+  "rooms": [
+   {
+    "id": "hold",
+    "level": "L00",
+    "tag": "lobby",
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   {
+    "id": "run",
+    "level": "L00",
+    "tag": "corridor",
+    "polygon": [
+     [
+      10,
+      0
+     ],
+     [
+      20,
+      0
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      10,
+      10
+     ]
+    ]
+   }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+   {
+    "id": "d-street",
+    "level": "L00",
+    "segment": [
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      8
+     ]
+    ]
+   },
+   {
+    "id": "t-pinch",
+    "level": "L00",
+    "segment": [
+     [
+      10,
+      4.5
+     ],
+     [
+      10,
+      5.5
+     ]
+    ],
+    "kind": "door",
+    "width_m": 1
+   }
+  ],
+  "entrances": [
+   {
+    "id": "e-street",
+    "level": "L00",
+    "door": "d-street",
+    "kind": "street",
+    "arrival_share": 1
+   }
+  ],
+  "service_points": [],
+  "vertical_links": []
+ },
+ "opening": {
+  "schema_version": "1.0",
+  "id": "opening-pinch-opening",
+  "source": {
+   "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+   {
+    "id": "L00",
+    "elevation_m": 0,
+    "floor_to_floor_m": 3.5,
+    "kind": "ground"
+   }
+  ],
+  "rooms": [
+   {
+    "id": "hold",
+    "level": "L00",
+    "tag": "lobby",
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   {
+    "id": "run",
+    "level": "L00",
+    "tag": "corridor",
+    "polygon": [
+     [
+      10,
+      0
+     ],
+     [
+      20,
+      0
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      10,
+      10
+     ]
+    ]
+   }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+   {
+    "id": "d-street",
+    "level": "L00",
+    "segment": [
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      8
+     ]
+    ]
+   },
+   {
+    "id": "t-pinch",
+    "level": "L00",
+    "segment": [
+     [
+      10,
+      4.5
+     ],
+     [
+      10,
+      5.5
+     ]
+    ],
+    "kind": "opening"
+   }
+  ],
+  "entrances": [
+   {
+    "id": "e-street",
+    "level": "L00",
+    "door": "d-street",
+    "kind": "street",
+    "arrival_share": 1
+   }
+  ],
+  "service_points": [],
+  "vertical_links": []
+ },
+ "one_room": {
+  "schema_version": "1.0",
+  "id": "opening-pinch-one-room",
+  "source": {
+   "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+   {
+    "id": "L00",
+    "elevation_m": 0,
+    "floor_to_floor_m": 3.5,
+    "kind": "ground"
+   }
+  ],
+  "rooms": [
+   {
+    "id": "hold-run",
+    "level": "L00",
+    "tag": "lobby",
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      0
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [
+   {
+    "id": "w-s",
+    "level": "L00",
+    "segment": [
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      4.5
+     ]
+    ],
+    "height_m": 2.7
+   },
+   {
+    "id": "w-n",
+    "level": "L00",
+    "segment": [
+     [
+      10,
+      5.5
+     ],
+     [
+      10,
+      10
+     ]
+    ],
+    "height_m": 2.7
+   }
+  ],
+  "doors": [
+   {
+    "id": "d-street",
+    "level": "L00",
+    "segment": [
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      8
+     ]
+    ]
+   }
+  ],
+  "entrances": [
+   {
+    "id": "e-street",
+    "level": "L00",
+    "door": "d-street",
+    "kind": "street",
+    "arrival_share": 1
+   }
+  ],
+  "service_points": [],
+  "vertical_links": []
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "meta": {
+  "gate": "analyzer.open_lines_become_openings (spec §13 P6 step 1; §11.3 Rhino analyzer; §15.8 0.3 m minimum, A)",
+  "format": "The plain-data drawing the Rhino wrapper (plan_analyzer.py) hands to the pure-Python tools/rhino/thresholds.py (test-agent contract, recorded in the gate-author report): top level { epsilon_m, ground: [level ids in the GROUND set], levels: [...] }; per level { id, elevation_m, user_text: {key: string} (the level layer's user text), rooms: [{ id, polygon: [[x, y], ...] counter-clockwise, not closed }], layers: { <layer name>: [{ id (Rhino object name), line: [[x1, y1], [x2, y2]], user_text?: {key: string} }] } }. Layer names as §11.3: Doors, Openings, Glazed, HalfWalls, Steps, Ramps, Walls, CountLines. A layer that is absent is not drawn (a level with no `Walls` key has no Walls layer). Metres throughout.",
+  "api": "thresholds.analyze(doc) -> { 'levels': [{ id, elevation_m, kind, grade? }], 'doors': [entries], 'count_lines': [entries] }. A door entry from a layer line keeps the line's id; an inferred opening has any id not used by another entry. User text values are strings in the drawing and numbers in the output.",
+  "geometry": "L00: rooms R1 (x 0..10, y 0..6), R2 (x 10..20, y 0..6), R3 (x 0..20, y 6..10). Shared boundaries: R1|R2 x = 10, y 0..6; R1|R3 y = 6, x 0..10; R2|R3 y = 6, x 10..20. L00 has a Walls layer. L01 (layer user text grade=true): rooms R1, R2 sharing x = 10, y 0..6 with NO threshold and NO Walls layer.",
+  "inference_hand": "Opening inference on L00 (stretches of a shared boundary within eps = 0.01 of no Walls line and no threshold line, longer than 0.3 m): R1|R2 x = 10: wall y 0..2, Doors y 2..3, wall y 3..4, Steps y 4..4.8, uncovered y 4.8..6 (1.2 m) -> opening (10, 4.8)-(10, 6). R1|R3 y = 6: wall x 0..4, gap x 4..4.2 (0.2 m <= 0.3: none), wall drawn at y = 6.005 x 4.2..7 (0.005 <= eps from the boundary: covers it), gap x 7..7.35 (0.35 m > 0.3) -> opening (7, 6)-(7.35, 6), wall x 7.35..10. R2|R3 y = 6: no wall; Glazed x 12..15, HalfWalls x 15..17, Openings x 17..18; uncovered x 10..12 (2 m) -> opening (10, 6)-(12, 6) and x 18..20 (2 m) -> opening (18, 6)-(20, 6). Exterior edges (one room) are never inferred. L01: no Walls layer, so nothing is inferred although x = 10 is an uncovered 6 m shared stretch.",
+  "endpoint_tolerance_m": 0.01,
+  "endpoint_note": "Where a stretch ends at a wall or threshold line, points within eps of that line count as covered, so an inferred end may sit up to eps inside the hand value; inferred segments are compared end to end within eps (unordered ends). Layer lines are emitted exactly as drawn (1e-9).",
+  "doors": [
+   { "id": "L00-door1", "level": "L00", "segment": [[10, 2], [10, 3]] },
+   { "id": "L00-front", "level": "L00", "segment": [[0, 2], [0, 3]] },
+   { "id": "L00-open1", "level": "L00", "segment": [[17, 6], [18, 6]], "kind": "opening" },
+   { "id": "L00-glz1", "level": "L00", "segment": [[12, 6], [15, 6]], "kind": "glazed" },
+   { "id": "L00-half1", "level": "L00", "segment": [[15, 6], [17, 6]], "kind": "half", "height_m": 1.2 },
+   { "id": "L00-steps1", "level": "L00", "segment": [[10, 4], [10, 4.8]], "kind": "steps", "rise_m": 0.45 },
+   { "id": "L00-ramp1", "level": "L00", "segment": [[14, 0], [16, 0]], "kind": "ramp", "rise_m": 0.3, "length_m": 4.0 },
+   { "inferred": true, "level": "L00", "segment": [[10, 4.8], [10, 6]], "kind": "opening" },
+   { "inferred": true, "level": "L00", "segment": [[7, 6], [7.35, 6]], "kind": "opening" },
+   { "inferred": true, "level": "L00", "segment": [[10, 6], [12, 6]], "kind": "opening" },
+   { "inferred": true, "level": "L00", "segment": [[18, 6], [20, 6]], "kind": "opening" },
+   { "id": "L01-front", "level": "L01", "segment": [[0, 2], [0, 3]] }
+  ],
+  "levels": [
+   { "id": "L00", "elevation_m": 0, "kind": "ground" },
+   { "id": "L01", "elevation_m": 4, "kind": "typical", "grade": true }
+  ]
+ },
+ "epsilon_m": 0.01,
+ "ground": ["L00"],
+ "levels": [
+  {
+   "id": "L00", "elevation_m": 0, "user_text": {},
+   "rooms": [
+    { "id": "L00-R1", "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]] },
+    { "id": "L00-R2", "polygon": [[10, 0], [20, 0], [20, 6], [10, 6]] },
+    { "id": "L00-R3", "polygon": [[0, 6], [20, 6], [20, 10], [0, 10]] }
+   ],
+   "layers": {
+    "Doors": [
+     { "id": "L00-door1", "line": [[10, 2], [10, 3]] },
+     { "id": "L00-front", "line": [[0, 2], [0, 3]] }
+    ],
+    "Openings": [{ "id": "L00-open1", "line": [[17, 6], [18, 6]] }],
+    "Glazed": [{ "id": "L00-glz1", "line": [[12, 6], [15, 6]] }],
+    "HalfWalls": [{ "id": "L00-half1", "line": [[15, 6], [17, 6]], "user_text": { "height_m": "1.2" } }],
+    "Steps": [{ "id": "L00-steps1", "line": [[10, 4], [10, 4.8]], "user_text": { "rise_m": "0.45" } }],
+    "Ramps": [{ "id": "L00-ramp1", "line": [[14, 0], [16, 0]], "user_text": { "rise_m": "0.3", "length_m": "4.0" } }],
+    "Walls": [
+     { "id": "L00-w1", "line": [[10, 0], [10, 2]] },
+     { "id": "L00-w2", "line": [[10, 3], [10, 4]] },
+     { "id": "L00-w3", "line": [[0, 6], [4, 6]] },
+     { "id": "L00-w4", "line": [[4.2, 6.005], [7, 6.005]] },
+     { "id": "L00-w5", "line": [[7.35, 6], [10, 6]] },
+     { "id": "L00-w6", "line": [[0, 0], [14, 0]] },
+     { "id": "L00-w7", "line": [[16, 0], [20, 0]] },
+     { "id": "L00-w8", "line": [[0, 3], [0, 10]] },
+     { "id": "L00-w9", "line": [[20, 0], [20, 10]] },
+     { "id": "L00-w10", "line": [[0, 10], [20, 10]] }
+    ],
+    "CountLines": [{ "id": "L00-cl1", "line": [[5, 1], [5, 5]] }]
+   }
+  },
+  {
+   "id": "L01", "elevation_m": 4, "user_text": { "grade": "true" },
+   "rooms": [
+    { "id": "L01-R1", "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]] },
+    { "id": "L01-R2", "polygon": [[10, 0], [20, 0], [20, 6], [10, 6]] }
+   ],
+   "layers": {
+    "Doors": [{ "id": "L01-front", "line": [[0, 2], [0, 3]] }]
+   }
+  }
+ ]
+}

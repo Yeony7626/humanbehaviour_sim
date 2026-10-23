@@ -1,0 +1,900 @@
+{
+ "note": "thresholds.legacy_plans_unchanged and egress.street_exits_counted pins (spec §13 P6 step 1; §12 \"Legacy plans after thresholds\", tolerance 0). Computed by the test agent (gate-author) on the pre-build HEAD abfcdcb (a scratch clone, sim-core and fixtures unchanged), Node v24.19.0 (V8; spec §5). plans: plan.hash and walkHash of every fixtures/plans/*.json (no-entrance: its loader error codes; messages informative only). runs: SHA-256 of Buffer.from(sim.log.bytes()) (frames) and of JSON.stringify(sim.events) (events) after a full run of the stated PartialRunConfig (the test reads the config from here). gaze: office-floor with gaze enabled, the gaze pass observing every recorded frame (events fed as they appear, then gazeSamples), SHA-256 of encodeGaze(result) with createGaze(plan, sim.config) and no env (build_hash \"dev\"). edit_bases / edit_cases: plan.hash of the what-if bases and variantHash({variant_version, id, name, base: {plan_id, plan_hash}, edits}) of every fixtures/plan-edits/edit-cases.json case. egress: coreAccess(plan, resolveConfig(config)).levels[].exit_m and per-anchor exit.m, and exitDoors(plan, designSpatial(plan, cfg), level) as {link, door, point} (the exit points of an exit-stair-only plan).",
+ "computed_on": {
+  "commit": "abfcdcb1dae726dca4edb4b37c83d0f385bc98c2",
+  "node": "v24.19.0"
+ },
+ "plans": {
+  "arch540-a-private-offices.json": {
+   "plan_hash": "dc7a8a3ae33ef33240e371614ab01fb09c33aa51a1a97c0578c09f4c7cbb22ab",
+   "walk_hash": "5995a5b8869db62c0b557e908ddc0e4983c71f1bbbc5021e508392904d24a1c0"
+  },
+  "arch540-b-open-benching.json": {
+   "plan_hash": "8f5387a76629a975b22f8f657b2311c227d662e7654cedf3bdd3ba13c531872c",
+   "walk_hash": "b7c1d86bb2e8352cc8ba5ef9f2f7596909fff8d04e584d1c783e03211ce2d75a"
+  },
+  "corridor-pinch.json": {
+   "plan_hash": "90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b",
+   "walk_hash": "2f6be37643d905734e38a4fda92ddc1c11b7d2251c5e4446e3b37232a42de25a"
+  },
+  "doorframe-near-wall.json": {
+   "plan_hash": "042698e22df4201537a0a978778accfb79063806bb3625314cdb95769f2d4842",
+   "walk_hash": "bf1cd88c87d22f7e09b76a6f21900cd727d348c2d9e1c71e8d6c468167e0b699"
+  },
+  "no-entrance.json": {
+   "errors": [
+    "E_NO_ENTRANCE"
+   ],
+   "messages": [
+    "plan has no entrance and no vertical link"
+   ]
+  },
+  "office-floor-cafe-moved.json": {
+   "plan_hash": "942b18f7a73b421f4fee7356c1c13f512be03e43b7727da4ab4ec0755e64c173",
+   "walk_hash": "c14e3c245385121e638cd482da7f017d507e55604aa9367de5b04b57f1c66c9d"
+  },
+  "office-floor.json": {
+   "plan_hash": "b2fcbaa4e6fb4105c8693de8cc7250b292192af07dc154a9c800e645060e393a",
+   "walk_hash": "0200343a88092db5c0017790efaeff89704df4c9d68537235c9e469d2d7b9533"
+  },
+  "residential-floor.json": {
+   "plan_hash": "448bc094e1d031cbc13c9a6f4a776f187ff7273ea600516a1e23904f645af944",
+   "walk_hash": "d2b3ba0de5d3234e6ae82251e9f980ab2e1d5275d5f3093f6dfc931327d9f728"
+  },
+  "two-levels-one-stair.json": {
+   "plan_hash": "559ebc967ce53862315425fb8356eea329a85554da5435cec91f4d6a71548921",
+   "walk_hash": "e549c957c422000ea18541e3961cb5869ef4a4af29bd7103216537b8d104e19c"
+  },
+  "two-rooms-one-door.json": {
+   "plan_hash": "003d519e939b0b36664130b082d5f4177c30b99176bde697f8ef0c5d8ee31b39",
+   "walk_hash": "47e101e180a78522982d2af40e5ef28bf5779fc9c4c1644076c25e36c5d6c4e1"
+  },
+  "typical-floor-no-entrance.json": {
+   "plan_hash": "768091dd33ae2326579918df67d3b73fa89e093ff954f6958f68216c6ce96fcd",
+   "walk_hash": "1283162baaf4e5f58b282763c5e4eeb8ecbb960fa0e662a387d2087812a2e787"
+  },
+  "typical-floor-single.json": {
+   "plan_hash": "87dc18f13521c2edc8891a84cef6a432fd41c055da14081918588db180c45589",
+   "walk_hash": "e171c084356e3b5ace06358149699865fe0944f8751c296b5e6cfdee3cb6876b"
+  }
+ },
+ "runs": {
+  "office-floor.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    },
+    "occupancy": {
+     "k_meas": {
+      "default": 1,
+      "peak": 1
+     },
+     "k_user": {
+      "L01-work": 1.5,
+      "L01-office": 2.6666666666666665
+     }
+    }
+   },
+   "frames": 7201,
+   "events": 937,
+   "frames_sha256": "f1a75e78d1a6a8bc1fa2a710d3a6b046846dcdb0c3c2560b57110e5c841cedac",
+   "events_sha256": "32b19316ee4495309fbce2a8a481b7044e4655d49504f8839c632c4d45a0ba90"
+  },
+  "residential-floor.json": {
+   "config": {
+    "preset": "residential",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 61200,
+      "end_s": 64800
+     }
+    }
+   },
+   "frames": 7201,
+   "events": 199,
+   "frames_sha256": "93840ba4e33901ce05f8f88f3bda6efba635b628692fb3f683caa01da25922bf",
+   "events_sha256": "1a4c67683869caa1b68f1e9020115dd4a5626a8cfa4652cdd2f7dfd9686ce196"
+  },
+  "typical-floor-no-entrance.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "frames": 7201,
+   "events": 19,
+   "frames_sha256": "c50495fb45a7ff68fc0808999b9b7a739c6ca2eee69d23a0b52439482d9f7209",
+   "events_sha256": "2fb618a98b77f82b9e876ee31968b36a2a126a3e66867149f54b03e5f700707b"
+  },
+  "typical-floor-single.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "frames": 7201,
+   "events": 9,
+   "frames_sha256": "89c04b13041cb4464bb9209cd6c4245dc243f6edc8fd7999abf367f8c0cf3280",
+   "events_sha256": "4a889a9de75f5ad5353450a8b36dd06f2c5b06a198cde0afd8a2fe0dcd8259fe"
+  },
+  "arch540-a-private-offices.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "frames": 7201,
+   "events": 480,
+   "frames_sha256": "5b54997c5607c3e791f437c3b8c164a357d04f82b4c9381698cb69ec63e28d55",
+   "events_sha256": "3e087481cded50aba835d028b4c290cc6850fde2b772aa9679f068260c4abd74"
+  },
+  "arch540-b-open-benching.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "frames": 7201,
+   "events": 4682,
+   "frames_sha256": "6ceb05efb365a2be78ed933e78df257e14726c3a98ebc013bc7ea4d0f49c4bde",
+   "events_sha256": "8e12fe8a00cbb84643defa053873b2331ee8eab4b2e1ac4aa8c3ac4f6fd1442f"
+  }
+ },
+ "gaze": {
+  "office-floor.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    },
+    "occupancy": {
+     "k_meas": {
+      "default": 1,
+      "peak": 1
+     },
+     "k_user": {
+      "L01-work": 1.5,
+      "L01-office": 2.6666666666666665
+     }
+    },
+    "gaze": {
+     "enabled": true
+    }
+   },
+   "frames_sha256": "f1a75e78d1a6a8bc1fa2a710d3a6b046846dcdb0c3c2560b57110e5c841cedac",
+   "events_sha256": "32b19316ee4495309fbce2a8a481b7044e4655d49504f8839c632c4d45a0ba90",
+   "encode_gaze_sha256": "7ab4059937d7d18396bf89126c2dedda1ac6980878f57d782445bfaf5ab480c2"
+  }
+ },
+ "edit_bases": {
+  "whatif/office-floor-furnished.json": {
+   "plan_id": "office-floor-furnished",
+   "plan_hash": "941476f5d6ad137e1b5f2efb7051ce223af0a7481492bd4c8e776c38474e4449",
+   "walk_hash": "d9b71e2891a5718d3d258c3b0eab939a595e9ad22db31502c0104bb7976988c1"
+  },
+  "plan-edits/two-rooms-corridor.json": {
+   "plan_id": "two-rooms-corridor",
+   "plan_hash": "6fbb84c25af99fc3fa4c81aa889864d57db2f3dc145881f4d617dc1009fd6942",
+   "walk_hash": "caeab4bf9a33e86f7a302365688fd00b1157d617efd0ec4ac99ad9fa0cec637e"
+  },
+  "plan-edits/office-floor-stated.json": {
+   "plan_id": "office-floor-stated",
+   "plan_hash": "9d817d3d6be63709a5dc86b2fc573681f9c80c70a933651d7a9b68b3733013d6",
+   "walk_hash": "c3bfbc08fd95f57a5cefb49bdb0fd6ea70628a45bfa6b94af0991b2d684ef435"
+  }
+ },
+ "edit_cases": {
+  "move-edge-shared-wall": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "bb1aba73a64a822f98ce90c0889df0a89585c5d5e353600aca075cf31df174ef"
+  },
+  "move-edge-outside-wall": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "c2ab15418d61b5f35d3213c0104a4d2632e61ca0bc3f2270cc24a1232516a5a5"
+  },
+  "split-meeting": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "a89cfd4a514dbc7ec30325bd4c806ad9ac7b91db4303d10d74419ccbcc8be1ff"
+  },
+  "merge-a-b": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "9c47909b73a4fa959a3f999e63505db44bcac155cd8ed072393a02ccc3b5ba47"
+  },
+  "door-ops": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "3c879a093ce0031573a42f6f873bae632fd5c65c0b7f2684db320ed1d3b3214d"
+  },
+  "target-ops": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "4da021bd53b102c0e70f1d8bf955c67ddb1319db8b884f91009ab244bc494000"
+  },
+  "regenerate-targets": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "8c1a86bbd84990c0758a39ba5131921dcae5d36d30599627ea51585e923065fc"
+  },
+  "room-modify": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "44888df2e8909600a9d3de3a99b618ff8dee72ecfbc2033227fe484be38b9ec1"
+  },
+  "room-tag-drops-targets": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "91f8b5562a7b39d04e5084eba63b6ffd8bff9e380131520ac23511d0319b06df"
+  },
+  "grow-regenerate": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "0cc99c5255c4ca55a37063ad86af7b7a6d3e797ac03a13f12d35aa4b06c556e1"
+  },
+  "shrink-regenerate-too-many": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "a0779b238f204764543f80697794dd01eda754f24fc42fc943dc2733f8abc8f4"
+  },
+  "cafe-grow-into-corridor": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "575afea7f3cb6451213d8674e3f9d4d42ec081db738e59ba8fe51e70040fc25e"
+  },
+  "carve-meeting": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "15699cdad327df825962effff8ca3ae0be8da8727e741dd8032827896faebaaf"
+  },
+  "carve-coffee-from-print": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "a19e4140b30e97d65a745e6bcf44c4eff124e5bf1a209b700e11786588fe95ec"
+  },
+  "remove-desk": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "9644582ac9412194ce4feba9c0b2f7113915ca8d7be7eb9854173c0e828324e2"
+  },
+  "rename-label-only": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "3d9898bbf9283a19f155d2c69a6288b2a1c0f67d808a368a17b30a05b3a31060"
+  },
+  "widen-door": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "4a8620026bf6fc2ad48ba16c7333ed0beb1897a42a0a4902f78a33db0ed9bfe8"
+  },
+  "stated-missing": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "dc33d26fa47d32d7504cb87f100feac3a47eb095605ae9a78cd34bb6f42bb4ee"
+  },
+  "stated-mismatch": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "dc33d26fa47d32d7504cb87f100feac3a47eb095605ae9a78cd34bb6f42bb4ee"
+  },
+  "geometry-self-intersecting": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "8c8585ce1983a06fcf92211b1293d7787d3c699b1b506eb8a3322d131750a29e"
+  },
+  "overlap": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "5c3824656760bedecbb59a1252b6069ba090a6a9382f08107a6205c02f19e0bb"
+  },
+  "carve-island": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "e87c9314edccaf0ac35974563c711e07f1724f3bb60778098e3d917ee48f3989"
+  },
+  "carve-outside-parent": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "17a4289b493aca853a0eeb2a7398e9574bacbc90fe265acc91e755ee16d5f38d"
+  },
+  "split-crosses-once": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "3f1da0458067cc6cb2de58ecfd140c4a9dfa53a1af4f7d05c13aae0f3da2ecd7"
+  },
+  "split-crosses-three-times": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "603f4690e5ed8d7d1b07c08a33a6ba3e6d8430201a33b857968e4d787b78d332"
+  },
+  "merge-not-adjacent": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "ac1d317d73ffe11ba3e42b7d29e5fa959928ea4fc6b4107d3b23e0717a107cfc"
+  },
+  "door-moved-off-wall": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "b7f58fed5746590c493c46e692cfde42147235674b27348ee7f8380a5ca00221"
+  },
+  "door-added-inside-room": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "7f74d7859f95a7f628ded4173e69dbb91d52916a38accf96974ae5b883e82be0"
+  },
+  "carve-without-door": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "5bb1c8049b0d212d5d160b03df464300ca8238d362229e23b7856d63474d69f9"
+  },
+  "remove-service-counter": {
+   "base": "plan-edits/office-floor-stated.json",
+   "variant_hash": "0a8f7147c9427358eeacc72baf948c487aed7d4a905f0db155bb2b8304c905ce"
+  },
+  "unknown-room": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "70c170fa7e52b1b8f42a9568d29509dac7dd76a91519e43c230e1dc429d65401"
+  },
+  "unknown-door": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "37bad89a80e4396a51975bf62aadc3cdf696ab8003561ca846311aabf6b9ca15"
+  },
+  "room-modify-polygon": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "75599e85a9ab37a6d926da7f1cda1e41764d5c816840f7c15a06a07e1383a185"
+  },
+  "loader-unit-without-bedrooms": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "903f18b47df7509ac9fbe2b6c9490c05ef539b692f4478a4e1667850cd70bf10"
+  },
+  "loader-door-width": {
+   "base": "plan-edits/two-rooms-corridor.json",
+   "variant_hash": "25531d8b8b3da6ba7baa3e2d0f6331a59d322b5cb51a9d1ba501b9554d85e71f"
+  }
+ },
+ "egress": {
+  "arch540-a-private-offices.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1
+    }
+   },
+   "exit_points": {
+    "L02": [
+     {
+      "link": "st-1",
+      "door": "L02-d-stair-w1",
+      "point": [
+       14.190416,
+       45.1153875
+      ]
+     },
+     {
+      "link": "st-2",
+      "door": "L02-d-stair-w2-n",
+      "point": [
+       16.2905935,
+       20.188455
+      ]
+     },
+     {
+      "link": "st-2",
+      "door": "L02-d-stair-w2-w",
+      "point": [
+       14.190416,
+       15.333982500000001
+      ]
+     },
+     {
+      "link": "st-3",
+      "door": "L02-d-stair-ne",
+      "point": [
+       38.813034,
+       42.104086499999994
+      ]
+     },
+     {
+      "link": "st-4",
+      "door": "L02-d-stair-se-w",
+      "point": [
+       27.073963499999998,
+       20.188455
+      ]
+     },
+     {
+      "link": "st-4",
+      "door": "L02-d-stair-se-e",
+      "point": [
+       38.813034,
+       18.3448285
+      ]
+     }
+    ]
+   },
+   "levels": [
+    {
+     "level": "L02",
+     "exit_m": {
+      "n": 91,
+      "mean": 13.645916224938592,
+      "p90": 21.09088538274151,
+      "max": 24.569466290607675
+     }
+    }
+   ],
+   "rows": {
+    "L02-desk-office-ne1": 17.37622060393046,
+    "L02-desk-office-ne2": 18.97946983637915,
+    "L02-desk-office-se1": 17.433762708767137,
+    "L02-desk-office-se2": 19.034167738340997,
+    "L02-desk-office-w-w1": 12.209989252577234,
+    "L02-desk-office-w-w2": 13.601451172173194,
+    "L02-desk-office-w-w3": 14.279868820193702,
+    "L02-desk-office-w-w4": 18.725752758225607,
+    "L02-desk-office-w-w5": 19.14790630107791,
+    "L02-desk-office-w-w6": 17.530300965945795,
+    "L02-desk-office-w-w7": 16.930561896849273,
+    "L02-desk-office-w-w8": 15.089081042240924,
+    "L02-desk-office-w-w9": 15.01603103248609,
+    "L02-desk-office-w-w10": 12.771409058779781,
+    "L02-desk-office-w-w11": 12.365041172550375,
+    "L02-desk-office-w-n1": 8.658159978977139,
+    "L02-desk-office-w-s1": 10.439740450882752,
+    "L02-desk-office-w-n2": 7.8632321882096345,
+    "L02-desk-office-w-s2": 6.484712936923174,
+    "L02-desk-office-w-n3": 4.772275533139852,
+    "L02-desk-office-w-s3": 5.201232818802084,
+    "L02-desk-office-w-n4": 5.1460959089186105,
+    "L02-desk-office-w-s4": 6.190608971952405,
+    "L02-desk-office-w-n5": 9.101465111522703,
+    "L02-desk-office-w-s5": 7.383970988079668,
+    "L02-desk-w-pod-1": 6.377930212197889,
+    "L02-desk-w-pod-3": 12.835871125954197,
+    "L02-desk-w-pod-5": 15.23216675897907,
+    "L02-desk-w-pod-7": 11.575968387992548,
+    "L02-desk-w-pod-9": 9.750267090695182,
+    "L02-desk-w-pod-11": 6.590670840064236,
+    "L02-desk-w-pod-2": 3.089952092003411,
+    "L02-desk-w-pod-4": 10.970115076095746,
+    "L02-desk-w-pod-6": 12.979747355755347,
+    "L02-desk-w-pod-8": 9.32859633214832,
+    "L02-desk-w-pod-10": 7.2952844093241405,
+    "L02-desk-w-pod-12": 3.2926194575111714,
+    "L02-desk-office-e-w1-n": 14.132128552266344,
+    "L02-desk-office-e-w2-n": 9.911493650092027,
+    "L02-desk-office-e-n1-n": 17.7843517789616,
+    "L02-desk-office-e-n2-n": 17.87318755611414,
+    "L02-desk-office-e-n3-n": 20.276014162870535,
+    "L02-desk-office-e-n4-n": 22.15341586181923,
+    "L02-desk-office-e-n5-n": 24.569466290607675,
+    "L02-desk-office-e-e1-n": 23.757848385727165,
+    "L02-desk-office-e-e2-n": 22.77912939073899,
+    "L02-desk-office-e-e3-n": 21.11957243161814,
+    "L02-desk-office-e-e4-n": 20.80426294315779,
+    "L02-desk-e-n-r1-1a": 11.260479449632697,
+    "L02-desk-e-n-r1-1b": 10.702899777936365,
+    "L02-desk-e-n-r1-2a": 13.092688904080521,
+    "L02-desk-e-n-r1-2b": 12.420839416906468,
+    "L02-desk-e-n-r1-3a": 15.630941485232604,
+    "L02-desk-e-n-r1-3b": 14.876094912088838,
+    "L02-desk-e-n-r1-4a": 18.310359426763064,
+    "L02-desk-e-n-r1-4b": 17.480311030498072,
+    "L02-desk-e-n-r2-1a": 6.327840066659981,
+    "L02-desk-e-n-r2-1b": 5.715373220319193,
+    "L02-desk-e-n-r2-2a": 9.223766706076448,
+    "L02-desk-e-n-r2-2b": 8.494135853998845,
+    "L02-desk-e-n-r2-3a": 11.185968850113976,
+    "L02-desk-e-n-r2-3b": 10.889294692193388,
+    "L02-desk-e-n-r2-4a": 15.71050060429256,
+    "L02-desk-e-n-r2-4b": 15.05489098738051,
+    "L02-desk-office-e-w1-s": 14.089538160184322,
+    "L02-desk-office-e-w2-s": 9.871457734574069,
+    "L02-desk-office-e-n1-s": 17.646381645882915,
+    "L02-desk-office-e-n2-s": 17.853340093352287,
+    "L02-desk-office-e-n3-s": 20.125332573354164,
+    "L02-desk-office-e-n4-s": 22.003218956855736,
+    "L02-desk-office-e-n5-s": 24.41948728424372,
+    "L02-desk-office-e-e1-s": 23.7150439729751,
+    "L02-desk-office-e-e2-s": 22.7385798645027,
+    "L02-desk-office-e-e3-s": 21.09088538274151,
+    "L02-desk-office-e-e4-s": 20.778204817762454,
+    "L02-desk-e-s-r1-1a": 11.136381180975805,
+    "L02-desk-e-s-r1-1b": 10.572169777549407,
+    "L02-desk-e-s-r1-2a": 13.049068390401215,
+    "L02-desk-e-s-r1-2b": 12.373442055619007,
+    "L02-desk-e-s-r1-3a": 15.11868887919635,
+    "L02-desk-e-s-r1-3b": 14.828642321695511,
+    "L02-desk-e-s-r1-4a": 18.28336047377143,
+    "L02-desk-e-s-r1-4b": 17.45050554120015,
+    "L02-desk-e-s-r2-1a": 6.171867261540582,
+    "L02-desk-e-s-r2-1b": 5.609921492272429,
+    "L02-desk-e-s-r2-2a": 9.047806252779559,
+    "L02-desk-e-s-r2-2b": 8.449928498064018,
+    "L02-desk-e-s-r2-3a": 11.204885168082846,
+    "L02-desk-e-s-r2-3b": 10.859418787492586,
+    "L02-desk-e-s-r2-4a": 15.685423778807609,
+    "L02-desk-e-s-r2-4b": 15.016441348740207
+   }
+  },
+  "arch540-b-open-benching.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1
+    }
+   },
+   "exit_points": {
+    "L02": [
+     {
+      "link": "st-1",
+      "door": "L02-d-stair-w1",
+      "point": [
+       14.190416,
+       45.1153875
+      ]
+     },
+     {
+      "link": "st-2",
+      "door": "L02-d-stair-w2-n",
+      "point": [
+       16.2905935,
+       20.188455
+      ]
+     },
+     {
+      "link": "st-2",
+      "door": "L02-d-stair-w2-w",
+      "point": [
+       14.190416,
+       15.333982500000001
+      ]
+     },
+     {
+      "link": "st-3",
+      "door": "L02-d-stair-ne",
+      "point": [
+       38.813034,
+       42.104086499999994
+      ]
+     },
+     {
+      "link": "st-4",
+      "door": "L02-d-stair-se-w",
+      "point": [
+       27.073963499999998,
+       20.188455
+      ]
+     },
+     {
+      "link": "st-4",
+      "door": "L02-d-stair-se-e",
+      "point": [
+       38.813034,
+       18.3448285
+      ]
+     }
+    ]
+   },
+   "levels": [
+    {
+     "level": "L02",
+     "exit_m": {
+      "n": 268,
+      "mean": 14.344576082686775,
+      "p90": 23.77377271730707,
+      "max": 31.76194887831808
+     }
+    }
+   ],
+   "rows": {
+    "L02-desk-office-ne1": 17.37622060393046,
+    "L02-desk-office-ne2": 18.97946983637915,
+    "L02-desk-office-se1": 17.433762708767137,
+    "L02-desk-office-se2": 19.034167738340997,
+    "L02-desk-w-a-1": 15.72252825168695,
+    "L02-desk-w-a-2": 13.050390847352837,
+    "L02-desk-w-a-3": 13.998113859563498,
+    "L02-desk-w-a-4": 12.163596966389633,
+    "L02-desk-w-b-1": 12.169442967405804,
+    "L02-desk-w-b-2": 8.11998996707094,
+    "L02-desk-w-b-3": 11.44128081550669,
+    "L02-desk-w-b-4": 7.286961916010485,
+    "L02-desk-w-b-5": 9.740806676276843,
+    "L02-desk-w-b-6": 7.2718753827888625,
+    "L02-desk-w-c-1": 8.14017695451379,
+    "L02-desk-w-c-2": 6.424175320349249,
+    "L02-desk-w-c-3": 5.206518760950666,
+    "L02-desk-w-c-4": 3.9568202116703826,
+    "L02-desk-w-d-1": 4.793502602637766,
+    "L02-desk-w-d-2": 3.1260187845524916,
+    "L02-desk-w-d-3": 4.33082989684341,
+    "L02-desk-w-d-4": 2.6551809406255633,
+    "L02-desk-w-e-1": 11.244202500148214,
+    "L02-desk-w-e-2": 9.533083940307787,
+    "L02-desk-w-e-3": 7.909726717144799,
+    "L02-desk-w-e-4": 12.985281407704534,
+    "L02-desk-w-e-5": 11.24707806304746,
+    "L02-desk-w-e-6": 9.541144543316774,
+    "L02-desk-w-f-1": 15.164752367891321,
+    "L02-desk-w-f-2": 13.552731315563953,
+    "L02-desk-w-f-3": 16.64276091091648,
+    "L02-desk-w-f-4": 15.20097480868919,
+    "L02-desk-w-h-1": 4.734567377061221,
+    "L02-desk-w-h-2": 6.143161190015064,
+    "L02-desk-w-h-3": 3.1026574008453025,
+    "L02-desk-w-h-4": 4.465024676520783,
+    "L02-desk-w-i-1": 6.558743239215303,
+    "L02-desk-w-i-2": 9.390468796738102,
+    "L02-desk-w-i-3": 5.3323216171793835,
+    "L02-desk-w-i-4": 7.734272321261571,
+    "L02-desk-w-e2-1": 12.966951910669248,
+    "L02-desk-w-e2-2": 11.310135345869414,
+    "L02-desk-w-e2-3": 9.870434350934541,
+    "L02-desk-w-e2-4": 11.276961614923398,
+    "L02-desk-w-e2-5": 9.663415002715075,
+    "L02-desk-w-e2-6": 7.922867001877936,
+    "L02-desk-w-g-1": 16.78887230743779,
+    "L02-desk-w-g-2": 15.060021564460019,
+    "L02-desk-w-g-3": 15.06449775669989,
+    "L02-desk-w-g-4": 13.524611492133626,
+    "L02-desk-w-a2-1": 14.030014791684556,
+    "L02-desk-w-a2-2": 11.934028679387682,
+    "L02-desk-w-a2-3": 15.676963287413564,
+    "L02-desk-w-a2-4": 12.916686026242214,
+    "L02-desk-w-b2-1": 9.746264655036319,
+    "L02-desk-w-b2-2": 7.212383002919133,
+    "L02-desk-w-b2-3": 11.419844895925515,
+    "L02-desk-w-b2-4": 7.235758875606883,
+    "L02-desk-w-b2-5": 12.150119365800219,
+    "L02-desk-w-b2-6": 8.016376142712756,
+    "L02-desk-w-c2-1": 4.321381362208523,
+    "L02-desk-w-c2-2": 2.655064910201115,
+    "L02-desk-w-c2-3": 4.7597174511682,
+    "L02-desk-w-c2-4": 3.097088668112498,
+    "L02-desk-w-d2-1": 5.179565467257969,
+    "L02-desk-w-d2-2": 3.921286397212432,
+    "L02-desk-w-d2-3": 8.068931697355527,
+    "L02-desk-w-d2-4": 6.375889315477728,
+    "L02-desk-w-h2-1": 3.0805293167857823,
+    "L02-desk-w-h2-2": 4.4503967100450605,
+    "L02-desk-w-h2-3": 4.741034582599804,
+    "L02-desk-w-h2-4": 6.128064430574393,
+    "L02-desk-w-i2-1": 5.282726137830682,
+    "L02-desk-w-i2-2": 7.719661260416116,
+    "L02-desk-w-i2-3": 6.527524859594519,
+    "L02-desk-w-i2-4": 9.39727622781654,
+    "L02-desk-en-b1-r1w": 16.874338182701266,
+    "L02-desk-en-b1-r1e": 15.90310956962817,
+    "L02-desk-en-b1-r2w": 15.348278321302478,
+    "L02-desk-en-b1-r2e": 14.37815595310877,
+    "L02-desk-en-b1-r3w": 13.8087532253611,
+    "L02-desk-en-b1-r3e": 12.839986606227693,
+    "L02-desk-en-b1-r4w": 12.287694670175453,
+    "L02-desk-en-b1-r4e": 11.320576642409268,
+    "L02-desk-en-b1-r5w": 10.776212476891006,
+    "L02-desk-en-b1-r5e": 9.811121196112131,
+    "L02-desk-en-b1-r6w": 9.25753147526615,
+    "L02-desk-en-b1-r6e": 8.294905023662949,
+    "L02-desk-en-b1-r7w": 7.722326823218794,
+    "L02-desk-en-b1-r7e": 6.7621822391562345,
+    "L02-desk-en-b1-r8w": 6.224630138961033,
+    "L02-desk-en-b1-r8e": 5.214336547646713,
+    "L02-desk-en-b2-r1w": 15.923705909209337,
+    "L02-desk-en-b2-r1e": 17.120508845205205,
+    "L02-desk-en-b2-r2w": 14.401058335401089,
+    "L02-desk-en-b2-r2e": 15.594099128617454,
+    "L02-desk-en-b2-r3w": 12.865804103787521,
+    "L02-desk-en-b2-r3e": 14.054101437456197,
+    "L02-desk-en-b2-r4w": 11.350105894771334,
+    "L02-desk-en-b2-r4e": 12.532385940345018,
+    "L02-desk-en-b2-r5w": 9.845568438538615,
+    "L02-desk-en-b2-r5e": 11.01992145119659,
+    "L02-desk-en-b2-r6w": 8.336267352053149,
+    "L02-desk-en-b2-r6e": 9.499587089549753,
+    "L02-desk-en-b2-r7w": 6.81405996536829,
+    "L02-desk-en-b2-r7e": 7.960980711598577,
+    "L02-desk-en-b2-r8w": 5.3306425484601965,
+    "L02-desk-en-b2-r8e": 6.452996856708445,
+    "L02-desk-en-b3-r1w": 17.254643635942525,
+    "L02-desk-en-b3-r1e": 20.50444367031922,
+    "L02-desk-en-b3-r2w": 15.747320332103637,
+    "L02-desk-en-b3-r2e": 18.9778691005912,
+    "L02-desk-en-b3-r3w": 14.232943758288403,
+    "L02-desk-en-b3-r3e": 17.43764868194956,
+    "L02-desk-en-b3-r4w": 12.746488120357952,
+    "L02-desk-en-b3-r4e": 15.915623490380138,
+    "L02-desk-en-b3-r5w": 11.285840109164123,
+    "L02-desk-en-b3-r5e": 14.402695699980129,
+    "L02-desk-en-b3-r6w": 9.849782531959342,
+    "L02-desk-en-b3-r6e": 12.881580738655673,
+    "L02-desk-en-b3-r7w": 8.455010737847608,
+    "L02-desk-en-b3-r7e": 11.34136394821057,
+    "L02-desk-en-b3-r8w": 7.305981499335002,
+    "L02-desk-en-b3-r8e": 9.828447894131727,
+    "L02-desk-en-b4-r1w": 20.615321268966778,
+    "L02-desk-en-b4-r1e": 23.77377271730707,
+    "L02-desk-en-b4-r2w": 19.104564116625344,
+    "L02-desk-en-b4-r2e": 22.247712348420944,
+    "L02-desk-en-b4-r3w": 17.58560206038925,
+    "L02-desk-en-b4-r3e": 20.708186567030904,
+    "L02-desk-en-b4-r4w": 16.092888308773272,
+    "L02-desk-en-b4-r4e": 19.18712705920304,
+    "L02-desk-en-b4-r5w": 14.623175251419958,
+    "L02-desk-en-b4-r5e": 17.67564344195294,
+    "L02-desk-en-b4-r6w": 13.172787371233648,
+    "L02-desk-en-b4-r6e": 16.283562587537382,
+    "L02-desk-en-b4-r7w": 11.768287887871312,
+    "L02-desk-en-b4-r7e": 14.748353016663444,
+    "L02-desk-en-b4-r8w": 10.516137260327175,
+    "L02-desk-en-b4-r8e": 13.250641583571085,
+    "L02-desk-en-b5-r1w": 23.931718593452747,
+    "L02-desk-en-b5-r1e": 27.676694421483592,
+    "L02-desk-en-b5-r2w": 22.428068631699883,
+    "L02-desk-en-b5-r2e": 26.15017734801021,
+    "L02-desk-en-b5-r3w": 20.91858584630278,
+    "L02-desk-en-b5-r3e": 24.610034613426073,
+    "L02-desk-en-b5-r4w": 19.438784397214786,
+    "L02-desk-en-b5-r4e": 23.08811744504255,
+    "L02-desk-en-b5-r5w": 17.987714969021294,
+    "L02-desk-en-b5-r5e": 21.575351273426282,
+    "L02-desk-en-b5-r6w": 16.56662084738586,
+    "L02-desk-en-b5-r6e": 20.054508675396868,
+    "L02-desk-en-b5-r7w": 15.339733978257112,
+    "L02-desk-en-b5-r7e": 18.51485410144365,
+    "L02-desk-en-b5-r8w": 14.33610435195971,
+    "L02-desk-en-b5-r8e": 17.003664559124797,
+    "L02-desk-en-b6-r1w": 27.80429358896913,
+    "L02-desk-en-b6-r1e": 31.76194887831808,
+    "L02-desk-en-b6-r2w": 26.29594752195298,
+    "L02-desk-en-b6-r2e": 30.09799970113248,
+    "L02-desk-en-b6-r3w": 24.78020626384692,
+    "L02-desk-en-b6-r3e": 28.557802979667176,
+    "L02-desk-en-b6-r4w": 23.291890499778813,
+    "L02-desk-en-b6-r4e": 27.03581074080915,
+    "L02-desk-en-b6-r5w": 21.828553816440632,
+    "L02-desk-en-b6-r5e": 25.52293225447006,
+    "L02-desk-en-b6-r6w": 20.388263271074578,
+    "L02-desk-en-b6-r6e": 24.001900387906637,
+    "L02-desk-en-b6-r7w": 19.00165140622021,
+    "L02-desk-en-b6-r7e": 22.46185515919131,
+    "L02-desk-en-b6-r8w": 18.006970901515825,
+    "L02-desk-en-b6-r8e": 20.938570141840938,
+    "L02-desk-es-b1-r1w": 6.199459950741903,
+    "L02-desk-es-b1-r1e": 5.242503072838045,
+    "L02-desk-es-b1-r2w": 7.70655840468853,
+    "L02-desk-es-b1-r2e": 6.752210763573741,
+    "L02-desk-es-b1-r3w": 9.241851580818338,
+    "L02-desk-es-b1-r3e": 8.28500485106527,
+    "L02-desk-es-b1-r4w": 10.761470482587587,
+    "L02-desk-es-b1-r4e": 9.802165530519664,
+    "L02-desk-es-b1-r5w": 12.281148603340514,
+    "L02-desk-es-b1-r5e": 11.319816327616435,
+    "L02-desk-es-b1-r6w": 13.788577917116879,
+    "L02-desk-es-b1-r6e": 12.825619657079727,
+    "L02-desk-es-b1-r7w": 15.323559657027264,
+    "L02-desk-es-b1-r7e": 14.359254128849846,
+    "L02-desk-es-b1-r8w": 16.844165202723254,
+    "L02-desk-es-b1-r8e": 15.878760110019778,
+    "L02-desk-es-b2-r1w": 5.259135946052472,
+    "L02-desk-es-b2-r1e": 6.438679572063798,
+    "L02-desk-es-b2-r2w": 6.7341774846014575,
+    "L02-desk-es-b2-r2e": 7.955861682973428,
+    "L02-desk-es-b2-r3w": 8.24425805095384,
+    "L02-desk-es-b2-r3e": 9.494496658359385,
+    "L02-desk-es-b2-r4w": 9.745771150071358,
+    "L02-desk-es-b2-r4e": 11.015749321633239,
+    "L02-desk-es-b2-r5w": 11.251896009877676,
+    "L02-desk-es-b2-r5e": 12.536404360931305,
+    "L02-desk-es-b2-r6w": 12.74892519725805,
+    "L02-desk-es-b2-r6e": 14.04447923848166,
+    "L02-desk-es-b2-r7w": 14.275496144618485,
+    "L02-desk-es-b2-r7e": 15.579929741278761,
+    "L02-desk-es-b2-r8w": 15.789338524146638,
+    "L02-desk-es-b2-r8e": 17.100882640189234,
+    "L02-desk-es-b3-r1w": 7.286404488804423,
+    "L02-desk-es-b3-r1e": 9.809572658240684,
+    "L02-desk-es-b3-r2w": 8.444395009530218,
+    "L02-desk-es-b3-r2e": 11.331586976857055,
+    "L02-desk-es-b3-r3w": 9.842394061517247,
+    "L02-desk-es-b3-r3e": 12.871803841988458,
+    "L02-desk-es-b3-r4w": 11.280281936599707,
+    "L02-desk-es-b3-r4e": 14.393827827562903,
+    "L02-desk-es-b3-r5w": 12.74937588108926,
+    "L02-desk-es-b3-r5e": 15.914943624609673,
+    "L02-desk-es-b3-r6w": 14.222791265289882,
+    "L02-desk-es-b3-r6e": 17.423322830189832,
+    "L02-desk-es-b3-r7w": 15.732825132939944,
+    "L02-desk-es-b3-r7e": 18.95899425354852,
+    "L02-desk-es-b3-r8w": 17.234826837993456,
+    "L02-desk-es-b3-r8e": 20.480110826354665,
+    "L02-desk-es-b4-r1w": 10.548530414400515,
+    "L02-desk-es-b4-r1e": 13.23387879693019,
+    "L02-desk-es-b4-r2w": 11.754498467407851,
+    "L02-desk-es-b4-r2e": 14.74099171275942,
+    "L02-desk-es-b4-r3w": 13.161073618674774,
+    "L02-desk-es-b4-r3e": 16.27628972137888,
+    "L02-desk-es-b4-r4w": 14.613148994338752,
+    "L02-desk-es-b4-r4e": 17.677084416832525,
+    "L02-desk-es-b4-r5w": 16.043937296749874,
+    "L02-desk-es-b4-r5e": 19.196763953771168,
+    "L02-desk-es-b4-r6w": 17.570835889933317,
+    "L02-desk-es-b4-r6e": 20.704194203695447,
+    "L02-desk-es-b4-r7w": 19.085419132159114,
+    "L02-desk-es-b4-r7e": 22.239176623497762,
+    "L02-desk-es-b4-r8w": 20.59083054956675,
+    "L02-desk-es-b4-r8e": 23.759782673052452,
+    "L02-desk-es-b5-r1w": 14.2098146716585,
+    "L02-desk-es-b5-r1e": 16.995084481487694,
+    "L02-desk-es-b5-r2w": 15.327117132209407,
+    "L02-desk-es-b5-r2e": 18.515407470071136,
+    "L02-desk-es-b5-r3w": 16.564475340863027,
+    "L02-desk-es-b5-r3e": 20.055072087561683,
+    "L02-desk-es-b5-r4w": 17.987543661312866,
+    "L02-desk-es-b5-r4e": 21.57682694863607,
+    "L02-desk-es-b5-r5w": 19.447100014299945,
+    "L02-desk-es-b5-r5e": 23.097782014709253,
+    "L02-desk-es-b5-r6w": 20.913972174839483,
+    "L02-desk-es-b5-r6e": 24.606055069130527,
+    "L02-desk-es-b5-r7w": 22.41915055629971,
+    "L02-desk-es-b5-r7e": 26.1416494387161,
+    "L02-desk-es-b5-r8w": 23.917504646460497,
+    "L02-desk-es-b5-r8e": 27.662708926577924,
+    "L02-desk-es-b6-r1w": 17.950569036649455,
+    "L02-desk-es-b6-r1e": 20.92946623500841,
+    "L02-desk-es-b6-r2w": 18.997712981268446,
+    "L02-desk-es-b6-r2e": 22.462420743559946,
+    "L02-desk-es-b6-r3w": 20.38662725478721,
+    "L02-desk-es-b6-r3e": 24.002469090252777,
+    "L02-desk-es-b6-r4w": 21.828706427215,
+    "L02-desk-es-b6-r4e": 25.52441096938521,
+    "L02-desk-es-b6-r5w": 23.30047719325346,
+    "L02-desk-es-b6-r5e": 27.04547773327015,
+    "L02-desk-es-b6-r6w": 24.77572155276741,
+    "L02-desk-es-b6-r6e": 28.553824557226044,
+    "L02-desk-es-b6-r7w": 26.287109380804548,
+    "L02-desk-es-b6-r7e": 30.089472475680413,
+    "L02-desk-es-b6-r8w": 27.790126668875242,
+    "L02-desk-es-b6-r8e": 31.740187812179165
+   }
+  }
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "meta": {
+  "gate": "thresholds.walk_crossing_by_kind and thresholds.sight_by_kind (spec §13 P6 step 1; §1.2 Thresholds, §1.3 rule 2, §7, §10, §11.1; tol §12)",
+  "note": "One two-room plan per threshold kind. `base` is rooms A (lobby, x 0..10, y 0..6) and B (open-plan, x 10..20, y 0..6) sharing the wall x = 10, y 0..6, with a street door dA on A's west wall and desk k1 in B; it has NO opening on the shared wall (the plain-wall case). Each case adds `threshold` (id t, segment (10, 2.5)-(10, 3.5), 1.0 m, ends on 0.25 m walk-cell boundaries) with the case's fields. `passable` = the kinds that join A and B (§1.2: door, opening, steps, ramp).",
+  "walk_cell_m": 0.25,
+  "a_point": [5, 3],
+  "b_point": [15, 3],
+  "crowd": "30 scripted actors from dA (arrive 0.1 s apart) to distinct points in B; dwell 5 s; 120 s. A door kind queues them (1.0 m door, 2.25 p/s, 10 arrivals per s); an opening, steps or ramp has no door queue.",
+  "sight": {
+   "note": "Flat-wall style walker (fixtures/gaze/flat-wall.json): one occupant, state 2, at (6, 3) facing +x (heading 0, lead_xy 1.34 m ahead), d = 4 m from the shared wall; two ticks of sample_s 0.5 (1.0 person-s); gaze.seek.p_regular 0 so it never seeks; the street door dA midpoint (0, 3) is 6 m away (> eps + 0.5 m, no entry trigger). `merged` is the same geometry drawn as ONE open-plan room AB (x 0..20, y 0..6) with desk k1 at the same point, the street door dA, and the remains of the shared wall as solid full-height segment elements w-s (10, 0)-(10, 2.5) and w-n (10, 3.5)-(10, 6), height_m 2.7 = gaze.ceiling_m. `equivalent[kind]` is the element drawn in the threshold's place: glazed -> a glazed full-height segment (§1.2 glazed row: see_through glazed, bottom 0, top >= ceiling); half -> a solid segment to height_m 1.1 (the §1.2 / §15.8 default, A); door / opening / steps / ramp -> nothing (open full height). Tags: A lobby / B open-plan in the two-room plan, AB open-plan in the merged plan, so desk k1 (open-plan) counts every viewer in both drawings (§11.1 E rule) and no room gets auto targets (k1 is stated; lobby has none). No zones.",
+   "b_cells": "floor cells whose x-range lies in [10, 20] (the gaze floor grid starts at x0)",
+   "expected_plain_wall": "every B floor cell holds 0 look-s (no threshold: the shared wall is a full-height wall)"
+  },
+  "vga": "1.0 m grid (cell centres x + 0.5, y + 0.5). Through the threshold, A cell (9.5, 2.5) sees B cell (10.5, 3.5) etc. VGA visibility (§7 lineOfSight, minus PASSABLE threshold segments only): B cells visible from A cells for door, opening, steps, ramp; none for glazed, half and the plain wall."
+ },
+ "base": {
+  "schema_version": "1.0",
+  "id": "threshold-cases",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [{ "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" }],
+  "rooms": [
+   { "id": "A", "level": "L00", "tag": "lobby", "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]] },
+   { "id": "B", "level": "L00", "tag": "open-plan", "polygon": [[10, 0], [20, 0], [20, 6], [10, 6]] }
+  ],
+  "zones": [],
+  "targets": [{ "id": "k1", "level": "L00", "point": [14, 3], "type": "desk", "assignment": "assigned" }],
+  "obstacles": [],
+  "doors": [{ "id": "dA", "level": "L00", "segment": [[0, 2.5], [0, 3.5]] }],
+  "entrances": [{ "id": "eA", "level": "L00", "door": "dA", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+ },
+ "threshold": { "id": "t", "level": "L00", "segment": [[10, 2.5], [10, 3.5]] },
+ "cases": [
+  { "name": "door", "fields": { "kind": "door" } },
+  { "name": "opening", "fields": { "kind": "opening" } },
+  { "name": "steps", "fields": { "kind": "steps", "rise_m": 0.3 } },
+  { "name": "ramp", "fields": { "kind": "ramp", "rise_m": 0.2 } },
+  { "name": "glazed", "fields": { "kind": "glazed" } },
+  { "name": "half", "fields": { "kind": "half" } }
+ ],
+ "passable": ["door", "opening", "steps", "ramp"],
+ "merged": {
+  "schema_version": "1.0",
+  "id": "threshold-cases-merged",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [{ "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" }],
+  "rooms": [{ "id": "AB", "level": "L00", "tag": "open-plan", "polygon": [[0, 0], [20, 0], [20, 6], [0, 6]] }],
+  "zones": [],
+  "targets": [{ "id": "k1", "level": "L00", "point": [14, 3], "type": "desk", "assignment": "assigned" }],
+  "obstacles": [
+   { "id": "w-s", "level": "L00", "segment": [[10, 0], [10, 2.5]], "height_m": 2.7 },
+   { "id": "w-n", "level": "L00", "segment": [[10, 3.5], [10, 6]], "height_m": 2.7 }
+  ],
+  "doors": [{ "id": "dA", "level": "L00", "segment": [[0, 2.5], [0, 3.5]] }],
+  "entrances": [{ "id": "eA", "level": "L00", "door": "dA", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+ },
+ "equivalent": {
+  "door": [],
+  "opening": [],
+  "steps": [],
+  "ramp": [],
+  "glazed": [{ "id": "eq", "level": "L00", "segment": [[10, 2.5], [10, 3.5]], "height_m": 2.7, "see_through": "glazed" }],
+  "half": [{ "id": "eq", "level": "L00", "segment": [[10, 2.5], [10, 3.5]], "height_m": 1.1 }]
+ },
+ "samples": {
+  "ticks": [
+   { "t_s": 0, "samples": [{ "id": 0, "x": 6, "y": 3, "level": "L00", "heading_rad": 0, "state": 2, "speed_mps": 1.34, "role": "occupant", "lead_xy": [7.34, 3], "remaining_m": 20 }] },
+   { "t_s": 0.5, "samples": [{ "id": 0, "x": 6, "y": 3, "level": "L00", "heading_rad": 0, "state": 2, "speed_mps": 1.34, "role": "occupant", "lead_xy": [7.34, 3], "remaining_m": 20 }] }
+  ]
+ }
+}

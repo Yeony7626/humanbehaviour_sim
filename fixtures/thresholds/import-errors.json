@@ -1,0 +1,13 @@
+{
+ "meta": {
+  "gate": "import.round_trip_and_errors (spec §13 P6 step 1; §11.3 Import entry)",
+  "note": "Expected result of opening each fixtures/thresholds/import-errors/* file through the import entry. `codes` = exactly the set of codes shown. `paths` = for each code, the entity the shown path must name: the path is `<array>/<id>` or `<array>/<id>.<field>` (spec §11.3: `code · <array>/<id>.<field> · message`); when `field` is given the path is exactly `<array>/<id>.<field>`. E_JSON is a UI code (not a loader code) with a 1-based line and column of the first character the JSON parser rejects (hand-counted: line 5 is ` \"units\": \"m\",,`, the second comma is column 15).",
+  "plan_files": "The valid fixtures/thresholds/*.json plan files are the ones with a top-level schema_version: steps-ramp.json and two-grade.json (the other JSON files there are containers of plans and cases)."
+ },
+ "files": {
+  "unparsable.json": { "codes": ["E_JSON"], "line": 5, "column": 15 },
+  "threshold-kind.json": { "codes": ["E_THRESHOLD_KIND"], "paths": { "E_THRESHOLD_KIND": { "entity": "doors/d-x", "field": "kind" } } },
+  "field-on-opening.json": { "codes": ["E_THRESHOLD_FIELD"], "paths": { "E_THRESHOLD_FIELD": { "entity": "doors/o-x", "field": "access_controlled" } } },
+  "exit-and-count-line.json": { "codes": ["E_COUNT_LINE", "E_EXIT"], "paths": { "E_EXIT": { "entity": "entrances/e-el1", "field": "exit" }, "E_COUNT_LINE": { "entity": "count_lines/cl-short", "field": "segment" } } }
+ }
+}

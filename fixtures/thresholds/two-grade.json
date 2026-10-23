@@ -1,0 +1,75 @@
+{
+ "schema_version": "1.0",
+ "id": "two-grade",
+ "source": { "kind": "fixture" },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "meta": {
+  "gate": "levels.multi_grade_loader and egress.street_exits_counted (spec §13 P6 step 1; §1.2 levels[].grade, entrances[].exit; §1.3 rules 4 and 6; §11 egress exit points; tol §12 egress ≤ 1e-6 m)",
+  "note": "A sloped site: L00 (kind ground) and L01 (kind typical, grade: true) each have a street at their floor. Per level: open-plan room x 0..20, y 0..10 with stated desks; stair room x 20..24, y 0..4 holding a stop of exit stair st (exit default true); street door on the west wall (0, 4.5)-(0, 5.5) to outside (one-room passable threshold on a grade level -> rooms [open, 'outside']); stair door (20, 1)-(20, 2). Street entrance on each level (kind street -> exit default true): L00 share 0.6, L01 share 0.4.",
+  "outside_doors": { "L00-d-street": ["L00-open", "outside"], "L01-d-street": ["L01-open", "outside"] },
+  "without_grade": "The same file with `grade` removed from L01: L01-d-street touches one room on a non-grade level -> E_DANGLING_DOOR (§1.3 rule 6).",
+  "arrivals": {
+   "config": { "preset": "office", "run": { "seed": 3 }, "scenario": { "population_surge": 125 } },
+   "note": "generatePopulation with this config draws each actor's entrance by arrival_share (the P3 arrivals gate method); N >= 1000 actors in total (1047 occupants + visitors + staff on the pre-build generator: 2 open-plan anchors × 200 m², office densities, surge 125); per entrance |count − share × N| ≤ 0.10 × share × N. Then every generated actor, as a scripted actor keeping its entrance (arrive 1.0 s apart, one goal on its entrance level, dwell 1 s, depart), must be first active on its entrance's level.",
+   "shares": { "L00-e-street": 0.6, "L01-e-street": 0.4 },
+   "min_actors": 1000
+  },
+  "egress": {
+   "config": { "preset": "office", "run": { "seed": 1 } },
+   "exit_points": {
+    "L00": [{ "exit": "L00-e-street", "threshold": "L00-d-street", "point": [0, 5] }, { "exit": "st", "threshold": "L00-d-stair", "point": [20, 1.5] }],
+    "L01": [{ "exit": "L01-e-street", "threshold": "L01-d-street", "point": [0, 5] }, { "exit": "st", "threshold": "L01-d-stair", "point": [20, 1.5] }]
+   },
+   "exit_points_note": "Each point is the threshold midpoint: its walk cell is walkable at 0.5 m (cell containing (0, 5) is centred (0.25, 5.25) in the open room; the cell containing (20, 1.5) is centred (20.25, 1.75) in the stair room), so no 0.3 m offset (§11 'Egress exit points').",
+   "line_of_sight": "The open room is a convex rectangle and both exit points lie in door gaps of its boundary, so the segment from every desk to every exit point of its level crosses no wall: the string-pulled route is that segment and its length is the Euclidean distance (§12 D).",
+   "hand_m": {
+    "t00a": 3, "t00b": 3.0413812651491092, "t00c": 10.44030650891055, "t00d": 9.013878188659973, "t00e": 7.211102550927979,
+    "t01a": 3.6055512754639896, "t01b": 3.2015621187164243, "t01c": 9.219544457292889, "t01d": 9.7082439194738
+   },
+   "hand_note": "min(street, stair). L00: t00a (3, 5): street 3, stair √(17² + 3.5²) = √301.25 = 17.356555; t00b (17, 2): street √298 = 17.262677, stair √9.25 = 3.041381; t00c (10, 8): street √109 = 10.440307, stair √142.25 = 11.926860; t00d (15, 9): street √241 = 15.524175, stair √81.25 = 9.013878; t00e (6, 1): street √52 = 7.211103, stair √196.25 = 14.008926. L01: t01a (2, 8): street √13 = 3.605551, stair √366.25 = 19.137659; t01b (18, 4): street √325 = 18.027756, stair √10.25 = 3.201562; t01c (9, 3): street √85 = 9.219544, stair √123.25 = 11.101802; t01d (12, 7): street √148 = 12.165525, stair √94.25 = 9.708244.",
+   "stair_only_m": {
+    "t00a": 17.356554957709783, "t00b": 3.0413812651491092, "t00c": 11.926860441876563, "t00d": 9.013878188659973, "t00e": 14.008925726121898,
+    "t01a": 19.13765920900464, "t01b": 3.2015621187164243, "t01c": 11.10180165558726, "t01d": 9.7082439194738
+   },
+   "stair_only_note": "Both street entrances set exit: false: only the stair doors remain exit points, so every value is the stair distance above."
+  }
+ },
+ "levels": [
+  { "id": "L00", "elevation_m": 0, "floor_to_floor_m": 4, "kind": "ground" },
+  { "id": "L01", "elevation_m": 4, "floor_to_floor_m": 4, "kind": "typical", "grade": true }
+ ],
+ "rooms": [
+  { "id": "L00-open", "level": "L00", "tag": "open-plan", "polygon": [[0, 0], [20, 0], [20, 10], [0, 10]] },
+  { "id": "L00-stair", "level": "L00", "tag": "stair", "polygon": [[20, 0], [24, 0], [24, 4], [20, 4]] },
+  { "id": "L01-open", "level": "L01", "tag": "open-plan", "polygon": [[0, 0], [20, 0], [20, 10], [0, 10]] },
+  { "id": "L01-stair", "level": "L01", "tag": "stair", "polygon": [[20, 0], [24, 0], [24, 4], [20, 4]] }
+ ],
+ "zones": [],
+ "targets": [
+  { "id": "t00a", "level": "L00", "point": [3, 5], "type": "desk", "assignment": "assigned" },
+  { "id": "t00b", "level": "L00", "point": [17, 2], "type": "desk", "assignment": "assigned" },
+  { "id": "t00c", "level": "L00", "point": [10, 8], "type": "desk", "assignment": "assigned" },
+  { "id": "t00d", "level": "L00", "point": [15, 9], "type": "desk", "assignment": "assigned" },
+  { "id": "t00e", "level": "L00", "point": [6, 1], "type": "desk", "assignment": "assigned" },
+  { "id": "t01a", "level": "L01", "point": [2, 8], "type": "desk", "assignment": "assigned" },
+  { "id": "t01b", "level": "L01", "point": [18, 4], "type": "desk", "assignment": "assigned" },
+  { "id": "t01c", "level": "L01", "point": [9, 3], "type": "desk", "assignment": "assigned" },
+  { "id": "t01d", "level": "L01", "point": [12, 7], "type": "desk", "assignment": "assigned" }
+ ],
+ "obstacles": [],
+ "doors": [
+  { "id": "L00-d-street", "level": "L00", "segment": [[0, 4.5], [0, 5.5]] },
+  { "id": "L00-d-stair", "level": "L00", "segment": [[20, 1], [20, 2]] },
+  { "id": "L01-d-street", "level": "L01", "segment": [[0, 4.5], [0, 5.5]] },
+  { "id": "L01-d-stair", "level": "L01", "segment": [[20, 1], [20, 2]] }
+ ],
+ "entrances": [
+  { "id": "L00-e-street", "level": "L00", "door": "L00-d-street", "kind": "street", "arrival_share": 0.6 },
+  { "id": "L01-e-street", "level": "L01", "door": "L01-d-street", "kind": "street", "arrival_share": 0.4 }
+ ],
+ "service_points": [],
+ "vertical_links": [
+  { "id": "st", "level": "L00", "type": "stair", "stops": [{ "level": "L00", "point": [22, 2] }, { "level": "L01", "point": [22, 2] }], "stair": { "width_m": 1.2 } }
+ ]
+}

@@ -1,0 +1,216 @@
+{
+ "schema_version": "1.0",
+ "id": "import-field-on-opening",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "levels": [
+  {
+   "id": "L00",
+   "elevation_m": 0,
+   "floor_to_floor_m": 3.5,
+   "kind": "ground"
+  },
+  {
+   "id": "L01",
+   "elevation_m": 3.5,
+   "floor_to_floor_m": 3.5,
+   "kind": "typical"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "L00-lobby",
+   "level": "L00",
+   "tag": "lobby",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     6
+    ],
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "L00-stair",
+   "level": "L00",
+   "tag": "stair",
+   "polygon": [
+    [
+     10,
+     0
+    ],
+    [
+     14,
+     0
+    ],
+    [
+     14,
+     6
+    ],
+    [
+     10,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "L01-corr",
+   "level": "L01",
+   "tag": "corridor",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     6
+    ],
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "L01-stair",
+   "level": "L01",
+   "tag": "stair",
+   "polygon": [
+    [
+     10,
+     0
+    ],
+    [
+     14,
+     0
+    ],
+    [
+     14,
+     6
+    ],
+    [
+     10,
+     6
+    ]
+   ]
+  }
+ ],
+ "zones": [],
+ "targets": [],
+ "obstacles": [],
+ "doors": [
+  {
+   "id": "d-street",
+   "level": "L00",
+   "segment": [
+    [
+     0,
+     2.5
+    ],
+    [
+     0,
+     3.5
+    ]
+   ]
+  },
+  {
+   "id": "d-L00-stair",
+   "level": "L00",
+   "segment": [
+    [
+     10,
+     2.5
+    ],
+    [
+     10,
+     3.5
+    ]
+   ]
+  },
+  {
+   "id": "d-L01-stair",
+   "level": "L01",
+   "segment": [
+    [
+     10,
+     2.5
+    ],
+    [
+     10,
+     3.5
+    ]
+   ]
+  },
+  {
+   "id": "o-x",
+   "level": "L01",
+   "segment": [
+    [
+     10,
+     4.5
+    ],
+    [
+     10,
+     5.5
+    ]
+   ],
+   "kind": "opening",
+   "access_controlled": true
+  }
+ ],
+ "entrances": [
+  {
+   "id": "e-street",
+   "level": "L00",
+   "door": "d-street",
+   "kind": "street",
+   "arrival_share": 1
+  }
+ ],
+ "service_points": [],
+ "vertical_links": [
+  {
+   "id": "s1",
+   "level": "L00",
+   "type": "stair",
+   "stops": [
+    {
+     "level": "L00",
+     "point": [
+      12,
+      3
+     ]
+    },
+    {
+     "level": "L01",
+     "point": [
+      12,
+      3
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.2
+   }
+  }
+ ]
+}

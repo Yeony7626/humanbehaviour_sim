@@ -1,0 +1,7 @@
+{
+ "schema_version": "1.0",
+ "id": "import-unparsable",
+ "source": { "kind": "fixture" },
+ "units": "m",,
+ "frame": "rhino-world-xy-zup"
+}

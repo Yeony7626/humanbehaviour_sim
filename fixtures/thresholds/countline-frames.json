@@ -1,0 +1,853 @@
+{
+ "meta": {
+  "gate": "countline.flow_equals_hand_count (spec §13 P6 step 1; §11 Counting lines; tol §12 exact counts, p/min and p/min/m ≤ 1e-12 relative)",
+  "note": "Hand-written §3.1 frames (max_actors 6, record ticks 0.5 s apart in bursts; speed and heading 0, state 2 when active, x = y = NaN and state 0 when inactive; level = index into plan.levels) fed to createCountLines(plan).observe(t_s, frame) in order, with the `events` records fed to event(rec) before the first frame whose t_s >= rec.t. Bins of 60 s from run start (t = 0); every counted chord has both frames inside one minute (the bin of a chord whose frames straddle a minute boundary is not stated by §11, so none is written).",
+  "side_rule": "side(p) = L if cross(q2 − q1, p − q1) > 0, else R (on the line = R); crossing = side change whose chord meets the CLOSED segment [q1, q2]; L→R = +, R→L = −; an actor inactive in either frame, or on another level than the line in either frame, is not counted.",
+  "sides": {
+   "cl-diag": "q1 (2, 2), q2 (6, 6): cross = 4 (y − x); L where y > x",
+   "cl-v": "q1 (10, 2), q2 (10, 6): cross = −4 (x − 10); L where x < 10, so moving +x is +",
+   "cl-up": "as cl-v, on L01"
+  },
+  "actors": {
+   "a0": "diagonal crossing and crossing back: (3, 5) [L] → (5, 3) [R] between t 10 and 10.5, chord meets (4, 4): cl-diag + in bin 0; (5, 3) → (3, 5) between t 70 and 70.5: cl-diag − in bin 1. Always x < 10: never a cl-v side change.",
+   "a1": "crossing exactly at an end point: (9, 7) [L] → (11, 5) [R] between t 10 and 10.5 crosses x = 10 at y = 6 = the end point (10, 6) of cl-v: + in bin 0 (closed segment). Diagonal side R in both frames.",
+   "a2": "touch and return: (9, 4) [L] → (10, 4) [on the line = R] → (9, 4) [L] at t 10, 10.5, 11: cl-v + then − in bin 0 (literal §11 rule: on the line counts as R).",
+   "a3": "level change: inactive until t 70; (9.5, 3) on L00 at t 70 → (10.5, 3) on L01 at t 70.5: changes level, counted on neither cl-v nor cl-up; stays (10.5, 3) on L01 to t 100, then (9.5, 3) on L01 at t 100.5: cl-up − in bin 1.",
+   "a4": "NaN frame: inactive until t 130; (9.5, 3) at t 130, inactive (NaN) at t 130.5, (10.5, 3) at t 131: no count across the NaN frame; (10.5, 3) → (9.5, 3) at t 131.5: cl-v − in bin 2.",
+   "a5": "side change beyond the segment: inactive until t 40; (9, 8) → (11, 8) between t 40 and 40.5 changes side of the cl-v LINE at y = 8, outside y 2..6: no count; (11, 8) → (9, 3) between t 100 and 100.5 crosses x = 10 at y = 5.5: cl-v − in bin 1; (9, 3) → (11, 3) between t 130 and 130.5: cl-v + in bin 2."
+  },
+  "threshold_lines": "d-street (the one passable threshold) counts its door_crossing records only: ab at t 5 and 9.5 (+, bin 0), ba at t 65 (−, bin 1); the dwell and queue records are ignored. length_m = width_m = segment length 2 (default).",
+  "expected": {
+   "d-street": {
+    "kind": "threshold",
+    "level": "L00",
+    "length_m": 2,
+    "plus": [
+     2,
+     0,
+     0
+    ],
+    "minus": [
+     0,
+     1,
+     0
+    ],
+    "p_per_min": [
+     2,
+     1,
+     0
+    ],
+    "p_per_min_per_m": [
+     1,
+     0.5,
+     0
+    ]
+   },
+   "cl-diag": {
+    "kind": "drawn",
+    "level": "L00",
+    "length_m": 5.656854249492381,
+    "plus": [
+     1,
+     0,
+     0
+    ],
+    "minus": [
+     0,
+     1,
+     0
+    ],
+    "p_per_min": [
+     1,
+     1,
+     0
+    ],
+    "p_per_min_per_m": [
+     0.17677669529663687,
+     0.17677669529663687,
+     0
+    ]
+   },
+   "cl-v": {
+    "kind": "drawn",
+    "level": "L00",
+    "length_m": 4,
+    "plus": [
+     2,
+     0,
+     1
+    ],
+    "minus": [
+     1,
+     1,
+     1
+    ],
+    "p_per_min": [
+     3,
+     1,
+     2
+    ],
+    "p_per_min_per_m": [
+     0.75,
+     0.25,
+     0.5
+    ]
+   },
+   "cl-up": {
+    "kind": "drawn",
+    "level": "L01",
+    "length_m": 4,
+    "plus": [
+     0,
+     0,
+     0
+    ],
+    "minus": [
+     0,
+     1,
+     0
+    ],
+    "p_per_min": [
+     0,
+     1,
+     0
+    ],
+    "p_per_min_per_m": [
+     0,
+     0.25,
+     0
+    ]
+   }
+  },
+  "expected_note": "length 4√2 = 5.656854249492381; 1 / (4√2) = 0.17677669529663687. p/min = plus + minus per 1-min bin; p/min/m = p/min ÷ length_m. Bins listed: 0, 1, 2 (t 0–180 s); any further bin is 0.",
+  "office_floor": "fixtures/plans/office-floor.json with the legacy-pins.json office-floor config (seed 1, 09:00–10:00): the counter observes every recorded frame and every event as it appears; each passable threshold line (every office-floor door) has per-minute plus / minus = the count of its door_crossing records with dir ab / ba in that minute (floor(t / 60)); frames + events equal those of a run without the counter (Buffer.compare = 0)."
+ },
+ "max_actors": 6,
+ "plan": {
+  "schema_version": "1.0",
+  "id": "countline-frames",
+  "source": {
+   "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+   {
+    "id": "L00",
+    "elevation_m": 0,
+    "floor_to_floor_m": 3.5,
+    "kind": "ground"
+   },
+   {
+    "id": "L01",
+    "elevation_m": 3.5,
+    "floor_to_floor_m": 3.5,
+    "kind": "typical"
+   }
+  ],
+  "rooms": [
+   {
+    "id": "R0",
+    "level": "L00",
+    "tag": "lobby",
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      0
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   },
+   {
+    "id": "R1",
+    "level": "L01",
+    "tag": "corridor",
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      0
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+   {
+    "id": "d-street",
+    "level": "L00",
+    "segment": [
+     [
+      0,
+      4
+     ],
+     [
+      0,
+      6
+     ]
+    ]
+   }
+  ],
+  "entrances": [
+   {
+    "id": "e-street",
+    "level": "L00",
+    "door": "d-street",
+    "kind": "street",
+    "arrival_share": 1
+   }
+  ],
+  "service_points": [],
+  "vertical_links": [],
+  "count_lines": [
+   {
+    "id": "cl-diag",
+    "level": "L00",
+    "segment": [
+     [
+      2,
+      2
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "name": "diagonal"
+   },
+   {
+    "id": "cl-v",
+    "level": "L00",
+    "segment": [
+     [
+      10,
+      2
+     ],
+     [
+      10,
+      6
+     ]
+    ]
+   },
+   {
+    "id": "cl-up",
+    "level": "L01",
+    "segment": [
+     [
+      10,
+      2
+     ],
+     [
+      10,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ "events": [
+  {
+   "kind": "door_crossing",
+   "door": "d-street",
+   "actor": 0,
+   "t": 5,
+   "dir": "ab"
+  },
+  {
+   "kind": "dwell",
+   "actor": 0,
+   "room": "R0",
+   "t0": 1,
+   "t1": 4,
+   "posture": "standing"
+  },
+  {
+   "kind": "door_crossing",
+   "door": "d-street",
+   "actor": 1,
+   "t": 9.5,
+   "dir": "ab"
+  },
+  {
+   "kind": "queue",
+   "queue": "d-street",
+   "actor": 1,
+   "t_join": 9,
+   "t_served": 9.5
+  },
+  {
+   "kind": "door_crossing",
+   "door": "d-street",
+   "actor": 5,
+   "t": 65,
+   "dir": "ba"
+  }
+ ],
+ "frames": [
+  {
+   "t_s": 10,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     7,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "t_s": 10.5,
+   "actors": [
+    [
+     5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     10,
+     4,
+     0,
+     2
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "t_s": 11,
+   "actors": [
+    [
+     5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "t_s": 11.5,
+   "actors": [
+    [
+     5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "t_s": 40,
+   "actors": [
+    [
+     5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    null,
+    null,
+    [
+     9,
+     8,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 40.5,
+   "actors": [
+    [
+     5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    null,
+    null,
+    [
+     11,
+     8,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 70,
+   "actors": [
+    [
+     5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     9.5,
+     3,
+     0,
+     2
+    ],
+    null,
+    [
+     11,
+     8,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 70.5,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     10.5,
+     3,
+     1,
+     2
+    ],
+    null,
+    [
+     11,
+     8,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 71,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     10.5,
+     3,
+     1,
+     2
+    ],
+    null,
+    [
+     11,
+     8,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 100,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     10.5,
+     3,
+     1,
+     2
+    ],
+    null,
+    [
+     11,
+     8,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 100.5,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     9.5,
+     3,
+     1,
+     2
+    ],
+    null,
+    [
+     9,
+     3,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 101,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     9.5,
+     3,
+     1,
+     2
+    ],
+    null,
+    [
+     9,
+     3,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 130,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     9.5,
+     3,
+     1,
+     2
+    ],
+    [
+     9.5,
+     3,
+     0,
+     2
+    ],
+    [
+     9,
+     3,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 130.5,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     9.5,
+     3,
+     1,
+     2
+    ],
+    null,
+    [
+     11,
+     3,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 131,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     9.5,
+     3,
+     1,
+     2
+    ],
+    [
+     10.5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     3,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "t_s": 131.5,
+   "actors": [
+    [
+     3,
+     5,
+     0,
+     2
+    ],
+    [
+     11,
+     5,
+     0,
+     2
+    ],
+    [
+     9,
+     4,
+     0,
+     2
+    ],
+    [
+     9.5,
+     3,
+     1,
+     2
+    ],
+    [
+     9.5,
+     3,
+     0,
+     2
+    ],
+    [
+     11,
+     3,
+     0,
+     2
+    ]
+   ]
+  }
+ ]
+}

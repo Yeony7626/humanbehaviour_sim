@@ -1,0 +1,117 @@
+{
+ "meta": {
+  "gate": "thresholds.loader_rules (spec §13 P6 step 1; §1.2 Thresholds / count_lines / levels[].grade / entrances[].exit; §1.3 rules 6 and 13)",
+  "note": "`base` = the two-levels-one-stair geometry (L00 ground with street door d-street, L01 typical, NO grade field; stair s1). `base_typical` = a typical-floor plan (L03, L04 typical, elevator el1, exit stair s1, no entrances, so rule 4 promotes them). Each case patches a copy of its base: `add` appends entries to the named arrays (creating the array), `set` replaces whole top-level keys, `merge` merges fields into entries by id (array -> id -> fields). Invalid cases must return exactly their one code (the set of returned codes = [code]); valid cases must load. Every invalid case is built so that only its own rule is broken: the one-room opening sits on L01 (typical, not grade); the glazed entrance door g-front is a one-room glazed threshold (legal on any level) that is not passable; the count line duplicate reuses the threshold id d-street; the zero-length count line is 0.005 m < eps 0.01.",
+  "legacy_door_defaults": ["width_m", "swing", "leaf_into_path", "access_controlled"],
+  "loader_written_door_keys": ["rooms", "width_m", "swing", "leaf_into_path", "access_controlled"]
+ },
+ "base": {
+  "schema_version": "1.0",
+  "id": "thresholds-loader-base",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+   { "id": "L00", "elevation_m": 0, "floor_to_floor_m": 3.5, "kind": "ground" },
+   { "id": "L01", "elevation_m": 3.5, "floor_to_floor_m": 3.5, "kind": "typical" }
+  ],
+  "rooms": [
+   { "id": "L00-lobby", "level": "L00", "tag": "lobby", "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]] },
+   { "id": "L00-stair", "level": "L00", "tag": "stair", "polygon": [[10, 0], [14, 0], [14, 6], [10, 6]] },
+   { "id": "L01-corr", "level": "L01", "tag": "corridor", "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]] },
+   { "id": "L01-stair", "level": "L01", "tag": "stair", "polygon": [[10, 0], [14, 0], [14, 6], [10, 6]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+   { "id": "d-street", "level": "L00", "segment": [[0, 2.5], [0, 3.5]] },
+   { "id": "d-L00-stair", "level": "L00", "segment": [[10, 2.5], [10, 3.5]] },
+   { "id": "d-L01-stair", "level": "L01", "segment": [[10, 2.5], [10, 3.5]] }
+  ],
+  "entrances": [{ "id": "e-street", "level": "L00", "door": "d-street", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": [
+   { "id": "s1", "level": "L00", "type": "stair", "stops": [{ "level": "L00", "point": [12, 3] }, { "level": "L01", "point": [12, 3] }], "stair": { "width_m": 1.2 } }
+  ]
+ },
+ "base_typical": {
+  "schema_version": "1.0",
+  "id": "thresholds-loader-typical",
+  "source": { "kind": "fixture" },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+   { "id": "L03", "elevation_m": 12, "floor_to_floor_m": 4, "kind": "typical" },
+   { "id": "L04", "elevation_m": 16, "floor_to_floor_m": 4, "kind": "typical" }
+  ],
+  "rooms": [
+   { "id": "L03-corr", "level": "L03", "tag": "corridor", "polygon": [[0, 0], [16, 0], [16, 10], [0, 10]] },
+   { "id": "L03-elev", "level": "L03", "tag": "elevator-lobby", "polygon": [[16, 0], [22, 0], [22, 10], [16, 10]] },
+   { "id": "L03-stair", "level": "L03", "tag": "stair", "polygon": [[22, 0], [26, 0], [26, 10], [22, 10]] },
+   { "id": "L04-corr", "level": "L04", "tag": "corridor", "polygon": [[0, 0], [16, 0], [16, 10], [0, 10]] },
+   { "id": "L04-elev", "level": "L04", "tag": "elevator-lobby", "polygon": [[16, 0], [22, 0], [22, 10], [16, 10]] },
+   { "id": "L04-stair", "level": "L04", "tag": "stair", "polygon": [[22, 0], [26, 0], [26, 10], [22, 10]] }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+   { "id": "L03-d-corr", "level": "L03", "segment": [[16, 4], [16, 6]] },
+   { "id": "L03-d-stair", "level": "L03", "segment": [[22, 4.5], [22, 5.5]] },
+   { "id": "L04-d-corr", "level": "L04", "segment": [[16, 4], [16, 6]] },
+   { "id": "L04-d-stair", "level": "L04", "segment": [[22, 4.5], [22, 5.5]] }
+  ],
+  "entrances": [],
+  "service_points": [],
+  "vertical_links": [
+   { "id": "el1", "level": "L03", "type": "elevator", "stops": [{ "level": "L03", "point": [19, 5] }, { "level": "L04", "point": [19, 5] }], "elevator": { "interval_s": 25, "car_capacity": 13 } },
+   { "id": "s1", "level": "L03", "type": "stair", "exit": true, "stops": [{ "level": "L03", "point": [24, 5] }, { "level": "L04", "point": [24, 5] }], "stair": { "width_m": 1.2 } }
+  ]
+ },
+ "invalid": [
+  { "name": "kind-unknown", "code": "E_THRESHOLD_KIND", "base": "base",
+    "add": { "doors": [{ "id": "d-x", "level": "L01", "segment": [[10, 4.5], [10, 5.5]], "kind": "window" }] } },
+  { "name": "access-controlled-on-opening", "code": "E_THRESHOLD_FIELD", "base": "base",
+    "add": { "doors": [{ "id": "d-x", "level": "L01", "segment": [[10, 4.5], [10, 5.5]], "kind": "opening", "access_controlled": true }] } },
+  { "name": "height-on-door", "code": "E_THRESHOLD_FIELD", "base": "base",
+    "merge": { "doors": { "d-L00-stair": { "height_m": 1.1 } } } },
+  { "name": "steps-without-rise", "code": "E_THRESHOLD_FIELD", "base": "base",
+    "add": { "doors": [{ "id": "d-x", "level": "L01", "segment": [[10, 4.5], [10, 5.5]], "kind": "steps" }] } },
+  { "name": "one-room-opening-non-grade", "code": "E_DANGLING_DOOR", "base": "base",
+    "add": { "doors": [{ "id": "d-out", "level": "L01", "segment": [[0, 2.5], [0, 3.5]], "kind": "opening" }] } },
+  { "name": "ground-with-grade-false", "code": "E_GRADE", "base": "base_typical",
+    "merge": { "levels": { "L03": { "kind": "ground", "grade": false } } } },
+  { "name": "exit-on-elevator-entrance", "code": "E_EXIT", "base": "base_typical",
+    "set": { "entrances": [{ "id": "e-el1", "level": "L03", "vertical_link": "el1", "kind": "elevator", "arrival_share": 1, "exit": true }] } },
+  { "name": "count-line-too-short", "code": "E_COUNT_LINE", "base": "base",
+    "set": { "count_lines": [{ "id": "cl-0", "level": "L00", "segment": [[2, 2], [2.005, 2]] }] } },
+  { "name": "count-line-id-is-threshold-id", "code": "E_DUPLICATE_ID", "base": "base",
+    "set": { "count_lines": [{ "id": "d-street", "level": "L00", "segment": [[2, 1], [2, 5]] }] } },
+  { "name": "entrance-on-glazed", "code": "E_REF", "base": "base",
+    "add": { "doors": [{ "id": "g-front", "level": "L00", "segment": [[0, 0.5], [0, 1.5]], "kind": "glazed" }] },
+    "set": { "entrances": [{ "id": "e-street", "level": "L00", "door": "g-front", "kind": "street", "arrival_share": 1 }] } }
+ ],
+ "valid": [
+  { "name": "one-room-glazed-and-half-non-grade", "base": "base",
+    "add": { "doors": [
+     { "id": "g-L01", "level": "L01", "segment": [[0, 2.5], [0, 3.5]], "kind": "glazed" },
+     { "id": "h-L01", "level": "L01", "segment": [[3, 0], [5, 0]], "kind": "half" }
+    ] },
+    "outside": { "g-L01": ["L01-corr", "outside"], "h-L01": ["L01-corr", "outside"] } },
+  { "name": "stated-fields-kept", "base": "base",
+    "add": {
+     "doors": [
+      { "id": "g2", "level": "L01", "segment": [[0, 4.5], [0, 5.5]], "kind": "glazed", "see_through": "frosted", "band_m": [0.9, 1.8] },
+      { "id": "h2", "level": "L01", "segment": [[6, 0], [8, 0]], "kind": "half", "height_m": 1.4 },
+      { "id": "s2", "level": "L01", "segment": [[10, 4.5], [10, 5.5]], "kind": "steps", "rise_m": 0.3 },
+      { "id": "r2", "level": "L00", "segment": [[10, 4.5], [10, 5.5]], "kind": "ramp", "rise_m": 0.2 },
+      { "id": "o2", "level": "L00", "segment": [[10, 0.5], [10, 1.5]], "kind": "opening" },
+      { "id": "d2", "level": "L00", "segment": [[3, 6], [4, 6]], "kind": "door", "swing": "both" }
+     ],
+     "count_lines": [{ "id": "cl-1", "level": "L00", "segment": [[2, 1], [2, 5]], "name": "lobby section" }]
+    },
+    "merge": { "levels": { "L00": { "grade": true } }, "entrances": { "e-street": { "exit": true } } },
+    "outside": { "g2": ["L01-corr", "outside"], "h2": ["L01-corr", "outside"], "d2": ["L00-lobby", "outside"] } }
+ ]
+}
