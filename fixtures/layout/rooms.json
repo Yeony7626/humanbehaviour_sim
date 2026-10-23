@@ -1,0 +1,622 @@
+{
+  "schema_version": "1.0",
+  "id": "layout-rooms",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "P6 suggest-layouts gate fixture (test agent, gate-author; spec §11.4, §13 P6 'Layout generator and suggest layouts'). One ground level. Corridor corr (x 0..22, y 8..10) with the street door on its west wall. South of the corridor: open-plan op 12 x 8 m (glazed facade g-op on its south wall, to outside; a 0.6 m column col-1, 3.5 m tall), the L-shaped open-plan opl (10 x 4 + 5 x 4 = 60 m2) and the lounge lng 5 x 4 m (amenity) in the L's notch. North of the corridor: meeting mtg 4.8 x 3.6 m (the spec's 3.6 x 4.8 m room, long side on the corridor), cafe 6 x 8 m with a stated counter target cafe-counter and service point sp-cafe, cellular cel 4 x 4 m with two DRAWN (stated) desks. Every room states its tag (so a label change never changes a tag) and its capacity. Each meta n below is n = min(n_req, places_fit) with n_req = the stated capacity and places_fit >= n_req shown by one hand arrangement (places_fit is the largest count ANY variant fits, so one arrangement that fits n_req is enough). The hand arrangements use the gate's access reading: every generated target lies within the 0.7 m chair zone of the connected aisle + keep-clear union.",
+    "rooms": {
+      "op": {
+        "n": 12,
+        "tier": 2,
+        "opts": {},
+        "note": "n_req = 12. Hand arrangement under the gate's access reading (every chair zone borders an aisle): bench-single, rows along y, packed along x: aisles x [0,1], [2.5,3.5], [5,6], [7.5,8.5], [10,11] (1.0 m, secondary); benches x [1,2.5], [3.5,5], [6,7.5], [8.5,10] (chair 0.7 next to the aisle on the low-x side, desk 0.8); a primary 1.2 m cross aisle y [6.8,8] along the door wall joins every row aisle and touches d-op. Desks of 1.6 m along y in y 0..6.8, clear of the door keep-clear (x 5.2..6.8, y >= 6.5) and of col-1 (x 3.7..4.3, y 3.7..4.3, which lies in bench [3.5,5], never in an aisle): 4 + 3 + 4 + 4 = 15 places. 15 >= 12, so n = 12. Desks (use none) only => tier 2."
+      },
+      "opl": {
+        "n": 6,
+        "tier": 2,
+        "opts": {},
+        "note": "n_req = 6 (capacity). Hand arrangement: bench-single rows along x: aisle y [0,1] (x 12..22), bench y [1,2.5], aisle y [2.5,3.5] (x 12..22), bench y [3.5,5] (x 12..17, upper arm), primary aisle x [13.9,15.1] from y 0 to the door d-opl. Desks 1.6 m from x = 12 skipping the primary aisle: lower bench [12,13.6], [15.1,16.7], [16.7,18.3], [18.3,19.9], [19.9,21.5] = 5; upper bench [12,13.6], [15.1,16.7] = 2. 7 >= 6, so n = 6. Desks only => tier 2."
+      },
+      "mtg": {
+        "n": 6,
+        "tier": 3,
+        "opts": {},
+        "note": "Room 4.8 x 3.6 m (x 0..4.8, y 10..13.6), door d-mtg in its south-west corner. n_req = 6 (meeting: n = seats = capacity). Table L = ceil(6/2) x 0.7 + 0.3 = 2.4 m, W 1.0. Hand arrangement: across x, aisle [0,1], chairs [1,1.7], table [1.7,2.7], chairs [2.7,3.4], aisle [3.4,4.4] (0.4 m spare); the table along y in [11.2,13.6]; a primary 1.2 m cross aisle y [10,11.2], x 0..4.4 joins both aisles and the door keep-clear (x 0..1.5, y 10..11.5), which the table (x 1.7..2.7) does not touch. 3 seats per side, each chair zone next to an aisle. So n = 6. Table use gathering => tier 3."
+      },
+      "cafe": {
+        "n": 6,
+        "tier": 3,
+        "opts": {
+          "replace_drawn": true
+        },
+        "note": "Room x 4.8..10.8, y 10..18; door d-cafe on the south wall. n_req = 6 seats (capacity). Hand arrangement: counter 0.6 deep on the north (anchor, farthest) wall y [17.4,18] (use counter); its 1.5 m front keep-clear y [15.9,17.4] with a 1.5 m egress aisle over the full width; one row of 2-chair tables y [13.7,15.9] (chair 0.7, table 0.8 x 0.8, chair 0.7), aisle y [12.7,13.7]; a 1.2 m connector x [7.2,8.4], y [11.5,12.7] from the door keep-clear (x 7.0..8.6, y 10..11.5). Tables at 1.6 m pitch from x = 4.8: 3 tables (4.8 <= 6) x 2 chairs = 6 seats, each chair zone next to an aisle. So n = 6. Counter (use counter) and tables (use seat) => tier 3. The cafe's only stated target is the counter cafe-counter, so by §11.4.1 read literally it has a drawn (non-auto) target; the gate generates the cafe with replace_drawn: true, under which the counter target is MOVED (kit rule; its service point refers to it), not removed. The gate asserts neither reading of the cafe without replace_drawn."
+      },
+      "lng": {
+        "n": 3,
+        "tier": 3,
+        "opts": {},
+        "note": "Room x 17..22, y 4..8; door d-lng on the north wall (keep-clear x 18.7..20.3, y 6.5..8). n_req = 3. Hand arrangement: sofa 2.0 x 0.9 and two armchairs 0.8 x 0.8 along the south wall (y 4..4.9), their seat zone y [4.9,5.6], an aisle y [5.6,6.6] touching the door keep-clear; 2.0 + 0.8 + 0.8 = 3.6 <= 5 m. A sofa seats >= 1 and each armchair 1, so >= 3 seats: n = 3 needs no seat count for the sofa (not stated in §11.4.2). Seat / gathering elements => tier 3."
+      },
+      "cel": {
+        "n": 2,
+        "tier": 2,
+        "opts": {
+          "replace_drawn": true
+        },
+        "drawn": true,
+        "note": "Room x 10.8..14.8, y 10..14; drawn targets cel-d1, cel-d2 (stated, not auto_generated): no candidate without replace_drawn (§11.4.1). With replace_drawn: desk-room kit, 2 desks 1.6 x 0.8 along the wall farthest from the door (north wall y = 14, 4 m: 2 x 1.6 = 3.2 <= 4), their chair zone and a 1.0 m aisle below reaching the door keep-clear (y <= 11.5) => n = capacity 2; desks only => tier 2."
+      }
+    },
+    "doors_room_side": {
+      "note": "Hand keep-clear rectangle per room door (§11.4.2: width + 0.3 m each side x 1.5 m deep, on the room side). Each door states rooms [room, corr] and swing into-a (into the room): the leaf sector (radius = width <= 1.0 m, hinge at either end, opening into the room) lies inside this rectangle, because width <= 1.5 m depth and the sector spans only the door's own width along the wall. Each rectangle lies inside its room (d-mtg is 0.3 m from the room's west wall, so its rectangle starts on that wall).",
+      "op": {
+        "door": "d-op",
+        "rect": [
+          [
+            5.2,
+            6.5
+          ],
+          [
+            6.8,
+            6.5
+          ],
+          [
+            6.8,
+            8
+          ],
+          [
+            5.2,
+            8
+          ]
+        ]
+      },
+      "opl": {
+        "door": "d-opl",
+        "rect": [
+          [
+            13.7,
+            6.5
+          ],
+          [
+            15.3,
+            6.5
+          ],
+          [
+            15.3,
+            8
+          ],
+          [
+            13.7,
+            8
+          ]
+        ]
+      },
+      "lng": {
+        "door": "d-lng",
+        "rect": [
+          [
+            18.7,
+            6.5
+          ],
+          [
+            20.3,
+            6.5
+          ],
+          [
+            20.3,
+            8
+          ],
+          [
+            18.7,
+            8
+          ]
+        ]
+      },
+      "mtg": {
+        "door": "d-mtg",
+        "rect": [
+          [
+            0,
+            10
+          ],
+          [
+            1.5,
+            10
+          ],
+          [
+            1.5,
+            11.5
+          ],
+          [
+            0,
+            11.5
+          ]
+        ]
+      },
+      "cafe": {
+        "door": "d-cafe",
+        "rect": [
+          [
+            7,
+            10
+          ],
+          [
+            8.6,
+            10
+          ],
+          [
+            8.6,
+            11.5
+          ],
+          [
+            7,
+            11.5
+          ]
+        ]
+      },
+      "cel": {
+        "door": "d-cel",
+        "rect": [
+          [
+            12,
+            10
+          ],
+          [
+            13.5,
+            10
+          ],
+          [
+            13.5,
+            11.5
+          ],
+          [
+            12,
+            11.5
+          ]
+        ]
+      }
+    },
+    "main_threshold": {
+      "op": "d-op",
+      "opl": "d-opl",
+      "lng": "d-lng",
+      "mtg": "d-mtg",
+      "cafe": "d-cafe",
+      "cel": "d-cel"
+    },
+    "glazed_outside": {
+      "op": "g-op"
+    },
+    "cafe_counter": {
+      "room": "cafe",
+      "target": "cafe-counter",
+      "service_point": "sp-cafe"
+    }
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "elevation_m": 0,
+      "floor_to_floor_m": 3.5,
+      "kind": "ground"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "corr",
+      "level": "L00",
+      "label": "Corridor",
+      "tag": "corridor",
+      "polygon": [
+        [
+          0,
+          8
+        ],
+        [
+          22,
+          8
+        ],
+        [
+          22,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "op",
+      "level": "L00",
+      "label": "Open plan south",
+      "tag": "open-plan",
+      "capacity": 12,
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "opl",
+      "level": "L00",
+      "label": "Open plan L",
+      "tag": "open-plan",
+      "capacity": 6,
+      "polygon": [
+        [
+          12,
+          0
+        ],
+        [
+          22,
+          0
+        ],
+        [
+          22,
+          4
+        ],
+        [
+          17,
+          4
+        ],
+        [
+          17,
+          8
+        ],
+        [
+          12,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "lng",
+      "level": "L00",
+      "label": "Lounge",
+      "tag": "amenity",
+      "capacity": 3,
+      "polygon": [
+        [
+          17,
+          4
+        ],
+        [
+          22,
+          4
+        ],
+        [
+          22,
+          8
+        ],
+        [
+          17,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "mtg",
+      "level": "L00",
+      "label": "Meeting 6",
+      "tag": "meeting",
+      "capacity": 6,
+      "polygon": [
+        [
+          0,
+          10
+        ],
+        [
+          4.8,
+          10
+        ],
+        [
+          4.8,
+          13.6
+        ],
+        [
+          0,
+          13.6
+        ]
+      ]
+    },
+    {
+      "id": "cafe",
+      "level": "L00",
+      "label": "Cafe",
+      "tag": "cafe-kitchen",
+      "capacity": 6,
+      "polygon": [
+        [
+          4.8,
+          10
+        ],
+        [
+          10.8,
+          10
+        ],
+        [
+          10.8,
+          18
+        ],
+        [
+          4.8,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "cel",
+      "level": "L00",
+      "label": "Office 1",
+      "tag": "cellular",
+      "capacity": 2,
+      "polygon": [
+        [
+          10.8,
+          10
+        ],
+        [
+          14.8,
+          10
+        ],
+        [
+          14.8,
+          14
+        ],
+        [
+          10.8,
+          14
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "targets": [
+    {
+      "id": "cafe-counter",
+      "level": "L00",
+      "point": [
+        7.8,
+        17.2
+      ],
+      "type": "counter",
+      "assignment": "shared",
+      "heading_deg": 90
+    },
+    {
+      "id": "cel-d1",
+      "level": "L00",
+      "point": [
+        11.8,
+        13
+      ],
+      "type": "desk",
+      "assignment": "assigned",
+      "heading_deg": 90
+    },
+    {
+      "id": "cel-d2",
+      "level": "L00",
+      "point": [
+        13.8,
+        13
+      ],
+      "type": "desk",
+      "assignment": "assigned",
+      "heading_deg": 90
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "col-1",
+      "level": "L00",
+      "polygon": [
+        [
+          3.7,
+          3.7
+        ],
+        [
+          4.3,
+          3.7
+        ],
+        [
+          4.3,
+          4.3
+        ],
+        [
+          3.7,
+          4.3
+        ]
+      ],
+      "height_m": 3.5,
+      "name": "column 0.6 m",
+      "category": "column"
+    }
+  ],
+  "doors": [
+    {
+      "id": "d-street",
+      "level": "L00",
+      "segment": [
+        [
+          0,
+          8.5
+        ],
+        [
+          0,
+          9.5
+        ]
+      ]
+    },
+    {
+      "id": "d-op",
+      "level": "L00",
+      "segment": [
+        [
+          5.5,
+          8
+        ],
+        [
+          6.5,
+          8
+        ]
+      ],
+      "rooms": [
+        "op",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-opl",
+      "level": "L00",
+      "segment": [
+        [
+          14,
+          8
+        ],
+        [
+          15,
+          8
+        ]
+      ],
+      "rooms": [
+        "opl",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-lng",
+      "level": "L00",
+      "segment": [
+        [
+          19,
+          8
+        ],
+        [
+          20,
+          8
+        ]
+      ],
+      "rooms": [
+        "lng",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-mtg",
+      "level": "L00",
+      "segment": [
+        [
+          0.3,
+          10
+        ],
+        [
+          1.2,
+          10
+        ]
+      ],
+      "rooms": [
+        "mtg",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-cafe",
+      "level": "L00",
+      "segment": [
+        [
+          7.3,
+          10
+        ],
+        [
+          8.3,
+          10
+        ]
+      ],
+      "rooms": [
+        "cafe",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-cel",
+      "level": "L00",
+      "segment": [
+        [
+          12.3,
+          10
+        ],
+        [
+          13.2,
+          10
+        ]
+      ],
+      "rooms": [
+        "cel",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "g-op",
+      "level": "L00",
+      "segment": [
+        [
+          0.5,
+          0
+        ],
+        [
+          11.5,
+          0
+        ]
+      ],
+      "kind": "glazed"
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e-street",
+      "level": "L00",
+      "door": "d-street",
+      "kind": "street",
+      "arrival_share": 1
+    }
+  ],
+  "service_points": [
+    {
+      "id": "sp-cafe",
+      "level": "L00",
+      "target": "cafe-counter",
+      "servers": 1,
+      "service_time": {
+        "dist": "const",
+        "mean_s": 30
+      }
+    }
+  ],
+  "vertical_links": []
+}

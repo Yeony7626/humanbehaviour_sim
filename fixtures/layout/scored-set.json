@@ -1,0 +1,3296 @@
+{
+ "meta": {
+  "note": "suggest.ranking_hand_order fixture (test agent, gate-author; spec §11.4.5, §11.2 paired difference, §12 <= 1e-12 relative). Space: room op of fixtures/layout/rooms.json (tag open-plan, exposure-sensitive). R = op + corr (corr is the only room one passable threshold from op; the glazed facade is not passable) — given here, not derived by the test. Room polygons below are those of rooms.json (pins and desks points are tested against them). Six candidates, seeds 1..5, quick-look seed 1. Per candidate and seed the relevant quantified score S (person-s a day) is split over three cards: crowd-op (rooms[] in R), pin-in-op (rooms[] = cafe, pin [3,2] in op) and desk-in-corr (rooms[] and pin in cafe, one desks[] point [20,9] in corr), so S counts only if all three relevance rules work. Score cards outside R (huge-cafe 1e6 on lay-op-3; code-cafe code: true on lay-op-5; unquantified-cafe on lay-op-2) must be ignored. Unquantified relevant cards: lay-op-0 has 2, lay-op-5 has 1. lay-op-1 has a relevant code: true card (code-op). Exposure is the same on every seed of a candidate.",
+  "space": {
+   "kind": "room",
+   "id": "op"
+  },
+  "tag": "open-plan",
+  "R": [
+   "op",
+   "corr"
+  ],
+  "quick_seed": 1,
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "level": "L00",
+  "rooms": {
+   "op": [
+    [
+     0,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     0,
+     8
+    ]
+   ],
+   "corr": [
+    [
+     0,
+     8
+    ],
+    [
+     22,
+     8
+    ],
+    [
+     22,
+     10
+    ],
+    [
+     0,
+     10
+    ]
+   ],
+   "cafe": [
+    [
+     4.8,
+     10
+    ],
+    [
+     10.8,
+     10
+    ],
+    [
+     10.8,
+     18
+    ],
+    [
+     4.8,
+     18
+    ]
+   ]
+  },
+  "screening": {
+   "hand": "Seed 1 only. Keys (code, round(S/60), U, round(exposure, 2), index): lay-op-0 (no, round(2950/60 = 49.17) = 49, 2, 0.40, 0); lay-op-1 (CODE, 15, 0, 0.05, 1); lay-op-2 (no, round(50.00) = 50, 0, 0.31, 2); lay-op-3 (no, round(50.17) = 50, 0, round(0.254) = 0.25, 3); lay-op-4 (no, round(49.83) = 50, 0, round(0.246) = 0.25, 4); lay-op-5 (no, round(50.08) = 50, 1, 0.10, 5). Order: lay-op-0 (49 beats 50 though U = 2), then the 50s with U 0: lay-op-3 and lay-op-4 tie exactly on every rounded key (raw S and raw exposure would both put lay-op-4 first) so index decides, then lay-op-2 (exposure 0.31), then lay-op-5 (U 1 though exposure 0.10 is lowest), then lay-op-1 (code failure, lowest S). With all 5 seeds lay-op-2 would be first (mean 2200), so ranking on seed 1 only matters.",
+   "order": [
+    "lay-op-0",
+    "lay-op-3",
+    "lay-op-4",
+    "lay-op-2",
+    "lay-op-5",
+    "lay-op-1"
+   ],
+   "top3": [
+    "lay-op-0",
+    "lay-op-3",
+    "lay-op-4"
+   ],
+   "S": {
+    "lay-op-0": 2950,
+    "lay-op-1": 900,
+    "lay-op-2": 3000,
+    "lay-op-3": 3010,
+    "lay-op-4": 2990,
+    "lay-op-5": 3005
+   },
+   "U": {
+    "lay-op-0": 2,
+    "lay-op-1": 0,
+    "lay-op-2": 0,
+    "lay-op-3": 0,
+    "lay-op-4": 0,
+    "lay-op-5": 1
+   },
+   "not_sensitive": {
+    "tag": "meeting",
+    "hand": "Same seed-1 numbers ranked for a space that is not exposure-sensitive (meeting): rule (4) is skipped, so lay-op-2, lay-op-3, lay-op-4 (all 50, U 0) go by index.",
+    "order": [
+     "lay-op-0",
+     "lay-op-2",
+     "lay-op-3",
+     "lay-op-4",
+     "lay-op-5",
+     "lay-op-1"
+    ]
+   }
+  },
+  "final": {
+   "hand": "The screening top 3 on seeds 1..5. Means: lay-op-0 (2950+3150+3050+3200+3150)/5 = 3100 -> round(51.67) = 52; lay-op-3 14500/5 = 2900 -> round(48.33) = 48; lay-op-4 14100/5 = 2820 -> 47. Order lay-op-4, lay-op-3, lay-op-0. Base S per seed 3600, 3500, 3550, 3450, 3400 (mean 3500). Paired delta = candidate - base per seed; ci = t(0.975,4) x s / sqrt(5), t = 2.776445105197799.",
+   "order": [
+    "lay-op-4",
+    "lay-op-3",
+    "lay-op-0"
+   ],
+   "S": {
+    "lay-op-4": 2820,
+    "lay-op-3": 2900,
+    "lay-op-0": 3100
+   },
+   "vs_base": {
+    "lay-op-4": {
+     "n": 5,
+     "mean": -680,
+     "ci": 94.96903434249965,
+     "hand": "deltas -610, -700, -800, -620, -670; mean -680; sum of squared deviations 23400; s^2 = 23400/4 = 5850; ci = 2.776445105197799 x sqrt(5850) / sqrt(5)"
+    },
+    "lay-op-3": {
+     "n": 5,
+     "mean": -600,
+     "ci": 76.54130937509746,
+     "hand": "deltas -590, -650, -650, -610, -500; mean -600; sum of squared deviations 15200; s^2 = 15200/4 = 3800; ci = 2.776445105197799 x sqrt(3800) / sqrt(5)"
+    },
+    "lay-op-0": {
+     "n": 5,
+     "mean": -400,
+     "ci": 215.0625130818035,
+     "hand": "deltas -650, -350, -500, -250, -250; mean -400; sum of squared deviations 120000; s^2 = 120000/4 = 30000; ci = 2.776445105197799 x sqrt(30000) / sqrt(5)"
+    }
+   },
+   "top2": {
+    "ids": [
+     "lay-op-4",
+     "lay-op-3"
+    ],
+    "n": 5,
+    "mean": -80,
+    "ci": 92.91762541540778,
+    "within_noise": true,
+    "hand": "S(lay-op-4) - S(lay-op-3) per seed: -20, -50, -150, -10, -170; mean -80; sum of squared deviations 22400; s^2 = 5600; ci = 2.776445105197799 x sqrt(5600) / sqrt(5); |mean| < ci, so the CI contains 0: \"Top two within noise\"."
+   }
+  },
+  "record": {
+   "key": {
+    "base_plan_hash": "base-plan-hash-1",
+    "config_hash": "config-hash-1",
+    "build_hash": "build-hash-1",
+    "seeds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "space": {
+     "kind": "room",
+     "id": "op"
+    },
+    "opts": {
+     "max_candidates": 6
+    }
+   },
+   "hand": "record_hash = SHA-256 of the canonical JSON (§2.6) of { suggest_version: \"1.0\", base_plan_hash, config_hash, build_hash, seeds, space, opts } (§11.4.6); the test computes it with node:crypto over canonicalJson."
+  }
+ },
+ "base": {
+  "per_seed": {
+   "1": {
+    "cards": [
+     {
+      "id": "crowd-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "op",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       6,
+       4
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 3100,
+      "code": false
+     },
+     {
+      "id": "pin-in-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       3,
+       2
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 300,
+      "code": false
+     },
+     {
+      "id": "desk-in-corr",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [
+       {
+        "level": "L00",
+        "point": [
+         20,
+         9
+        ]
+       }
+      ],
+      "score": 200,
+      "code": false
+     },
+     {
+      "id": "huge-cafe",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 2000000,
+      "code": false
+     }
+    ],
+    "exposure": 0.3
+   },
+   "2": {
+    "cards": [
+     {
+      "id": "crowd-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "op",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       6,
+       4
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 3000,
+      "code": false
+     },
+     {
+      "id": "pin-in-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       3,
+       2
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 300,
+      "code": false
+     },
+     {
+      "id": "desk-in-corr",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [
+       {
+        "level": "L00",
+        "point": [
+         20,
+         9
+        ]
+       }
+      ],
+      "score": 200,
+      "code": false
+     },
+     {
+      "id": "huge-cafe",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 2000000,
+      "code": false
+     }
+    ],
+    "exposure": 0.3
+   },
+   "3": {
+    "cards": [
+     {
+      "id": "crowd-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "op",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       6,
+       4
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 3050,
+      "code": false
+     },
+     {
+      "id": "pin-in-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       3,
+       2
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 300,
+      "code": false
+     },
+     {
+      "id": "desk-in-corr",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [
+       {
+        "level": "L00",
+        "point": [
+         20,
+         9
+        ]
+       }
+      ],
+      "score": 200,
+      "code": false
+     },
+     {
+      "id": "huge-cafe",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 2000000,
+      "code": false
+     }
+    ],
+    "exposure": 0.3
+   },
+   "4": {
+    "cards": [
+     {
+      "id": "crowd-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "op",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       6,
+       4
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 2950,
+      "code": false
+     },
+     {
+      "id": "pin-in-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       3,
+       2
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 300,
+      "code": false
+     },
+     {
+      "id": "desk-in-corr",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [
+       {
+        "level": "L00",
+        "point": [
+         20,
+         9
+        ]
+       }
+      ],
+      "score": 200,
+      "code": false
+     },
+     {
+      "id": "huge-cafe",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 2000000,
+      "code": false
+     }
+    ],
+    "exposure": 0.3
+   },
+   "5": {
+    "cards": [
+     {
+      "id": "crowd-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "op",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       6,
+       4
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 2900,
+      "code": false
+     },
+     {
+      "id": "pin-in-op",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       3,
+       2
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 300,
+      "code": false
+     },
+     {
+      "id": "desk-in-corr",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [
+       {
+        "level": "L00",
+        "point": [
+         20,
+         9
+        ]
+       }
+      ],
+      "score": 200,
+      "code": false
+     },
+     {
+      "id": "huge-cafe",
+      "kind": "rooms",
+      "rooms": [
+       {
+        "id": "cafe",
+        "role": "selected"
+       }
+      ],
+      "pin": [
+       7.8,
+       14
+      ],
+      "level": "L00",
+      "desks": [],
+      "score": 2000000,
+      "code": false
+     }
+    ],
+    "exposure": 0.3
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": "lay-op-0",
+   "index": 0,
+   "per_seed": {
+    "1": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2450,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "unquantified-1",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.4
+    },
+    "2": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2650,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "unquantified-1",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.4
+    },
+    "3": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2550,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "unquantified-1",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.4
+    },
+    "4": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2700,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "unquantified-1",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.4
+    },
+    "5": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2650,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "unquantified-1",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.4
+    }
+   }
+  },
+  {
+   "id": "lay-op-1",
+   "index": 1,
+   "per_seed": {
+    "1": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 400,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "code-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 0,
+       "code": true
+      }
+     ],
+     "exposure": 0.05
+    },
+    "2": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 0,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "code-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 0,
+       "code": true
+      }
+     ],
+     "exposure": 0.05
+    },
+    "3": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 50,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "code-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 0,
+       "code": true
+      }
+     ],
+     "exposure": 0.05
+    },
+    "4": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": -50,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "code-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 0,
+       "code": true
+      }
+     ],
+     "exposure": 0.05
+    },
+    "5": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": -100,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "code-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 0,
+       "code": true
+      }
+     ],
+     "exposure": 0.05
+    }
+   }
+  },
+  {
+   "id": "lay-op-2",
+   "index": 2,
+   "per_seed": {
+    "1": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2500,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.31
+    },
+    "2": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1500,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.31
+    },
+    "3": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1500,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.31
+    },
+    "4": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1500,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.31
+    },
+    "5": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1500,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      }
+     ],
+     "exposure": 0.31
+    }
+   }
+  },
+  {
+   "id": "lay-op-3",
+   "index": 3,
+   "per_seed": {
+    "1": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2510,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "huge-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1000000,
+       "code": false
+      }
+     ],
+     "exposure": 0.254
+    },
+    "2": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2350,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "huge-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1000000,
+       "code": false
+      }
+     ],
+     "exposure": 0.254
+    },
+    "3": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2400,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "huge-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1000000,
+       "code": false
+      }
+     ],
+     "exposure": 0.254
+    },
+    "4": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2340,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "huge-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1000000,
+       "code": false
+      }
+     ],
+     "exposure": 0.254
+    },
+    "5": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2400,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "huge-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 1000000,
+       "code": false
+      }
+     ],
+     "exposure": 0.254
+    }
+   }
+  },
+  {
+   "id": "lay-op-4",
+   "index": 4,
+   "per_seed": {
+    "1": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2490,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      }
+     ],
+     "exposure": 0.246
+    },
+    "2": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2300,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      }
+     ],
+     "exposure": 0.246
+    },
+    "3": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2250,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      }
+     ],
+     "exposure": 0.246
+    },
+    "4": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2330,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      }
+     ],
+     "exposure": 0.246
+    },
+    "5": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2230,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      }
+     ],
+     "exposure": 0.246
+    }
+   }
+  },
+  {
+   "id": "lay-op-5",
+   "index": 5,
+   "per_seed": {
+    "1": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2505,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "code-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 50,
+       "code": true
+      }
+     ],
+     "exposure": 0.1
+    },
+    "2": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2600,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "code-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 50,
+       "code": true
+      }
+     ],
+     "exposure": 0.1
+    },
+    "3": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2600,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "code-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 50,
+       "code": true
+      }
+     ],
+     "exposure": 0.1
+    },
+    "4": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2600,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "code-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 50,
+       "code": true
+      }
+     ],
+     "exposure": 0.1
+    },
+    "5": {
+     "cards": [
+      {
+       "id": "crowd-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 2600,
+       "code": false
+      },
+      {
+       "id": "pin-in-op",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        3,
+        2
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 300,
+       "code": false
+      },
+      {
+       "id": "desk-in-corr",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [
+        {
+         "level": "L00",
+         "point": [
+          20,
+          9
+         ]
+        }
+       ],
+       "score": 200,
+       "code": false
+      },
+      {
+       "id": "unquantified-0",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "op",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        6,
+        4
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": null,
+       "code": false
+      },
+      {
+       "id": "code-cafe",
+       "kind": "rooms",
+       "rooms": [
+        {
+         "id": "cafe",
+         "role": "selected"
+        }
+       ],
+       "pin": [
+        7.8,
+        14
+       ],
+       "level": "L00",
+       "desks": [],
+       "score": 50,
+       "code": true
+      }
+     ],
+     "exposure": 0.1
+    }
+   }
+  }
+ ]
+}
