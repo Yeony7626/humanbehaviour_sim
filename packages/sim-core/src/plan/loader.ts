@@ -1,4 +1,5 @@
-// plan.json loader (spec §1.2 schema, §1.3 rules 1–11).
+// plan.json loader (spec §1.2 schema, §1.3 rules 1–13; thresholds, grade levels, exits and count lines: owner 2026-10-22,
+// D1–D10, step 1 — kept as stated, rule 13, read through plan/thresholds.ts).
 import { area, centroid, edges, pointInPolygon, segLength, segOnSeg, type Pt, type Seg } from '../geom';
 import {
   ACCESS_CLASSES, AUTO_TARGET_TAGS, PROGRAMME_TAGS, TAG_DEFAULTS, ZONE_TAGS,
@@ -7,6 +8,7 @@ import {
 } from './schema';
 import { matchLabel } from './synonyms';
 import { checkElements } from './elements';
+import { checkThreshold, isGrade, isPassable, statedThresholdFields } from './thresholds';
 import { hexLattice } from './targets';
 import { splitPromotedShares, STAIR_SHARE_PLUS_ONE } from '../population/presets';
 
@@ -46,13 +48,19 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
   for (const vl of j.vertical_links)
     for (const s of vl.stops ?? []) if (!levelIds.has(s.level)) err('E_LEVEL', `vertical_links/${vl.id}: stop level "${s.level}" not in levels[]`);
   if (j.levels.filter((l: any) => l.kind === 'ground').length > 1) err('E_SCHEMA', 'at most one level may be "ground"');
+  for (const l of j.levels) {
+    if (l.grade !== undefined && typeof l.grade !== 'boolean') err('E_GRADE', `levels/${l.id}.grade: must be true or false`);
+    else if (l.kind === 'ground' && l.grade === false) err('E_GRADE', `levels/${l.id}.grade: a "ground" level is a grade level; grade false contradicts it`);
+  }
   // Rule 3: entrance or vertical link.
   if (j.entrances.length === 0 && j.vertical_links.length === 0)
     err('E_NO_ENTRANCE', 'plan has no entrance and no vertical link');
   if (errs.length) return errs;
 
   const levels = [...j.levels].sort((a, b) => a.elevation_m - b.elevation_m);
-  const groundId: string | undefined = levels.find((l) => l.kind === 'ground')?.id;
+  // Grade levels (§1.2; owner 2026-10-22, D1–D10, step 1): with no `grade` stated, exactly the "ground" level, as before.
+  const gradeIds = new Set<string>(levels.filter((l) => isGrade(l)).map((l) => l.id));
+  const anyGrade = gradeIds.size > 0;
 
   // Rooms: tag from label (rule 9), defaults by tag, area check, capacity.
   const rooms: Room[] = [];
@@ -88,6 +96,8 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
   const doors: Door[] = [];
   for (const d of j.doors) {
     if (!Array.isArray(d.segment) || d.segment.length !== 2 || !d.segment.every(isPt)) { err('E_SCHEMA', `doors/${d.id}: segment [[x1,y1],[x2,y2]] required`); continue; }
+    const bad = checkThreshold(d);
+    if (bad) { err(bad.code, `doors/${d.id}.${bad.field}: ${bad.message}`); continue; }
     const seg = d.segment as Seg;
     const L = segLength(seg);
     if (d.width_m !== undefined && Math.abs(d.width_m - L) > eps) err('E_DOOR_WIDTH', `doors/${d.id}: width_m ${d.width_m} ≠ segment length ${L.toFixed(3)}`);
@@ -98,13 +108,15 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
     } else {
       const on = rooms.filter((r) => r.level === d.level && edges(r.polygon).some((e) => segOnSeg(seg, e, eps))).map((r) => r.id);
       if (on.length === 2) pair = [on[0], on[1]];
-      else if (on.length === 1 && d.level === groundId) pair = [on[0], 'outside'];
-      else if (on.length === 1) { err('E_DANGLING_DOOR', `doors/${d.id}: touches one room on non-ground level ${d.level}`); continue; }
+      // Rule 6 as generalised: a passable threshold touching one room opens to outside on any grade level; a glazed or
+      // half threshold touching one room is a facade piece on any level.
+      else if (on.length === 1 && (gradeIds.has(d.level) || !isPassable(d))) pair = [on[0], 'outside'];
+      else if (on.length === 1) { err('E_DANGLING_DOOR', `doors/${d.id}: touches one room on non-grade level ${d.level}`); continue; }
       else { err('E_DOOR_OFF_BOUNDARY', `doors/${d.id}: segment lies on ${on.length} room boundaries (need 1 or 2)`); continue; }
     }
     doors.push({
       id: d.id, level: d.level, segment: seg, rooms: pair, width_m: d.width_m ?? L, swing: d.swing ?? 'none',
-      leaf_into_path: d.leaf_into_path ?? false, access_controlled: d.access_controlled ?? false,
+      leaf_into_path: d.leaf_into_path ?? false, access_controlled: d.access_controlled ?? false, ...statedThresholdFields(d),
     });
   }
 
@@ -116,7 +128,7 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
     const stops = (v.stops ?? []).map((s: any) => ({ level: s.level, point: s.point, zone: s.zone, room: isPt(s.point) ? roomAt(s.level, s.point) : undefined }));
     // A single-floor typical plan (no ground level) may give a core link one stop: it continues to floors outside the plan
     // (owner, 2026-10-17: one upper-floor plan must run on its own). Otherwise stair = 2 stops, elevator ≥ 2 (§1.2).
-    const open = stops.length === 1 && !groundId;
+    const open = stops.length === 1 && !anyGrade;
     if (!open && (v.type === 'stair' ? stops.length !== 2 : stops.length < 2)) { err('E_LINK', `vertical_links/${v.id}: ${v.type} has ${stops.length} stops`); continue; }
     const bad = stops.filter((s: any) => !s.room);
     if (bad.length) { err('E_LINK_STOP', `vertical_links/${v.id}: stop on ${bad.map((s: any) => s.level).join(',')} is not inside a room`); continue; }
@@ -137,17 +149,21 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
   const entrances: Entrance[] = [];
   for (const e of j.entrances) {
     if ((e.door === undefined) === (e.vertical_link === undefined)) { err('E_SCHEMA', `entrances/${e.id}: exactly one of door | vertical_link`); continue; }
-    if (e.door !== undefined && !doors.some((d) => d.id === e.door)) err('E_REF', `entrances/${e.id}: door ${e.door} not found`);
+    const door = e.door !== undefined ? doors.find((d) => d.id === e.door) : undefined;
+    if (e.door !== undefined && !door) err('E_REF', `entrances/${e.id}: door ${e.door} not found`);
+    else if (door && !isPassable(door)) err('E_REF', `entrances/${e.id}.door: ${e.door} is a ${door.kind} threshold, not passable`);
+    if (e.exit !== undefined && (typeof e.exit !== 'boolean' || !door || !isPassable(door) || door.rooms[1] !== 'outside' || !gradeIds.has(door.level)))
+      err('E_EXIT', `entrances/${e.id}.exit: only legal on an entrance whose door is a passable threshold to outside on a grade level`);
     if (e.vertical_link !== undefined && !links.some((l) => l.id === e.vertical_link && l.stops.some((s) => s.level === e.level)))
       err('E_REF', `entrances/${e.id}: vertical_link ${e.vertical_link} not found or has no stop on ${e.level}`);
-    if ((e.kind === 'elevator' || e.kind === 'stair') && groundId) err('E_ENTRANCE_KIND', `entrances/${e.id}: kind ${e.kind} only legal on a plan with no ground level`);
+    if ((e.kind === 'elevator' || e.kind === 'stair') && anyGrade) err('E_ENTRANCE_KIND', `entrances/${e.id}: kind ${e.kind} only legal on a plan with no grade level`);
     if (typeof e.arrival_share !== 'number') err('E_SCHEMA', `entrances/${e.id}: arrival_share required`);
-    entrances.push({ id: e.id, level: e.level, door: e.door, vertical_link: e.vertical_link, kind: e.kind, arrival_share: e.arrival_share });
+    entrances.push({ id: e.id, level: e.level, door: e.door, vertical_link: e.vertical_link, kind: e.kind, arrival_share: e.arrival_share, ...(e.exit !== undefined ? { exit: e.exit } : {}) });
   }
   if (entrances.length) {
     const sum = entrances.reduce((s, e) => s + e.arrival_share, 0);
     if (Math.abs(sum - 1) > 1e-6) err('E_SHARE', `entrance arrival_share sums to ${sum}, not 1`);
-  } else if (!groundId) {
+  } else if (!anyGrade) {
     // Rule 4: one entrance per elevator and per exit stair; shares = preset stair-vs-lift split (§2.3); the run config re-splits (scenario.ts).
     const promoted = links.filter((l) => l.type === 'elevator' || l.exit);
     const shares = splitPromotedShares(promoted.map((l) => l.type), options.stair_share ?? STAIR_SHARE_PLUS_ONE);
@@ -156,7 +172,7 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
     warnings.push('W_TYPICAL_FLOOR: no ground level — elevators and exit stairs promoted to entrances; lobby scenes skipped');
   } else {
     // Rule 3 with a ground level: links are only promoted on a typical floor (rule 4), so the plan needs an entrance.
-    err('E_NO_ENTRANCE', `plan has ground level ${groundId} but no entrance`);
+    err('E_NO_ENTRANCE', `plan has grade level ${[...gradeIds].join(', ')} but no entrance`);
   }
 
   // Targets (rule 7): derive room; auto-generate where absent.
@@ -190,6 +206,26 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
     if (!t || t.type !== 'counter') err('E_REF', `service_points/${s.id}: target ${s.target} must be a counter`);
   }
 
+  // count_lines[] (opt; §1.2): ids unique across doors[] ∪ count_lines[], the level exists, length > ε.
+  if (j.count_lines !== undefined) {
+    const eps0: number = j.epsilon_m ?? 0.01;
+    if (!Array.isArray(j.count_lines)) err('E_SCHEMA', 'count_lines must be an array');
+    else {
+      const doorIds = new Set<string>(j.doors.map((d: any) => d?.id));
+      const seen = new Set<string>();
+      for (const c of j.count_lines) {
+        if (typeof c?.id !== 'string') { err('E_SCHEMA', 'count_lines: entry without id'); continue; }
+        if (seen.has(c.id)) err('E_DUPLICATE_ID', `count_lines/${c.id}: duplicate id`);
+        else if (doorIds.has(c.id)) err('E_DUPLICATE_ID', `count_lines/${c.id}: id also names a threshold (every passable threshold is a counting line under its own id)`);
+        seen.add(c.id);
+        if (!levelIds.has(c.level)) err('E_LEVEL', `count_lines/${c.id}: level "${c.level}" not in levels[]`);
+        const sg = c.segment;
+        if (!(Array.isArray(sg) && sg.length === 2 && sg.every(isPt))) err('E_COUNT_LINE', `count_lines/${c.id}.segment: [[x1,y1],[x2,y2]] required`);
+        else if (!(segLength(sg as Seg) > eps0)) err('E_COUNT_LINE', `count_lines/${c.id}.segment: length ${segLength(sg as Seg).toFixed(4)} m is not longer than epsilon_m ${eps0} m`);
+        if (c.name !== undefined && typeof c.name !== 'string') err('E_SCHEMA', `count_lines/${c.id}.name: must be a string`);
+      }
+    }
+  }
   // Rules 10–11 (owner 2026-10-20, elements): obstacles[] kept exactly as stated; element checks last, so the element
   // warnings close plan.warnings (applyVariant re-derives them in the same place).
   const el = checkElements(j.obstacles, rooms, eps);
@@ -200,7 +236,7 @@ export function loadPlan(json: unknown, options: LoadOptions = {}): Plan | Loade
   return {
     schema_version: '1.0', id: j.id, name: j.name, source: j.source, units: 'm', frame: 'rhino-world-xy-zup', epsilon_m: eps,
     synonyms: j.synonyms ?? {}, levels, rooms, zones, targets, obstacles: j.obstacles, doors, entrances,
-    service_points: j.service_points, vertical_links: links, warnings,
+    service_points: j.service_points, vertical_links: links, ...(j.count_lines !== undefined ? { count_lines: j.count_lines } : {}), warnings,
   };
 }
 

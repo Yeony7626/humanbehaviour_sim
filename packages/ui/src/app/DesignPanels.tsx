@@ -10,7 +10,7 @@ import { OVER_NOTE, overUtilised } from '../charts/MetricTiles';
 import { CATCH, catchLetter, coreGroupLines, coreGroups, MAX_TINTED, q2Radius, WALK_BINS_S, walkScaleFor, walkValues } from '../layers/design';
 import { RAMPS } from '../view/theme';
 import { displayName } from './names';
-import { clockOf, perRun, pinLabel, PS, whyText, type Finding } from './design/findings';
+import { clockOf, exitWords, perRun, pinLabel, PS, whyText, type Finding } from './design/findings';
 import { Glossed } from './Glossary';
 import { ConfidenceChip } from './ConfidenceChip';
 import { findingConfidence } from './design/confidence';
@@ -172,10 +172,13 @@ export function QuestionPanel({ model, q, tier, waiting = WAITING }: { model: De
       })} />
       {q === 1 && <Table head={['level', 'desks', 'to core: mean', 'busiest 10 % of desks', 'max', 'cross the plate']} rows={model.static.core.levels.map((l) => [l.level, l.anchors, `${fmt(l.core_s.mean, 1)} s · ${fmt(l.core_m.mean, 1)} m`, `${fmt(l.core_s.p90, 1)} s`, `${fmt(l.core_s.max, 1)} s`, `${fmt(100 * l.crosses_plate_share, 0)} %`])} />}
       {/* Egress: metres to the nearest exit-stair door vs NBC / VBBL 3.4.2.5. */}
-      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <Table head={['level', 'to an exit-stair door: mean', 'busiest 10 %', 'farthest', `over ${THRESHOLDS.egress_travel_m_sprinklered.value} m (sprinklered, the verdict)`, `over ${THRESHOLDS.egress_travel_m.value} m (unsprinklered)`]}
+      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <Table head={['level', `to ${exitWords(model.plan)}: mean`, 'busiest 10 %', 'farthest', `over ${THRESHOLDS.egress_travel_m_sprinklered.value} m (sprinklered, the verdict)`, `over ${THRESHOLDS.egress_travel_m.value} m (unsprinklered)`]}
         rows={model.static.core.levels.filter((l) => l.exit_m?.n).map((l) => { const rs = model.static.core.rows.filter((r) => r.level === l.level && r.exit); const over = (lim: number) => rs.filter((r) => r.exit!.m > lim).length; const o45 = over(THRESHOLDS.egress_travel_m_sprinklered.value);
           return [l.level, `${fmt(l.exit_m!.mean, 1)} m`, `${fmt(l.exit_m!.p90, 1)} m`, `${fmt(l.exit_m!.max, 1)} m`, <span className={o45 ? 'flag' : ''}>{o45}{o45 ? ' ⚠' : ' ✓'}</span>, over(THRESHOLDS.egress_travel_m.value)]; })} />}
-      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <p className="sub">Travel distance = walk-grid route from each desk to the nearest door of an exit stair, compared with NBC / VBBL 3.4.2.5: {THRESHOLDS.egress_travel_m_sprinklered.value} m in a sprinklered building (the verdict; sprinklered assumed) and {THRESHOLDS.egress_travel_m.value} m without. Desks over the limit are ringed on the plan.</p>}
+      {/* Levels without desks rank every dwell place (spec §11, step 1): one row per level, then each place. */}
+      {q === 1 && (model.static.places ?? []).some((p) => p.exit) && <Table head={['level · dwell place (no desks on the level)', `to ${exitWords(model.plan)}`, 'via', `over ${THRESHOLDS.egress_travel_m_sprinklered.value} m`]}
+        rows={(model.static.places ?? []).filter((p) => p.exit).sort((a, b) => b.exit!.m - a.exit!.m).map((p) => [`${p.level} · ${p.target} (${p.type})`, `${fmt(p.exit!.m, 1)} m`, `${p.exit!.ref} · ${p.exit!.door}`, p.exit!.m > THRESHOLDS.egress_travel_m_sprinklered.value ? <span className="flag">over ⚠</span> : '✓'])} />}
+      {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <p className="sub">Travel distance = walk-grid route from each desk (each dwell place on a level without desks) to the nearest exit — a door of an exit stair, or a street exit (an entrance with exit on, the default for a street entrance) — compared with NBC / VBBL 3.4.2.5: {THRESHOLDS.egress_travel_m_sprinklered.value} m in a sprinklered building (the verdict; sprinklered assumed) and {THRESHOLDS.egress_travel_m.value} m without. Desks over the limit are ringed on the plan.</p>}
       {q === 2 && geo && <p className="muted waitingsim">Queues and time held in a crowd: {waiting}.</p>}
       {q === 2 && !geo && (model.elements.length
         ? <Table head={['element (a lift bank counts as one)', `${PS} lost ${per}`, 'waits', 'longest queue', 'when']} rows={designElements(model).filter((e) => e.delay.mean > 0).map((e) => [`${e.name}${e.members.length > 1 ? ` (${e.members.length} cars)` : ''}`, formatMeanCI(e.delay, ''), fmt(e.members.reduce((s, x) => s + x.waits.mean, 0), 1), e.worst_queue, Number.isFinite(e.worst_queue_t) ? clockOf(model.config, e.worst_queue_t) : '—'])} />

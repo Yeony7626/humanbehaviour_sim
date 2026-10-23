@@ -7,7 +7,7 @@ import type { Plan, Pt } from '@behavior-sim/sim-core';
 import type { DesignModel } from '../app/design/model';
 import { amenityLabel, designElements, ENC_CELL_M, isWc, seatedTag } from '../app/design/model';
 import { positiveQuantile } from './grid';
-import { aRun, bankName, linkGroups, pinLabel, PS, type Finding } from '../app/design/findings';
+import { aRun, bankName, exitWords, linkGroups, pinLabel, PS, type Finding } from '../app/design/findings';
 import { formatMeanCI } from '../charts/format';
 import { CATCH_GREYS, HALO, INK, luminance, OVER, PLAN, RAMPS, rgb, rampAt, SELECTION, WHITE, withAlpha } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
@@ -225,10 +225,11 @@ export function drawCore(ctx: CanvasRenderingContext2D, v: View, m: DesignModel,
     ctx.globalAlpha = 1;
     const lines = deskDotLines(m.plan, r.anchor, r.core, r.core ? verticalName(m.plan, r.core.ref, level) : 'a stair or lift', sorted);
     // Egress (owner decision 2026-10-20, item 8): metres to the nearest exit-stair door against the code limit.
-    if (r.exit) lines.push(egressLine(r.exit.m));
+    if (r.exit) lines.push(egressLine(r.exit.m, exitWords(m.plan)));
     dotHits.push({ x, y, r: Math.max(5, rr + 1), text: `${lines[0]}: ${lines.slice(1).join('; ')}`, kind: 'mark', lines });
   }
-  ringEgress(ctx, v, rows);
+  // Dwell places of a level without desks (spec §11, step 1) are ringed the same way.
+  ringEgress(ctx, v, [...rows, ...(m.static.places ?? []).filter((p) => p.level === level)]);
   return [...dotHits, ...marginCallouts(ctx, v, m.plan, level, groups.map((g) => {
     const mine = rows.filter((r) => r.core && g.links.includes(r.core.ref));
     const lines = [`${g.name}${g.kind === 'lift' && g.links.length > 1 ? `: ${g.links.length} cars` : ''}`];
@@ -273,7 +274,7 @@ export function drawHeld(ctx: CanvasRenderingContext2D, v: View, m: DesignModel,
 }
 
 /** "23.4 m to an exit-stair door (limit 45 m, sprinklered assumed)" (item 8). */
-export const egressLine = (m: number) => `${fmt(m, 1)} m to an exit-stair door (limit ${THRESHOLDS.egress_travel_m_sprinklered.value} m sprinklered, assumed; ${THRESHOLDS.egress_travel_m.value} m unsprinklered)${m > THRESHOLDS.egress_travel_m_sprinklered.value ? ' — over the limit' : ''}`;
+export const egressLine = (m: number, exit = 'an exit-stair door') => `${fmt(m, 1)} m to ${exit} (limit ${THRESHOLDS.egress_travel_m_sprinklered.value} m sprinklered, assumed; ${THRESHOLDS.egress_travel_m.value} m unsprinklered)${m > THRESHOLDS.egress_travel_m_sprinklered.value ? ' — over the limit' : ''}`;
 /** Desks over the egress limit (owner decision 2026-10-20, item 8): a solid ring in the over colour; over the
  *  unsprinklered limit only, a dashed one. Returns the number ringed over the sprinklered limit. */
 export function ringEgress(ctx: CanvasRenderingContext2D, v: View, rows: readonly { point: Pt; exit?: { m: number } | null }[]): number {

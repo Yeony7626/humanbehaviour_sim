@@ -27,7 +27,10 @@ import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, t
 import { PlanView, type Focus } from '../view/PlanView';
 import { ENCOUNTER_STYLE, LOS_COLOUR, RAMPS, STATE_GROUPS } from '../view/theme';
 import { fmt, hhmm } from '../charts/core';
-import { PLANS, SCENES, sceneNameParts } from './scenes';
+import { PLANS, SCENES, addImportedScene, sceneNameParts } from './scenes';
+import { OpenPlanButton, type OpenedPlan } from '../import/OpenPlan';
+import { LayoutBanner } from '../import/LayoutBanner';
+import { listImported, saveImported } from '../import/db';
 import { browserSession, clock, type RunSession } from './session';
 import { DesignLegend, FindingCard, FindingsPanel, QControls, QuestionPanel } from './DesignPanels';
 import type { Finding } from './design/findings';
@@ -192,6 +195,22 @@ export function App() {
     });
   };
   useEffect(() => { start(sceneId); return () => { session?.dispose(); set?.cancel(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // Own plans (spec §11.3 "Import entry"; owner 2026-10-22, D1–D10, step 1): every plan opened before is back in the
+  // picker (IndexedDB, keyed by plan.hash); a newly opened one is stored and run as any plan (geometry answers, quick look).
+  const [, setImportedN] = useState(0);
+  useEffect(() => {
+    void listImported().then((ps) => {
+      for (const p of ps) { const l = loadPlan(p.rawPlan); addImportedScene(p.hash, p.name, p.rawPlan, !Array.isArray(l) && l.rooms.some((r) => r.tag === 'unit')); }
+      if (ps.length) setImportedN(ps.length);
+    }).catch(() => { /* no IndexedDB: nothing kept */ });
+  }, []);
+  const openImported = (p: OpenedPlan) => {
+    const name = p.plan.name ?? p.plan.id;
+    const id = addImportedScene(p.hash, name, p.rawPlan, p.plan.rooms.some((r) => r.tag === 'unit'));
+    void saveImported({ hash: p.hash, name, file: p.file, rawPlan: p.rawPlan, imported_at: new Date().toISOString() }).catch(() => { /* kept for this session only */ });
+    setSceneId(id); start(id);
+    toast(`Opened ${p.file}: ${name}${p.warnings.length ? ` · ${p.warnings.length} loader warning${p.warnings.length > 1 ? 's' : ''}` : ''}`, 5000);
+  };
   useEffect(() => {
     if (!session) return;
     const a = session.onChange(() => setTick((n) => n + 1));
@@ -632,6 +651,7 @@ export function App() {
         {tab === 'review' && (
           <div className="runbar">
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <OpenPlanButton onOpen={openImported} current={set ? { rawPlan: set.rawPlan, id: plan?.id ?? 'plan' } : undefined} />
             <label className="seeds" title="How many different days to simulate (different arrivals and choices each day); 1 = one day, no range">simulated days <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></label>
             <DeskPolicySelect value={deskPolicy} onChange={setDeskPolicy} />
             {/* Never a disabled primary with only a tooltip (R3-FIX1a): a "results current" chip and an enabled Re-run, or
@@ -651,6 +671,7 @@ export function App() {
         <span className="headtools"><GlossaryButton /><JobsPanel /></span>
       </header>
       <WorkflowStrip tab={tab} view={view} setTab={setTab} goTab={goTab} model={!!model} simulated={simulated} done={setDone} restored={!!set?.restored} busy={busy} abDone={!!ab.result} />
+      {tab === 'review' && plan && <LayoutBanner plan={plan} />}
       {tab === 'review' && <WelcomeCard restored={!!set?.restored} minutes={est} days={set?.seeds.length ?? nSeeds} />}
 
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}

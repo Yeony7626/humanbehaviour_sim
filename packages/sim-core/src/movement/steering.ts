@@ -9,7 +9,7 @@ import type { Plan } from '../plan/schema';
 import type { Streams } from '../rng';
 import type { EventRecord } from '../record/events';
 import type { WalkGrid } from '../spatial/grid';
-import { blockRho, buildDensity, cellCap, dcell, kladekFactor, type DensityGrid } from './density';
+import { blockRho, buildDensity, cellCap, dcell, kladekFactor, stairLosFactor, type DensityGrid } from './density';
 import { Doors } from './doors';
 import { Elevators } from './elevator';
 import { Q } from './queue';
@@ -90,6 +90,12 @@ export class Movement {
       if (dx <= 1 && dy <= 1) self = 1;
     }
     return kladekFactor(blockRho(d, i, self), this.config.parameters.kladek);
+  }
+
+  /** LOS factor of a steps crossing (§1.2: the P4 stair LOS factor applies) from the previous step's density around the actor (held actors are not counted, so no self). */
+  thresholdLos(a: Mover): number {
+    const d = this.dens[a.level];
+    return stairLosFactor(blockRho(d, dcell(d, a.x, a.y), 0), this.config.parameters);
   }
 
   /** May the actor move to (x, y) on its level? Moving inside its own cell always may; a new cell must hold fewer than its cap. */

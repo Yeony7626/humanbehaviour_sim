@@ -3,7 +3,7 @@
 // number is (1 = at the threshold); findings are ranked by severity, informational notes (severity < 1) last.
 // P6 visual review round 5: one worst element (a lift bank counts as one, R5-FIX1); model notes (artefact chips) after
 // every real finding, so pin Qn-1 is always the finding the Answer quotes; the Answer is "Found … → Change …" (R5-FIX2).
-import { centroid, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
+import { centroid, isExit, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
 import { fmt, fmtNum, formatMeanCI } from '../../charts/format';
 import { amenityLabel, CHIP_PITCH, designElements, PER_PH, heldZones, isWc, QUESTIONS, seatedTag, seatsOf, worstElement, type DesignElement, type DesignModel, type Question } from './model';
 import { statOf, type Stat } from './stats';
@@ -148,13 +148,13 @@ export function findings(m: DesignModel): Finding[] {
   if (eg && eg.over.length) {
     const far = eg.over.reduce((b, r) => (r.exit!.m > b.exit!.m ? r : b), eg.over[0]), lv = far.level;
     out.push({ id: 'egress-over', q: 1, severity: far.exit!.m / eg.limit, certainty: 'geometry',
-      text: `${eg.over.length} ${nounN(eg.over.length, noun)} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from an exit-stair door (farthest ${s1(far.exit!.m)} m, in ${zonesOf(plan, eg.over.map((r) => r.room))}); the limit is ${eg.limit} m sprinklered (sprinklered assumed) and ${eg.limit40} m unsprinklered (${eg.over40.length} ${noun} over).`,
-      found: `${eg.over.length} ${nounN(eg.over.length, noun)} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from an exit-stair door, the farthest ${s1(far.exit!.m)} m (sprinklered limit; sprinklered assumed)`,
+      text: `${eg.over.length} ${nounN(eg.over.length, noun)} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from ${exitWords(plan)} (farthest ${s1(far.exit!.m)} m, in ${zonesOf(plan, eg.over.map((r) => r.room))}); the limit is ${eg.limit} m sprinklered (sprinklered assumed) and ${eg.limit40} m unsprinklered (${eg.over40.length} ${noun} over).`,
+      found: `${eg.over.length} ${nounN(eg.over.length, noun)} ${eg.over.length === 1 ? 'is' : 'are'} more than ${eg.limit} m from ${exitWords(plan)}, the farthest ${s1(far.exit!.m)} m (sprinklered limit; sprinklered assumed)`,
       number: `${s1(far.exit!.m)} m (from the drawing)`, pin: { level: lv, point: deskPin(plan, lv, eg.over.filter((r) => r.level === lv)) }, extent: eg.over.map((r) => r.point), ring: eg.over.map((r) => r.point), rooms: uniq(eg.over.map((r) => r.room)),
       // A code maximum is pass / fail: no materiality band on it (A).
       lever: `Add an exit stair or move the core nearer the ${sideOf(plan, lv, far.point)}.`, thresholds: ['egress_travel_m_sprinklered', 'egress_travel_m'], evidence: 'ev-core' });
   }
-  const noCodeLever = eg && !eg.over.length ? `No code-based lever: every ${anchorNoun(m) === 'units' ? 'unit' : 'desk'} is within ${eg.limit} m of an exit-stair door (farthest ${s1(eg.max)} m; sprinklered assumed).` : undefined;
+  const noCodeLever = eg && !eg.over.length ? `No code-based lever: every ${anchorNoun(m) === 'units' ? 'unit' : 'desk'} is within ${eg.limit} m of ${exitWords(plan)} (farthest ${s1(eg.max)} m; sprinklered assumed).` : undefined;
   // Core: desks above the level's 90th percentile (p90) vs level mean; plate crossing; lift wait.
   for (const lv of m.static.core.levels) {
     const rows = m.static.core.rows.filter((r) => r.level === lv.level && r.core);
@@ -333,11 +333,24 @@ export function findings(m: DesignModel): Finding[] {
 /** Egress (owner decision 2026-10-20, item 8): desks with a route to an exit-stair door, those over the sprinklered limit
  *  (the verdict) and over the unsprinklered one; null when the plan has no exit stair on an anchor level. */
 export function egressOf(m: Pick<DesignModel, 'static'>) {
-  const rows = m.static.core.rows.filter((r) => r.exit);
+  // Levels with desks rank desks (as built); a level without desks ranks all its dwell places (spec §11 "Egress exit
+  // points"; owner 2026-10-22, D1–D10, step 1), so a residential ground floor with a street exit gets a verdict.
+  const places = m.static.places ?? [], placeLevels = new Set(places.map((p) => p.level));
+  const all = [
+    ...m.static.core.rows.filter((r) => !placeLevels.has(r.level)),
+    ...places.map((p) => ({ anchor: p.target, level: p.level, point: p.point, room: p.room, stair: null, lift: null, core: null, crosses_plate: false, exit: p.exit, place: true as const })),
+  ];
+  const rows = all.filter((r) => r.exit);
   if (!rows.length) return null;
   const limit = T.egress_travel_m_sprinklered.value, limit40 = T.egress_travel_m.value;
   return { rows, limit, limit40, max: Math.max(...rows.map((r) => r.exit!.m)), mean: rows.reduce((s, r) => s + r.exit!.m, 0) / rows.length,
-    over: rows.filter((r) => r.exit!.m > limit), over40: rows.filter((r) => r.exit!.m > limit40), none: m.static.core.rows.length - rows.length };
+    over: rows.filter((r) => r.exit!.m > limit), over40: rows.filter((r) => r.exit!.m > limit40), none: all.length - rows.length };
+}
+
+/** What an exit is in the egress wording (§11, generalised step 1): "an exit-stair door" on a plan whose only exits are
+ *  exit stairs (every plan before step 1 reads as before), else "an exit (stair door or street door)". */
+export function exitWords(plan: Plan): string {
+  return plan.entrances.some((e) => !!e.door && isExit(e)) ? 'an exit (stair door or street door)' : 'an exit-stair door';
 }
 
 /** The busiest 1 m encounter cell (planned + chance, then sitting near) outside the WCs, and whether the overall top lies
@@ -427,7 +440,7 @@ export function answerOf(m: DesignModel, q: Question, fs: readonly Finding[], ta
     if (eg) {
       const over = real.find((f) => f.id === 'egress-over');
       if (over) return quote(over);
-      const code = `the farthest ${one} is ${fmtNum(eg.max)} m from an exit-stair door (mean ${fmtNum(eg.mean)} m), within the ${eg.limit} m limit (sprinklered assumed)${eg.over40.length ? `; ${eg.over40.length} ${noun} are over the ${eg.limit40} m unsprinklered limit` : ` and the ${eg.limit40} m unsprinklered limit`}`;
+      const code = `the farthest ${one} is ${fmtNum(eg.max)} m from ${exitWords(m.plan)} (mean ${fmtNum(eg.mean)} m), within the ${eg.limit} m limit (sprinklered assumed)${eg.over40.length ? `; ${eg.over40.length} ${noun} are over the ${eg.limit40} m unsprinklered limit` : ` and the ${eg.limit40} m unsprinklered limit`}`;
       const rel = top ? `; ${top.found ?? top.text.replace(/\.$/, '')}` : '';
       return { found: `${code}${rel}`, change: `No change needed — no ${one} exceeds the building-code travel distance (NBC / VBBL 3.4.2.5)${top ? ', so the relative core rule carries no lever' : ''}`, finding: top?.id, rooms: top?.rooms ?? [] };
     }

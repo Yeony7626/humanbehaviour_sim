@@ -6,7 +6,7 @@
 // constant 1.34 m/s of plan (A), phase-locked to world position so they line up across cells: the motion shows
 // direction only — volume is the width, never the dash speed; with moving dashes off the lines are solid. Shared by the
 // 2D plan, the 3D floor overlay and the A/B panels.
-import { PURPOSES, PURPOSE_LABEL, SECTORS, frameAt, trailsAt, type Plan, type Pt, type TrajectoryStore } from '@behavior-sim/sim-core';
+import { PURPOSES, PURPOSE_LABEL, SECTORS, THRESHOLD_NOUN, frameAt, isPassable, trailsAt, type Plan, type Pt, type TrajectoryStore } from '@behavior-sim/sim-core';
 import type { FlowLevelView, FlowView, RibbonView } from '../app/flow/model';
 import type { PresenceGrid } from '@behavior-sim/sim-core';
 import { statOf, type Stat } from '../app/design/stats';
@@ -229,6 +229,8 @@ export const crossingsUnit = (v: FlowView) => (v.per === 'hour' ? (v.window === 
 export const fmtCount = (s: Stat) => formatMeanCI(s, '', 1, 'count').replace(/ \((1 day|1 seed|same in every run)\)$/, '');
 /** "people/min per metre of door" (R5-FIX9: never "p/min/m" on first read). */
 export const RATE_UNIT = 'people/min per metre of door';
+/** The rate unit with the threshold kind's noun (§11.3: door, opening, steps, ramp; "line" for a drawn line), so an all-door plan reads as before. */
+export const rateUnit = (noun = 'door') => `people/min per metre of ${noun}`;
 
 function dashFor(ctx: CanvasRenderingContext2D, periodPx: number, phase: number, scale: number, worldPx = 0, on = true) {
   if (!on) { ctx.setLineDash([]); return; }
@@ -560,7 +562,7 @@ function drawLines(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: Flo
   ctx.restore();
 }
 
-export interface DoorGeom { id: string; m: Pt; nb: Pt; t: Pt; name: string; namedIsB: boolean; /** "D-07" (order on its level). */ code: string; width: number; /** Side of the named room the door is on (plan frame). */ side: string; /** The named room. */ roomId: string; /** Wider than OPEN_EDGE_M: an open edge, not a door. */ open: boolean; /** The door by its adjoining spaces (R4-FIX9a): "Reception ↔ Wellness / Lounge Room" when both sides are rooms, else the named room. */ between: string }
+export interface DoorGeom { id: string; m: Pt; nb: Pt; t: Pt; name: string; namedIsB: boolean; /** "D-07" (order on its level). */ code: string; width: number; /** Side of the named room the door is on (plan frame). */ side: string; /** The named room. */ roomId: string; /** Wider than OPEN_EDGE_M: an open edge, not a door. */ open: boolean; /** The door by its adjoining spaces (R4-FIX9a): "Reception ↔ Wellness / Lounge Room" when both sides are rooms, else the named room. */ between: string; /** The threshold kind's noun (§11.3): door, opening, steps, ramp. */ noun: string }
 const doorCache = new WeakMap<Plan, Map<string, DoorGeom>>();
 /** Door midpoint, unit normal pointing into room b (rooms[1]), the display name of its non-circulation side, a short
  *  code ("D-07", "E-03" for an open edge wider than 3 m), the clear width and the side of the named room it opens from
@@ -572,6 +574,7 @@ export function doorGeom(plan: Plan): Map<string, DoorGeom> {
   const rooms = new Map(plan.rooms.map((r) => [r.id, r]));
   const perLevel = new Map<string, number>();
   for (const d of plan.doors) {
+    if (!isPassable(d)) continue; // glazed and half thresholds are never crossed (§1.2)
     const [a, b] = d.segment, m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const t: Pt = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
     let nb: Pt = [-t[1], t[0]];
@@ -591,7 +594,7 @@ export function doorGeom(plan: Plan): Map<string, DoorGeom> {
     const name = displayName(named, d.id);
     // Both sides rooms (not circulation): the door is named by both, never "X by Y" (R4-FIX9a, the D-52 case).
     const between = named && other && !named.is_circulation && !other.is_circulation ? `${displayName(other)} ↔ ${name}` : name;
-    c.set(d.id, { id: d.id, m, nb, t, name, namedIsB: pickB, code: `${open ? 'E' : 'D'}-${String(k).padStart(2, '0')}`, width: len, side, roomId: named?.id ?? '', open, between });
+    c.set(d.id, { id: d.id, m, nb, t, name, namedIsB: pickB, code: `${open ? 'E' : 'D'}-${String(k).padStart(2, '0')}`, width: len, side, roomId: named?.id ?? '', open, between, noun: THRESHOLD_NOUN[d.kind ?? 'door'] });
   }
   doorCache.set(plan, c);
   return c;
@@ -608,9 +611,9 @@ export const countUnit = (view: FlowView, norm?: { label: string }) => `${view.p
  *  no rate. The rate is computed from the unscaled counts (`norm.k`, R4-FIX5a); scaled counts carry the norm label. */
 export function doorLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, norm?: { k: number; label: string }): string[] {
   const unit = crossingsUnit(view) + (norm?.label ?? '');
-  const head = g.open ? `${g.code} · open edge of ${g.between} · ${fmt(g.width, 1)} m` : `${g.code} · ${g.between} door · ${fmt(g.width, 2)} m clear`;
+  const head = g.open ? `${g.code} · open edge of ${g.between} · ${fmt(g.width, 1)} m` : `${g.code} · ${g.between} ${g.noun} · ${fmt(g.width, 2)} m clear`;
   const r = doorRate(g, view, inn, out, norm?.k);
-  return [head, `into ${g.name} ${fmtCount(inn)} · out ${fmtCount(out)} ${unit}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} ${RATE_UNIT} (all people, not per 100)`] : [])];
+  return [head, `into ${g.name} ${fmtCount(inn)} · out ${fmtCount(out)} ${unit}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} ${rateUnit(g.noun)} (all people, not per 100)`] : [])];
 }
 
 /** Wrap a name to at most two lines of `max` characters at word breaks (R4-FIX9d: never an ellipsis). */
@@ -627,7 +630,7 @@ export function wrapName(s: string, max = 30): string[] {
  *  · out 64 ± 25 /h per 100 arrived", "2.5 p/min/m" (from the unscaled counts, R4-FIX5a); the popover keeps doorLines. */
 export function calloutLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, norm?: { k: number; label: string }): string[] {
   const r = doorRate(g, view, inn, out, norm?.k);
-  return [`${g.code} · ${fmt(g.width, g.open ? 1 : 2)} m${g.open ? ' open edge' : ''}`, ...wrapName(g.between), `in ${fmtCount(inn)} · out ${fmtCount(out)} ${countUnit(view, norm).trim()}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} ${RATE_UNIT}`] : [])];
+  return [`${g.code} · ${fmt(g.width, g.open ? 1 : 2)} m${g.open ? ' open edge' : ''}`, ...wrapName(g.between), `in ${fmtCount(inn)} · out ${fmtCount(out)} ${countUnit(view, norm).trim()}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} ${rateUnit(g.noun)}`] : [])];
 }
 interface Callout { lines: string[]; x: number; y: number; roomId: string; /** Pinned first, highlighted (the named door, R4-FIX4a). */ named?: boolean; accent?: string }
 

@@ -72,7 +72,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   const el = config.parameters.elevator;
   const presetInterval = el[config.preset === 'residential' ? 'residential' : 'office'].interval_s;
   const { grids, graph } = buildSpatial(plan, {
-    walk_cell_m: config.run.walk_cell_m, stair_free_mps: config.parameters.stair.free_mps,
+    walk_cell_m: config.run.walk_cell_m, stair_free_mps: config.parameters.stair.free_mps, walk_mps: config.parameters.speed.free_mean_mps,
     // Preset interval (residential 60 s, else office 25 s) for links whose plan omits one (spec §2.1 S10 S12).
     elevator: { interval_s: presetInterval, wait_factor: el.wait_factor, ...el.boarding },
   });

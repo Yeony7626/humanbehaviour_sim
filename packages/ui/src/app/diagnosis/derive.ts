@@ -28,7 +28,7 @@
 //                           (dwell_per_visit) when the config has one, else not quantified;
 //   egress over the code:   people = desks over the limit; code failure (rank 1).
 import { centroid, sharedBoundary, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
-import { egressOf, findings as deriveFindings, sideOf, zonesOf, roomIdAt, clockOf, anchorNoun, type Finding } from '../design/findings';
+import { egressOf, exitWords, findings as deriveFindings, sideOf, zonesOf, roomIdAt, clockOf, anchorNoun, type Finding } from '../design/findings';
 import { amenityLabel, designElements, seatsOf, type DesignModel } from '../design/model';
 import { findingConfidence, metricConfidence, rowConfidence, type Confidence, type ConfidenceClass } from '../design/confidence';
 import { THRESHOLDS as T, liftInterval, material } from '../design/thresholds';
@@ -323,7 +323,7 @@ export function diagnose(input: DiagInput): Diagnosis {
     out.push(base({ id: 'egress', kind: 'egress', findings: [fe.id], title: `${eg.over.length} ${plural(eg.over.length, one, noun)} ${eg.over.length === 1 ? 'is' : 'are'} beyond the code exit distance`,
       tag: 'Exit distance', short: `${eg.over.length} ${plural(eg.over.length, one, noun)} beyond the code exit distance`,
       where: `${eg.over.length} ${plural(eg.over.length, one, noun)} in ${zonesOf(plan, eg.over.map((r) => r.room))} (shaded)`,
-      why: `The farthest ${one} is **${fx(far.exit!.m, 1)} m** from an exit-stair door; the code allows ${eg.limit} m with sprinklers (sprinklers assumed) and ${eg.limit40} m without. A building-code failure ranks first.`,
+      why: `The farthest ${one} is **${fx(far.exit!.m, 1)} m** from ${exitWords(m.plan)}; the code allows ${eg.limit} m with sprinklers (sprinklers assumed) and ${eg.limit40} m without. A building-code failure ranks first.`,
       people: eg.over.length, perPerson_s: null, score: null, code: true, rankBasis: 'building-code failure: ranked first',
       bench: [codeLine(true), ...(oeg ? [`${other!.name}: farthest ${fx(oeg.max, 1)} m`] : [])],
       moves: [newPlan(`Add an exit stair near ${side}`, `brings the ${noun} under ${eg.limit} m (estimated)`), newPlan(`Move the core toward ${side}`, 'shortens every route on that side (estimated)')],
@@ -346,7 +346,7 @@ export function diagnose(input: DiagInput): Diagnosis {
     out.push(base({ id: `core-${lv.level}`, kind: 'core', findings: [f.id], title: `${cap(zone)} ${/ and /.test(zone) ? 'are' : 'is'} farthest from a stair or lift`,
       tag: 'Far from a stair', short: `${zone} ${/ and /.test(zone) ? 'are' : 'is'} far from a stair or lift`,
       where: `${group.length} ${plural(group.length, one, noun)} in ${zone} (shaded)${m.plan.levels.length > 1 ? ` on ${lv.level}` : ''}`,
-      why: `About **${fx(g)} s** to the nearest stair or lift, against **${fx(avg)} s** on average.${codeOk ? ` A comfort cost, not a code one: the farthest ${one} is **${fx(eg!.max, 1)} m** from an exit-stair door.` : ''}`,
+      why: `About **${fx(g)} s** to the nearest stair or lift, against **${fx(avg)} s** on average.${codeOk ? ` A comfort cost, not a code one: the farthest ${one} is **${fx(eg!.max, 1)} m** from ${exitWords(m.plan)}.` : ''}`,
       people: group.length, perPerson_s: dt, score: dt * group.length, code: false, rankBasis: `${fx(coreWalks, 2)} walks a day through a stair or lift: ${core.source}`,
       bench: [...(eg ? [codeLine(eg.over.length > 0)] : []), `Floor average: ${fx(avg)} s`, ...(om ? [`${other!.name}: ${fx(oc)} s average${oeg ? `, farthest exit ${fx(oeg.max, 1)} m` : ''}`] : [])],
       moves: f.noLever && codeOk ? [{ title: 'No change needed at this density', effect: `a comfort cost only; revisit if ${zone} gains ${noun}`, action: null }]

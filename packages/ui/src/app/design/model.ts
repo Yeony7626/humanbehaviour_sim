@@ -59,12 +59,12 @@ export function metricDefs(tags: readonly string[]): MetricDef[] {
     { key: 'core_walk_mean_s', q: 1, label: 'Walk to nearest core (mean)', unit: 's', kind: 'geometry', better: 'lower', window: G },
     { key: 'core_walk_p90_s', q: 1, label: 'Walk to nearest core (busiest 10 % of desks)', unit: 's', kind: 'geometry', better: 'lower', window: G },
     { key: 'core_cross_share', q: 1, label: 'Desks whose core route crosses the plate', unit: '%', scale: 100, digits: 0, kind: 'geometry', better: 'lower', window: G },
-    // Egress (owner decision 2026-10-20, item 8): route length to the nearest exit-stair door vs NBC / VBBL 3.4.2.5; the
+    // Egress (owner decision 2026-10-20, item 8): route length to the nearest exit (exit-stair door or street exit) vs NBC / VBBL 3.4.2.5; the
     // verdict sits on the sprinklered limit (sprinklered assumed, A).
-    { key: 'egress_max_m', q: 1, label: 'Farthest desk to an exit-stair door', unit: 'm', digits: 1, kind: 'geometry', better: 'lower', window: G },
-    { key: 'egress_mean_m', q: 1, label: 'Desk to the nearest exit-stair door (mean)', unit: 'm', digits: 1, kind: 'geometry', better: 'lower', window: G },
-    { key: 'egress_over_sprinklered', q: 1, label: `Desks over ${THRESHOLDS.egress_travel_m_sprinklered.value} m from an exit-stair door (sprinklered limit, sprinklered assumed)`, unit: 'desks', digits: 0, kind: 'geometry', better: 'lower', window: G },
-    { key: 'egress_over_unsprinklered', q: 1, label: `Desks over ${THRESHOLDS.egress_travel_m.value} m from an exit-stair door (unsprinklered limit)`, unit: 'desks', digits: 0, kind: 'geometry', window: G, info: true },
+    { key: 'egress_max_m', q: 1, label: 'Farthest desk to an exit (exit-stair door or street exit)', unit: 'm', digits: 1, kind: 'geometry', better: 'lower', window: G },
+    { key: 'egress_mean_m', q: 1, label: 'Desk to the nearest exit, mean (exit-stair door or street exit)', unit: 'm', digits: 1, kind: 'geometry', better: 'lower', window: G },
+    { key: 'egress_over_sprinklered', q: 1, label: `Desks over ${THRESHOLDS.egress_travel_m_sprinklered.value} m from an exit (exit-stair door or street exit; sprinklered limit, sprinklered assumed)`, unit: 'desks', digits: 0, kind: 'geometry', better: 'lower', window: G },
+    { key: 'egress_over_unsprinklered', q: 1, label: `Desks over ${THRESHOLDS.egress_travel_m.value} m from an exit (exit-stair door or street exit; unsprinklered limit)`, unit: 'desks', digits: 0, kind: 'geometry', window: G, info: true },
     { key: 'lift_wait_mean_s', q: 1, label: 'Lift wait (mean)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'lift_wait_p95_s', q: 1, label: 'Lift wait (busiest 5 %)', unit: 's', kind: 'run', better: 'lower', window: D },
     { key: 'stair_share', q: 1, label: 'Vertical trips by stair', unit: '%', scale: 100, digits: 0, kind: 'run', window: D },

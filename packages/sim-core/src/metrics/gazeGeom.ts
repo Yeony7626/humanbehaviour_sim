@@ -8,8 +8,9 @@
 // other element — a segment plane, a raised or non-solid prism — is a *crossing* of the ray: the pass splits the
 // elevation range where its τ changes (gaze.ts) and deposits (1 − τ) of the still-free mass on it.
 import { edges, pointInPolygon, segIntersect, signedArea, subtractSegs, type Pt } from '../geom';
-import type { Plan } from '../plan/schema';
+import type { Obstacle, Plan } from '../plan/schema';
 import { isBlocking, isTransparent, minTau, resolveElement, tauAt, type ResolvedElement } from '../plan/elements';
+import { thresholdElement } from '../plan/thresholds';
 
 const INDEX_CELL_M = 1.0; // A: cell of the primitive index
 const MARGIN_M = 1.0;
@@ -116,13 +117,15 @@ function plateOutside(polys: Pt[][]): (p: Pt) => boolean {
 /** Probe distance outward from a face midpoint for the facade test (A): beyond the 1.0 m gap closing of the plate. */
 const FACADE_PROBE_M = 1.75;
 
-export function buildLevelGeom(plan: Plan, levelIndex: number, faceChunk: number, furnitureTop: number): LevelGeom {
+export function buildLevelGeom(plan: Plan, levelIndex: number, faceChunk: number, furnitureTop: number, ceiling = 2.7): LevelGeom {
   const level = plan.levels[levelIndex].id;
   const eps = plan.epsilon_m;
   const rooms: number[] = [];
   plan.rooms.forEach((r, i) => { if (r.level === level) rooms.push(i); });
   const roomLocal = new Map(rooms.map((r, i) => [r, i]));
   const roomIdx = new Map(plan.rooms.map((r, i) => [r.id, i]));
+  // Wall faces are room boundaries minus EVERY threshold segment (§11.1 as generalised, owner 2026-10-22, D1–D10, step 1):
+  // door, opening, steps and ramp open full height; a glazed or half threshold is its segment element (below).
   const levelDoors = plan.doors.filter((d) => d.level === level);
   const doorSegs = levelDoors.map((d) => d.segment);
   const outside = plateOutside(rooms.map((i) => plan.rooms[i].polygon));
@@ -154,8 +157,12 @@ export function buildLevelGeom(plan: Plan, levelIndex: number, faceChunk: number
 
   const nRoomFaces = faces.length;
   const obstacles: GObstacle[] = [], segs: GSeg[] = [];
-  plan.obstacles.forEach((o, i) => {
-    if (o.level !== level) return;
+  const segElements: [Obstacle, number, string][] = [];
+  plan.obstacles.forEach((o, i) => { if (o.level === level) segElements.push([o, i, 'el']); });
+  // Glazed and half thresholds, exactly as segment elements with their resolved §1.2 properties (walk blocks), faces
+  // `th:{id}:{a|b}:{chunk}`, after the level's elements (owner 2026-10-22, D1–D10, step 1).
+  for (const d of levelDoors) { const o = thresholdElement(d, ceiling); if (o) segElements.push([o, -1, 'th']); }
+  segElements.forEach(([o, i, pre]) => {
     const el = resolveElement(o, furnitureTop);
     if (o.polygon) {
       const xs = o.polygon.map((p) => p[0]), ys = o.polygon.map((p) => p[1]);
@@ -179,7 +186,7 @@ export function buildLevelGeom(plan: Plan, levelIndex: number, faceChunk: number
         const p: Pt = k === 0 ? a : [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
         const q: Pt = k === n - 1 ? b : [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n];
         faces.push({
-          id: `el:${o.id}:${side}:${k}`, room: ri, roomId: ri >= 0 ? plan.rooms[ri].id : '', a: p, b: q, len: L / n,
+          id: `${pre}:${o.id}:${side}:${k}`, room: ri, roomId: ri >= 0 ? plan.rooms[ri].id : '', a: p, b: q, len: L / n,
           nx: side === 'a' ? -uy : uy, ny: side === 'a' ? ux : -ux, facade: false, nU: 0,
         });
       }

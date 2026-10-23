@@ -119,12 +119,14 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
     for (const r of plan.rooms.filter((x) => x.level === levelId)) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
   }
   // Door openings: cut the wall line, then a thin mark across the opening (conventions: a door swing, R4-FIX8a).
+  // Other threshold kinds (§11.3 "On screen"; owner 2026-10-22, D1–D10, step 1) get their own mark after the cut.
   const rooms = new Map(plan.rooms.map((r) => [r.id, r]));
   for (const d of plan.doors.filter((x) => x.level === levelId)) {
     const [a, b] = [S(d.segment[0][0], d.segment[0][1]), S(d.segment[1][0], d.segment[1][1])];
     ctx.strokeStyle = PLAN.door; ctx.lineWidth = (o.conventions ? 2.4 : lw) + 2;
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     const wm = Math.hypot(d.segment[1][0] - d.segment[0][0], d.segment[1][1] - d.segment[0][1]);
+    if (d.kind !== undefined && d.kind !== 'door') { drawThresholdMark(ctx, v, d, rooms); continue; }
     if (o.conventions) { drawSwing(ctx, v, d, wm, rooms); continue; }
     ctx.strokeStyle = PLAN.doorMark; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
@@ -162,6 +164,54 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
     for (const t of plan.targets.filter((x) => x.level === levelId)) { const [x, y] = S(t.point[0], t.point[1]); ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
   }
   if (o.labels) drawRoomLabels(ctx, v, plan, levelId, placed, stopLabels, { priority: o.labelPriority });
+}
+
+/**
+ * A threshold that is not a door (§11.3 "On screen"): opening = a gap with a dashed line; glazed = a thin double line;
+ * half = a dotted line with its height; steps / ramp = hatched, with an arrow toward the second room of its pair (the
+ * drawing does not say which side is up, A) and the noun.
+ */
+export function drawThresholdMark(ctx: CanvasRenderingContext2D, v: View, d: Plan['doors'][number], rooms: Map<string, Plan['rooms'][number]>) {
+  const [a, b] = [toScreen(v, d.segment[0][0], d.segment[0][1]), toScreen(v, d.segment[1][0], d.segment[1][1])];
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  let nx = -uy, ny = ux;
+  // Normal toward rooms[1] (outside: away from rooms[0]).
+  const r0 = rooms.get(d.rooms[0]);
+  if (r0) {
+    const c = r0.polygon.reduce((s, p) => [s[0] + p[0] / r0.polygon.length, s[1] + p[1] / r0.polygon.length], [0, 0]);
+    const cs = toScreen(v, c[0], c[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if ((cs[0] - m[0]) * nx + (cs[1] - m[1]) * ny > 0) { nx = -nx; ny = -ny; }
+  }
+  ctx.save();
+  const line = (off: number) => { ctx.beginPath(); ctx.moveTo(a[0] + nx * off, a[1] + ny * off); ctx.lineTo(b[0] + nx * off, b[1] + ny * off); ctx.stroke(); };
+  const label = (t: string) => {
+    ctx.font = `10px ${FONT}`; ctx.fillStyle = PLAN.wall;
+    const m = [(a[0] + b[0]) / 2 + nx * 12, (a[1] + b[1]) / 2 + ny * 12];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, m[0], m[1]);
+  };
+  switch (d.kind) {
+    case 'opening':
+      ctx.strokeStyle = PLAN.doorMark; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); line(0);
+      break;
+    case 'glazed':
+      ctx.strokeStyle = PLAN.wall; ctx.lineWidth = 0.8; line(-1.6); line(1.6);
+      break;
+    case 'half':
+      ctx.strokeStyle = PLAN.wall; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.setLineDash([0.5, 4]); line(0);
+      ctx.setLineDash([]); label(`${(d.height_m ?? 1.1).toFixed(1)} m`);
+      break;
+    case 'steps': case 'ramp': {
+      ctx.strokeStyle = PLAN.wall; ctx.lineWidth = 0.8;
+      const depth = Math.max(6, Math.min(14, 0.6 * v.scale)), step = d.kind === 'steps' ? 4 : 7;
+      for (let s = 0; s <= L; s += step) { const p = [a[0] + ux * s, a[1] + uy * s]; ctx.beginPath(); ctx.moveTo(p[0] - nx * depth / 2, p[1] - ny * depth / 2); ctx.lineTo(p[0] + nx * depth / 2, p[1] + ny * depth / 2); ctx.stroke(); }
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tip = [m[0] + nx * depth, m[1] + ny * depth];
+      ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(m[0] - nx * depth, m[1] - ny * depth); ctx.lineTo(tip[0], tip[1]);
+      ctx.moveTo(tip[0] - nx * 4 + ux * 3, tip[1] - ny * 4 + uy * 3); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(tip[0] - nx * 4 - ux * 3, tip[1] - ny * 4 - uy * 3); ctx.stroke();
+      label(d.kind === 'steps' ? 'steps' : 'ramp');
+      break;
+    }
+  }
+  ctx.restore();
 }
 
 /** Door swing (R4-FIX8a): a quarter arc whose leaf is the door width, opening into the room the plan's `swing` names

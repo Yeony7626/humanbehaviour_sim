@@ -5,6 +5,7 @@
 import { distPointSeg, segIntersect, type Pt } from '../geom';
 import type { RunConfig } from '../config';
 import type { Door, Plan } from '../plan/schema';
+import { isDoorKind } from '../plan/thresholds';
 
 /** Configured rate [P/m/s]: 2.2 if the leaf swings into the path, else 2.0 when any profile has impaired share ≥ 0.05, else 2.25; ceiling 3.1 (S8). */
 export function doorRate(d: Door, config: RunConfig): number {
@@ -22,6 +23,8 @@ export class Doors {
   /** Tokens added per step. */
   readonly perStep: Float64Array;
   credit: Float64Array;
+  /** 1 for a door (kind "door"): capacity bucket and door `queue` records; an opening, steps or ramp has no cap (§1.2). */
+  readonly capped: Uint8Array;
   private demand: Uint8Array;
 
   constructor(plan: Plan, config: RunConfig, dt: number) {
@@ -30,6 +33,7 @@ export class Doors {
     this.perStep = Float64Array.from(plan.doors, (d) => doorRate(d, config) * d.width_m * dt);
     this.credit = new Float64Array(plan.doors.length).fill(1);
     this.demand = new Uint8Array(plan.doors.length);
+    this.capped = Uint8Array.from(plan.doors, (d) => (isDoorKind(d) ? 1 : 0));
   }
 
   index(id: string) { return this.doors.findIndex((d) => d.id === id); }
@@ -49,7 +53,8 @@ export class Doors {
   }
 
   /** All-or-nothing: spend one token per listed door crossing, or none (and mark the doors as having a waiting actor). */
-  tryPass(list: number[]): boolean {
+  tryPass(list0: number[]): boolean {
+    const list = list0.filter((i) => this.capped[i] === 1); // no cap on an opening, steps or ramp (§1.2)
     for (const i of list) this.demand[i] = 1;
     for (const i of list) if (this.credit[i] < list.filter((j) => j === i).length) return false;
     for (const i of list) this.credit[i] -= 1;

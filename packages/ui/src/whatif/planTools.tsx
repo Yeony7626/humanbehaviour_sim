@@ -18,6 +18,7 @@ import { PAIRING_TEXT } from './pairing';
 import { STATUS_TEXT } from '../app/diagnosis/compare';
 import { pairedDifference } from '../runset/aggregate';
 import type { RunRecord } from '@behavior-sim/sim-core';
+import { KIND_FIELDS, KIND_ONLY_FIELDS, THRESHOLD_NOUN, type ThresholdKind } from '@behavior-sim/sim-core';
 
 const SNAP = 0.05;
 const snap = (x: number) => Math.round(x / SNAP) * SNAP;
@@ -252,7 +253,7 @@ export function PlanToolsPanel({ ctl }: { ctl: WhatIfCtl }) {
           </div>
         </div>
       )}
-      {door && t.kind === 'door' && <DoorPanel ctl={ctl} id={door.id} segment={door.segment as [Pt, Pt]} />}
+      {door && t.kind === 'door' && <DoorPanel ctl={ctl} id={door.id} segment={door.segment as [Pt, Pt]} kind={door.kind ?? 'door'} />}
       {(dropped.targets.length > 0 || dropped.zones.length > 0) && <p className="sub flag" data-testid="whatif-dropped">Dropped with the edit (their room went or changed programme): {[...dropped.targets, ...dropped.zones].join(', ')}</p>}
       {ctl.ev.errors.length > 0 && <div className="warnbox" role="alert" data-testid="whatif-errors"><b>Fix before running:</b><ul>{ctl.ev.errors.map((e, i) => <li key={i}><code>{e.code}</code> {e.message}</li>)}</ul><button className="ghost inline" onClick={() => ctl.undo()}>undo the last edit</button></div>}
       {ctl.origin && <TemplateParams ctl={ctl} />}
@@ -260,14 +261,26 @@ export function PlanToolsPanel({ ctl }: { ctl: WhatIfCtl }) {
   );
 }
 
-function DoorPanel({ ctl, id, segment }: { ctl: WhatIfCtl; id: string; segment: [Pt, Pt] }) {
+/** Threshold kinds offered on screen (§11.3 'on-screen edge-kind drawing'; §11.2 door modify of kind, owner 2026-10-22, D1–D10, step 1). */
+const KIND_CHOICES: { kind: ThresholdKind; label: string; set?: Record<string, unknown> }[] = [
+  { kind: 'door', label: 'door' }, { kind: 'opening', label: 'opening (no leaf, no cap)' }, { kind: 'glazed', label: 'glazed (blocks walking, not sight)' },
+  { kind: 'half', label: 'half wall (1.1 m)' }, { kind: 'steps', label: 'steps (rise 0.3 m)', set: { rise_m: 0.3 } }, { kind: 'ramp', label: 'ramp (rise 0.3 m, 1:12)', set: { rise_m: 0.3 } },
+];
+
+function DoorPanel({ ctl, id, segment, kind }: { ctl: WhatIfCtl; id: string; segment: [Pt, Pt]; kind: ThresholdKind }) {
+  const setKind = (k: ThresholdKind) => {
+    const c = KIND_CHOICES.find((x) => x.kind === k)!;
+    // Unset every field the new kind forbids; the loader checks the rest (E_THRESHOLD_FIELD).
+    ctl.edit({ op: 'modify', kind: 'door', id, set: { kind: k, ...(c.set ?? {}) }, unset: KIND_ONLY_FIELDS.filter((f) => !KIND_FIELDS[k].includes(f) && !(c.set && f in c.set)) } as VariantEdit);
+  };
   const [a, b] = segment, L = dist(a, b), u: Pt = [(b[0] - a[0]) / (L || 1), (b[1] - a[1]) / (L || 1)];
   const set = (s: [Pt, Pt]) => ctl.edit({ op: 'modify', kind: 'door', id, set: { segment: s } } as VariantEdit);
   const widen = (w: number) => { const c: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], h = w / 2; set([[c[0] - u[0] * h, c[1] - u[1] * h], [c[0] + u[0] * h, c[1] + u[1] * h]]); };
   const slide = (d: number) => set([[a[0] + u[0] * d, a[1] + u[1] * d], [b[0] + u[0] * d, b[1] + u[1] * d]]);
   return (
     <div className="programme" aria-label="door">
-      <h4>Door {id} <span className="muted">· {fmt(L, 2)} m clear</span></h4>
+      <h4>{THRESHOLD_NOUN[kind].replace(/^./, (c) => c.toUpperCase())} {id} <span className="muted">· {fmt(L, 2)} m clear</span></h4>
+      <label>kind <select aria-label="threshold kind" value={kind} onChange={(e) => setKind(e.target.value as ThresholdKind)}>{KIND_CHOICES.map((c) => <option key={c.kind} value={c.kind}>{c.label}</option>)}</select></label>
       <div className="row gap wrap">
         <label>width m <input className="short" type="number" step={0.05} min={0.6} key={`w-${id}-${L}`} defaultValue={Math.round(L * 100) / 100} onBlur={(e) => { const w = Number(e.target.value); if (w > 0.3 && Math.abs(w - L) > 1e-3) widen(w); }} /></label>
         <button onClick={() => widen(L + 0.3)} title="widen by 0.3 m about its centre">+0.3 m</button>

@@ -14,14 +14,19 @@ import { canonicalJson } from '../hash';
 import { loadPlan } from './loader';
 import { AUTO_TARGET_TAGS, TAG_DEFAULTS, type LoaderError, type ProgrammeTag } from './schema';
 import { matchLabel } from './synonyms';
+import { isGrade, isPassable } from './thresholds';
 import { applyElementEdit, type ElementEdit } from './elementEdits';
 
 /** Room fields a room `modify` may set or unset (§11.2 table); never polygon, level, id. */
 export const ROOM_SETTABLE = ['label', 'tag', 'capacity', 'access', 'is_circulation', 'bookable', 'unit', 'density_m2_per_person', 'ceiling_m2_per_person'] as const;
-/** Door fields a door `modify` may set (§11.2): segment (widen / move along its wall), swing, leaf_into_path, access_controlled. */
-export const DOOR_SETTABLE = ['segment', 'swing', 'leaf_into_path', 'access_controlled'] as const;
+/** Door fields a door `modify` may set (§11.2): segment (widen / move along its wall), swing, leaf_into_path, access_controlled;
+ *  (owner 2026-10-22, D1–D10, step 1) also the threshold `kind` and its kind-only fields, with `unset` for fields the new
+ *  kind forbids (the loader's E_THRESHOLD_FIELD catches the rest). */
+export const DOOR_SETTABLE = ['segment', 'swing', 'leaf_into_path', 'access_controlled', 'kind', 'see_through', 'band_m', 'transmission', 'height_m', 'rise_m', 'length_m', 'speed_factor'] as const;
+/** Count-line fields a `count_line` modify may set (§11.2, step 1). */
+export const COUNT_LINE_SETTABLE = ['segment', 'name'] as const;
 
-export type EntityKind = 'door' | 'target' | 'zone' | 'service_point';
+export type EntityKind = 'door' | 'target' | 'zone' | 'service_point' | 'count_line';
 /** A plan edit (§11.2): every plan op carries `kind`; an edit without `kind` is an element op. */
 export type PlanEdit =
   | { op: 'modify'; kind: 'room'; id: string; set?: Record<string, unknown>; unset?: string[] }
@@ -41,7 +46,7 @@ export const isPlanEdit = (e: unknown): e is PlanEdit => !!e && typeof e === 'ob
 export interface Dropped { targets: string[]; zones: string[] }
 export interface PlanEditResult { stated: any; dropped: Dropped }
 
-const ARRAY_OF: Record<EntityKind, 'doors' | 'targets' | 'zones' | 'service_points'> = { door: 'doors', target: 'targets', zone: 'zones', service_point: 'service_points' };
+const ARRAY_OF: Record<EntityKind, 'doors' | 'targets' | 'zones' | 'service_points' | 'count_lines'> = { door: 'doors', target: 'targets', zone: 'zones', service_point: 'service_points', count_line: 'count_lines' };
 const isPt = (p: any): p is Pt => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 const isPoly = (p: any): p is Pt[] => Array.isArray(p) && p.length >= 3 && p.every(isPt);
 const isSeg = (s: any): s is Seg => Array.isArray(s) && s.length === 2 && s.every(isPt);
@@ -113,7 +118,8 @@ function liesInside(inner: Pt[], outer: Pt[], eps: number): boolean {
 
 /** Room ids reachable on the room graph from an entrance door, the outside (ground level) or a vertical-link stop. */
 function reachableRooms(doc: any, eps: number): Set<string> {
-  const ground = doc.levels.find((l: any) => l.kind === 'ground')?.id;
+  // Grade levels and passable thresholds (owner 2026-10-22, D1–D10, step 1; identical for every plan before it).
+  const grade = new Set<string>(doc.levels.filter((l: any) => isGrade(l)).map((l: any) => l.id));
   const adj = new Map<string, Set<string>>();
   const link = (x: string, y: string) => {
     if (!adj.has(x)) adj.set(x, new Set());
@@ -122,11 +128,12 @@ function reachableRooms(doc: any, eps: number): Set<string> {
   };
   const ids = new Set<string>(doc.rooms.map((r: any) => r.id));
   for (const d of doc.doors) {
+    if (!isPassable(d)) continue; // glazed and half are not graph edges (§1.2)
     let on: string[];
     if (Array.isArray(d.rooms) && d.rooms.length === 2) on = d.rooms.filter((x: string) => x === 'outside' || ids.has(x));
     else {
       on = isSeg(d.segment) ? doc.rooms.filter((r: any) => r.level === d.level && isPoly(r.polygon) && edges(r.polygon).some((e) => segOnSeg(d.segment, e, eps))).map((r: any) => r.id) : [];
-      if (on.length === 1 && d.level === ground) on.push('outside');
+      if (on.length === 1 && grade.has(d.level)) on.push('outside');
     }
     if (on.length === 2) link(on[0], on[1]);
   }
@@ -250,7 +257,8 @@ export function applyPlanEdits(stated: unknown, edits: readonly AnyEdit[]): Plan
     }
     const arr = ARRAY_OF[e.kind as EntityKind];
     if (!arr) return err('E_VARIANT_EDIT', `${w}: unknown kind ${e.kind} (vertical links, levels and entrances need a new plan)`);
-    const list: any[] = doc[arr];
+    if (arr === 'count_lines' && doc.count_lines === undefined && e.op === 'add') doc.count_lines = []; // created when absent
+    const list: any[] = doc[arr] ?? [];
     switch (e.op) {
       case 'add': {
         const x = e.entity;
@@ -271,7 +279,8 @@ export function applyPlanEdits(stated: unknown, edits: readonly AnyEdit[]): Plan
         const x = list.find((y) => y.id === e.id);
         if (!x) return err('E_VARIANT_ID', `${w}: no ${arr}/${e.id}`);
         const keys = [...Object.keys(e.set ?? {}), ...(e.unset ?? [])];
-        const bad = arr === 'doors' ? keys.filter((k) => !(DOOR_SETTABLE as readonly string[]).includes(k) || (k === 'segment' && (e.unset ?? []).includes(k))) : keys.filter((k) => k === 'id' || k === 'level');
+        const only = arr === 'doors' ? (DOOR_SETTABLE as readonly string[]) : arr === 'count_lines' ? (COUNT_LINE_SETTABLE as readonly string[]) : null;
+        const bad = only ? keys.filter((k) => !only.includes(k) || (k === 'segment' && (e.unset ?? []).includes(k))) : keys.filter((k) => k === 'id' || k === 'level');
         if (bad.length) return err('E_VARIANT_EDIT', `${w}: ${arr}/${e.id}: modify cannot change ${bad.join(', ')}`);
         if (arr === 'doors' && e.set?.segment !== undefined && !isSeg(e.set.segment)) return err('E_VARIANT_EDIT', `${w}: doors/${e.id}: segment must be [[x1,y1],[x2,y2]]`);
         for (const [k, v] of Object.entries(e.set ?? {})) x[k] = structuredClone(v);
@@ -358,12 +367,14 @@ export function applyPlanEdits(stated: unknown, edits: readonly AnyEdit[]): Plan
   if (errs.length) return errs;
   // Doors: an added, moved or affected door must lie within ε of a boundary joining two rooms (or a room and outside on
   // the ground level).
-  const ground = doc.levels.find((l: any) => l.kind === 'ground')?.id;
+  // (owner 2026-10-22, D1–D10, step 1) any threshold, per §1.3 rule 6 as generalised: one room is legal on a grade level, or
+  // for a glazed or half threshold on any level.
+  const grade = new Set<string>(doc.levels.filter((l: any) => isGrade(l)).map((l: any) => l.id));
   for (const d of doc.doors) {
     if (!affectedDoors.has(d.id)) continue;
     if (!isSeg(d.segment)) { err('E_VARIANT_DOOR', `doors/${d.id}: no segment`); continue; }
     const on = doc.rooms.filter((r: any) => r.level === d.level && isPoly(r.polygon) && edges(r.polygon).some((s) => segOnSeg(d.segment, s, eps)));
-    if (!(on.length === 2 || (on.length === 1 && d.level === ground))) err('E_VARIANT_DOOR', `doors/${d.id}: lies on ${on.length} room boundar${on.length === 1 ? 'y' : 'ies'}${on.length === 1 ? ' off the ground level' : ''}, not on a wall joining two rooms`);
+    if (!(on.length === 2 || (on.length === 1 && (grade.has(d.level) || !isPassable(d))))) err('E_VARIANT_DOOR', `doors/${d.id}: lies on ${on.length} room boundar${on.length === 1 ? 'y' : 'ies'}${on.length === 1 ? ' off a grade level' : ''}, not on a wall joining two rooms`);
   }
   if (errs.length) return errs;
   // References: a dropped or removed target, zone or room that a service point, zone or vertical-link stop refers to.

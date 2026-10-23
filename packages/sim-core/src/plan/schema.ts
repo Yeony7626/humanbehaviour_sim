@@ -55,7 +55,11 @@ export const TAG_DEFAULTS: Record<ProgrammeTag, TagDefault> = {
 /** Tags whose rooms get auto-generated targets when they have none (spec §1.2). */
 export const AUTO_TARGET_TAGS: ProgrammeTag[] = ['open-plan', 'cellular', 'meeting', 'cafe-kitchen', 'amenity', 'retail', 'unit'];
 
-export interface Level { id: string; name?: string; elevation_m: number; floor_to_floor_m?: number; kind: LevelKind }
+export interface Level {
+  id: string; name?: string; elevation_m: number; floor_to_floor_m?: number; kind: LevelKind;
+  /** The level has a street at its floor (owner 2026-10-22, D1–D10, step 1, D4). Kept only when stated (§1.3 rule 13); read through `isGrade` (plan/thresholds.ts). */
+  grade?: boolean;
+}
 
 export interface Room {
   id: string; level: string; polygon: Pt[]; label?: string; tag: ProgrammeTag;
@@ -106,14 +110,35 @@ export interface Obstacle {
   name?: string; category?: string;
 }
 
+export const THRESHOLD_KINDS = ['door', 'opening', 'glazed', 'half', 'steps', 'ramp'] as const;
+export type ThresholdKind = (typeof THRESHOLD_KINDS)[number];
+
+/**
+ * A `doors[]` entry — a **threshold** (spec §1.2; owner 2026-10-22, D1–D10, step 1): one piece of room boundary with a kind.
+ * The loader writes `rooms` and the four legacy door defaults into every entry (as before thresholds) and `kind` plus the
+ * kind-only fields only when the file states them (§1.3 rule 13); readers resolve them with `resolveThreshold`.
+ */
 export interface Door {
   id: string; level: string; segment: Seg; rooms: [string, string]; width_m: number;
   swing: 'none' | 'into-a' | 'into-b' | 'both'; leaf_into_path: boolean; access_controlled: boolean;
+  /** Absent = a door. */
+  kind?: ThresholdKind;
+  /** glazed: sight as a segment element (§1.2). */
+  see_through?: SeeThrough; band_m?: [number, number]; transmission?: number;
+  /** half: top of the half wall [m] (default 1.1, A). */
+  height_m?: number;
+  /** steps / ramp: rise [m] (req), traversal length [m] (default 1.6 × / 12 × rise), ramp speed factor (default 0.9). */
+  rise_m?: number; length_m?: number; speed_factor?: number;
 }
+
+/** A drawn counting line (§1.2 `count_lines[]`, §11 "Counting lines"); never read by the model. */
+export interface CountLine { id: string; level: string; segment: Seg; name?: string }
 
 export interface Entrance {
   id: string; level: string; door?: string; vertical_link?: string; kind: EntranceKind;
   arrival_share: number; auto_generated?: boolean;
+  /** The entrance's outside threshold is an exit for egress (§1.2; kept only when stated; read through `isExit`). */
+  exit?: boolean;
 }
 
 export interface ServicePoint {
@@ -143,6 +168,8 @@ export interface Plan {
   synonyms: Record<string, ProgrammeTag>;
   levels: Level[]; rooms: Room[]; zones: Zone[]; targets: Target[]; obstacles: Obstacle[];
   doors: Door[]; entrances: Entrance[]; service_points: ServicePoint[]; vertical_links: VerticalLink[];
+  /** Present only when the file states it (§1.2; an empty array is never written in). */
+  count_lines?: CountLine[];
   warnings: string[];
 }
 

@@ -2,7 +2,7 @@
 // (analysis pass) steps the worker from 0 to the end in chunks, with frames on: it collects the event log, observer
 // snapshots, hourly accumulator copies, a people-by-activity series and the run record. After it the replay scrubs and
 // plays the run; worker re-simulation after a seek (§3.2) re-sends events and snapshots, which are ignored here.
-import { loadPlan, resolveConfig, type EventRecord, type FromWorker, type LevelMeta, type MovementRecord, type PartialRunConfig, type Plan, type RunConfig, type RunRecord, type TrajectoryStore } from '@behavior-sim/sim-core';
+import { loadPlan, resolveConfig, type CountLineOutput, type EventRecord, type FromWorker, type LevelMeta, type MovementRecord, type PartialRunConfig, type Plan, type RunConfig, type RunRecord, type TrajectoryStore } from '@behavior-sim/sim-core';
 import { createClient, type Client, type ClientPort } from '../worker/workerClient';
 import { createReplay, type Replay } from '../replay/Replay';
 
@@ -45,6 +45,8 @@ export class RunSession {
   /** P6 animated flow: directional flow grid + trips, and the 1 s trajectory store of this (replay) run. */
   movement: MovementRecord | null = null;
   trajectories: TrajectoryStore | null = null;
+  /** Counting lines of this (replay) run (spec §3 `done.count_lines`, §11; owner 2026-10-22, D1–D10, step 1). */
+  countLines: CountLineOutput | null = null;
   state: SessionState = { phase: 'idle', message: '', t_s: 0 };
   private listeners = new Set<() => void>();
   private analysing = false;
@@ -98,7 +100,7 @@ export class RunSession {
     const plan = loadPlan(rawPlan);
     if (Array.isArray(plan)) { this.set({ phase: 'error', message: plan.map((e) => `${e.code} ${e.message}`).join('; ') }); throw new Error(this.state.message); }
     this.plan = plan as Plan; this.rawPlan = rawPlan; this.config = config; this.resolved = resolveConfig(config);
-    this.events = []; this.snapshots = []; this.acc = []; this.series = []; this.record = null; this.lastSeries = -Infinity; this.movement = null; this.trajectories = null;
+    this.events = []; this.snapshots = []; this.acc = []; this.series = []; this.record = null; this.lastSeries = -Infinity; this.movement = null; this.trajectories = null; this.countLines = null;
     this.set({ phase: 'running', message: 'loading plan…', t_s: 0 });
     try {
       this.ready = await this.client.init(rawPlan, config, this.opts.env, { trajectories: true });
@@ -106,7 +108,7 @@ export class RunSession {
       this.replay.follow(true);
       const started = new Date().toISOString();
       let nextAcc = ACC_EVERY_S, record: RunRecord | null = null;
-      const offDone = this.client.on((m) => { if (m.type === 'done') { record = m.runRecord; if (m.movement) this.movement = m.movement; if (m.trajectories) this.trajectories = m.trajectories; } });
+      const offDone = this.client.on((m) => { if (m.type === 'done') { record = m.runRecord; if (m.movement) this.movement = m.movement; if (m.trajectories) this.trajectories = m.trajectories; if (m.count_lines) this.countLines = m.count_lines; } });
       while (!record) {
         const got = new Promise<void>((resolve, reject) => {
           const off = this.client.on((m) => {

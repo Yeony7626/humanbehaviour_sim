@@ -6,7 +6,7 @@ import type { Door, Entrance, Plan, Target } from '../plan/schema';
 import type { Posture, RunConfig, ScriptedActor } from '../config';
 import type { EventRecord } from '../record/events';
 import type { WalkGrid } from '../spatial/grid';
-import { accessRank, Router, type Place, type Route, type RouteOpts } from './route';
+import { accessRank, isCrossLeg, Router, type Place, type Route, type RouteOpts } from './route';
 import { dwellSeconds, postureOf } from './dwell';
 import { stepsOf, timeAt } from '../clock';
 import { GRIDLOCK_S, remaining, walkAlong, type Movement } from '../movement/steering';
@@ -310,7 +310,9 @@ function advance(w: World, a: Actor, step: number) {
         w.warnings.push(`W_GRIDLOCK actor ${a.id} at t=${timeAt(step, w.dt)}: entered a full cell after ${GRIDLOCK_S} s`);
       }
       const crossed = mv.doors.crossed(a.level, pts);
-      if (crossed.length && !mv.doors.tryPass(crossed.map((c) => c[0]))) { if (waiting) a.speed = 0; else hold(a, Q.door, crossed[0][0], step); return; }
+      // Only doors (kind "door") hold a token bucket; an opening, steps or ramp is crossed without a cap (§1.2).
+      const capped = crossed.filter((c) => mv.doors.capped[c[0]] === 1);
+      if (capped.length && !mv.doors.tryPass(capped.map((c) => c[0]))) { if (waiting) a.speed = 0; else hold(a, Q.door, capped[0][0], step); return; }
       release(w, a, step);
       for (const [d, k] of crossed) recordCrossing(w, a, d, pts[k + 1], step);
       a.seg_i = m.seg_i; a.s = m.s; a.x = m.x; a.y = m.y; a.heading = m.heading; a.distance_m += m.used;
@@ -318,6 +320,21 @@ function advance(w: World, a: Actor, step: number) {
       mv.relocate(a);
       if (!m.end) return; // budget spent inside this leg
       a.leg_i++; a.seg_i = 0; a.s = 0; budget = m.left / v;
+    } else if (isCrossLeg(leg)) {
+      // Steps / ramp threshold (§1.2, owner 2026-10-22, D1–D10, step 1): held at the crossing point in state 5 (the stair
+      // traversal state, keyframe v6 fields: state, s, speed) for length_m at the traversal speed, then on along the walk.
+      if (a.state !== STATE.stair) {
+        release(w, a, step);
+        a.state = STATE.stair; a.s = 0; a.x = leg.at[0]; a.y = leg.at[1];
+        mv.relocate(a); // off the floor grid while held, as on a stair
+      }
+      const v = leg.kind === 'steps' ? a.stair_speed * mv.thresholdLos(a) : a.free_speed * leg.speed_factor;
+      a.speed = v; a.s += v * budget;
+      if (a.s < leg.length_m - 1e-12) return;
+      budget = (a.s - leg.length_m) / v;
+      a.leg_i++; a.seg_i = 0; a.s = 0;
+      a.state = STATE.moving;
+      mv.relocate(a);
     } else if (leg.kind === 'stair') {
       const li = mv.linkIndex.get(leg.link)!;
       if (a.state !== STATE.stair) {

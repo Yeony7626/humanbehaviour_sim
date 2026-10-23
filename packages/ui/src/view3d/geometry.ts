@@ -50,7 +50,7 @@ class Acc {
 export function buildLevelMeshes(m: LevelModel): { key: MeshKey; geometry: BufferGeometry }[] {
   const acc: Record<MeshKey, Acc> = { slab: new Acc(), wall: new Acc(), glass: new Acc(), furniture: new Acc(), structure: new Acc(), core: new Acc() };
   for (const r of m.rooms) acc.slab.prism(r.polygon, -SLAB_T_M, -0.01);
-  for (const w of m.walls) (w.glass ? acc.glass : acc.wall).wall(w.a, w.b, w.glass ? WALL_T_M / 2 : WALL_T_M, 0, CEILING_M);
+  for (const w of m.walls) (w.glass ? acc.glass : acc.wall).wall(w.a, w.b, w.glass ? WALL_T_M / 2 : WALL_T_M, 0, w.top ?? CEILING_M);
   for (const f of m.furniture) (f.kind === 'glass' ? acc.glass : f.kind === 'structure' ? acc.structure : acc.furniture).prism(f.polygon, f.z0, f.z1);
   for (const c of m.cores) acc.core.prism(c.polygon, c.z0, c.z1);
   const out: { key: MeshKey; geometry: BufferGeometry }[] = [];

@@ -65,3 +65,17 @@ export const SCENES: Scene[] = [
     },
   },
 ];
+
+/**
+ * An imported plan (spec §11.3 "Import entry"; owner 2026-10-22, D1–D10, step 1) opens as any plan: one scene, a day of
+ * its preset (residential when it has `unit` rooms, else office; default occupancy, A), keyed by its `plan.hash`. Added to
+ * SCENES / PLANS at run time (after an import, or from IndexedDB on load); the id is stable across reloads.
+ */
+export function addImportedScene(hash: string, name: string, rawPlan: unknown, residential: boolean): string {
+  const id = `import-${hash.slice(0, 12)}`;
+  if (!SCENES.some((s) => s.id === id)) {
+    SCENES.push({ id, name: `Imported · ${name} · ${residential ? 'residential day' : 'office day'}`, plan: rawPlan, config: { preset: residential ? 'residential' : 'office', run: { ...DAY } } });
+    PLANS[id] = { name: `Imported · ${name}`, json: rawPlan };
+  }
+  return id;
+}

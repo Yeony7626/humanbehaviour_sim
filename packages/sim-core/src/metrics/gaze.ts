@@ -29,6 +29,7 @@ import { Q } from '../movement/queue';
 import { fan, seekU, truncCdf, type TruncCdf } from './gazeMath';
 import { buildLevelGeom, castRay, obstaclesAt, roomAt, sightLine, type LevelGeom, type RayStatic } from './gazeGeom';
 import { resolveElement, tauAt, tauBreaks } from '../plan/elements';
+import { isPassable, thresholdElement } from '../plan/thresholds';
 
 // ---------- public types ----------
 
@@ -121,7 +122,7 @@ export function gazeSamples(sim: Sim): GazeSample[] {
     if ((a.state === 1 || a.state === 2) && a.route) {
       const legs = a.route.legs, leg = legs[a.leg_i];
       let rest = 0;
-      for (let i = a.leg_i + 1; i < legs.length; i++) rest += legs[i].length_m;
+      for (let i = a.leg_i + 1; i < legs.length; i++) { const l = legs[i]; if (l.kind !== 'steps' && l.kind !== 'ramp') rest += l.length_m; } // a crossing's run is in its walk legs
       if (!leg) { s.lead_xy = [a.x, a.y]; s.remaining_m = 0; }
       else if (leg.kind === 'walk') {
         const m = walkAlong(leg.polyline, a.seg_i, a.s, leadS * Math.max(0, a.speed), a.x, a.y, a.heading);
@@ -229,9 +230,9 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   const levelIds = plan.levels.map((l) => l.id).filter((id) => !inRun.size || inRun.has(id));
   const roomIdx = new Map(plan.rooms.map((r, i) => [r.id, i]));
   const moverRoom = plan.rooms.map(isMoverRoom);
-  // Room-graph degree (doors + link stops) for the branch trigger.
+  // Room-graph degree (passable thresholds + link stops) for the branch trigger.
   const degree = new Map<string, number>();
-  for (const d of plan.doors) for (const r of new Set(d.rooms)) degree.set(r, (degree.get(r) ?? 0) + 1);
+  for (const d of plan.doors) if (isPassable(d)) for (const r of new Set(d.rooms)) degree.set(r, (degree.get(r) ?? 0) + 1);
   for (const v of plan.vertical_links) for (const s of v.stops) degree.set(s.room, (degree.get(s.room) ?? 0) + 1);
   // Entrance points (door midpoints, link stops) per level for the entry trigger.
   const entryPts = new Map<string, Pt[]>();
@@ -250,7 +251,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
   const levels = new Map<string, LevelState>();
   for (const id of levelIds) {
     const li = plan.levels.findIndex((l) => l.id === id);
-    const geom = buildLevelGeom(plan, li, gc.face_chunk_m, gc.furniture_top_m);
+    const geom = buildLevelGeom(plan, li, gc.face_chunk_m, gc.furniture_top_m, gc.ceiling_m);
     const fc = gc.floor_cell_m;
     const cols = Math.max(1, Math.ceil((geom.bx1 - geom.bx0) / fc - 1e-9)), rows = Math.max(1, Math.ceil((geom.by1 - geom.by0) / fc - 1e-9));
     const nF = geom.faces.length;
@@ -1017,7 +1018,8 @@ export function gazeFaceElement(faceId: string): string | null {
  * span hold 0 (A).
  */
 export function gazeFaceSpan(plan: Plan, faceId: string, ceiling_m: number, furnitureTop = 0.75): [number, number] {
-  const id = gazeFaceElement(faceId), o = id === null ? undefined : plan.obstacles.find((x) => x.id === id);
+  const th = /^th:(.*):[ab]:\d+$/.exec(faceId), td = th ? plan.doors.find((x) => x.id === th[1]) : undefined;
+  const id = gazeFaceElement(faceId), o = td ? thresholdElement(td, ceiling_m) ?? undefined : id === null ? undefined : plan.obstacles.find((x) => x.id === id);
   if (!o) return [0, ceiling_m];
   const e = resolveElement(o, furnitureTop);
   return [Math.min(e.bottom_m, ceiling_m), Math.min(e.height_m, ceiling_m)];

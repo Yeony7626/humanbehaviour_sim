@@ -74,7 +74,8 @@ export function applyVariant(base: Plan, variant: Variant, stated?: unknown): Pl
  * the sim reads from elements (§7 walk grid and VGA, §8 perch lattice) is in it.
  */
 export function walkHash(plan: Plan): string {
-  const { warnings: _w, obstacles, ...rest } = plan;
+  // count_lines left out (owner 2026-10-22, D1–D10, step 1): the model never reads them, so a count-line edit is sim_tier 1.
+  const { warnings: _w, obstacles, count_lines: _c, ...rest } = plan;
   const blocking = obstacles.filter(isBlocking).map((o) => (o.polygon ? { level: o.level, polygon: o.polygon } : { level: o.level, segment: o.segment }));
   return hashOf({ ...rest, obstacles: blocking });
 }

@@ -47,7 +47,7 @@ export { liftAwt, liftStopKeys } from './metrics/residential';
 export { vga } from './syntax/vga';
 export { graphDepth } from './syntax/graphDepth';
 // Phase 6 rework: design-question metrics (core, circulation, amenity, collaboration).
-export { designSpatial, anchorsOf, tripOf, distOf, plateLength, coreAccess, amenityAccess, crowding, elementOf, elementDelays, verticalUse, roomCategory, locatedEncounters, designStatic, designRun, arrivedDistinct, exitDoors, AMENITY_TAGS, ENCOUNTER_KINDS, type DesignSpatial, type Anchor, type Trip, type Dist, type CoreRow, type CoreLevel, type CoreAccess, type AmenityRow, type AmenityTag, type ElementKind, type ElementDelay, type VerticalUse, type RoomCategory, type EncounterKind, type EncounterCell, type LocatedEncounters, type DesignStatic, type DesignRun } from './metrics/design';
+export { designSpatial, anchorsOf, tripOf, distOf, plateLength, coreAccess, amenityAccess, crowding, elementOf, elementDelays, verticalUse, roomCategory, locatedEncounters, designStatic, designRun, arrivedDistinct, exitDoors, exitPoints, egressPlaces, AMENITY_TAGS, ENCOUNTER_KINDS, type DesignSpatial, type Anchor, type Trip, type Dist, type CoreRow, type CoreLevel, type CoreAccess, type AmenityRow, type AmenityTag, type ElementKind, type ElementDelay, type VerticalUse, type RoomCategory, type EncounterKind, type EncounterCell, type LocatedEncounters, type DesignStatic, type DesignRun, type EgressPlace } from './metrics/design';
 // P6 legibility fix (animated flow): trip purpose, directional flow grid, trips, ribbons, trajectory store.
 export { PURPOSES, PURPOSE, PURPOSE_LABEL, purposeOf, purposeOfTag, purposeOfEvent, type Purpose } from './metrics/purpose';
 export { MovementRecorder, movementBuffers, binsOf, peakWindow, sectorCounts, sectorOf, doorFlows, deskZones, zoneTile, ribbons, ribbonIndex, FLOW_CELL_M, FLOW_BIN_S, SECTORS, type FlowLevel, type TripLog, type MovementRecord, type DeskZone, type Ribbon, type RibbonIndex } from './metrics/flow';
@@ -61,8 +61,12 @@ export { resolveElement, isBlocking, isTransparent, tauAt, minTau, checkElements
 export { applyVariant, classifyVariant, walkHash, variantHash, TIER_TEXT, type Variant, type VariantEdit, type VariantClass } from './plan/variant';
 export { encodeSampleStore, decodeSampleStore, createSampleStoreWriter, storedEvent, STORE_VERSION, type SampleStore, type SampleStoreHeader, type SampleStoreHeaderIn, type SampleTick, type SampleStoreWriter } from './metrics/gazeStore';
 // Tier 2 plan edits (owner 2026-10-22, tier 2; spec §1.3 rule 12, §6, §11.2): edits on the stated file, population identity.
-export { applyEditsStated, applyPlanEdits, isPlanEdit, ROOM_SETTABLE, DOOR_SETTABLE, type PlanEdit, type AnyEdit, type EntityKind, type Dropped, type PlanEditResult } from './plan/planEdits';
+export { applyEditsStated, applyPlanEdits, isPlanEdit, ROOM_SETTABLE, DOOR_SETTABLE, COUNT_LINE_SETTABLE, type PlanEdit, type AnyEdit, type EntityKind, type Dropped, type PlanEditResult } from './plan/planEdits';
 export { droppedOf } from './plan/variant';
 export { type ElementEdit } from './plan/elementEdits';
 export { isSimplePolygon, polygonDifference, polygonUnion, splitPolygon, overlapArea, sharedBoundary, dropCollinear, signedArea, pointInPolygon, distPointSeg, edges as polygonEdges } from './geom';
 export { populationHash, type PopulationHash } from './population/populationHash';
+// Step 1 (owner 2026-10-22, D1–D10; spec §1.2, §1.3 rule 13, §6, §11): thresholds, grade levels, exits, counting lines.
+export { resolveThreshold, thresholdElement, isGrade, isExit, isPassable, isDoorKind, thresholdKind, checkThreshold, PASSABLE_KINDS, KIND_FIELDS, KIND_ONLY_FIELDS, THRESHOLD_NOUN, HALF_HEIGHT_M, RAMP_SPEED_FACTOR, type Threshold } from './plan/thresholds';
+export { createCountLines, countLineBuffers, crossing as countLineCrossing, COUNT_BIN_S, type CountLines, type CountLineOutput, type CountLineResult } from './metrics/countLines';
+export { isCrossLeg, type CrossLeg } from './actor/route';

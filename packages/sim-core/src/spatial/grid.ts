@@ -5,6 +5,7 @@
 import { distPointSeg, edges, pointInPolygon, segIntersect, subtractSegs, dist, type Pt, type Seg } from '../geom';
 import type { Plan } from '../plan/schema';
 import { isBlocking } from '../plan/elements';
+import { isPassable, resolveThreshold } from '../plan/thresholds';
 
 export interface WalkGrid {
   level: string; x0: number; y0: number; cell: number; nx: number; ny: number;
@@ -13,23 +14,41 @@ export interface WalkGrid {
   room: Int32Array;
   /** Bit d set ⇔ the move in DIRS[d] from this cell is legal. */
   nbr: Uint8Array;
-  /** Room boundaries minus door segments, plus blocking polygon edges and blocking segments: what a straight line may not cross. */
+  /** Room boundaries minus passable threshold segments, plus blocking polygon edges and blocking segments: what a straight line may not cross. */
   walls: Seg[];
   /** Door segments on this level (what a boundary crossing must pass through). */
   doors: Seg[];
   /** Grid-build warnings (§7): `W_ELEMENT_NO_CELL` for a blocking polygon that contains no walk-cell centre. */
   warnings: string[];
+  /**
+   * Steps / ramp crossing cost (§1.2 "the route cost adds that time"; owner 2026-10-22, D1–D10, step 1): extra A* cost [m]
+   * per legal move (key cell × 8 + dir) that crosses a steps or ramp threshold, = its traversal time × walking speed.
+   * Absent on a level with neither, so every legacy route is unchanged.
+   */
+  penalty?: Map<number, number>;
+  /** The same level with steps closed (a wheelchair actor never takes steps, §1.2); built only when the level has steps. */
+  noSteps?: WalkGrid;
+}
+
+/** Options of a walk grid (§7 as generalised, §1.2 steps / ramp). */
+export interface GridOptions {
+  /** Steps thresholds stay wall (the wheelchair grid). */
+  closeSteps?: boolean;
+  /** Speeds converting a steps / ramp traversal time into A* metres (defaults 1.34 m/s walking, 0.48 m/s on stairs, §2.1). */
+  walk_mps?: number; stair_mps?: number;
 }
 
 export const DIRS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
 
-export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
+export function buildGrid(plan: Plan, level: string, cell: number, opts: GridOptions = {}): WalkGrid {
   const eps = plan.epsilon_m;
   const rooms = plan.rooms.map((r, i) => [r, i] as const).filter(([r]) => r.level === level);
   const blocking = plan.obstacles.filter((o) => o.level === level && isBlocking(o));
   const polyEls = blocking.filter((o) => o.polygon), polys = polyEls.map((o) => o.polygon!);
   const segs = blocking.flatMap((o) => (o.segment ? [o.segment] : []));
-  const doors = plan.doors.filter((d) => d.level === level).map((d) => d.segment);
+  // Passable thresholds (door, opening, steps, ramp) open the boundary; glazed and half stay wall (§7 generalised).
+  const opens = (d: Plan['doors'][number]) => isPassable(d) && !(opts.closeSteps && d.kind === 'steps');
+  const doors = plan.doors.filter((d) => d.level === level && opens(d)).map((d) => d.segment);
   const xs = rooms.flatMap(([r]) => r.polygon.map((p) => p[0])), ys = rooms.flatMap(([r]) => r.polygon.map((p) => p[1]));
   const x0 = xs.length ? Math.min(...xs) : 0, y0 = ys.length ? Math.min(...ys) : 0;
   const nx = xs.length ? Math.ceil((Math.max(...xs) - x0) / cell) : 0, ny = ys.length ? Math.ceil((Math.max(...ys) - y0) / cell) : 0;
@@ -58,7 +77,7 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
   // joining door, so it may cross no boundary at all (a diagonal clipping another room's corner is dropped). Cells
   // outside every room are not walkable and have no moves, so `outside` doors never open an interior crossing.
   const tol = eps + cell / 2;
-  const levelDoors = plan.doors.filter((d) => d.level === level);
+  const levelDoors = plan.doors.filter((d) => d.level === level && opens(d));
   const joining = new Map<string, Seg[]>();
   const doorsJoining = (a: number, b: number) => {
     const key = a < b ? `${a},${b}` : `${b},${a}`;
@@ -92,6 +111,24 @@ export function buildGrid(plan: Plan, level: string, cell: number): WalkGrid {
         if (legalCrossing(move, room[i], room[j]) && !segs.some((s) => meets(move, s))) nbr[i] |= 1 << d;
       }
     }
+  // Steps / ramp crossing cost on the legal moves that cross them (A* only; the hold itself is a route leg, actor/route.ts).
+  const held = levelDoors.map(resolveThreshold).filter((t) => t.crossing);
+  if (held.length) {
+    const walk = opts.walk_mps ?? 1.34, stair = opts.stair_mps ?? 0.48;
+    const pen = new Map<number, number>();
+    for (let i = 0; i < nx * ny; i++)
+      for (let d = 0; d < 8; d++) {
+        if (!(nbr[i] & (1 << d))) continue;
+        const move: Seg = [centre(g, i), centre(g, i + DIRS[d][1] * nx + DIRS[d][0])];
+        let extra = 0;
+        for (const t of held) {
+          const c = t.crossing!, seg = plan.doors.find((x) => x.id === t.id)!.segment;
+          if (segIntersect(move, seg)) extra += (c.mode === 'steps' ? c.length_m / stair : c.length_m / (walk * c.speed_factor)) * walk;
+        }
+        if (extra > 0) pen.set(i * 8 + d, extra);
+      }
+    g.penalty = pen;
+  }
   return g;
 }
 
@@ -167,7 +204,7 @@ export function findPath(g: WalkGrid, from: Pt, to: Pt, forbidden?: Uint8Array):
       if (!(g.nbr[i] & (1 << d))) continue;
       const j = i + DIRS[d][1] * g.nx + DIRS[d][0];
       if (forbidden && forbidden[g.room[j]]) continue;
-      const c = gs[i] + (d < 4 ? g.cell : g.cell * Math.SQRT2);
+      const c = gs[i] + (d < 4 ? g.cell : g.cell * Math.SQRT2) + (g.penalty?.get(i * 8 + d) ?? 0);
       if (c < gs[j]) { gs[j] = c; prev[j] = i; heap.push(j, c + h(j)); }
     }
   }

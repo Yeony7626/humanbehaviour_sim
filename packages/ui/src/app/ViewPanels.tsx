@@ -6,7 +6,7 @@
 import { losClass, type Plan, type Pt, type RunConfig } from '@behavior-sim/sim-core';
 import { fmt } from '../charts/format';
 import { hhmm } from '../charts/core';
-import { doorGeom, RATE_UNIT } from '../layers/movement';
+import { doorGeom, RATE_UNIT, rateUnit } from '../layers/movement';
 import type { Answer } from './design/findings';
 import { queuesAt } from '../view/PlanRenderer';
 import type { RunSession } from './session';
@@ -133,13 +133,13 @@ export function flowAnswer(c: FlowController, plan: Plan, cfg: RunConfig, start_
   const b = c.busiest();
   if (!b) return { found: 'nobody walks in this window', change: 'Change: none', ribbonsOnly: false };
   const n = busyText(b.n), geo = doorGeom(plan), g = b.door ? geo.get(b.door) : undefined;
-  const what = b.kind === 'door' ? 'door' : 'corridor';
+  const what = b.kind === 'door' ? g?.noun ?? 'door' : 'corridor'; // the threshold kind's noun (§11.3)
   if (c.mode === 'clock') {
     return { found: `the busiest ${what} so far (day ${c.clockFlow?.seed ?? 1}, to ${hhmm(start_s + c.clock.t)}) is ${b.name}, ${n} people so far${c.normLabel}`, change: 'Change: none flagged (crowding is graded in the peak-hour and whole-day windows)', ribbonsOnly: false, headline: n };
   }
   const spots = busiestSpots(plan, v, cfg, 5, c.norm), worst = spots.reduce<string>((w, s) => (s.los > w ? s.los : w), 'A');
   const rate = b.kind === 'door' && g && !g.open && g.width > 0 ? ((b.inn ?? 0) + (b.out ?? 0)) / (c.norm || 1) / 60 / g.width : NaN;
-  const busy = `the busiest ${what} is ${b.name}, ${n} people/h${c.normLabel}${c.mode === 'day' ? ' on an average hour' : ''}${Number.isFinite(rate) ? `, ${fmt(rate, 1)} ${RATE_UNIT}` : ''}`;
+  const busy = `the busiest ${what} is ${b.name}, ${n} people/h${c.normLabel}${c.mode === 'day' ? ' on an average hour' : ''}${Number.isFinite(rate) ? `, ${fmt(rate, 1)} ${rateUnit(g?.noun)}` : ''}`;
   const when = c.mode === 'peak' ? 'at the busiest hour' : 'on an average hour of the day';
   if (worst === 'A') return { found: `all doors and corridors flow freely ${when}; ${busy}`, change: 'Change: none', ribbonsOnly: false, headline: n };
   const top = spots.find((s) => s.los === worst)!;

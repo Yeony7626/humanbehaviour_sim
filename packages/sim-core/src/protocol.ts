@@ -6,6 +6,7 @@ import type { MovementRecord } from './metrics/flow';
 import type { TrajectoryStore } from './record/trajectory';
 import type { HeldRecord } from './metrics/held';
 import type { GazeOutput } from './metrics/gaze';
+import type { CountLineOutput } from './metrics/countLines';
 
 export type AccumulatorName = 'dwell' | 'flow' | 'density' | 'occupancy';
 
@@ -13,7 +14,7 @@ export interface SimEnv { run_id?: string; build_hash?: string; engine?: string 
 
 export type ToWorker =
   /** `movement` (optional, P6 animated flow): record the directional flow grid and trips (default on) and the 1 s trajectory store (default off); returned on `done`. Read-only observers: the run and its log are unchanged. */
-  | { type: 'init'; runId: string; plan: unknown; config: PartialRunConfig; env?: SimEnv; movement?: { flow?: boolean; trajectories?: boolean; /** Held-in-a-crowd observer (owner decision 2026-10-20, item 3), on unless false. */ held?: boolean } }
+  | { type: 'init'; runId: string; plan: unknown; config: PartialRunConfig; env?: SimEnv; movement?: { flow?: boolean; trajectories?: boolean; /** Held-in-a-crowd observer (owner decision 2026-10-20, item 3), on unless false. */ held?: boolean; /** Counting lines (§11; owner 2026-10-22, D1–D10, step 1), on unless false. */ count_lines?: boolean } }
   | { type: 'start'; runId: string; headless?: boolean }
   | { type: 'pause'; runId: string }
   | { type: 'step'; runId: string; n: number }
@@ -34,7 +35,7 @@ export type FromWorker =
   | { type: 'accumulators'; runId: string; which: AccumulatorName[]; t_s: number; buffers: Record<string, Float32Array> }
   | { type: 'progress'; runId: string; t_s: number; steps_per_wall_s: number }
   | { type: 'seeked'; runId: string; t_s: number }
-  | { type: 'done'; runId: string; runRecord: RunRecord; movement?: MovementRecord; trajectories?: TrajectoryStore; held?: HeldRecord }
+  | { type: 'done'; runId: string; runRecord: RunRecord; movement?: MovementRecord; trajectories?: TrajectoryStore; held?: HeldRecord; /** §3, §11 counting lines (owner 2026-10-22, D1–D10, step 1): read-only observer of the first forward pass; headless runs too. */ count_lines?: CountLineOutput }
   /** §3, §11.1 (owner 2026-10-20, gaze): posted once after `done` when `config.gaze.enabled`, headless runs too. */
   | { type: 'gaze'; runId: string; output: GazeOutput }
   /** §3, §11.2 (owner 2026-10-20, elements): the run's gaze sample store (gazeStore.ts), posted once after `done` when `config.gaze.enabled` (headless too), transferred; read-only like `gaze`. */

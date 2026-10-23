@@ -14,7 +14,8 @@ export const SLAB_T_M = 0.2;
 export const LIFT_CAR_W_M = 2.0;
 export const LIFT_CAR_D_M = 2.2;
 
-export interface WallSeg { a: Pt; b: Pt; glass: boolean }
+/** `top`: a half-height wall (a half threshold, §11.3: to its height_m); absent = full height. */
+export interface WallSeg { a: Pt; b: Pt; glass: boolean; top?: number }
 /** Vertical prism over a plan polygon; z relative to the level floor. */
 export interface Prism { id: string; polygon: Pt[]; z0: number; z1: number; kind: string }
 export interface LevelModel {
@@ -130,6 +131,13 @@ export function wallSegments(plan: Plan, levelId: string, glass: Set<string> = n
     const pt = (t: number): Pt => [L.dx * t - L.dy * L.c, L.dy * t + L.dx * L.c];
     for (const [t0, t1] of s) if (t1 - t0 > 1e-3) out.push({ a: pt(t0), b: pt(t1), glass: false });
     for (const [t0, t1] of g) if (t1 - t0 > 1e-3) out.push({ a: pt(t0), b: pt(t1), glass: true });
+  }
+  // Thresholds (§11.3 "On screen", 3D; owner 2026-10-22, D1–D10, step 1): every threshold cuts the wall above; a glazed one
+  // is drawn translucent full height, a half one to its height_m; door, opening, steps and ramp stay empty.
+  for (const d of plan.doors) {
+    if (d.level !== levelId) continue;
+    if (d.kind === 'glazed') out.push({ a: d.segment[0], b: d.segment[1], glass: true });
+    if (d.kind === 'half') out.push({ a: d.segment[0], b: d.segment[1], glass: false, top: d.height_m ?? 1.1 });
   }
   return out;
 }
