@@ -95,6 +95,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly, nearestObstacle } from './shared.js';
 import { figureKit } from './scalefigures.js';
 import polygonClipping from 'https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm';
@@ -145,15 +148,25 @@ function build() {
   const ids = new Set(findingRooms(FINDINGS[current - 1]));
   const flat = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   flat.userData.outlineParameters = { visible: false };
-  const edgeMat = new THREE.LineBasicMaterial({ color: pal.edge });
-  const solids = [], edges = [], accentSolids = [];
-  const add = (geo, list = solids) => { list.push(geo); edges.push(new THREE.EdgesGeometry(geo, 25)); };
+  // Line weights, heaviest to lightest, like a drawing set: section cut, slab, wall profile, furniture, chairs/swings.
+  const L = { cut: [], slab: [], profile: [], furn: [], chair: [], swing: [] };
+  const solids = [];
+  const add = (geo, cls) => {
+    solids.push(geo);
+    const p = new THREE.EdgesGeometry(geo, 25).attributes.position.array, e = 0.01;
+    for (let i = 0; i < p.length; i += 6) {
+      const z0 = p[i + 2], z1 = p[i + 5], seg = p.slice(i, i + 6);
+      if (cls === 'wall') L[Math.abs(z0 - wallH) < e && Math.abs(z1 - wallH) < e ? 'cut' : 'profile'].push(...seg);
+      else if (cls === 'slab') { if (!(Math.abs(z0) < e && Math.abs(z1) < e)) L.slab.push(...seg); } // room lines on the floor are not drawn
+      else L[cls].push(...seg);
+    }
+  };
   const place = (geo, x, y, z, rz = 0) => geo.rotateZ(rz).translate(x, y, z);
 
   // slab, cut: white top, black section edge
   for (const r of D.rooms) { // slab follows the plate: one cut piece per room
     const s = new THREE.Shape(r.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.35), pal.floor, pal.cap, pal.cap));
+    add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.35), pal.floor, pal.cap, pal.cap), 'slab');
   }
   // finding floor tint
   for (const r of D.rooms) if (ids.has(r.id)) {
@@ -166,34 +179,39 @@ function build() {
   for (const [outer, ...holes] of wallOutline) {
     const ring = (r) => r.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
     const s = new THREE.Shape(ring(outer)); s.holes = holes.map((h) => new THREE.Path(ring(h)));
-    add(tone(new THREE.ExtrudeGeometry(s, { depth: wallH, bevelEnabled: false }), pal.cap, pal.sideA, pal.sideB));
+    add(tone(new THREE.ExtrudeGeometry(s, { depth: wallH, bevelEnabled: false }), pal.cap, pal.sideA, pal.sideB), 'wall');
   }
   // furniture: the fixture's obstacles; accent where the finding is
   for (const o of D.obstacles) {
     const s = new THREE.Shape(o.poly.map(([x, y]) => new THREE.Vector2(x, y)));
     const h = Math.min(o.h ?? 0.74, 1.4), [cx, cy] = centroid(o.poly);
     const inF = [...ids].some((id) => inPoly(roomById.get(id).poly, cx, cy));
-    add(inF ? tone(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), pal.accent, pal.accent, pal.accent) : tone(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), pal.top, pal.sideA, pal.sideB));
+    add(inF ? tone(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), pal.accent, pal.accent, pal.accent) : tone(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), pal.top, pal.sideA, pal.sideB), 'furn');
   }
   // chairs at seats and desks
   for (const t of D.targets) if (t.type === 'seat' || t.type === 'desk') {
-    add(tone(place(new THREE.BoxGeometry(0.46, 0.46, 0.45), t.p[0], t.p[1], 0.225), pal.top, pal.sideA, pal.sideB));
+    add(tone(place(new THREE.BoxGeometry(0.46, 0.46, 0.45), t.p[0], t.p[1], 0.225), pal.top, pal.sideA, pal.sideB), 'chair');
   }
   world.add(new THREE.Mesh(mergeGeometries(solids), flat));
-  world.add(new THREE.LineSegments(mergeGeometries(edges), edgeMat));
 
   // door swings on the floor, hairline
-  const arcPts = [];
   for (const d of doors) {
     if (d.open || !d.arc) continue;
     for (const [h, ux, uy, w] of d.leaves) {
       const a0 = Math.atan2(d.ny, d.nx), a1 = Math.atan2(uy, ux); let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-      arcPts.push(h[0], h[1], 0.02, h[0] + d.nx * w, h[1] + d.ny * w, 0.02);
-      for (let i = 0; i < 10; i++) { const u = a0 + (da * i) / 10, v = a0 + (da * (i + 1)) / 10; arcPts.push(h[0] + Math.cos(u) * w, h[1] + Math.sin(u) * w, 0.02, h[0] + Math.cos(v) * w, h[1] + Math.sin(v) * w, 0.02); }
+      L.swing.push(h[0], h[1], 0.02, h[0] + d.nx * w, h[1] + d.ny * w, 0.02);
+      for (let i = 0; i < 10; i++) { const u = a0 + (da * i) / 10, v = a0 + (da * (i + 1)) / 10; L.swing.push(h[0] + Math.cos(u) * w, h[1] + Math.sin(u) * w, 0.02, h[0] + Math.cos(v) * w, h[1] + Math.sin(v) * w, 0.02); }
     }
   }
-  const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(arcPts, 3));
-  world.add(new THREE.LineSegments(ag, new THREE.LineBasicMaterial({ color: pal.edge, transparent: true, opacity: 0.55 })));
+  // weighted lines: [class, width in CSS px, how far the ink fades toward the paper]
+  const ink = col(pal.edge), paper = col(pal.top);
+  for (const [cls, w, fade] of [['cut', 2.0, 0], ['slab', 1.4, 0], ['profile', 0.9, 0], ['furn', 0.7, 0.2], ['chair', 0.5, 0.4], ['swing', 0.5, 0.55]]) {
+    if (!L[cls].length) continue;
+    const m = new LineMaterial({ color: ink.clone().lerp(paper, fade), linewidth: w * renderer.getPixelRatio() });
+    m.userData.outlineParameters = { visible: false };
+    m.resolution.copy(renderer.getDrawingBufferSize(new THREE.Vector2()));
+    world.add(new LineSegments2(new LineSegmentsGeometry().setPositions(L[cls]), m));
+  }
 
   // through-route trails: accent dashes on the floor
   for (const p of people.filter((p) => p.kind === 'walking' && p.through)) {
@@ -270,6 +288,8 @@ function size() {
   const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false);
   const s = Math.max(bbox.w, bbox.h) * 0.62, a = w / h;
   cam.left = -s * a; cam.right = s * a; cam.top = s; cam.bottom = -s; cam.updateProjectionMatrix();
+  const res = renderer.getDrawingBufferSize(new THREE.Vector2()); // weighted lines are sized in screen pixels
+  world?.traverse((o) => { if (o.material?.isLineMaterial) o.material.resolution.copy(res); });
 }
 drawList(); setAngle(0, true); applyPalette('orange'); size();
 addEventListener('resize', size);
