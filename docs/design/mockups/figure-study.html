@@ -12,54 +12,47 @@
   canvas { display: block; width: 100%; height: 100%; }
   header { position: fixed; left: 28px; top: 24px; }
   h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
-  p { margin: 6px 0 0; font-size: 13.5px; color: var(--ink2); max-width: 56ch; line-height: 1.45; }
-  #status { position: fixed; right: 28px; top: 28px; font-size: 13px; color: var(--ink2); }
+  p { margin: 6px 0 0; font-size: 13.5px; color: var(--ink2); max-width: 58ch; line-height: 1.45; }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<header><h1>Figure study</h1><p>Rigged 3D people drawn like architectural scale figures: white skin, grey clothing fills, black outline. Real walk and idle motion from the rig. Drag to turn.</p></header>
-<div id="status">loading people…</div>
+<header><h1>Figure study</h1><p>Our own 3D scale figures, generated from code: varied bodies, clothes and hair, posed standing, walking, talking, on the phone, with a cup, seated and typing. Drawn with white skin, flat greys and a black outline. Drag to turn, scroll to zoom.</p></header>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
-import { loadPeople, POSES, SEATED } from './people3d.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { figureKit, SEATED } from './scalefigures.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0xffffff);
-const effect = new OutlineEffect(renderer, { defaultThickness: 0.006, defaultColor: [0.1, 0.1, 0.1] });
+const effect = new OutlineEffect(renderer, { defaultThickness: 0.005, defaultColor: [0.1, 0.1, 0.1] });
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100); cam.up.set(0, 0, 1);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-floor.material.userData.outlineParameters = { visible: false }; scene.add(floor);
-const fe = new THREE.LineSegments(new THREE.EdgesGeometry(floor.geometry), new THREE.LineBasicMaterial({ color: 0x1b1b1b })); scene.add(fe);
+const kit = figureKit(THREE, mergeGeometries);
+const white = new THREE.MeshBasicMaterial({ color: 0xffffff }); white.userData.outlineParameters = { visible: false };
+const line = new THREE.LineBasicMaterial({ color: 0x1b1b1b });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.6), white); scene.add(floor);
+scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(floor.geometry), line));
 
-const people = await loadPeople(THREE);
-document.getElementById('status').textContent = '';
-const names = Object.keys(POSES), list = [];
-names.forEach((pose, i) => {
-  for (const row of [-0.7, 0.7]) {
-    const x = (i - (names.length - 1) / 2) * 1.35;
-    const p = people.make(pose, { tone: (i + (row > 0 ? 2 : 0)) % 4, h: row > 0 ? 1.04 : 0.97 });
-    p.place(x, row, -0.6);
-    scene.add(p.root); list.push(p);
-    if (SEATED.has(pose)) {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.45), new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }));
-      c.material.userData.outlineParameters = { visible: false };
-      c.position.set(x + Math.cos(-0.6) * 0.12, row + Math.sin(-0.6) * 0.12, 0.225); scene.add(c);
-      const e = new THREE.LineSegments(new THREE.EdgesGeometry(c.geometry), new THREE.LineBasicMaterial({ color: 0x1b1b1b })); e.position.copy(c.position); scene.add(e);
-    }
+const poses = Object.keys(kit.POSES), A = -0.6;
+[-1.5, 0, 1.5].forEach((row, r) => poses.forEach((pose, i) => {
+  const x = (i - (poses.length - 1) / 2) * 1.35, id = r * 17 + i * 3 + 1;
+  scene.add(kit.make(r === 2 ? 'stand' : pose, id).place(x, row, A).root);
+  if (r !== 2 && SEATED.has(pose)) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.45), white);
+    c.position.set(x - Math.cos(A) * 0.02, row - Math.sin(A) * 0.02, 0.225); scene.add(c);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(c.geometry), line); e.position.copy(c.position); scene.add(e);
   }
-});
+}));
 
 const controls = new OrbitControls(cam, canvas); controls.target.set(0, 0, 0.8);
-const EL = Math.atan(1 / Math.SQRT2); cam.position.set(-10, -14, 11);
-function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); const s = 2.6, a = w / h; cam.left = -s * a; cam.right = s * a; cam.top = s; cam.bottom = -s; cam.zoom = Math.min(1.1, a / 2.0); cam.updateProjectionMatrix(); }
+cam.position.set(-10, -14, 11);
+function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); const s = 3.0, a = w / h; cam.left = -s * a; cam.right = s * a; cam.top = s; cam.bottom = -s; cam.zoom = Math.min(1.1, a / 2.0); cam.updateProjectionMatrix(); }
 size(); addEventListener('resize', size);
-const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => { const dt = clock.getDelta(); for (const p of list) p.update(dt); controls.update(); effect.render(scene, cam); });
+renderer.setAnimationLoop(() => { controls.update(); effect.render(scene, cam); });
 </script>
 </body>
 </html>

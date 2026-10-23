@@ -92,7 +92,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly } from './shared.js';
-import { loadPeople } from './people3d.js';
+import { figureKit } from './scalefigures.js';
 
 const D = window.SEAGRAM;
 // Palettes drawn from the owner's references: orange on white, mustard on forest green, red on grey.
@@ -123,7 +123,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000); cam.up.set(0, 0, 1);
 const effect = new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: [0.1, 0.1, 0.1] });
-const crowd = await loadPeople(THREE);
+const kit = figureKit(THREE, mergeGeometries);
 let world;
 
 function build() {
@@ -191,15 +191,14 @@ function build() {
   // people: rigged 3D figures, posed; outlined by the outline pass, the building is not
   const rnd = (i) => ((Math.sin(i * 91.7) * 43758.5) % 1 + 1) % 1;
   people.forEach((p, i) => {
-    const o = { tone: Math.floor(rnd(i + 7) * 4), h: 0.95 + rnd(i + 1) * 0.1 };
-    const put = (pose, x, y, a) => world.add(crowd.make(pose, o).place(x, y, a).root);
+    const put = (pose, x, y, a, k = 0) => world.add(kit.make(pose, i * 2 + k).place(x, y, a).root);
     if (p.kind === 'seated') {
       const r = D.rooms.find((r) => inPoly(r.poly, p.p[0], p.p[1])), [cx, cy] = r ? centroid(r.poly) : [p.p[0] + 1, p.p[1]];
       const a = Math.atan2(cy - p.p[1], cx - p.p[0]); // facing into the room: desks are not drawn in the fixture
       put(rnd(i + 3) > 0.4 ? 'type' : 'sit', p.p[0] - Math.cos(a) * 0.1, p.p[1] - Math.sin(a) * 0.1, a);
     } else if (p.kind === 'talking') {
       const [u, w] = p.pair, a = Math.atan2(w[1] - u[1], w[0] - u[0]);
-      put('talk', u[0], u[1], a); put(rnd(i) > 0.5 ? 'cup' : 'stand', w[0], w[1], a + Math.PI);
+      put('talk', u[0], u[1], a); put(rnd(i) > 0.5 ? 'cup' : 'phone', w[0], w[1], a + Math.PI, 1);
     } else {
       const b = p.p, n = p.at(Math.min(1, p.f + 0.02));
       put(i % 2 ? 'walkA' : 'walkB', b[0], b[1], Math.atan2(n[1] - b[1], n[0] - b[0]));
