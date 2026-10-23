@@ -130,6 +130,61 @@ export function nearestObstacle([x, y]) {
 }
 const clearOf = (p, buf) => nearestObstacle(p).d >= buf;
 const segClear = (a, b, buf) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25); for (let i = 1; i < n; i++) if (!clearOf([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], buf)) return false; return true; };
+// ---------- the through-route, from plan geometry (not simulation flows) ----------
+// Walking paths across a room on a 0.25 m grid that keeps 0.35 m clear of furniture: from each door to circulation
+// (corridor, lobby, reception) to every door into the rooms beyond. Pinch points: where the clear width on the
+// path drops under about 1.1 m.
+const CIRC = new Set(['corridor', 'elevator-lobby', 'reception']);
+export function throughRoute(roomId) {
+  const room = roomById.get(roomId), P = room.poly, cell = 0.25;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const nx = Math.ceil((x1 - x0) / cell), ny = Math.ceil((y1 - y0) / cell), N = nx * ny;
+  const cx = (i) => x0 + (i % nx + 0.5) * cell, cy = (i) => y0 + (Math.floor(i / nx) + 0.5) * cell;
+  const clear = new Float32Array(N);
+  for (let i = 0; i < N; i++) clear[i] = inPoly(P, cx(i), cy(i)) ? Math.min(nearestObstacle([cx(i), cy(i)]).d, 3) : -1;
+  const ok = (i) => clear[i] >= 0.35;
+  const snap = ([x, y]) => { let best = -1, bd = Infinity; for (let i = 0; i < N; i++) if (ok(i)) { const d = (cx(i) - x) ** 2 + (cy(i) - y) ** 2; if (d < bd) { bd = d; best = i; } } return best; };
+  const inward = (d) => { const s = inPoly(P, d.mid[0] + d.nx * 0.4, d.mid[1] + d.ny * 0.4) ? 1 : -1; return [d.mid[0] + s * d.nx * 0.4, d.mid[1] + s * d.ny * 0.4]; };
+  const other = (d) => roomById.get(d.rooms.find((r) => r !== roomId));
+  const ds = doorsOnto(roomId), entries = ds.filter((d) => { const o = other(d); return o && (o.circ || CIRC.has(o.tag)); }), dests = ds.filter((d) => !entries.includes(d));
+  // A* on the grid; cost favours clearance so paths keep to the open aisles
+  function astar(s, g) {
+    const gs = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), open = [[0, s]], done = new Uint8Array(N);
+    gs[s] = 0;
+    while (open.length) {
+      let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+      const [, c] = open.splice(bi, 1)[0]; if (c === g) break; if (done[c]) continue; done[c] = 1;
+      const ci = c % nx, cj = Math.floor(c / nx);
+      for (const [di, dj, w] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]]) {
+        const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
+        const n = nj * nx + ni; if (!ok(n) || done[n]) continue;
+        const t = gs[c] + w * (1 + 0.6 / Math.max(0.35, clear[n]));
+        if (t < gs[n]) { gs[n] = t; from[n] = c; open.push([t + Math.hypot(cx(n) - cx(g), cy(n) - cy(g)) / cell, n]); }
+      }
+    }
+    if (from[g] < 0 && g !== s) return null;
+    const path = []; for (let c = g; c >= 0; c = from[c]) path.push(c); return path.reverse();
+  }
+  const visible = (a, b) => { const n = Math.ceil(Math.hypot(cx(b) - cx(a), cy(b) - cy(a)) / (cell * 0.5)); for (let k = 1; k < n; k++) { const x = cx(a) + ((cx(b) - cx(a)) * k) / n, y = cy(a) + ((cy(b) - cy(a)) * k) / n, i = Math.floor((y - y0) / cell) * nx + Math.floor((x - x0) / cell); if (!ok(i)) return false; } return true; };
+  const paths = [], pinchCells = [];
+  for (const dst of dests) {
+    const g = snap(inward(dst));
+    let best = null;
+    for (const en of entries) { const s = snap(inward(en)), p = s >= 0 && g >= 0 ? astar(s, g) : null; if (p && (!best || p.length < best.p.length)) best = { p, en }; }
+    if (!best) continue;
+    const pts = [best.p[0]]; // string-pull to a clean polyline
+    for (let k = 1; k < best.p.length; k++) if (!visible(pts[pts.length - 1], best.p[k])) pts.push(best.p[k - 1]);
+    pts.push(best.p[best.p.length - 1]);
+    for (const c of best.p) if (clear[c] < 0.55) pinchCells.push(c);
+    paths.push({ pts: [best.en.mid, ...pts.map((c) => [cx(c), cy(c)]), dst.mid], dest: other(dst)?.id, door: dst.id });
+  }
+  const pinches = [];
+  for (const c of pinchCells) { const p = [cx(c), cy(c)]; if (!pinches.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.6)) pinches.push(p); }
+  return { paths, pinches: pinches.slice(0, 8), entries: entries.map((d) => d.id), beyond: [...new Set(paths.map((p) => p.dest).filter(Boolean))] };
+}
+export const routeF1 = throughRoute(findingRooms(FINDINGS[0])[0]);
+
 export const people = (() => {
   const rnd = mulberry(540), out = [];
   for (const t of D.targets) {
@@ -153,8 +208,8 @@ export const people = (() => {
     }
     return res;
   };
-  const f1 = findingRooms(FINDINGS[0])[0];
-  out.push(...route(f1, 9));
+  // three walkers on the finding room's routes, the same density as a corridor: illustrative, not extra evidence
+  routeF1.paths.filter((_, k) => k % 6 === 0).slice(0, 3).forEach((r) => out.push({ kind: 'walking', path: r.pts, f: 0.3 + rnd() * 0.4, through: true }));
   for (const r of rooms.filter((r) => r.tag === 'corridor' || r.tag === 'elevator-lobby')) out.push(...route(r.id, 3).map((w) => ({ ...w, through: false })));
   for (const r of rooms.filter((r) => r.tag === 'open-plan' || r.tag === 'cafe-kitchen')) {
     const c = centroid(r.poly);

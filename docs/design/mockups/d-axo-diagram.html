@@ -7,73 +7,87 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #ffffff; --ink: #1b1b1b; --ink2: #6b6b6b; --rule: #1b1b1b; --accent: #f0641e; --panel: #ffffff; }
+  :root { --bg: #ffffff; --ink: #1b1b1b; --ink2: #6b6b6b; --ink3: #9a9a9a; --rule: #1b1b1b; --accent: #f0641e; --accentText: #d4520f; --panel: #ffffff; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: 'Geist', system-ui, sans-serif; transition: background .4s; }
   ::selection { background: var(--accent); color: #fff; }
   .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; }
-  .stage { position: relative; min-width: 0; }
+  .stage { position: relative; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) 44px; }
+  .canvasWrap { position: relative; min-height: 0; }
   canvas { display: block; width: 100%; height: 100%; }
-  svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .callout { position: absolute; width: 250px; pointer-events: none; background: var(--panel); border: 1px solid var(--rule); padding: 10px 12px 11px; }
-  .callout .n { font-weight: 700; font-size: 13px; color: var(--accent); }
-  .callout .t { font-weight: 600; font-size: 16px; line-height: 1.25; margin: 2px 0 4px; text-wrap: balance; }
-  .callout .v { font-size: 13px; color: var(--ink2); line-height: 1.4; }
-  .callout .v b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .views { position: absolute; left: 28px; bottom: 24px; display: flex; gap: 0; border: 1px solid var(--rule); }
-  .views button, .pal button { font: inherit; font-size: 12.5px; font-weight: 500; background: var(--panel); color: var(--ink); border: 0; padding: 8px 12px; cursor: pointer; }
-  .views button + button { border-left: 1px solid var(--rule); }
-  .views button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
-  .views button:focus-visible, .pal button:focus-visible, .f:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .north { position: absolute; left: 28px; top: 26px; }
-  aside { border-left: 1px solid var(--rule); background: var(--panel); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; transition: background .4s; }
-  aside > * { padding: 26px 26px 22px; }
+  svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .callout { position: absolute; width: 236px; pointer-events: none; background: var(--panel); padding: 10px 12px; }
+  .callout .n { font-weight: 600; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accentText); }
+  .callout .t { font-weight: 600; font-size: 15px; line-height: 19px; margin: 3px 0 4px; text-wrap: balance; }
+  .callout .v { font-size: 12px; color: var(--ink2); line-height: 1.45; font-variant-numeric: tabular-nums; }
+  .callout .v b { color: var(--ink); font-weight: 600; }
+  .tag { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--panel); color: var(--ink); border: 1.2px solid var(--ink); cursor: pointer; padding: 0; font-family: inherit; }
+  .tag.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stamp { position: absolute; left: 68px; top: 32px; font-size: 11.5px; color: var(--ink2); }
+  .sbl { position: absolute; transform: translate(-50%, 4px); font-size: 10.5px; color: var(--ink2); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .north { position: absolute; left: 28px; top: 24px; color: var(--ink); }
+  .bar { display: flex; align-items: center; gap: 22px; padding: 0 28px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: var(--panel); font-size: 12px; }
+  .bar button { font: inherit; background: none; border: 0; padding: 4px 0; color: var(--ink2); cursor: pointer; border-bottom: 1.5px solid transparent; }
+  .bar button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .bar button:focus-visible, .f:focus-visible, .dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bar .sep { flex: 1; }
+  aside { border-left: 1px solid var(--rule); background: var(--panel); display: flex; flex-direction: column; min-height: 0; overflow: auto; transition: background .4s; }
+  header { padding: 26px 26px 20px; border-bottom: 1px solid var(--rule); }
   h1 { margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
   .sub { margin: 8px 0 0; font-size: 13.5px; color: var(--ink2); line-height: 1.45; }
-  .list { overflow: auto; border-top: 1px solid var(--rule); padding-top: 8px; }
-  .f { display: grid; grid-template-columns: 22px 1fr; gap: 0 12px; padding: 14px 0; cursor: pointer; }
-  .f + .f { border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
-  .f .k { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink2); }
-  .f.on .k { color: var(--accent); }
-  .f h2 { margin: 0; font-size: 15px; line-height: 1.3; font-weight: 600; }
-  .f p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); }
-  .f:not(.on) p { display: none; }
-  .f .mv { margin-top: 8px; font-size: 13px; line-height: 1.4; }
-  .f .mv span { color: var(--accent); font-weight: 600; }
-  .f:not(.on) .mv { display: none; }
+  .list { padding: 6px 26px 0; }
+  .f { display: grid; grid-template-columns: 22px 1fr; gap: 0 12px; padding: 13px 0; cursor: pointer; }
+  .f + .f { border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+  .f .k { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink3); padding-top: 1px; }
+  .f.on .k { color: var(--accentText); }
+  .f h2 { margin: 0; font-size: 14.5px; line-height: 1.3; font-weight: 600; }
+  .f .m { margin-top: 3px; font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .f .m i { font-style: normal; color: var(--ink3); }
+  .f p { margin: 7px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); }
+  .f .mv { margin-top: 7px; font-size: 13px; line-height: 1.4; }
+  .f .mv span { font-weight: 600; }
+  .f:not(.on) p, .f:not(.on) .mv { display: none; }
   .f:hover h2 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .foot { border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink2); }
-  .legend { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 6px 16px; align-items: end; margin-bottom: 14px; color: var(--ink); }
-  .legend figure { margin: 0; display: grid; justify-items: center; gap: 2px; font-size: 11.5px; }
-  .legend canvas { width: 20px; height: 40px; }
-  .legend .sw { width: 22px; height: 14px; background: var(--accent); margin-bottom: 4px; }
-  .cut { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; font-size: 12.5px; color: var(--ink); margin-bottom: 14px; }
+  .legend { margin: 14px 26px 0; padding-top: 14px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; align-items: center; font-size: 11.5px; color: var(--ink); }
+  .legend svg { display: block; }
+  .controls { margin: auto 26px 0; padding: 18px 0 22px; font-size: 12px; color: var(--ink2); }
+  .cut { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; color: var(--ink); margin-bottom: 14px; }
   .cut output { justify-self: end; font-variant-numeric: tabular-nums; color: var(--ink2); }
-  .cut input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 0; }
-  .pal { display: flex; border: 1px solid var(--rule); width: max-content; margin-bottom: 12px; }
-  .pal button + button { border-left: 1px solid var(--rule); }
-  .pal button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+  .cut input { grid-column: 1 / -1; width: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; height: 14px; }
+  .cut input::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
+  .cut input::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; border: 1.2px solid var(--ink); background: var(--panel); margin-top: -5px; }
+  .cut input::-moz-range-track { height: 1px; background: var(--ink); }
+  .cut input::-moz-range-thumb { width: 8px; height: 8px; border-radius: 50%; border: 1.2px solid var(--ink); background: var(--panel); }
+  .dots { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .dots button { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--ink); padding: 0; cursor: pointer; }
+  .dots button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--ink); }
   .fine { line-height: 1.45; }
   @media (max-width: 900px) {
-    .page { grid-template-columns: 1fr; grid-template-rows: 70vh auto; height: auto; }
+    .page { grid-template-columns: 1fr; grid-template-rows: 72vh auto; height: auto; }
     aside { border-left: 0; border-top: 1px solid var(--rule); }
-    .callout { display: none; }
-    .views { left: 16px; bottom: 16px; }
+    .callout, .stamp { display: none; }
+    .bar { gap: 14px; padding: 0 16px; overflow-x: auto; }
   }
 </style>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/", "polygon-clipping": "https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="seagram-a.js"></script>
 </head>
 <body>
 <div class="page">
   <div class="stage" id="stage">
-    <canvas id="c"></canvas>
-    <svg class="overlay" id="ov"><line id="lead" stroke-width="1"/><circle id="dot" r="4"/></svg>
-    <div class="callout" id="callout"></div>
-    <svg class="north" width="34" height="34" viewBox="0 0 34 34" aria-label="North arrow"><g id="northG"><circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" stroke-width="1"/><path d="M17 4 L22 22 L17 19 L12 22 Z" fill="currentColor"/></g></svg>
-    <div class="views" role="group" aria-label="View from">
+    <div class="canvasWrap" id="wrap">
+      <canvas id="c"></canvas>
+      <svg class="overlay" id="ov"><line id="lead" stroke-width="0.75"/><circle id="dot" r="3"/></svg>
+      <div id="tags"></div>
+      <div id="sbl"></div>
+      <div class="callout" id="callout"></div>
+      <svg class="north" width="28" height="40" viewBox="0 0 28 40" aria-label="North arrow"><g id="northG"><circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M14 3.5 L18 19 L14 16.5 L10 19 Z" fill="currentColor"/></g><text x="14" y="38" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" font-family="Geist, sans-serif">N</text></svg>
+      <div class="stamp">People shown are illustrative, not simulated</div>
+    </div>
+    <div class="bar" role="group" aria-label="View">
       <button data-fit aria-pressed="false">Whole floor</button>
-      <button data-a="0" aria-pressed="true">From south-west</button><button data-a="1" aria-pressed="false">South-east</button><button data-a="2" aria-pressed="false">North-east</button><button data-a="3" aria-pressed="false">North-west</button>
+      <button data-a="0" aria-pressed="true">SW</button><button data-a="1" aria-pressed="false">SE</button><button data-a="2" aria-pressed="false">NE</button><button data-a="3" aria-pressed="false">NW</button>
     </div>
   </div>
   <aside>
@@ -82,11 +96,11 @@
       <p class="sub">Option A, private offices. 91 desks on 2,734 m² net, an office day from 07:00 to 19:00.</p>
     </header>
     <div class="list" id="list"></div>
-    <div class="foot">
-      <div class="legend" id="legend"></div>
-      <label class="cut">Wall cut <output id="cutV">2.4 m</output><input id="cut" type="range" min="0.6" max="4.0" step="0.1" value="2.4" aria-label="Wall cut height in metres"></label>
-      <div class="pal" role="group" aria-label="Palette" id="pal"><button data-p="orange" aria-pressed="true">Orange</button><button data-p="forest" aria-pressed="false">Forest</button><button data-p="red" aria-pressed="false">Red</button></div>
-      <div class="fine">Findings come from the plan diagnosis, 5 simulated days. The people drawn here are an illustrative frame, not simulation output.</div>
+    <div class="legend" id="legend"></div>
+    <div class="controls">
+      <label class="cut">Wall cut <output id="cutV">1.2 m</output><input id="cut" type="range" min="0.6" max="4.0" step="0.1" value="1.2" aria-label="Wall cut height in metres"></label>
+      <div class="dots" role="group" aria-label="Palette" id="pal"><button data-p="orange" aria-pressed="true" style="background:#f0641e" aria-label="Orange on white"></button><button data-p="forest" aria-pressed="false" style="background:#5a6b4c" aria-label="Mustard on forest"></button><button data-p="red" aria-pressed="false" style="background:#e8412c" aria-label="Red on grey"></button></div>
+      <div class="fine">Findings: plan diagnosis, mean of 5 simulated days. The route is derived from plan geometry (doors, furniture clearance), not from simulated flows.</div>
     </div>
   </aside>
 </div>
@@ -98,26 +112,32 @@ import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly, nearestObstacle } from './shared.js';
+import { walls, doors, people, FINDINGS, findingRooms, roomById, centroid, bbox, inPoly, nearestObstacle, throughRoute } from './shared.js';
 import { figureKit } from './scalefigures.js';
 import polygonClipping from 'https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm';
 
 const D = window.SEAGRAM;
-// Palettes drawn from the owner's references: orange on white, mustard on forest green, red on grey.
+// Palettes from the owner's references. Only colour changes between them; the value structure (black poché,
+// light model, one accent) stays.
 const PAL = {
-  orange: { bg: '#ffffff', panel: '#ffffff', ink: '#1b1b1b', ink2: '#6b6b6b', accent: '#f0641e', top: '#ffffff', sideA: '#f1f1f1', sideB: '#e2e2e2', cap: '#1b1b1b', edge: '#1b1b1b', floor: '#ffffff', tint: '#fde3d4', fig: '#1f1f1f' },
-  forest: { bg: '#5a6b4c', panel: '#eef0e8', ink: '#22301c', ink2: '#56634d', accent: '#e8a317', top: '#eef0e8', sideA: '#dfe3d6', sideB: '#cfd5c4', cap: '#9aa58d', edge: '#7d8a72', floor: '#e9ece2', tint: '#f6e3b4', fig: '#3f5236' },
-  red: { bg: '#f4f4f4', panel: '#ffffff', ink: '#232323', ink2: '#6e6e6e', accent: '#e8412c', top: '#ffffff', sideA: '#e9e9e9', sideB: '#d6d6d6', cap: '#bdbdbd', edge: '#3a3a3a', floor: '#ffffff', tint: '#fbd9d3', fig: '#2a2a2a' },
+  orange: { bg: '#ffffff', panel: '#ffffff', ink: '#1b1b1b', ink2: '#6b6b6b', ink3: '#9a9a9a', accent: '#f0641e', accentText: '#d4520f', top: '#ffffff', sideA: '#f1f1f1', sideB: '#e2e2e2', cap: '#1b1b1b', edge: '#1b1b1b', floor: '#ffffff', circ: '#f5f5f5', core: '#e6e6e6', tint: '#fff2ea' },
+  forest: { bg: '#4f5f43', panel: '#eef0e8', ink: '#22301c', ink2: '#56634d', ink3: '#86917c', accent: '#e8a317', accentText: '#a86f00', top: '#eef0e8', sideA: '#dfe3d6', sideB: '#cfd5c4', cap: '#22301c', edge: '#2f3d28', floor: '#eef0e8', circ: '#e3e7da', core: '#d3d9c8', tint: '#f6e7bf' },
+  red: { bg: '#f4f4f4', panel: '#ffffff', ink: '#232323', ink2: '#6e6e6e', ink3: '#9e9e9e', accent: '#e8412c', accentText: '#c4321f', top: '#ffffff', sideA: '#e9e9e9', sideB: '#d6d6d6', cap: '#232323', edge: '#232323', floor: '#ffffff', circ: '#f3f3f3', core: '#e2e2e2', tint: '#fdecea' },
 };
+const CORE = new Set(['stair', 'wc', 'print-aux', 'elevator-lobby']), CIRC = new Set(['corridor', 'reception']);
+const inAnyRoom = (x, y) => D.rooms.some((r) => inPoly(r.poly, x, y));
+
 // Merged wall outline in plan: every wall piece as a rectangle (thickness across, half a thickness past each end so
-// corners close), unioned once. Door openings stay open because the pieces already stop at the doors.
+// corners close), unioned once, so butt joints draw no lines. Exterior 0.45 m, partitions 0.10 m.
+const T_EXT = 0.45, T_INT = 0.1;
 const wallOutline = polygonClipping.union(...walls.map((w) => {
-  const t = w.ext ? 0.32 : 0.12, L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+  const t = w.ext ? T_EXT : T_INT, L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
   const ux = (w.b[0] - w.a[0]) / L, uy = (w.b[1] - w.a[1]) / L, nx = -uy * t / 2, ny = ux * t / 2, ex = ux * t / 2, ey = uy * t / 2;
   const a = [w.a[0] - ex, w.a[1] - ey], b = [w.b[0] + ex, w.b[1] + ey];
   return [[[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]]];
 }));
-let pal = PAL.orange, current = 1, angle = 0, zoomTo = null, wallH = 2.4; // wall cut height, m (walls only; people keep their size)
+const routes = Object.fromEntries(FINDINGS.map((f) => [f.n, f.n === 1 || f.n === 3 ? throughRoute(findingRooms(f)[0]) : null]));
+let pal = PAL.orange, current = 1, angle = 0, zoomTo = null, wallH = 1.2; // wall cut, m (walls only; people keep their size)
 
 // ---------- flat diagram tones: colour each face by which way it faces ----------
 const col = (h) => new THREE.Color(h);
@@ -133,68 +153,83 @@ function tone(geo, top, sideA, sideB, bottom = sideB) {
   return geo;
 }
 
-const canvas = document.getElementById('c'), stage = document.getElementById('stage');
+const canvas = document.getElementById('c'), wrap = document.getElementById('wrap');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000); cam.up.set(0, 0, 1);
-const effect = new OutlineEffect(renderer, { defaultThickness: 0.0011, defaultColor: [0.2, 0.2, 0.2] });
+const effect = new OutlineEffect(renderer, { defaultThickness: 0.0011, defaultColor: [0.42, 0.42, 0.42] });
 const kit = figureKit(THREE, mergeGeometries);
+const lineMats = [];
+const fatLines = (pts, w, color, o = {}) => {
+  const m = new LineMaterial({ color, linewidth: w * renderer.getPixelRatio(), dashed: !!o.dash, dashSize: o.dash?.[0] ?? 1, gapSize: o.dash?.[1] ?? 1 });
+  m.userData.outlineParameters = { visible: false };
+  m.resolution.copy(renderer.getDrawingBufferSize(new THREE.Vector2())); lineMats.push(m);
+  const l = new LineSegments2(new LineSegmentsGeometry().setPositions(pts), m);
+  if (o.dash) l.computeLineDistances();
+  return l;
+};
 let world;
 
 function build() {
   if (world) { scene.remove(world); world.traverse((o) => { o.geometry?.dispose(); }); }
+  lineMats.length = 0;
   world = new THREE.Group(); scene.add(world);
-  const ids = new Set(findingRooms(FINDINGS[current - 1]));
+  const f = FINDINGS[current - 1], ids = new Set(findingRooms(f)), route = routes[current];
   const flat = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   flat.userData.outlineParameters = { visible: false };
-  // Line weights, heaviest to lightest, like a drawing set: section cut, slab, wall profile, furniture, chairs/swings.
-  const L = { cut: [], slab: [], profile: [], furn: [], chair: [], swing: [] };
+  // Line weights, heaviest to lightest, like a drawing set
+  const L = { cutExt: [], cut: [], slab: [], profile: [], furn: [], chair: [], swing: [] };
   const solids = [];
   const add = (geo, cls) => {
     solids.push(geo);
     const p = new THREE.EdgesGeometry(geo, 25).attributes.position.array, e = 0.01;
     for (let i = 0; i < p.length; i += 6) {
       const z0 = p[i + 2], z1 = p[i + 5], seg = p.slice(i, i + 6);
-      if (cls === 'wall') L[Math.abs(z0 - wallH) < e && Math.abs(z1 - wallH) < e ? 'cut' : 'profile'].push(...seg);
-      else if (cls === 'slab') { if (!(Math.abs(z0) < e && Math.abs(z1) < e)) L.slab.push(...seg); } // room lines on the floor are not drawn
+      if (cls === 'wall') {
+        if (!(Math.abs(z0 - wallH) < e && Math.abs(z1 - wallH) < e)) { L.profile.push(...seg); continue; }
+        // section cut: the perimeter (one side outside every room) is drawn heavier than partitions
+        const mx = (p[i] + p[i + 3]) / 2, my = (p[i + 1] + p[i + 4]) / 2, dx = p[i + 3] - p[i], dy = p[i + 4] - p[i + 1], len = Math.hypot(dx, dy) || 1;
+        const ox = (-dy / len) * 0.35, oy = (dx / len) * 0.35;
+        L[!inAnyRoom(mx + ox, my + oy) || !inAnyRoom(mx - ox, my - oy) ? 'cutExt' : 'cut'].push(...seg);
+      } else if (cls === 'slab') { if (!(Math.abs(z0) < e && Math.abs(z1) < e)) L.slab.push(...seg); }
       else L[cls].push(...seg);
     }
   };
   const place = (geo, x, y, z, rz = 0) => geo.rotateZ(rz).translate(x, y, z);
 
-  // slab, cut: white top, black section edge
-  for (const r of D.rooms) { // slab follows the plate: one cut piece per room
+  // slab, one piece per room; core and corridors on a darker floor so they read as the building's circulation
+  for (const r of D.rooms) {
     const s = new THREE.Shape(r.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.35), pal.floor, pal.cap, pal.cap), 'slab');
+    const fl = ids.has(r.id) ? pal.tint : CORE.has(r.tag) ? pal.core : (r.circ || CIRC.has(r.tag)) ? pal.circ : pal.floor;
+    add(tone(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.35), fl, pal.cap, pal.cap), 'slab');
+    if (r.tag === 'stair') { // treads, 0.28 m going, across the stair's short side
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of r.poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      const alongX = x1 - x0 > y1 - y0;
+      for (let t = (alongX ? x0 : y0) + 0.28; t < (alongX ? x1 : y1) - 0.1; t += 0.28) L.swing.push(...(alongX ? [t, y0 + 0.1, 0.02, t, y1 - 0.1, 0.02] : [x0 + 0.1, t, 0.02, x1 - 0.1, t, 0.02]));
+    }
   }
-  // finding floor tint
-  for (const r of D.rooms) if (ids.has(r.id)) {
-    const s = new THREE.Shape(r.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: pal.tint }));
-    m.material.userData.outlineParameters = { visible: false };
-    m.position.z = 0.01; world.add(m);
-  }
-  // walls, cut at wallH with poché caps: one extrusion of the merged wall outline, so butt joints draw no lines
+  // walls, cut at wallH with poché caps
   for (const [outer, ...holes] of wallOutline) {
     const ring = (r) => r.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
     const s = new THREE.Shape(ring(outer)); s.holes = holes.map((h) => new THREE.Path(ring(h)));
     add(tone(new THREE.ExtrudeGeometry(s, { depth: wallH, bevelEnabled: false }), pal.cap, pal.sideA, pal.sideB), 'wall');
   }
-  // furniture: the fixture's obstacles; accent where the finding is
+  // furniture: the fixture's obstacles, all in the white model (the finding is the route, not the desks)
   for (const o of D.obstacles) {
     const s = new THREE.Shape(o.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    const h = Math.min(o.h ?? 0.74, 1.4), [cx, cy] = centroid(o.poly);
-    const inF = [...ids].some((id) => inPoly(roomById.get(id).poly, cx, cy));
-    add(inF ? tone(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), pal.accent, pal.accent, pal.accent) : tone(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), pal.top, pal.sideA, pal.sideB), 'furn');
+    add(tone(new THREE.ExtrudeGeometry(s, { depth: Math.min(o.h ?? 0.74, 1.4), bevelEnabled: false }), pal.top, pal.sideA, pal.sideB), 'furn');
   }
-  // chairs at seats and desks
+  // chairs: a seat on a post with a back, turned to the nearest table
   for (const t of D.targets) if (t.type === 'seat' || t.type === 'desk') {
-    add(tone(place(new THREE.BoxGeometry(0.46, 0.46, 0.45), t.p[0], t.p[1], 0.225), pal.top, pal.sideA, pal.sideB), 'chair');
+    const n = nearestObstacle(t.p), a = n.d > 0 && n.d < 1.2 ? Math.atan2(n.p[1] - t.p[1], n.p[0] - t.p[0]) : 0;
+    const bx = -Math.cos(a) * 0.21, by = -Math.sin(a) * 0.21;
+    add(tone(place(new THREE.BoxGeometry(0.44, 0.44, 0.05), t.p[0], t.p[1], 0.45, a), pal.top, pal.sideA, pal.sideB), 'chair');
+    add(tone(place(new THREE.BoxGeometry(0.04, 0.04, 0.42), t.p[0], t.p[1], 0.21, a), pal.top, pal.sideA, pal.sideB), 'chair');
+    add(tone(place(new THREE.BoxGeometry(0.04, 0.44, 0.38), t.p[0] + bx, t.p[1] + by, 0.66, a), pal.top, pal.sideA, pal.sideB), 'chair');
   }
   world.add(new THREE.Mesh(mergeGeometries(solids), flat));
-
-  // door swings on the floor, hairline
+  // door swings
   for (const d of doors) {
     if (d.open || !d.arc) continue;
     for (const [h, ux, uy, w] of d.leaves) {
@@ -203,31 +238,53 @@ function build() {
       for (let i = 0; i < 10; i++) { const u = a0 + (da * i) / 10, v = a0 + (da * (i + 1)) / 10; L.swing.push(h[0] + Math.cos(u) * w, h[1] + Math.sin(u) * w, 0.02, h[0] + Math.cos(v) * w, h[1] + Math.sin(v) * w, 0.02); }
     }
   }
-  // weighted lines: [class, width in CSS px, how far the ink fades toward the paper]
   const ink = col(pal.edge), paper = col(pal.top);
-  for (const [cls, w, fade] of [['cut', 2.0, 0], ['slab', 1.4, 0], ['profile', 0.9, 0], ['furn', 0.7, 0.2], ['chair', 0.5, 0.4], ['swing', 0.5, 0.55]]) {
-    if (!L[cls].length) continue;
-    const m = new LineMaterial({ color: ink.clone().lerp(paper, fade), linewidth: w * renderer.getPixelRatio() });
-    m.userData.outlineParameters = { visible: false };
-    m.resolution.copy(renderer.getDrawingBufferSize(new THREE.Vector2()));
-    world.add(new LineSegments2(new LineSegmentsGeometry().setPositions(L[cls]), m));
+  for (const [cls, w, fade] of [['cutExt', 2.6, 0], ['cut', 1.6, 0], ['slab', 1.4, 0], ['profile', 0.9, 0], ['furn', 0.7, 0.2], ['chair', 0.4, 0.4], ['swing', 0.6, 0.3]]) {
+    if (L[cls].length) world.add(fatLines(L[cls], w, ink.clone().lerp(paper, fade)));
   }
 
-  // through-route trails: accent dashes on the floor
-  for (const p of people.filter((p) => p.kind === 'walking' && p.through)) {
-    const g = new THREE.BufferGeometry().setFromPoints(p.trail(p.f).map(([x, y]) => new THREE.Vector3(x, y, 0.03)));
-    const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: pal.accent, dashSize: 0.35, gapSize: 0.25 })); l.computeLineDistances(); world.add(l);
+  // the finding, drawn as an architect would mark it: the route, its pinch points, and the rooms it serves
+  const acc = col(pal.accent);
+  if (route) {
+    const seg = [];
+    for (const p of route.paths) for (let k = 1; k < p.pts.length; k++) seg.push(p.pts[k - 1][0], p.pts[k - 1][1], 0.05, p.pts[k][0], p.pts[k][1], 0.05);
+    world.add(fatLines(seg, 2.4, acc, { dash: [0.55, 0.32] }));
+    // arrowheads where the route enters each room beyond
+    const tri = [];
+    for (const p of route.paths) {
+      const [a, b] = [p.pts[p.pts.length - 2], p.pts[p.pts.length - 1]], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 0.42;
+      const tip = [b[0], b[1]], l = [b[0] - Math.cos(ang) * s - Math.sin(ang) * s * 0.55, b[1] - Math.sin(ang) * s + Math.cos(ang) * s * 0.55], r = [b[0] - Math.cos(ang) * s + Math.sin(ang) * s * 0.55, b[1] - Math.sin(ang) * s - Math.cos(ang) * s * 0.55];
+      tri.push(...tip, 0.06, ...l, 0.06, ...r, 0.06);
+    }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+    const tm = new THREE.MeshBasicMaterial({ color: acc, side: THREE.DoubleSide }); tm.userData.outlineParameters = { visible: false };
+    world.add(new THREE.Mesh(tg, tm));
+    // pinch points: rings where the clear width drops under about 1.1 m
+    const ring = [];
+    for (const [x, y] of route.pinches) for (let k = 0; k < 24; k++) { const u = (k / 24) * Math.PI * 2, v = ((k + 1) / 24) * Math.PI * 2; ring.push(x + Math.cos(u) * 0.45, y + Math.sin(u) * 0.45, 0.06, x + Math.cos(v) * 0.45, y + Math.sin(v) * 0.45, 0.06); }
+    if (ring.length) world.add(fatLines(ring, 1.5, acc));
+    // the rooms that can only be reached through it: a thin accent outline on their floors
+    const out = [];
+    for (const id of route.beyond) { const P = roomById.get(id)?.poly; if (P) for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; out.push(a[0], a[1], 0.03, b[0], b[1], 0.03); } }
+    if (out.length) world.add(fatLines(out, 1.0, acc.clone().lerp(paper, 0.25)));
   }
+  // scale bar on the floor, off the south-west corner of the plate: 10 m in 1 m blocks
+  const sx = bbox.x0, sy = bbox.y0 - 3;
+  for (let k = 0; k < 10; k++) {
+    const g = new THREE.PlaneGeometry(1, 0.22).translate(sx + k + 0.5, sy, 0.01);
+    const m = new THREE.MeshBasicMaterial({ color: k % 2 ? pal.top : pal.cap }); m.userData.outlineParameters = { visible: false };
+    world.add(new THREE.Mesh(g, m));
+  }
+  world.add(fatLines([sx, sy - 0.11, 0.01, sx + 10, sy - 0.11, 0.01, sx, sy + 0.11, 0.01, sx + 10, sy + 0.11, 0.01, sx, sy - 0.11, 0.01, sx, sy + 0.11, 0.01, sx + 10, sy - 0.11, 0.01, sx + 10, sy + 0.11, 0.01], 0.8, ink));
 
-  // people: rigged 3D figures, posed; outlined by the outline pass, the building is not
+  // people: illustrative, one value below the linework, outlined by the outline pass
   const rnd = (i) => ((Math.sin(i * 91.7) * 43758.5) % 1 + 1) % 1;
   people.forEach((p, i) => {
     const put = (pose, x, y, a, k = 0) => world.add(kit.make(pose, i * 2 + k).place(x, y, a).root);
     if (p.kind === 'seated') {
-      // face the nearest table; with none within 1.2 m, face into the room (the fixture has no desk geometry)
       const t = nearestObstacle(p.p), r = D.rooms.find((r) => inPoly(r.poly, p.p[0], p.p[1])), [cx, cy] = r ? centroid(r.poly) : [p.p[0] + 1, p.p[1]];
       const atTable = t.d > 0 && t.d < 1.2, a = atTable ? Math.atan2(t.p[1] - p.p[1], t.p[0] - p.p[0]) : Math.atan2(cy - p.p[1], cx - p.p[0]);
-      const back = atTable ? Math.max(0, 0.32 - t.d) : 0; // keep the body out of the table edge
+      const back = atTable ? Math.max(0, 0.32 - t.d) : 0;
       put(atTable && rnd(i + 3) > 0.35 ? 'type' : 'sit', p.p[0] - Math.cos(a) * back, p.p[1] - Math.sin(a) * back, a);
     } else if (p.kind === 'talking') {
       const [u, w] = p.pair, a = Math.atan2(w[1] - u[1], w[0] - u[0]);
@@ -244,39 +301,53 @@ const controls = new OrbitControls(cam, canvas); controls.enableRotate = true; c
 controls.minZoom = 0.6; controls.maxZoom = 6;
 const AZ = [-135, -45, 45, 135].map((d) => (d * Math.PI) / 180), EL = Math.atan(1 / Math.SQRT2);
 const tw = { k: 1 };
-const focusPt = () => { const [x, y] = centroid(roomById.get(findingRooms(FINDINGS[current - 1])[0]).poly); return new THREE.Vector3(x, y, 0); };
+const focusPt = () => { const r = routes[current], P = roomById.get(findingRooms(FINDINGS[current - 1])[0]).poly; const [x, y] = centroid(P); return new THREE.Vector3(x, y, 0); };
 function setAngle(i, instant) {
   angle = i; const az = AZ[i], R = 200, t = focusPt();
   const to = t.clone().add(new THREE.Vector3(R * Math.cos(EL) * Math.cos(az), R * Math.cos(EL) * Math.sin(az), R * Math.sin(EL)));
   if (instant) { cam.position.copy(to); controls.target.copy(t); cam.zoom = 2.2; cam.updateProjectionMatrix(); tw.k = 1; return; }
   tw.from = cam.position.clone(); tw.to = to; tw.tf = controls.target.clone(); tw.tt = t; tw.k = 0;
 }
-document.querySelector('.views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-fit')) { zoomTo = 1; return; } document.querySelectorAll('.views button[data-a]').forEach((x) => x.setAttribute('aria-pressed', x === b)); setAngle(+b.dataset.a); });
+document.querySelector('.bar').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.bar button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  if (b.hasAttribute('data-fit')) { zoomTo = 1; return; }
+  setAngle(+b.dataset.a);
+});
 
 // ---------- side panel ----------
-const QV = { 1: '<b>28</b> person-minutes a day, <b>18 s</b> per person', 2: '<b>17</b> person-minutes a day, peak <b>16</b> of 26 seats', 3: '<b>5</b> person-minutes a day', 4: 'up to <b>17.4</b> people for 16 places' };
+const METRIC = { 1: '<b>28</b> person-min a day held up, <b>18 s</b> per person', 2: '<b>17</b> person-min a day, peak <b>16</b> of 26 seats', 3: '<b>5</b> person-min a day, <b>3 s</b> per person', 4: 'up to <b>17.4</b> people for 16 places' };
+const BASIS = (f) => (f.basis.startsWith('sourced') ? 'sourced behaviour' : 'rests on assumptions');
 function drawList() {
-  document.getElementById('list').innerHTML = FINDINGS.map((f) => `<div class="f ${f.n === current ? 'on' : ''}" data-n="${f.n}" tabindex="0" role="button" aria-pressed="${f.n === current}"><div class="k">${f.n}</div><div><h2>${f.title}</h2><p>${f.line}</p><div class="mv"><span>Test:</span> ${f.move}</div></div></div>`).join('');
+  document.getElementById('list').innerHTML = FINDINGS.map((f) => `<div class="f ${f.n === current ? 'on' : ''}" data-n="${f.n}" tabindex="0" role="button" aria-pressed="${f.n === current}"><div class="k">${f.n}</div><div><h2>${f.title}</h2><div class="m">${METRIC[f.n].replace(/<\/?b>/g, '')} <i>· ${BASIS(f)}</i></div><p>${f.line}</p><div class="mv"><span>Move:</span> ${f.move}</div></div></div>`).join('');
   const f = FINDINGS[current - 1];
-  document.getElementById('callout').innerHTML = `<div class="n">Finding ${f.n}</div><div class="t">${f.title}</div><div class="v">${QV[f.n]}</div>`;
+  document.getElementById('callout').innerHTML = `<div class="n">Finding ${f.n}</div><div class="t">${f.title}</div><div class="v">${METRIC[f.n]}<br>5-day mean · ${BASIS(f)}</div>`;
+  document.getElementById('tags').innerHTML = FINDINGS.map((g) => `<button class="tag ${g.n === current ? 'on' : ''}" data-n="${g.n}" aria-label="Finding ${g.n}">${g.n}</button>`).join('');
 }
-document.getElementById('list').addEventListener('click', (e) => { const it = e.target.closest('.f'); if (!it) return; current = +it.dataset.n; drawList(); build(); cam.zoom = Math.max(cam.zoom, 1.6); cam.updateProjectionMatrix(); setAngle(angle); });
+const select = (n) => { current = n; drawList(); legend(); build(); cam.zoom = Math.max(cam.zoom, 1.6); cam.updateProjectionMatrix(); setAngle(angle); };
+document.getElementById('list').addEventListener('click', (e) => { const it = e.target.closest('.f'); if (it) select(+it.dataset.n); });
 document.getElementById('list').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+document.getElementById('tags').addEventListener('click', (e) => { const t = e.target.closest('.tag'); if (t) select(+t.dataset.n); });
 
 function legend() {
-  document.getElementById('legend').innerHTML = `<figure><div class="sw"></div><figcaption>Finding</figcaption></figure>` +
-    `<figure><svg width="34" height="14" aria-hidden="true"><line x1="1" y1="7" x2="33" y2="7" stroke="${pal.accent}" stroke-width="2" stroke-dasharray="5 3"/></svg><figcaption>Through-route</figcaption></figure>`;
+  const a = pal.accent, r = routes[current];
+  const rows = r ? [
+    [`<svg width="28" height="10"><line x1="1" y1="5" x2="27" y2="5" stroke="${a}" stroke-width="2.4" stroke-dasharray="6 4"/></svg>`, 'Route through the room (from plan geometry)'],
+    [`<svg width="28" height="14"><circle cx="14" cy="7" r="5.5" fill="none" stroke="${a}" stroke-width="1.5"/></svg>`, 'Pinch point, clear width under about 1.1 m'],
+    [`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="none" stroke="${a}" stroke-width="1"/></svg>`, `Rooms reached only through it (${r.beyond.length})`],
+  ] : [[`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="${PAL[Object.keys(PAL).find((k) => PAL[k] === pal)].tint}" stroke="${a}" stroke-width="1"/></svg>`, 'Room the finding is about']];
+  document.getElementById('legend').innerHTML = rows.map(([s, t]) => `${s}<span>${t}</span>`).join('');
 }
 function applyPalette(name) {
   pal = PAL[name]; const r = document.documentElement.style;
-  for (const k of ['bg', 'panel', 'ink', 'ink2', 'accent']) r.setProperty(`--${k}`, pal[k]);
+  for (const k of ['bg', 'panel', 'ink', 'ink2', 'ink3', 'accent', 'accentText']) r.setProperty(`--${k}`, pal[k]);
   r.setProperty('--rule', pal.ink);
-  document.getElementById('lead').setAttribute('stroke', pal.ink); document.getElementById('dot').setAttribute('fill', pal.accent);
+  document.getElementById('lead').setAttribute('stroke', pal.ink); document.getElementById('dot').setAttribute('fill', pal.ink);
   document.querySelector('.north').style.color = name === 'forest' ? pal.panel : pal.ink;
+  document.querySelector('.stamp').style.color = name === 'forest' ? pal.panel : pal.ink2;
   legend(); build();
 }
 document.getElementById('pal').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#pal button').forEach((x) => x.setAttribute('aria-pressed', x === b)); applyPalette(b.dataset.p); });
-// wall cut: rebuild at most once a frame while dragging (people geometry is cached, so this stays quick)
 let cutQueued = false;
 document.getElementById('cut').addEventListener('input', (e) => {
   wallH = +e.target.value; document.getElementById('cutV').textContent = `${wallH.toFixed(1)} m`;
@@ -285,31 +356,35 @@ document.getElementById('cut').addEventListener('input', (e) => {
 
 // ---------- frame ----------
 function size() {
-  const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false);
-  const s = Math.max(bbox.w, bbox.h) * 0.62, a = w / h;
+  const w = wrap.clientWidth, h = wrap.clientHeight; renderer.setSize(w, h, false);
+  const s = Math.max(bbox.w, bbox.h) * 0.6, a = w / h;
   cam.left = -s * a; cam.right = s * a; cam.top = s; cam.bottom = -s; cam.updateProjectionMatrix();
-  const res = renderer.getDrawingBufferSize(new THREE.Vector2()); // weighted lines are sized in screen pixels
-  world?.traverse((o) => { if (o.material?.isLineMaterial) o.material.resolution.copy(res); });
+  const res = renderer.getDrawingBufferSize(new THREE.Vector2());
+  for (const m of lineMats) m.resolution.copy(res);
 }
 drawList(); setAngle(0, true); applyPalette('orange'); size();
 addEventListener('resize', size);
 const callout = document.getElementById('callout'), lead = document.getElementById('lead'), dot = document.getElementById('dot');
+document.getElementById('sbl').innerHTML = ['0', '5', '10 m'].map((t) => `<span class="sbl">${t}</span>`).join('');
+const toScreen = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x * 0.5 + 0.5) * wrap.clientWidth, (-v.y * 0.5 + 0.5) * wrap.clientHeight]; };
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / 0.8); const e = 1 - Math.pow(1 - tw.k, 4); cam.position.lerpVectors(tw.from, tw.to, e); controls.target.lerpVectors(tw.tf, tw.tt, e); if (tw.k === 1) build(); }
+  if (tw.k < 1) { tw.k = Math.min(1, tw.k + dt / 0.8); const e = 1 - Math.pow(1 - tw.k, 4); cam.position.lerpVectors(tw.from, tw.to, e); controls.target.lerpVectors(tw.tf, tw.tt, e); }
   if (zoomTo !== null) { const k = Math.min(1, dt * 6); cam.zoom += (zoomTo - cam.zoom) * k; controls.target.lerp(new THREE.Vector3(bbox.cx, bbox.cy, 0), k); cam.updateProjectionMatrix(); if (Math.abs(cam.zoom - zoomTo) < 0.01) zoomTo = null; }
   controls.update();
-  // north arrow follows the view
   const n = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion.clone().invert());
-  document.getElementById('northG').setAttribute('transform', `rotate(${(-Math.atan2(n.x, n.y) * 180) / Math.PI} 17 17)`);
-  // leader from the finding room to its callout
-  const id = findingRooms(FINDINGS[current - 1])[0], [x, y] = centroid(roomById.get(id).poly);
-  const v = new THREE.Vector3(x, y, wallH).project(cam), W = stage.clientWidth, Hh = stage.clientHeight;
-  const px = (v.x * 0.5 + 0.5) * W, py = (-v.y * 0.5 + 0.5) * Hh;
-  const cx = px < W / 2 ? Math.min(W - 270, px + 160) : Math.max(20, px - 410), cy = Math.max(20, Math.min(Hh - 140, py - 120));
+  document.getElementById('northG').setAttribute('transform', `rotate(${(-Math.atan2(n.x, n.y) * 180) / Math.PI} 14 14)`);
+  // finding tags at their rooms
+  document.querySelectorAll('.tag').forEach((t) => { const id = findingRooms(FINDINGS[+t.dataset.n - 1])[0], [x, y] = centroid(roomById.get(id).poly), [px, py] = toScreen(x, y, wallH + 0.6); t.style.left = `${px}px`; t.style.top = `${py}px`; });
+  // scale bar labels
+  const sx = bbox.x0, sy = bbox.y0 - 3.4; document.querySelectorAll('.sbl').forEach((s, k) => { const [px, py] = toScreen(sx + [0, 5, 10][k], sy, 0); s.style.left = `${px}px`; s.style.top = `${py}px`; });
+  // callout: leader ends with a dot on the first pinch point (or the room centre), on the floor
+  const r = routes[current], id = findingRooms(FINDINGS[current - 1])[0], anchor = r?.pinches[0] ?? centroid(roomById.get(id).poly);
+  const [px, py] = toScreen(anchor[0], anchor[1], 0.05), W = wrap.clientWidth, Hh = wrap.clientHeight;
+  const cx = px < W / 2 ? Math.min(W - 260, px + 150) : Math.max(20, px - 400), cy = Math.max(70, Math.min(Hh - 130, py - 150));
   callout.style.left = `${cx}px`; callout.style.top = `${cy}px`;
-  const ax = px < W / 2 ? cx - 6 : cx + 256, ay = cy + 12;
+  const ax = px < W / 2 ? cx : cx + 236, ay = cy + 22;
   lead.setAttribute('x1', px); lead.setAttribute('y1', py); lead.setAttribute('x2', ax); lead.setAttribute('y2', ay);
   dot.setAttribute('cx', px); dot.setAttribute('cy', py);
   effect.render(scene, cam);

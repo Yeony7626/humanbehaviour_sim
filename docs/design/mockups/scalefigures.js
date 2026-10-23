@@ -239,7 +239,7 @@ export function figureKit(THREE, mergeGeometries) {
   }
 
   // Greys per tone: top, bottom, shoes, hair (perceptual); skin is white.
-  const TONES = [[0.72, 0.36, 0.22, 0.28], [0.46, 0.8, 0.3, 0.2], [0.9, 0.5, 0.26, 0.36], [0.3, 0.62, 0.22, 0.24]];
+  const TONES = [[0.82, 0.56, 0.42, 0.44], [0.62, 0.86, 0.46, 0.38], [0.92, 0.66, 0.44, 0.5], [0.52, 0.74, 0.42, 0.4]]; // one value below the linework
   const mats = TONES.map((t) => {
     const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     m.onBeforeCompile = (sh) => {
