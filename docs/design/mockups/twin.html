@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before / After</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1b1b1b; --ink2: #6b6b6b; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color: var(--ink); font-family: 'Geist', system-ui, sans-serif; }
+  .sheet { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  header { padding: 18px 28px 12px; border-bottom: 1px solid var(--ink); display: flex; align-items: baseline; gap: 18px; }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  header p { margin: 0; font-size: 13px; color: var(--ink2); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+  .pair iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .pair iframe + iframe { border-left: 1px solid var(--ink); }
+  footer { padding: 10px 28px 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); font-size: 12px; color: var(--ink2); display: flex; gap: 24px; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } .pair iframe + iframe { border-left: 0; border-top: 1px solid var(--ink); } header { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header><h1>Seagram floors 2 to 4: the east-wing through-route</h1><p>Same camera, scale and colour rule on both sides.</p></header>
+  <div class="pair">
+    <iframe src="d-axo-diagram.html?v=before" title="Option A as drawn"></iframe>
+    <iframe src="d-axo-diagram.html?v=after" title="Option A with a 1.6 m clear walkway"></iframe>
+  </div>
+  <footer><span>Left: route and clear widths from plan geometry; 28 person-minutes a day held up is the simulated result (5-day mean).</span><span>Right: geometry only. Re-run the diagnosis on this option before quoting a number.</span><span>People are illustrative.</span></footer>
+</div>
+</body>
+</html>
