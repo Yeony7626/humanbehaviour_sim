@@ -34,8 +34,10 @@
   .rl { position: absolute; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-size: 9.5px; line-height: 1.25; color: var(--ink2); white-space: nowrap; text-shadow: 0 0 2px var(--panel), 0 0 2px var(--panel), 0 0 3px var(--panel); }
   .rl b { display: block; font-weight: 600; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
   .rl b:empty { display: none; }
-  .schedule { margin: 10px 26px 0; padding-top: 10px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
-  .schedule .grp { grid-column: 1 / -1; font-size: 10.5px; color: var(--ink2); margin-bottom: 2px; }
+  .schedule { margin: 10px 26px 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .schedule summary { cursor: pointer; font-size: 11px; color: var(--ink2); margin-bottom: 4px; }
+  .schedule .rows { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; }
+  .rl .cap { display: block; font-style: normal; font-weight: 600; font-size: 9px; color: var(--accentText); }
   .schedule b { font-weight: 500; text-align: right; }
   .schedule .t { border-top: 0.75px solid var(--ink); padding-top: 3px; font-weight: 600; }
   .schedule .note2 { grid-column: 1 / -1; font-size: 10.5px; color: var(--ink2); line-height: 1.4; margin-top: 4px; }
@@ -108,7 +110,6 @@
       <div id="tags"></div>
       <div id="labels"></div>
       <div id="dims"></div>
-      <div class="titleblock" id="title" hidden>Seagram, floors 2–4 · Option A · typical floor plan (floors 2–4 assumed identical) · 2026-10-23</div>
       <div id="notes"></div>
       <div class="callout" id="callout"></div>
       <div class="caption" id="caption"></div>
@@ -158,6 +159,9 @@ const PRESETS = {
   // the floor plan: the same model seen straight down, north up; walls cut at 1.2 m read as poché
   plan: { finding: 1, palette: 'orange', view: 'fit', plan: true },
   'plan-key': { finding: 0, palette: 'orange', view: 'fit', plan: true, peopleEvery: 2 },
+  'plan-enlarged': { finding: 1, palette: 'orange', view: 'close', plan: true },
+  'plan-before': { finding: 1, palette: 'orange', view: 'close', plan: true, embed: true, caption: ['Option A as drawn, plan', 'People going to the 17 rooms beyond cut through the desks', 'Route and clear width from plan geometry · 28 person-min a day held up (simulated, 5-day mean)'] },
+  'plan-after': { finding: 1, palette: 'orange', view: 'close', plan: true, embed: true, after: true, caption: ['Option A with a 1.6 m clear aisle, plan', 'The route keeps to the aisle; the desks in its way are re-planned', 'Geometry only, not simulated'] },
 };
 const Q = new URLSearchParams(location.search), PRE = PRESETS[Q.get('v')] ?? PRESETS.sheet;
 if (PRE.embed) document.body.classList.add('embed');
@@ -177,7 +181,8 @@ const polyD = (P, [x, y]) => { let d = Infinity; for (let k = 0; k < P.length; k
 const area = (P) => Math.abs(P.reduce((s, [x, y], k) => { const [x2, y2] = P[(k + 1) % P.length]; return s + x * y2 - x2 * y; }, 0) / 2);
 // floor area inside the plate that no room covers: shafts or voids (an assumption: the fixture does not say)
 const voids = polygonClipping.union(...D.rooms.map((r) => [[...r.poly, r.poly[0]]])).flatMap(([, ...holes]) => holes.map((h) => h.slice(0, -1))).filter((h) => area(h) > 2);
-let dimLabels = [];
+let dimLabels = [], dimObj = null;
+const poles = {}; // plan: each room's label point, filled in plan mode
 const deskObstacles = new Set(D.obstacles.filter((o) => D.targets.some((t) => t.type === 'desk' && polyD(o.poly, t.p) < 0.9)).map((o) => o.id));
 // the Move: a 1.6 m band along the main route; furniture it hits is what the Move costs
 const MOVE_W = 1.6;
@@ -321,8 +326,11 @@ function build() {
     const dim = [], { x0, x1, y0, y1 } = bbox, oy = y1 + 2.4, ox = x0 - 2.4, t = 0.25;
     dim.push(x0, oy, 0.02, x1, oy, 0.02, x0 - t, oy - t, 0.02, x0 + t, oy + t, 0.02, x1 - t, oy - t, 0.02, x1 + t, oy + t, 0.02, x0, y1 + 0.4, 0.02, x0, oy + 0.4, 0.02, x1, y1 + 0.4, 0.02, x1, oy + 0.4, 0.02);
     dim.push(ox, y0, 0.02, ox, y1, 0.02, ox - t, y0 - t, 0.02, ox + t, y0 + t, 0.02, ox - t, y1 - t, 0.02, ox + t, y1 + t, 0.02, x0 - 0.4, y0, 0.02, ox - 0.4, y0, 0.02, x0 - 0.4, y1, 0.02, ox - 0.4, y1, 0.02);
-    world.add(fatLines(dim, 0.6, ink));
-    dimLabels.push({ p: [(x0 + x1) / 2, oy], text: `${(x1 - x0).toFixed(1)} m` }, { p: [ox, (y0 + y1) / 2], text: `${(y1 - y0).toFixed(1)} m` });
+    // second tier along the north: west wing, core, east wing (the core = the span of stair, WC and support rooms)
+    const coreRooms = D.rooms.filter((r) => CORE.has(r.tag) || r.tag === 'other' && /Support|IDF|Coat/.test(r.label)), cx0 = Math.min(...coreRooms.flatMap((r) => r.poly.map((q) => q[0]))), cx1 = Math.max(...coreRooms.flatMap((r) => r.poly.map((q) => q[0]))), oy2 = y1 + 1.2;
+    dim.push(x0, oy2, 0.02, x1, oy2, 0.02); for (const x of [x0, cx0, cx1, x1]) dim.push(x - t, oy2 - t, 0.02, x + t, oy2 + t, 0.02, x, y1 + 0.4, 0.02, x, oy2 + 0.3, 0.02);
+    dimObj = fatLines(dim, 0.6, ink); world.add(dimObj);
+    dimLabels.push({ p: [(x0 + x1) / 2, oy], text: `${(x1 - x0).toFixed(1)} m` }, { p: [ox, (y0 + y1) / 2], text: `${(y1 - y0).toFixed(1)} m` }, { p: [(x0 + cx0) / 2, oy2], text: `west wing ${(cx0 - x0).toFixed(1)}` }, { p: [(cx0 + cx1) / 2, oy2], text: `core ${(cx1 - cx0).toFixed(1)}` }, { p: [(cx1 + x1) / 2, oy2], text: `east wing ${(x1 - cx1).toFixed(1)}` });
   }
   document.getElementById('dims').innerHTML = dimLabels.map((d) => `<span class="dim">${d.text}</span>`).join('');
 
@@ -345,7 +353,7 @@ function build() {
     if (dimA.length) world.add(fatLines(dimA, 1.2, acc));
     if (dimI.length) world.add(fatLines(dimI, 1.0, ink));
     const worst = route.pinches[0];
-    if (worst) notes.push({ p: [(worst.a[0] + worst.b[0]) / 2, (worst.a[1] + worst.b[1]) / 2], z: 0.1, text: `tightest ≈${worst.w.toFixed(1)} m clear (0.25 m grid)`, cls: '', pri: 2 });
+    if (worst) notes.push({ p: [(worst.a[0] + worst.b[0]) / 2, (worst.a[1] + worst.b[1]) / 2], z: 0.1, text: `≈${worst.w.toFixed(1)} m clear`, cls: '', pri: 2 });
     // rooms with no other way to a corridor: a thin inset on their door wall, and a tick across the door
     const only = new Set(route.only), inset = [], tick = [];
     for (const d of route.doorsBeyond) {
@@ -378,10 +386,12 @@ function build() {
       world.add(flatMesh(band, pal.top, 0.82)); // paper-white aisle over the tint
       world.add(fatLines(polySeg(r, 0.045, polySeg(l, 0.045)), 1.0, ink, { dash: [0.12, 0.18] }));
       const gh = []; for (const o of hits) ringSeg(o.poly, PRE.after ? 0.02 : Math.min(o.h ?? 0.74, 1.4) + 0.02, gh);
-      if (gh.length) world.add(fatLines(gh, 1.0, ink, { dash: [0.25, 0.2] }));
+      if (gh.length) world.add(fatLines(gh, 1.0, ink)); // solid: only the route is dashed and only the Move is dotted
+      if (PRE.after) { const fill = []; for (const o of hits) { const tr = THREE.ShapeUtils.triangulateShape(o.poly.map(([x, y]) => new THREE.Vector2(x, y)), []); for (const [a, b, c] of tr) fill.push(o.poly[a][0], o.poly[a][1], 0.018, o.poly[b][0], o.poly[b][1], 0.018, o.poly[c][0], o.poly[c][1], 0.018); } if (fill.length) world.add(flatMesh(fill, col(pal.core).getStyle())); }
+      { const k = Math.floor(t.length / 2), a = l[k], b = r[k]; world.add(fatLines([a[0], a[1], 0.05, b[0], b[1], 0.05], 0.8, ink)); notes.push({ p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z: 0.1, text: '1.6 m', cls: 'ink', pri: 1 }); } // the proposed clear width, dimensioned across the aisle
       if (PRE.after) world.add(fatLines(polySeg(t, 0.05), 2.0, ink, { dash: [0.5, 0.35] }));
       const mid = l[Math.floor(l.length / 2)];
-      notes.push({ p: mid, z: 0.1, text: `Move (sketch, not simulated): ${MOVE_W} m aisle · ${hits.length} ${hits.length === 1 ? 'desk' : 'desks'} re-planned`, cls: 'ink', pri: 1 });
+      notes.push({ p: mid, z: 0.1, text: `MOVE · sketch · ${hits.length} ${hits.length === 1 ? 'desk' : 'desks'} re-planned`, cls: 'ink', pri: 1 });
     }
   }
   if (tri.length) world.add(flatMesh(tri, acc));
@@ -393,7 +403,8 @@ function build() {
     const at = p.kind === 'talking' ? p.pair[0] : p.p;
     if (!inFocus(at[0], at[1])) return;
     if (PRE.after && p.kind === 'seated' && moveHits[current].some((o) => polyD(o.poly, p.p) < 0.9)) return;
-    const put = (pose, x, y, a, k = 0) => world.add(kit.make(pose, i * 2 + k).place(x, y, a).root);
+    // plan: people as plan symbols (shoulders and head, turned to the heading); axo: the 3D figures
+    const put = PRE.plan ? (pose, x, y, a) => { const sym = []; for (let k = 0; k < 16; k++) { const u = (k / 16) * Math.PI * 2, v = ((k + 1) / 16) * Math.PI * 2, e = (w) => [x + Math.cos(a) * Math.sin(w) * 0.15 - Math.sin(a) * Math.cos(w) * 0.25, y + Math.sin(a) * Math.sin(w) * 0.15 + Math.cos(a) * Math.cos(w) * 0.25]; sym.push(x, y, 0.9, ...e(u), 0.9, ...e(v), 0.9); } world.add(flatMesh(sym, '#b5b5b5')); world.add(flatMesh(discTris([x, y], 0.11, 0.95), '#6b6b6b')); } : (pose, x, y, a, k = 0) => world.add(kit.make(pose, i * 2 + k).place(x, y, a).root);
     if (p.kind === 'seated') {
       const t = nearestObstacle(p.p), r = D.rooms.find((r) => inPoly(r.poly, p.p[0], p.p[1])), [cx, cy] = r ? centroid(r.poly) : [p.p[0] + 1, p.p[1]];
       const atTable = t.d > 0 && t.d < 1.2, a = atTable ? Math.atan2(t.p[1] - p.p[1], t.p[0] - p.p[0]) : Math.atan2(cy - p.p[1], cx - p.p[0]), back = atTable ? Math.max(0, 0.32 - t.d) : 0;
@@ -428,7 +439,7 @@ const frameZoom = () => {
 };
 if (PRE.plan) controls.enableRotate = false;
 function setAngle(i, instant) {
-  angle = i; const az = AZ[i], R = 200, t = PRE.plan ? new THREE.Vector3(bbox.cx, bbox.cy, 0) : focusPt();
+  angle = i; const az = AZ[i], R = 200, t = PRE.plan && PRE.view === 'fit' ? new THREE.Vector3(bbox.cx, bbox.cy, 0) : focusPt();
   const to = PRE.plan ? t.clone().add(new THREE.Vector3(0, 0, R)) : t.clone().add(new THREE.Vector3(R * Math.cos(EL) * Math.cos(az), R * Math.cos(EL) * Math.sin(az), R * Math.sin(EL)));
   if (instant) { cam.position.copy(to); controls.target.copy(t); cam.zoom = frameZoom(); cam.updateProjectionMatrix(); tw.k = 1; return; }
   tw.from = cam.position.clone(); tw.to = to; tw.tf = controls.target.clone(); tw.tt = t; tw.zf = cam.zoom; tw.zt = frameZoom(); tw.k = 0;
@@ -450,7 +461,7 @@ function drawList() {
   const box = document.getElementById('callout');
   if (!current) { box.innerHTML = `<div class="n">Whole floor</div><div class="t">4 findings, worst first</div><div class="v">Each finding's rooms are outlined; click a number for its route and Move.</div>`; }
   else { const f = FINDINGS[current - 1], r = routes[current]; box.innerHTML = `<div class="n">Finding ${f.n}</div><div class="t">${f.title}</div><div class="v">${METRIC[f.n]}${r?.only?.length ? `<br>${r.only.length} rooms have no other way to a corridor` : ''}<br>5-day mean · ${BASIS(f)}</div>`; }
-  document.getElementById('tags').innerHTML = roomTags().map(([id, ns]) => `<button class="tag ${ns.includes(current) ? 'on' : ''}" data-n="${ns.includes(current) ? current : ns[0]}" data-room="${id}" aria-label="Finding ${ns.join(' and ')}">${ns.join('·')}</button>`).join('');
+  document.getElementById('tags').innerHTML = roomTags().flatMap(([id, ns]) => ns.map((n) => `<button class="tag ${n === current ? 'on' : ''}" data-n="${n}" data-room="${id}" aria-label="Finding ${n}">${n}</button>`)).join(''); // one disc per finding, never a range-like '1-4'
   if (PRE.caption) document.getElementById('caption').innerHTML = `<div class="k">${PRE.caption[0]}</div><div class="h">${PRE.caption[1]}</div><div class="s">${PRE.caption[2]}</div>`;
 }
 const select = (n) => { current = n; drawList(); legend(); build(); setAngle(angle); };
@@ -470,7 +481,7 @@ function legend() {
     if (r.counter) rows.push([`<svg width="28" height="12"><path d="M2 10 L10 2 M8 10 L16 2 M14 10 L22 2 M20 10 L26 4" stroke="${pal.ink3}" stroke-width="0.8"/></svg>`, 'Assumed stopping zone (not simulated)']);
     rows.push(['grp', 'Proposal, not simulated']);
     rows.push([`<svg width="28" height="12"><rect x="1" y="2" width="26" height="8" fill="${k}" fill-opacity=".07"/><line x1="1" y1="2" x2="27" y2="2" stroke="${k}" stroke-dasharray="1.5 2.5"/><line x1="1" y1="10" x2="27" y2="10" stroke="${k}" stroke-dasharray="1.5 2.5"/></svg>`, 'Move: 1.6 m clear walkway']);
-    rows.push([`<svg width="28" height="12"><rect x="5" y="2" width="18" height="8" fill="none" stroke="${k}" stroke-dasharray="3 2"/></svg>`, 'Desk or table in its way']);
+    rows.push([`<svg width="28" height="12"><rect x="5" y="2" width="18" height="8" fill="${pal.core}" stroke="${k}"/></svg>`, 'Desk or table in its way (to re-plan)']);
   }
   rows.push(['grp', 'Building']);
   rows.push([`<svg width="28" height="12"><rect x="2" y="2" width="24" height="8" fill="${pal.core}" stroke="${pal.ink}" stroke-width="0.6"/></svg>`, 'Stairs, lifts, WC and support']);
@@ -503,31 +514,36 @@ function size() {
 }
 size(); drawList(); setAngle(0, true); applyPalette(PRE.palette);
 if (PRE.plan) {
-  // room labels at each room's most open point (furthest from walls and furniture), fitted or abbreviated
-  const ABBR = { 'Conference': 'CONF', 'Meeting Room': 'MTG', 'Furniture Storage': 'STOR', 'Vestibule': 'VEST', 'Copy / Pantry': 'COPY', 'Copy / Support': 'COPY', 'Coat / Storage': 'COAT', 'Elevator Lobby': 'LIFTS', 'Open Plan': 'OPEN', 'Reception': 'RECEP', 'Corridor': 'CORR', 'Support': 'SUPP', 'Coffee Bar': 'CAFÉ', "Women's Room": 'WOMEN', "Men's Room": 'MEN' };
+  // room labels at each room's most open point (furthest from walls and furniture): full name, else a short code
+  const WORDS = [['Conference', 'CONF'], ['Meeting Room', 'MTG'], ['Furniture Storage', 'STOR'], ['Vestibule', 'VEST'], ['Copy / Pantry', 'COPY'], ['Copy / Support', 'COPY'], ['Coat / Storage', 'COAT'], ['Elevator Lobby', 'LIFTS'], ['Open Plan', 'OPEN'], ['Reception', 'RECEP'], ['Corridor', 'CORR'], ['Support', 'SUPP'], ['Coffee Bar', 'COFFEE'], ["Women's Room", 'WOMEN'], ["Men's Room", 'MEN'], ['Stair', 'ST'], ['Copy', 'COPY'], ['IDF', 'IDF']];
   const name = (r) => { const base = r.label.replace(/\s*\(.*\)\s*/g, '').trim(); return /^Proposed /.test(base) ? `${base.replace('Proposed ', '')} (proposed)` : base; };
+  const abbr = (n) => { const prop = / \(proposed\)$/.test(n), b = n.replace(/ \(proposed\)$/, ''); const w = WORDS.find(([k]) => b.startsWith(k)); return w ? `${w[1]}${b.slice(w[0].length)}${prop ? ' (P)' : ''}`.trim() : b.slice(0, 5).toUpperCase(); };
   const CAP = { 'Open Plan (west wing, west half)': '6 places · peak 8.2', 'Open Plan (west wing, east half)': '6 places · peak 8.2', 'Open Plan (east wing south)': '16 places · peak 17.4', 'Open Plan (east wing north)': '16 places · peak 16.8' };
   const pole = (P) => { // pole of inaccessibility on a 0.25 m grid, with furniture counted as obstacles
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     let best = centroid(P), bd = -1;
     for (let x = x0 + 0.125; x < x1; x += 0.25) for (let y = y0 + 0.125; y < y1; y += 0.25) { if (!inPoly(P, x, y)) continue; const d = Math.min(polyD(P, [x, y]), nearestObstacle([x, y]).d + 0.2); if (d > bd) { bd = d; best = [x, y]; } }
-    return { p: best, r: bd };
+    return { p: best, rad: bd };
   };
-  const roomsAll = D.rooms.filter((r) => r.tag !== 'cellular').map((r) => ({ r, ...pole(r.poly), a: area(r.poly), n: name(r) }));
-  document.getElementById('labels').innerHTML = roomsAll.map(({ r, p, r: rad, a, n }) => `<div class="rl" data-x="${p[0]}" data-y="${p[1]}" data-rad="${rad}" data-full="${n}" data-abbr="${ABBR[n.replace(/ \(proposed\)$/, '')] ?? ''}${/proposed/.test(n) ? ' (P)' : ''}" title="${r.label}"><b>${n}</b><span>${a > 12 ? `${Math.round(a)} m²` : ''}${CAP[r.label] && !current ? `<br>${CAP[r.label]}` : ''}</span></div>`).join('');
+  D.rooms.forEach((r) => (poles[r.id] = pole(r.poly)));
+  const roomsAll = D.rooms.filter((r) => r.tag !== 'cellular').map((r) => ({ r, ...poles[r.id], a: area(r.poly), n: name(r) }));
+  document.getElementById('labels').innerHTML = roomsAll.map(({ r, p, rad, a, n }) => `<div class="rl" data-x="${p[0]}" data-y="${p[1]}" data-rad="${rad}" data-full="${n}" data-abbr="${abbr(n)}" title="${r.label}"><b>${n}</b><span>${a > 12 ? `${Math.round(a)} m²` : ''}</span>${CAP[r.label] && !current ? `<i class="cap">${CAP[r.label]}</i>` : ''}</div>`).join('');
   document.querySelectorAll('.bar button[data-a]').forEach((b) => (b.style.display = 'none'));
   document.querySelector('.bar button[data-fit]').textContent = 'Plan, north up';
   document.querySelector('.cut').style.display = 'none';
   document.querySelector('.scale .l span:last-child').textContent = '10 m';
-  document.getElementById('title').hidden = false;
+  document.querySelector('.bar .stamp').textContent = 'Seagram floors 2–4 · Option A · typical floor (floors 2–4 assumed identical) · 2026-10-23 · people illustrative';
+  document.querySelector('.sub').textContent = 'Option A, private offices. 91 desks; 2,734 m² of room polygons including core and circulation; an office day, 07:00 to 19:00.';
   document.title = 'D · Floor Plan';
-  // area schedule: computed from the fixture's room polygons, not measured to a standard
-  const groups = [['Open plan', ['open-plan']], ['Private offices', ['cellular']], ['Meeting and conference', ['meeting']], ['Café', ['cafe-kitchen']], ['Circulation', ['corridor', 'elevator-lobby', 'reception']], ['Core and support', ['stair', 'wc', 'print-aux', 'other']]];
+  // area schedule, computed from the fixture's room polygons; walked circulation from the routes (plan geometry)
   const sum = (tags) => D.rooms.filter((r) => tags.includes(r.tag)).reduce((s, r) => s + area(r.poly), 0);
-  const rows = groups.map(([g, t]) => [g, sum(t)]), total = rows.reduce((s, [, v]) => s + v, 0);
-  const circ = sum(['corridor', 'elevator-lobby', 'reception']);
-  const sch = document.createElement('div'); sch.className = 'schedule';
-  sch.innerHTML = `<div class="grp">Area schedule (computed)</div>${rows.map(([g, v]) => `<span>${g}</span><b>${Math.round(v).toLocaleString()} m²</b>`).join('')}<span class="t">Total of room polygons</span><b class="t">${Math.round(total).toLocaleString()} m²</b><span>Stated net in the brief</span><b>2,734 m²</b><span>Per desk (91)</span><b>${(total / 91).toFixed(1)} m²</b><span>Circulation share</span><b>${Math.round((circ / total) * 100)} %</b><div class="note2">Shoelace areas of the fixture's room polygons (traced boundaries), not BOMA or IPMS measured; ${Math.abs(total - 2734) < 5 ? 'the total matches the brief because both come from these polygons' : `${Math.round(total - 2734)} m² from the brief, unreconciled`}. One typical floor shown; floors 2–4 assumed identical.</div>`;
+  const groups = [['Open plan', ['open-plan']], ['Private offices', ['cellular']], ['Meeting and conference', ['meeting']], ['Coffee bar', ['cafe-kitchen']], ['Corridors, lobby, reception', ['corridor', 'elevator-lobby', 'reception']], ['Core and support', ['stair', 'wc', 'print-aux', 'other']]];
+  const rows = groups.map(([g, t]) => [g, sum(t)]), total = rows.reduce((s, [, v]) => s + v, 0), core = sum(['stair', 'wc', 'print-aux', 'other']), usable = total - core;
+  const corr = sum(['corridor']), circ = sum(['corridor', 'elevator-lobby', 'reception']);
+  const walkLen = [routes[1], routes[3]].reduce((s, r) => s + r.branches.reduce((t, b) => t + b.pts.reduce((u, p, k) => u + (k ? Math.hypot(p[0] - b.pts[k - 1][0], p[1] - b.pts[k - 1][1]) : 0), 0), 0), 0), walked = walkLen * MOVE_W;
+  const pct = (v, of) => `${Math.round((v / of) * 100)} %`, m2 = (v) => `${Math.round(v).toLocaleString()} m²`;
+  const sch = document.createElement('details'); sch.className = 'schedule'; sch.open = !current;
+  sch.innerHTML = `<summary>Area schedule, computed</summary><div class="rows">${rows.map(([g, v]) => `<span>${g}</span><b>${m2(v)}</b>`).join('')}<span class="t">Sum of room polygons (incl. core, circulation)</span><b class="t">${m2(total)}</b><span>Usable (without core and support)</span><b>${m2(usable)}</b><span>Usable per desk (91 desks, offices and open plan)</span><b>${(usable / 91).toFixed(1)} m²</b><span>Dedicated circulation (corridors only)</span><b>${pct(corr, total)}</b><span>With lobby and reception</span><b>${pct(circ, total)}</b><span>Walked through open plans (findings 1 and 3, route length × ${MOVE_W} m)</span><b>${m2(walked)}</b><span class="t">Effective circulation</span><b class="t">${pct(circ + walked, total)}</b><div class="note2">Shoelace areas of the fixture's room polygons, not BOMA or IPMS measured; the same polygons give the brief's 2,734 m², so this is not an independent check. Walked area is from plan geometry, not simulated flows. Clear widths are measured on a 0.25 m grid.</div></div>`;
   document.querySelector('.legend').after(sch);
 }
 if (PRE.view === 'fit') document.querySelectorAll('.bar button').forEach((x) => x.setAttribute('aria-pressed', x.hasAttribute('data-fit')));
@@ -557,16 +573,20 @@ renderer.setAnimationLoop((now) => {
     });
   }
   let activeTag = null;
-  document.querySelectorAll('.dim').forEach((el, k) => { const [px, py] = toScreen(dimLabels[k].p[0], dimLabels[k].p[1], 0); el.style.left = `${px}px`; el.style.top = `${py}px`; });
-  document.querySelectorAll('.tag').forEach((t) => { const P = roomById.get(t.dataset.room).poly, [x, y] = PRE.plan ? [Math.min(...P.map((q) => q[0])) + 0.9, Math.max(...P.map((q) => q[1])) - 0.9] : centroid(P), [px, py] = toScreen(x, y, wallH + 0.6); /* plan: the room's top-left corner, clear of its label */ t.style.left = `${px}px`; t.style.top = `${py}px`; if (t.classList.contains('on') && !activeTag) activeTag = [px, py]; });
-  // notes: higher priority keeps its place; a colliding note steps down a line
+  document.querySelectorAll('.dim').forEach((el, k) => { const [px, py] = toScreen(dimLabels[k].p[0], dimLabels[k].p[1], 0); el.style.left = `${px}px`; el.style.top = `${py}px`; el.style.display = cam.zoom > 1.3 ? 'none' : ''; });
+  if (dimObj) dimObj.visible = cam.zoom <= 1.3; // sheet dimensions belong to the whole-floor view
+  // tags: one disc per finding; in plan just above the room's label point, side by side when a room carries two
+  const tagSeen = {};
+  document.querySelectorAll('.tag').forEach((t) => { const id = t.dataset.room, P = roomById.get(id).poly, [x, y] = PRE.plan && poles[id] ? [poles[id].p[0], poles[id].p[1] + 1.1] : centroid(P), [px, py] = toScreen(x, y, wallH + 0.6), k = (tagSeen[id] = (tagSeen[id] ?? -1) + 1); t.style.left = `${px + k * 20}px`; t.style.top = `${py}px`; if (t.classList.contains('on') && !activeTag) activeTag = [px + k * 20, py]; });
+  // notes: higher priority keeps its place; a colliding note steps down a line; none runs off the canvas
   const placed = [];
-  document.querySelectorAll('.note').forEach((el, k) => { let [px, py] = toScreen(notes[k].p[0], notes[k].p[1], notes[k].z); px += 10; py -= 9; const w = el.offsetWidth || 160; while (placed.some(([qx, qy, qw]) => px < qx + qw && qx < px + w && Math.abs(qy - py) < 18)) py += 19; placed.push([px, py, w]); el.style.left = `${px}px`; el.style.top = `${py}px`; });
-  // callout: docked top-left on the whole floor, otherwise beside the finding room; the leader goes to the room's tag
+  document.querySelectorAll('.note').forEach((el, k) => { let [px, py] = toScreen(notes[k].p[0], notes[k].p[1], notes[k].z); px += 10; py -= 9; const w = el.offsetWidth || 160; px = Math.min(px, W - w - 8); while (placed.some(([qx, qy, qw]) => px < qx + qw && qx < px + w && Math.abs(qy - py) < 18)) py += 19; placed.push([px, py, w]); el.style.left = `${px}px`; el.style.top = `${py}px`; });
+  // callout: docked top-left on whole-floor views (plan included), otherwise beside the finding room; the leader goes to the room's tag
   let cx = 16, cy = 64;
-  if (current && (cam.zoom > 1.2 || PRE.plan) && activeTag) {
+  if (current && cam.zoom > 1.2 && activeTag) {
     let sx0 = Infinity, sx1 = -Infinity, sy0 = Infinity; for (const id of findingRooms(FINDINGS[current - 1])) for (const [x, y] of roomById.get(id).poly) { const [qx, qy] = toScreen(x, y, 0); sx0 = Math.min(sx0, qx); sx1 = Math.max(sx1, qx); sy0 = Math.min(sy0, qy); }
-    cx = PRE.plan && W - sx1 > 268 ? sx1 + 16 : sx0 - 252 > 16 ? sx0 - 252 : Math.min(W - 252, sx1 + 16); // plan: east of the room first cy = Math.max(64, Math.min(Hh - 160, sy0 - 40));
+    cx = sx0 - 252 > 16 ? sx0 - 252 : Math.min(W - 252, sx1 + 16);
+    cy = Math.max(64, Math.min(Hh - 160, sy0 - 40));
   }
   callout.style.display = PRE.embed ? 'none' : ''; callout.style.left = `${cx}px`; callout.style.top = `${cy}px`;
   if (activeTag && !PRE.embed && current) { const lx = activeTag[0] < cx ? cx : cx + 236, ly = cy + 22; lead.setAttribute('points', `${lx},${ly} ${lx + (activeTag[0] < cx ? -12 : 12)},${ly} ${activeTag[0]},${activeTag[1]}`); }

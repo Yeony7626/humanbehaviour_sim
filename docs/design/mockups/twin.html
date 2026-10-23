@@ -24,10 +24,14 @@
 <div class="sheet">
   <header><h1>Seagram floors 2 to 4: the east-wing through-route</h1><p>Same camera, scale and colour rule on both sides.</p></header>
   <div class="pair">
-    <iframe src="d-axo-diagram.html?v=before" title="Option A as drawn"></iframe>
-    <iframe src="d-axo-diagram.html?v=after" title="Option A with a 1.6 m clear walkway"></iframe>
+    <iframe id="l" src="d-axo-diagram.html?v=before" title="Option A as drawn"></iframe>
+    <iframe id="r" src="d-axo-diagram.html?v=after" title="Option A with a 1.6 m clear walkway"></iframe>
   </div>
   <footer><span>Left: route and clear widths from plan geometry; 28 person-minutes a day held up is the simulated result (5-day mean).</span><span>Right: geometry only. Re-run the diagnosis on this option before quoting a number.</span><span>People are illustrative.</span></footer>
 </div>
+<script>
+// ?plan=1: the same pair as floor plans
+if (new URLSearchParams(location.search).get('plan')) { document.getElementById('l').src = 'd-axo-diagram.html?v=plan-before'; document.getElementById('r').src = 'd-axo-diagram.html?v=plan-after'; document.querySelector('h1').textContent += ', plan'; }
+</script>
 </body>
 </html>
