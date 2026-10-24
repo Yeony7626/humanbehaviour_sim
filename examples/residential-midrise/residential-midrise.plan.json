@@ -36,12 +36,12 @@
   },
   "unit_mix_ground": "3 two-bed units (101–103) at the corners not taken by amenity/service rooms",
   "people": "CoV bedroom rule (loader rule 8): studio 1, 1-bed 2, 2-bed 3. Typical floor 30; ground 9; plan total 69.",
-  "validation_2026_10_23": "loadPlan, sim-core working tree = HEAD 590306c (no changes under packages/): 0 errors, 0 warnings, no label collisions. Egress (coreAccess, walk cell 0.25 m): max unit-door-to-exit-stair-door 24.7 m (typical floor, mid-corridor units), ground 4.5 m; NBC/VBBL sprinklered limit 45 m. Smoke run residential preset, seed 7, 07:00–10:00: all lift rides took el1 (el2 never chosen; swapping their order moves every ride to el2, so it is the router tie-break: the two cars are not dispatched as a group), stairs unused; lift_awt_s 95.1 s dominated by the window-start fill burst (42 riders in 30 s on one 10-person car); the 21 later rides averaged 22.7 s.",
+  "validation_2026_10_23": "loadPlan, sim-core working tree = HEAD 590306c (no changes under packages/): 0 errors, 0 warnings, no label collisions. Egress (coreAccess, walk cell 0.25 m): max unit-door-to-exit-stair-door 24.7 m (typical floor, mid-corridor units), ground 4.5 m; NBC/VBBL sprinklered limit 45 m. Smoke run residential preset, seed 7, 07:00–10:00, lifts as one bank (interval 30 s, car 10): 63 lift rides, lift_awt_s 26.9 s (inside the S12 25–42 s band); stairs unused. Earlier two-link version: every ride took the first-listed car, lift_awt_s 95.1 s.",
   "assumptions": [
    "A: plate 60 × 18 m, 1.6 m clear double-loaded corridor (y 8.2–9.8), unit depth 8.2 m each side.",
    "A: unit mix is 4 studios / 7 one-beds / 4 two-beds per typical floor (≈ the requested 4 / 6 / 4; the 60 m plate leaves room for one more 1-bed); sizes 37.7 / 53.3 / 81.2 m².",
    "A: 2 exit stairs at the corridor ends (3 × 7.6 m rooms, stair width 1.1 m, BCBC minimum), each with a direct exterior door on the ground floor.",
-   "A: 2 lifts (el1, el2) opening sideways into a 4 × 5.2 m lift lobby mid-corridor; car capacity 10, dispatch interval 60 s (residential, S12). Shafts are unmodelled void.",
+   "A: 2 lifts (shafts drawn either side of a 4 × 5.2 m lift lobby mid-corridor) modelled as ONE elevator link \"lifts\" = one lift bank: the model has no bank concept (one vertical link = one bank, interval_s is the bank interval), and two separate links made the router always take the first-listed car. interval_s 30 = two cars at 60 s each (residential, S12); car_capacity 10 per dispatch. One stop per level at the lobby centre. Shafts are unmodelled void.",
    "A: street on the south facade (y = 0), lane on the north (y = 18). Street door 2 m into the lobby; lane loading door 3 m into a staff-only loading vestibule that opens to the lift lobby; bike room and recycling room have their own lane doors.",
    "A: entrance shares street 0.8, bike lane door 0.1 (street kind, exit), loading 0.1 (not an exit).",
    "A: lobby opens to the corridor and to the amenity lounge without doors (kind opening); the lift lobby opens to the corridor the same way. The lounge is labelled \"Amenity Room\": \"Lounge\" is a synonym collision (office cafe-kitchen vs residential amenity, W_SYNONYM_AMBIGUOUS, resolved by context).",
@@ -2968,67 +2968,35 @@
    }
   },
   {
-   "id": "el1",
+   "id": "lifts",
    "level": "L1",
    "type": "elevator",
    "stops": [
     {
      "level": "L1",
      "point": [
-      28.6,
+      30,
       13.7
      ]
     },
     {
      "level": "L2",
      "point": [
-      28.6,
+      30,
       13.7
      ]
     },
     {
      "level": "L3",
      "point": [
-      28.6,
+      30,
       13.7
      ]
     }
    ],
    "elevator": {
     "car_capacity": 10,
-    "interval_s": 60
-   }
-  },
-  {
-   "id": "el2",
-   "level": "L1",
-   "type": "elevator",
-   "stops": [
-    {
-     "level": "L1",
-     "point": [
-      31.4,
-      13.7
-     ]
-    },
-    {
-     "level": "L2",
-     "point": [
-      31.4,
-      13.7
-     ]
-    },
-    {
-     "level": "L3",
-     "point": [
-      31.4,
-      13.7
-     ]
-    }
-   ],
-   "elevator": {
-    "car_capacity": 10,
-    "interval_s": 60
+    "interval_s": 30
    }
   }
  ]
