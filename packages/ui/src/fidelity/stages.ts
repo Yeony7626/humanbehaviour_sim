@@ -4,13 +4,20 @@
 // value. One arrival can publish several stages (the last missing seed of 1..5 publishes 3 and 5 together).
 import type { RunRecord } from '@behavior-sim/sim-core';
 import { aggregate, type RunSetSummary } from '../runset/aggregate';
-import { stagesFor } from './levels';
+
+/** The §5 stage set {1, 3, 5, 10} ∩ [1, n]. (Here, not in levels.ts: seedSet.ts imports this file.) */
+export const STAGE_SET: readonly number[] = [1, 3, 5, 10];
+export const stagesFor = (n: number): number[] => STAGE_SET.filter((k) => k <= n);
 
 export interface Stage { k: number; seeds: number[]; records: RunRecord[]; summary: RunSetSummary }
 
+/** Stage ks of a run set of n seeds: the §5 set {1, 3, 5, 10} ∩ [1, n], plus n itself when the run bar asks for a
+ *  custom N outside the set (`?seeds=7` → 1, 3, 5, 7; A), so the whole set is always the last stage. */
+export const setStages = (n: number): number[] => { const ks = stagesFor(n); return ks.includes(n) ? ks : [...ks, n]; };
+
 /** Generic form: publishes stage ks as their seed prefixes complete (for views whose per-seed item is not a RunRecord). */
-export function createStageTracker(seeds: readonly number[]) {
-  const list = [...seeds], stages = stagesFor(list.length), got = new Set<number>(), done = new Set<number>();
+export function createStageTracker(seeds: readonly number[], ks: readonly number[] = stagesFor(seeds.length)) {
+  const list = [...seeds], stages = [...ks], got = new Set<number>(), done = new Set<number>();
   return {
     stages,
     /** Marks a seed done; returns the stage ks this arrival publishes, ascending. */

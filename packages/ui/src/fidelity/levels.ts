@@ -4,6 +4,7 @@
 // seeds of all three levels form one run set (Thorough reuses Standard's five, Standard reuses Draft's one).
 import { DEFAULT_MAX_CANDIDATES, type PartialRunConfig } from '@behavior-sim/sim-core';
 import { DEFAULT_SEEDS, seedsFrom } from '../app/design/seedSet';
+import { stagesFor } from './stages';
 
 export type Fidelity = 'draft' | 'standard' | 'thorough';
 export const FIDELITY_LEVELS: readonly Fidelity[] = ['draft', 'standard', 'thorough'];
@@ -28,9 +29,7 @@ export const FIDELITY: Record<Fidelity, FidelityLevel> = {
 
 export const FIDELITY_NAME: Record<Fidelity, string> = { draft: 'Draft', standard: 'Standard', thorough: 'Thorough' };
 
-/** The §5 stage set {1, 3, 5, 10} ∩ [1, n]. */
-export const STAGE_SET: readonly number[] = [1, 3, 5, 10];
-export const stagesFor = (n: number): number[] => STAGE_SET.filter((k) => k <= n);
+export { STAGE_SET, stagesFor } from './stages';
 
 export interface LevelRuns { level: Fidelity; seeds: number[]; stages: number[]; configs: PartialRunConfig[] }
 

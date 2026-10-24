@@ -43,13 +43,13 @@ export function variantsFor(planA: Pick<Plan, 'rooms'>, planB: Pick<Plan, 'rooms
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-function merge<T>(base: T, over: unknown): T {
+export function merge<T>(base: T, over: unknown): T {
   if (!isObj(base) || !isObj(over)) return (over === undefined ? base : over) as T;
   const out: Record<string, unknown> = { ...base };
   for (const k of Object.keys(over)) out[k] = merge((base as Record<string, unknown>)[k], over[k]);
   return out as T;
 }
-const round = (x: number) => Math.round(x * 1e6) / 1e6;
+export const round = (x: number) => Math.round(x * 1e6) / 1e6;
 
 /**
  * The run config of a variant: the base A/B config with one assumption changed, read from the resolved base values.

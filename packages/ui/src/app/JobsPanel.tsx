@@ -50,7 +50,7 @@ export function JobsPanel() {
           {live.length > 1 && <p className="sub">{m.headline()}</p>}
           {[...live, ...recent].map((j) => (
             <div key={j.id} className={`job s-${j.state}`}>
-              <div className="jobname"><b>{j.name}</b>{j.note && <span className="muted"> · {j.note}</span>}</div>
+              <div className="jobname"><b>{j.name}</b>{j.stage && <span className="jobstage" data-testid="job-stage"> · {j.stage()}</span>}{j.note && <span className="muted"> · {j.note}</span>}</div>
               {j.state === 'running' || j.state === 'queued' ? (
                 <div className="jobrow">
                   <progress max={100} value={Math.round(100 * Math.max(0, Math.min(1, j.progress())))} aria-label={`${j.name} progress`} />

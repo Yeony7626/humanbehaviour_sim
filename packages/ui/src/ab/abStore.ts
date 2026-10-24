@@ -17,8 +17,11 @@ import { DEFAULT_SEEDS, SeedSet, seedsFrom } from '../app/design/seedSet';
 import { cacheKey, loadCached, saveCached } from '../runset/cache';
 import { RobustnessCheck } from './robustnessRun';
 import { jobs, workOf, type JobPhase } from '../app/jobs';
+import { applyStress, stressById } from '../scenario/stress';
+import { fidelity } from '../fidelity/store';
+import { jobStageText } from '../fidelity/text';
 
-export interface AbForm { planA: string; planB: string; sceneId: string; nSeeds: number; deskPolicy: DeskPolicy; includeGaze: boolean }
+export interface AbForm { planA: string; planB: string; sceneId: string; nSeeds: number; deskPolicy: DeskPolicy; includeGaze: boolean; /** Stress overlay id (scenario/stress.ts), one for both sides; absent / null = as set. */ stress?: string | null }
 export interface LastComparison { form: AbForm; at: string }
 
 const LAST_KEY = 'behavior-sim.ab.last.v1';
@@ -48,7 +51,9 @@ export class AbStore {
   /** Where each side came from: 'run' | 'review' (reused from Design review) | 'cache' (restored). */
   origin: ['run' | 'review' | 'cache', 'run' | 'review' | 'cache'] = ['run', 'run'];
   result: AbResult | null = null;
-  quickRes: { sets: [SeedSet, SeedSet]; r: AbResult } | null = null;
+  /** The provisional comparison at the highest stage both sides have reached (fidelity dial, §5 stage rule; k = 1 is
+   *  the quick look), replaced in place at each later stage until the full result. */
+  quickRes: { sets: [SeedSet, SeedSet]; k: number; r: AbResult } | null = null;
   error: string | null = null;
   check: RobustnessCheck | null = null;
   /** A run asked for while one is running (R3d). */
@@ -68,8 +73,8 @@ export class AbStore {
   constructor(private env: Env) {
     // `?seeds=N` sets the simulated days of the review and of A/B alike (scripted runs, the perf smoke test).
     const qn = typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('seeds')) : NaN;
-    const n0 = Number.isInteger(qn) && qn >= 1 && qn <= 20 ? qn : DEFAULT_SEEDS;
-    this.form = { planA: 'office-floor', planB: 'office-floor-cafe-moved', sceneId: 'office-day', nSeeds: n0, deskPolicy: 'assigned', includeGaze: false };
+    const n0 = Number.isInteger(qn) && qn >= 1 && qn <= 20 ? qn : fidelity.seeds ?? DEFAULT_SEEDS;
+    this.form = { planA: 'office-floor', planB: 'office-floor-cafe-moved', sceneId: 'office-day', nSeeds: n0, deskPolicy: 'assigned', includeGaze: false, ...(fidelity.stress ? { stress: fidelity.stress.id } : {}) };
     try { const s = globalThis.localStorage?.getItem(LAST_KEY); if (s) this.last = JSON.parse(s) as LastComparison; } catch { /* none */ }
   }
 
@@ -91,7 +96,7 @@ export class AbStore {
   configOf(f: AbForm): { config: PartialRunConfig; seeds: number[] } {
     const scene = SCENES.find((s) => s.id === f.sceneId) ?? SCENES[0];
     const seeds = seedsFrom(1, f.nSeeds);
-    return { seeds, config: withDeskPolicy({ ...scene.config, run: { ...scene.config.run!, seed: seeds[0] } }, f.deskPolicy) };
+    return { seeds, config: applyStress(withDeskPolicy({ ...scene.config, run: { ...scene.config.run!, seed: seeds[0] } }, f.deskPolicy), stressById(f.stress)) };
   }
 
   /** Person-seconds still to simulate for a form: sides reused or cached cost nothing (an estimate; the cache check
@@ -145,6 +150,7 @@ export class AbStore {
       if (review && rk === k) return { s: review, o: 'review' as const };
       const s = new SeedSet(PLANS[i ? f.planB : f.planA].json, config, seeds, env, i ? 'ab-B' : 'ab-A');
       s.trajectoriesFirst = true; // time-lapse and trails of seed 1 in the flow panes
+      s.stress = f.stress ?? null;
       const c = cached[i].c;
       if (c) { s.restore(c); return { s, o: 'cache' as const }; }
       return { s, o: 'run' as const };
@@ -159,7 +165,8 @@ export class AbStore {
     const phase = (): JobPhase => (this.runId !== id ? 'cancelled' : a.state.phase === 'error' || b.state.phase === 'error' ? 'error' : this.result || (a.state.phase === 'done' && b.state.phase === 'done') ? 'done' : 'running');
     if (this.origin.includes('run') || a.state.phase !== 'done' || b.state.phase !== 'done') {
       jobs.add({ id: 'ab', kind: 'ab', name: `Comparing ${shortPlan(f.planA)} vs ${shortPlan(f.planB)} (${seeds.length} days each)`, note: note || undefined, work: Math.max(1, work), parallel: seeds.length * this.origin.filter((o) => o === 'run').length,
-        progress: () => (a.state.progress + b.state.progress) / 2, phase, cancel: () => this.cancel() });
+        progress: () => (a.state.progress + b.state.progress) / 2, phase, cancel: () => this.cancel(),
+        stage: () => jobStageText(Math.min(a.stageK, b.stageK), seeds.length) });
     }
     this.emit();
     await Promise.all(sides.map((x) => (x.o === 'run' ? x.s.run() : x.o === 'review' ? waitDone(x.s) : Promise.resolve(x.s))));
@@ -187,10 +194,12 @@ export class AbStore {
 
   private tryQuick() {
     const s = this.sets;
-    if (!s || this.result || (this.quickRes && this.quickRes.sets === s)) return;
+    if (!s || this.result) return;
     const [a, b] = s;
-    if (!a.quick || !b.quick) return;
-    try { this.quickRes = { sets: s, r: abCompare({ config: a.config, records: a.quick.model.records }, { config: b.config, records: b.quick.model.records }) }; }
+    const k = commonStage(a, b);
+    if (!k || (this.quickRes && this.quickRes.sets === s && this.quickRes.k >= k)) return;
+    const qa = a.stageResults.get(k)!, qb = b.stageResults.get(k)!;
+    try { this.quickRes = { sets: s, k, r: abCompare({ config: a.config, records: qa.model.records }, { config: b.config, records: qb.model.records }) }; }
     catch { /* the full compare reports a refusal */ }
   }
 
@@ -207,6 +216,17 @@ export class AbStore {
     void c.run();
     this.emit();
   }
+}
+
+/** The highest stage k both sides have published below their full set (0 = none yet). */
+export function commonStage(a: SeedSet, b: SeedSet): number {
+  let k = 0;
+  for (const j of a.stageResults.keys()) if (j < a.seeds.length && j < b.seeds.length && b.stageResults.has(j) && j > k) k = j;
+  return k;
+}
+/** Stages reached on both sides up to k, ascending (the unstable flag reads them). */
+export function commonStages(a: SeedSet, b: SeedSet, upTo: number): number[] {
+  return [...a.stageResults.keys()].filter((j) => j <= upTo && b.stageResults.has(j)).sort((x, y) => x - y);
 }
 
 function waitDone(s: SeedSet): Promise<SeedSet> {

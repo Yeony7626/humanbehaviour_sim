@@ -29,6 +29,8 @@ export interface JobSpec {
   cancel?: () => void;
   /** Extra line under the name ("plan A: reused from Design review"). */
   note?: string;
+  /** Fidelity level and stage reached, polled (spec §2.8 Jobs panel): "Standard · 3 of 5 days". */
+  stage?: () => string;
   /** Days simulated at once (the "5 days in parallel" wording). */
   parallel?: number;
   /** The job's own ETA in seconds when it knows better (NaN = not yet): tier-2 what-if jobs (§11.2 UI contract). */

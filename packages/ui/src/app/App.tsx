@@ -58,7 +58,11 @@ import { standardScale } from '../layers/design';
 import { Toasts, toast } from './toast';
 import { cacheKey, loadCached, saveCached } from '../runset/cache';
 import { DeskPolicySelect, withDeskPolicy, type DeskPolicy } from '../runset/deskPolicy';
-import { GEOMETRY_LABEL, QUICK_LABEL, fullLabel, updatedToast, waitingText, type Tier } from './design/stage';
+import { GEOMETRY_LABEL, updatedToast, waitingText, type Tier } from './design/stage';
+import { fidelity, useFidelity } from '../fidelity/store';
+import { FIDELITY, FIDELITY_LEVELS, FIDELITY_NAME, type Fidelity } from '../fidelity/levels';
+import { jobStageText, levelOfN, LEVEL_HINT, stageTierText } from '../fidelity/text';
+import { applyStress, STRESS, stressById, stressChip, stressText } from '../scenario/stress';
 import { GazeMain, GazeRail, useGaze } from '../gaze/GazePanels';
 import { cancelRunningGaze, gazeRunFor } from '../gaze/store';
 import { WhatIfCtl } from '../whatif/run';
@@ -115,8 +119,12 @@ const NO_FINDINGS: Finding[] = [];
 export function App() {
   const [tab, setTab] = useState<'review' | 'ab'>('review');
   const [sceneId, setSceneId] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); return SCENES.some((s) => s.id === q) ? q! : SCENES[0].id; }); // ?scene=<id>
-  const [nSeeds, setNSeeds] = useState(() => { const n = Number(new URLSearchParams(window.location.search).get('seeds')); return Number.isInteger(n) && n >= 1 && n <= 20 ? n : DEFAULT_SEEDS; });
-  const [ran, setRan] = useState<{ sceneId: string; nSeeds: number; deskPolicy?: DeskPolicy } | null>(null);
+  // Fidelity dial (spec §2.8, owner 2026-10-23): the level sets the simulated days (Standard = 5 = today); `?seeds=N`
+  // and the days box still set a custom N. The stress overlay (§2.4) is a named change of existing config fields.
+  const fid = useFidelity();
+  const [nSeeds, setNSeeds] = useState(() => { const n = Number(new URLSearchParams(window.location.search).get('seeds')); return Number.isInteger(n) && n >= 1 && n <= 20 ? n : fidelity.seeds ?? DEFAULT_SEEDS; });
+  const chooseLevel = (l: Fidelity) => { fidelity.setLevel(l); setNSeeds(FIDELITY[l].seeds); ab.setForm({ nSeeds: FIDELITY[l].seeds }); };
+  const [ran, setRan] = useState<{ sceneId: string; nSeeds: number; deskPolicy?: DeskPolicy; stress?: string | null } | null>(null);
   const [deskPolicy, setDeskPolicy] = useState<DeskPolicy>('assigned');
   const [lastRunMin, setLastRunMin] = useState<number | null>(null);
   const [session, setSession] = useState<RunSession | null>(null);
@@ -172,13 +180,14 @@ export function App() {
     // A run set the A/B comparison reuses is left running for it (R3e); finished gaze runs stay cached.
     session?.dispose(); if (!ab.uses(set)) set?.cancel(); cancelRunningGaze();
     jobs.remove('review'); jobs.remove('replay'); setCancelled(false); setQueued(null);
-    const sc = SCENES.find((s) => s.id === id)!, scene = { ...sc, config: withDeskPolicy(sc.config, deskPolicy) }; // run, set and cache key
+    const sc = SCENES.find((s) => s.id === id)!, stress = fidelity.stress, scene = { ...sc, config: applyStress(withDeskPolicy(sc.config, deskPolicy), stress) }; // run, set and cache key
     const s = browserSession(`app-${id}-${Date.now()}`, ENV);
     const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
+    ss.stress = stress?.id ?? null;
     ss.trajectoriesFirst = true; // the time-lapse of day 1, so an A/B that reuses this set (R3e) keeps its time-lapse and trails
     // A new run starts with the people off (R4-FIX1d): only the "show people" box turns them on.
     setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setExtraTag(null); setHiCore(null); setFocusOn(null); setShowPeople(false); setSpotLabel(null);
-    setRan({ sceneId: id, nSeeds, deskPolicy });
+    setRan({ sceneId: id, nSeeds, deskPolicy, stress: stress?.id ?? null });
     (window as unknown as { __session?: RunSession; __set?: SeedSet }).__session = s; // console inspection
     (window as unknown as { __set?: SeedSet; __SeedSet?: typeof SeedSet }).__set = ss;
     (window as unknown as { __SeedSet?: typeof SeedSet }).__SeedSet = SeedSet; // schedule switch for measuring
@@ -192,7 +201,7 @@ export function App() {
     const key = cacheKey(scene.plan, scene.config, ss.seeds, ENV.build_hash);
     void loadCached(key).then((c) => {
       if (c) { ss.restore(c); toast('✓ Restored from cache: the same plan, settings and build were simulated before'); return; }
-      jobs.add({ id: 'review', kind: 'review', name: `Simulating ${ss.seeds.length} day${ss.seeds.length > 1 ? 's' : ''} of ${name}${ss.seeds.length > 1 ? ' in parallel' : ''}`, work: workOf(people, dur, ss.seeds.length), parallel: ss.seeds.length,
+      jobs.add({ id: 'review', kind: 'review', name: `Simulating ${ss.seeds.length} day${ss.seeds.length > 1 ? 's' : ''} of ${name}${ss.seeds.length > 1 ? ' in parallel' : ''}`, work: workOf(people, dur, ss.seeds.length), parallel: ss.seeds.length, stage: () => jobStageText(ss.stageK, ss.seeds.length),
         progress: () => ss.state.progress, phase: () => (ss.state.phase === 'done' ? 'done' : ss.state.phase === 'error' ? 'error' : 'running'),
         cancel: () => { if (!ab.uses(ss)) ss.cancel(); setCancelled(true); } });
       void ss.run();
@@ -289,9 +298,9 @@ export function App() {
   /** Simulated (behaviour) numbers are in: the quick look or the full set. The geometry tier has only the plan routes. */
   const simulated = tier === 'quick' || tier === 'full', geoOnly = tier === 'geometry';
   /** Seeds behind the numbers shown: 0 = geometry only, 1 = the quick look, N = the full set. */
-  const shownN = tier === 'full' ? (set?.seeds.length ?? 0) : tier === 'quick' ? 1 : 0;
+  const shownN = set?.stageK ?? 0;
   const waiting = waitingText(set?.quickLook && !set.quick ? set.quickProgress() : set?.state.progress ?? null, !!set?.quickLook && !set.quick);
-  const tierText = tier === 'geometry' ? `Plan geometry · ${GEOMETRY_LABEL}` : tier === 'quick' ? QUICK_LABEL : tier === 'full' ? fullLabel(shownN) : '';
+  const tierText = tier === 'geometry' ? `Plan geometry · ${GEOMETRY_LABEL}` : tier === 'quick' || tier === 'full' ? `${stageTierText(shownN, set?.seeds.length ?? shownN)}${set?.stress ? ` · ${stressChip(stressById(set.stress)!)}` : ''}` : '';
   const q3Top = findings.find((f) => f.q === 3 && !f.artefact && f.tag && model?.static.amenity.some((a) => a.tag === f.tag));
   const tag = amenityTag || q3Top?.tag || model?.static.amenity[0]?.tag || '';
   const start_s = cfg?.scenario.window.start_s ?? 0, duration = cfg?.run.duration_s ?? 0;
@@ -363,7 +372,7 @@ export function App() {
   /** The tier line of the Answer box: where the numbers come from, and what still waits for the simulation. */
   const tierNote = !model ? '' : geoOnly
     ? (behaviourQ ? `Needs the simulated day: ${waiting}.` : `${q === 1 ? 'Walk to core and egress' : q === 3 ? 'Walk times' : 'These numbers'} ${GEOMETRY_LABEL}; ${q === 1 ? 'lift waits' : q === 3 ? 'crowding, café occupancy and utilisation' : 'the rest'}: ${waiting}.`)
-    : tier === 'quick' ? `${QUICK_LABEL}; the other ${(set?.seeds.length ?? 1) - 1} simulated days are still running and replace these numbers (${Math.round(100 * (set?.state.progress ?? 0))} %).`
+    : tier === 'quick' ? `${stageTierText(shownN, set?.seeds.length ?? shownN)}; the other ${(set?.seeds.length ?? 1) - shownN} simulated days are still running and replace these numbers in place (${Math.round(100 * (set?.state.progress ?? 0))} %).`
     : '';
   const labelRooms = useMemo(() => answer?.rooms ?? [], [answer]);
   // ---- Plan diagnosis (owner 2026-10-22): one page instead of tabs 1–4; the metric tables stay behind "Details". ----
@@ -385,12 +394,12 @@ export function App() {
   useEffect(() => {
     const raw = pair ? PLANS[pair.b]?.json : undefined;
     if (!raw || !set) { setPartner(null); return; }
-    const abSet = ab.sets?.find((x) => x.rawPlan === raw && !!x.model && x.state.phase === 'done' && x.seeds.join() === set.seeds.join());
+    const abSet = ab.sets?.find((x) => x.rawPlan === raw && !!x.model && x.state.phase === 'done' && x.seeds.join() === set.seeds.join() && x.stress === set.stress);
     if (abSet?.model) { setPartner({ model: abSet.model, snaps: abSet.runs.map((r) => r.snapshots), source: 'ab' }); return; }
     const sc = SCENES.find((x) => x.plan === raw && x.abPartner) ?? SCENES.find((x) => x.id === (ran?.sceneId ?? sceneId));
     if (!sc) { setPartner(null); return; }
     let live = true;
-    void loadCached(cacheKey(raw, withDeskPolicy(sc.config, ran?.deskPolicy ?? deskPolicy), set.seeds, ENV.build_hash)).then((c) => {
+    void loadCached(cacheKey(raw, applyStress(withDeskPolicy(sc.config, ran?.deskPolicy ?? deskPolicy), stressById(set.stress)), set.seeds, ENV.build_hash)).then((c) => {
       if (!live) return;
       const pl = c ? loadPlan(raw) : null;
       setPartner(c && pl && !Array.isArray(pl) ? { model: refreshModel({ ...c.model, plan: pl as Plan }), snaps: [], source: 'cache' } : null);
@@ -572,7 +581,7 @@ export function App() {
   const fanOut = () => { const k = legend.clusterKey; if (!k) return; for (const r of renderers.current.values()) { r.expanded.clear(); r.expanded.add(k); r.render(); } };
   const perRunText = model ? perRun(model.config) : '';
   const sel = findings.find((f) => f.id === selected);
-  const changed = !!ran && (ran.sceneId !== sceneId || ran.nSeeds !== nSeeds || ran.deskPolicy !== deskPolicy);
+  const changed = !!ran && (ran.sceneId !== sceneId || ran.nSeeds !== nSeeds || ran.deskPolicy !== deskPolicy || (ran.stress ?? null) !== (fid.stress?.id ?? null));
   const busy = !cancelled && (st?.phase === 'running' || set?.state.phase === 'running' || set?.state.phase === 'analysing');
   const failed = st?.phase === 'error' || set?.state.phase === 'error';
   const estMin = lastRunMin && ran ? lastRunMin * (nSeeds / ran.nSeeds) : nSeeds * 1.3;
@@ -669,7 +678,15 @@ export function App() {
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <OpenPlanButton onOpen={openImported} current={set ? { rawPlan: set.rawPlan, id: plan?.id ?? 'plan' } : undefined} />
             {set && <LabelChoices rawPlan={set.rawPlan} onChoose={chooseLabel} />}
+            {/* Fidelity dial (spec §2.8): how much is computed, never how people behave; outside every hash. */}
+            <label className="fidelity" title={`Speed ↔ accuracy. ${FIDELITY_LEVELS.map((l) => `${FIDELITY_NAME[l]}: ${LEVEL_HINT[l]}`).join('. ')}. Results show first and refine in place; changing the level never discards days already simulated.`}>fidelity <select aria-label="fidelity" data-testid="fidelity-select" value={levelOfN(nSeeds) ?? 'custom'} onChange={(e) => e.target.value !== 'custom' && chooseLevel(e.target.value as Fidelity)}>
+              {FIDELITY_LEVELS.map((l) => <option key={l} value={l}>{FIDELITY_NAME[l]} · {FIDELITY[l].seeds} day{FIDELITY[l].seeds > 1 ? 's' : ''}</option>)}
+              {!levelOfN(nSeeds) && <option value="custom">custom · {nSeeds} days</option>}
+            </select></label>
             <label className="seeds" title="How many different days to simulate (different arrivals and choices each day); 1 = one day, no range">simulated days <input type="number" min={1} max={20} value={nSeeds} onChange={(e) => setNSeeds(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></label>
+            <label className="stress" title={`Stress-test scenario (A): a named change of existing settings, its own run set. ${STRESS.map(stressText).join('; ')}.`}>scenario <select aria-label="stress scenario" data-testid="stress-select" value={fid.stress?.id ?? ''} onChange={(e) => { const x = stressById(e.target.value); fidelity.setStress(x); ab.setForm({ stress: x?.id ?? null }); }}>
+              <option value="">as set</option>{STRESS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select></label>
             <DeskPolicySelect value={deskPolicy} onChange={setDeskPolicy} />
             {/* Never a disabled primary with only a tooltip (R3-FIX1a): a "results current" chip and an enabled Re-run, or
                 the primary Run of what changed. */}

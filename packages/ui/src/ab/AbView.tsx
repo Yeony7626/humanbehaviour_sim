@@ -54,6 +54,13 @@ import { RobustnessPanel, RobustBadge } from './RobustnessPanel';
 import type { RobustnessCheck } from './robustnessRun';
 import { robustSentence, type RowRobustness } from './robustness';
 import { GazeAb } from '../gaze/GazeAb';
+import { commonStages } from './abStore';
+import { instability, rowWording, stageLabel, type Instability } from '../fidelity/wording';
+import { meterOf } from '../fidelity/meter';
+import { stageTierText } from '../fidelity/text';
+import { MeterChip, StageLabel, UnstableFlag } from '../fidelity/FidelityChips';
+import { ASSUMPTIONS } from './robustness';
+import { stressById, stressChip } from '../scenario/stress';
 
 export { planPair, scenarioLabel } from './abStore';
 
@@ -102,10 +109,13 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }:
   const baseRows = useMemo(() => (ma && mb ? scorecardRows(ma, mb) : null), [ma, mb]);
   const robust = useMemo(() => (check && baseRows ? check.result(baseRows) : null), [check, baseRows, check?.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const quickRes = st.quickRes;
-  const tierAB: 'quick' | 'full' | null = result && ma && mb ? 'full' : quickRes && sets && quickRes.sets === sets && sets[0].quick && sets[1].quick ? 'quick' : null;
+  const tierAB: 'quick' | 'full' | null = result && ma && mb ? 'full' : quickRes && sets && quickRes.sets === sets && sets[0].stageResults.has(quickRes.k) && sets[1].stageResults.has(quickRes.k) ? 'quick' : null;
+  /** Stage shown (fidelity dial, §5): the paired days behind the scorecard; the target = the level's days. */
+  const abN = sets?.[0].seeds.length ?? 0, abK = tierAB === 'full' ? abN : tierAB === 'quick' ? quickRes!.k : 0;
   const prevAB = useRef(tierAB);
   useEffect(() => { if (prevAB.current === 'quick' && tierAB === 'full' && sets) toast(`A/B updated with ${sets[0].seeds.length} simulated days per plan`, 5000); prevAB.current = tierAB; }, [tierAB, sets]);
-  const qa = tierAB === 'full' ? ma : sets?.[0].quick?.model, qb = tierAB === 'full' ? mb : sets?.[1].quick?.model;
+  const qa = tierAB === 'full' ? ma : sets?.[0].stageResults.get(abK)?.model, qb = tierAB === 'full' ? mb : sets?.[1].stageResults.get(abK)?.model;
+  const abStage = useMemo<ScoreStage | undefined>(() => (sets && qa && qb && abK ? { k: abK, target: abN, history: commonStages(sets[0], sets[1], abK).filter((j) => j < abK).map((j) => ({ k: j, a: sets[0].stageResults.get(j)!.model, b: sets[1].stageResults.get(j)!.model })) } : undefined), [sets, qa, qb, abK, abN]);
   const res = tierAB === 'full' ? result : quickRes?.r ?? null;
   const flowsIn = !!sets && (tierAB === 'full' ? !!(sets[0].flow && sets[1].flow) : tierAB === 'quick' ? !!(sets[0].quick?.flow && sets[1].quick?.flow) : false);
   const restPct = sets ? Math.round(100 * (sets[0].state.progress + sets[1].state.progress) / 2) : 0;
@@ -152,9 +162,10 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }:
       {formChanged && !running && <p className="banner">The settings above changed since this comparison ran: press Run A/B to compare them.</p>}
       {running && sets && !tierAB && <RunProgress jobId="ab" title={`Simulating plan A and plan B, ${sets[0].seeds.length} days each × ${fmt(sets[0].duration / 3600 || 12, 0)} h (the first day of each first)`} sets={sets} labels={['A', 'B']} />}
       {error && <div className="error"><b>Refused:</b> {error}</div>}
-      {tierAB === 'quick' && sets && <div className="quickbanner" data-tier="quick" role="status"><b>Provisional answer · 1 simulated day of each plan</b> — verdicts that need the range are marked provisional. The {sets[0].seeds.length} days replace these numbers when they finish: {restPct} %{running ? '' : ' · analysing'}.</div>}
-      {tierAB === 'full' && sets && <p className="sub tierline t-full" data-tier="full">{sets[0].seeds.length} simulated days per plan · average and range</p>}
-      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={tierAB === 'quick'} robust={tierAB === 'full' ? robust ?? undefined : undefined} fold />}
+      {tierAB === 'quick' && sets && <div className="quickbanner" data-tier="quick" role="status"><b>Provisional answer · {abK} simulated day{abK > 1 ? 's' : ''} of each plan · {stageLabel(abK) ?? 'refining'}</b> — {abK === 1 ? 'verdicts that need the range are marked provisional' : 'no “clearly” before 5 days'}. The {sets[0].seeds.length} days replace these numbers when they finish: {restPct} %{running ? '' : ' · analysing'}.</div>}
+      {tierAB === 'full' && sets && <p className="sub tierline t-full" data-tier="full">{abN >= 5 ? `${sets[0].seeds.length} simulated days per plan · average and range` : stageTierText(abN, abN)}</p>}
+      {sets?.[0].stress && <p className="sub stresschip" data-testid="stress-chip">{stressChip(stressById(sets[0].stress)!)} · both plans</p>}
+      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={abK === 1} stage={abStage} robust={tierAB === 'full' ? robust ?? undefined : undefined} fold />}
       {tierAB === 'full' && ma && mb && <Fold summary={<b>Robustness of the verdicts{check ? ` · ${robustSummary(check)}` : ''}</b>} testId="fold-robust">{() => <RobustnessPanel check={check} rows={baseRows ?? []} a={ma} b={mb} onStart={() => st.startCheck()} disabled={running} />}</Fold>}
       {res && sets && flowsIn && <Fold summary={<b>Flow · plans A and B side by side</b>} testId="fold-flow">{() => <AbFlow key={tierAB ?? ''} a={sets[0]} b={sets[1]} start_s={res.scenario.window.start_s} arrived={[qa?.people.arrived_distinct ?? [], qb?.people.arrived_distinct ?? []]} />}</Fold>}
       {res && qa && qb && sets && <Fold summary={<b>Difference maps · walk to core, presence, encounters (B − A)</b>} testId="fold-delta">{() => <DeltaMaps key={tierAB ?? ''} a={qa} b={qb} runsA={sets[0].runs} runsB={sets[1].runs} />}</Fold>}
@@ -175,11 +186,24 @@ function robustSummary(c: RobustnessCheck): string {
 
 const BETTER_GLYPH = { lower: ['↓', 'lower is better'], higher: ['↑', 'higher is better'] } as const;
 
-export function Scorecard({ r, a, b, provisional = false, robust, fold = false }: { r: AbResult; a: DesignModel; b: DesignModel; /** Each question's table in a closed fold that mounts on open (UX loop 1, R1a). */ fold?: boolean;
+/** The stage of a scorecard (fidelity dial, §11.6): k paired days of the level's target, and the earlier stages reached
+ *  (ascending, below k) that the unstable flag reads. */
+export interface ScoreStage { k: number; target: number; history: { k: number; a: DesignModel; b: DesignModel }[] }
+
+export function Scorecard({ r, a, b, provisional = false, robust, fold = false, stage }: { r: AbResult; a: DesignModel; b: DesignModel; /** Each question's table in a closed fold that mounts on open (UX loop 1, R1a). */ fold?: boolean;
+  /** Stage reached and earlier stages: "clearly", Draft labels, the unstable flag and the meter (§11.6). */ stage?: ScoreStage;
   /** Quick look (owner decision 2026-10-20): one paired day; a row without a CI shows its direction as provisional. */ provisional?: boolean;
   /** Robustness check result per row key (owner decision 2026-10-20): a "robust?" badge in the verdict cell. */ robust?: Map<string, RowRobustness> }) {
   const hours = (a.config.run.duration_s ?? 0) / 3600;
   const rows = useMemo(() => scorecardRows(a, b), [a, b]), summary = useMemo(() => summaryLines(rows, 3, provisional), [rows, provisional]);
+  // Earlier stages' rows by key, for the unstable flag (sticky over the reached stages, §11.6).
+  const history = useMemo(() => (stage?.history ?? []).map((h) => ({ k: h.k, rows: new Map(scorecardRows(h.a, h.b).map((x) => [x.key, x])) })), [stage]);
+  const k = stage?.k ?? r.seeds.length, target = stage?.target ?? r.seeds.length;
+  const fid = (x: Row): { u: Instability; w: ReturnType<typeof rowWording> } => {
+    const seq = [...history.flatMap((h) => { const y = h.rows.get(x.key); return y ? [{ k: h.k, row: y }] : []; }), { k, row: x }];
+    const u = instability(seq);
+    return { u, w: rowWording(x, { k, unstable: u.unstable }) };
+  };
   /** A verdict that only the quick look's one paired day gives (no CI yet). */
   const prov = (x: Row) => provisional && rowVerdict(x) === 'none' && shownVerdict(x, true) !== 'none';
   const verdictText = (x: Row) => { const v = shownVerdict(x, provisional), pv = prov(x) ? ' (provisional, 1 day)' : ''; if (pv) return `${v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : 'same'}${pv}`; return v === 'better' ? 'B better' : v === 'worse' ? 'B worse' : v === 'same' ? (x.d.material === false ? 'same (within the materiality band)' : 'same') : v === 'secondary' ? 'secondary: no verdict' : v === 'descriptive' ? 'descriptive: no verdict' : v === 'none' ? `no verdict (${x.d.verdict})` : 'n/a'; };
@@ -256,19 +280,22 @@ export function Scorecard({ r, a, b, provisional = false, robust, fold = false }
                 const { def, d, better } = x;
                 const flag = !x.perPerson && (overUtilised(def.key, a.metrics[def.key]?.mean ?? 0) || overUtilised(def.key, b.metrics[def.key]?.mean ?? 0));
                 const verdict = shownVerdict(x, provisional), pv = prov(x), conf = rowConfidence(x, a, b), rb = robust?.get(x.key);
+                const { u, w } = fid(x), exact = d.verdict === 'geometry: exact', cl = w.clearly ? 'clearly ' : '';
+                const meter = x.perPerson === 'present' || verdict === 'descriptive' || !conf ? null : meterOf({ k, target, unstable: u.unstable, cls: exact ? 'geometry' : conf.cls, robust: rb?.status, dependsOn: rb?.flips[0] ? ASSUMPTIONS[rb.flips[0].assumption] : undefined });
                 const g = def.better && verdict !== 'descriptive' ? BETTER_GLYPH[def.better] : null;
                 if (x.na) return (
                   <tr key={x.key} className="na"><td>{x.label} <span className="muted">[{x.unit}]</span></td><td colSpan={5} className="muted">{x.na} (plans A and B have one level each; the stair-share row below still applies to any level change)</td></tr>
                 );
                 return (
                   <tr key={x.key} title={flag ? OVER_NOTE : undefined} data-key={x.key} data-confidence={conf?.cls} className={[x.perPerson === 'present' ? 'pp secondary' : x.perPerson === 'arrived' ? 'pp primary' : verdict === 'descriptive' ? 'descriptive' : '', conf?.cls === 'artefact' ? 'conf-grey' : ''].filter(Boolean).join(' ') || undefined}>
-                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{x.chip ? <i className="chip-desc" title={x.chip === Q4_INTERIM ? 'the Q4 verdict basis (density-adjusted vs per person-hour) is an open owner question' : undefined}> {x.chip}</i> : null}{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}{x.perPerson !== 'present' && <ConfidenceChip c={conf} />}</td>
+                    <td>{x.label}{g && <span className="better" title={g[1]}> {g[0]}</span>} <span className="muted">[{x.unit}]</span>{x.chip ? <i className="chip-desc" title={x.chip === Q4_INTERIM ? 'the Q4 verdict basis (density-adjusted vs per person-hour) is an open owner question' : undefined}> {x.chip}</i> : null}{flag ? <span className="flag"> ⚠ &gt; 100 %</span> : null}{x.perPerson !== 'present' && <ConfidenceChip c={conf} />}{x.perPerson !== 'present' && <MeterChip m={meter} />}</td>
                     <td>{cell(x, x.sa)}</td>
                     <td>{cell(x, x.sb)}</td>
                     <td>{delta(x)}</td>
                     <td title={verdictTitle(x)} data-verdict={verdict} data-provisional={pv ? 'true' : undefined}>{pv ? <span className="provisional">{verdict === 'better' ? '▲ B better' : verdict === 'worse' ? '▼ B worse' : sameMark(x)} <i className="cert c-provisional">{PROVISIONAL}</i></span> : verdict === 'secondary' ? <span className="muted">— (secondary)</span> : verdict === 'descriptive' ? <i className="chip-desc">descriptive</i>
-                      : verdict === 'better' ? <b className="good" style={{ color: DELTA_BETTER }}>▲ B better</b> : verdict === 'worse' ? <b className="bad" style={{ color: DELTA_WORSE }}>▼ B worse</b>
-                      : verdict === 'same' ? <span className="same">{sameMark(x)}</span> : <span className="muted">no verdict ({d.verdict})</span>}{rb && <RobustBadge r={rb} />}</td>
+                      : verdict === 'better' ? <b className="good" style={{ color: DELTA_BETTER }} data-clearly={w.clearly || undefined}>▲ B {cl}better</b> : verdict === 'worse' ? <b className="bad" style={{ color: DELTA_WORSE }} data-clearly={w.clearly || undefined}>▼ B {cl}worse</b>
+                      : verdict === 'same' ? <span className="same">{sameMark(x)}</span> : <span className="muted">no verdict ({d.verdict})</span>}{rb && <RobustBadge r={rb} />}
+                      {!exact && verdict !== 'descriptive' && verdict !== 'secondary' && <StageLabel label={pv ? null : w.label} />}<UnstableFlag u={u} /></td>
                     <td>{showRel(def) && Number.isFinite(d.rel) ? `${d.rel >= 0 ? '+' : ''}${fmt(100 * d.rel, 0)} %` : ''}</td>
                   </tr>
                 );
