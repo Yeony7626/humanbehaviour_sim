@@ -118,7 +118,21 @@ export interface ProgrammeEntry {
   who_may_enter: null;
   judge: Judge;
   // `decision_points` (Layer 1 / Layer 2, decisions.md row "Owner direction 2026-10-22: rate-anchored AI choices") is
-  // reserved and ABSENT in step 2 (`L_RESERVED` if present). Furniture kits (suggest layouts) join the entries later.
+  // reserved and ABSENT in step 2 (`L_RESERVED` if present).
+  /** Furniture kits of the layout generator (suggest layouts, stage S2; §11.4.2), in enumeration order. */
+  kits?: KitRecord[];
+}
+
+/** One furniture kit (§11.4.2): `options` = place pitch along a row; `parts` = band depths across a row from the anchor
+ *  side (absent: a counter-only kit); `dims` = the kit's other sizes. */
+export interface KitRecord extends Rec {
+  kit: 'bench-double' | 'bench-single' | 'desk-room' | 'table' | 'counter-tables' | 'sofa-group' | 'reception-counter';
+  tag: ProgrammeTag;
+  label: string;
+  options: Val;
+  parts?: Val;
+  dims: Record<string, Val>;
+  note?: string;
 }
 
 export interface PresetRecord extends Rec {

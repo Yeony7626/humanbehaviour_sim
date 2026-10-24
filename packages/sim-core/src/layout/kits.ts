@@ -1,6 +1,8 @@
 // Layout kits and clearances (spec §6 "layout generator", §11.4.2; owner 2026-10-22, suggest layouts). Pure data: no I/O,
 // no clock, no randomness. Every value is A (assumption) until the P6 review decides sizes and clearances.
 import type { ProgrammeTag } from '../plan/schema';
+import { LIBRARY } from '../programmes/library';
+import type { ProgrammeLibrary, Val } from '../programmes/types';
 
 /** `layout.clear` (§11.4.2), one table. */
 export const LAYOUT_CLEAR = {
@@ -32,15 +34,16 @@ export interface Kit {
   dims: Readonly<Record<string, number>>;
 }
 
-/** The kits in table order (the canonical enumeration order of §11.4.3 step 3 starts with this order). */
-export const OFFICE_KITS: readonly Kit[] = [
-  { tag: 'open-plan', kit: 'bench-double', options: [1.6, 1.4], parts: [0.7, 0.8, 0.8, 0.7], dims: { desk_h: 0.75 } },
-  { tag: 'open-plan', kit: 'bench-single', options: [1.6], parts: [0.7, 0.8], dims: { desk_h: 0.75 } },
-  { tag: 'cellular', kit: 'desk-room', options: [1.6], parts: [0.8, 0.7], dims: { desk_h: 0.75 } },
-  { tag: 'meeting', kit: 'table', options: [0.7], parts: [0.7, 1.0, 0.7], dims: { table_h: 0.75, table_end: 0.3 } },
-  { tag: 'cafe-kitchen', kit: 'counter-tables', options: [1.6], parts: [0.7, 0.8, 0.7], dims: { counter_len: 3.0, counter_depth: 0.6, counter_h: 1.05, table_w: 0.8, table_h: 0.75 } },
-  { tag: 'amenity', kit: 'sofa-group', options: [2.0], parts: [0.7, 0.9], dims: { sofa_len: 2.0, armchair: 0.8, seat_h: 0.8 } },
-  { tag: 'reception', kit: 'reception-counter', options: [2.0], parts: [], dims: { counter_len: 2.0, counter_depth: 0.8, counter_h: 1.05 } },
-];
+const nums = (v: Val | undefined): number[] => (v === undefined ? [] : typeof v.v === 'number' ? [v.v] : [...v.v]);
+const one = (v: Val): number => nums(v)[0];
 
-export const layoutKits: readonly Kit[] = OFFICE_KITS;
+/** The kits of one library, in entry order then kit order (the canonical enumeration order of §11.4.3 step 3). */
+export function kitsOf(lib: ProgrammeLibrary): Kit[] {
+  const out: Kit[] = [];
+  for (const e of lib.entries) for (const k of e.kits ?? [])
+    out.push({ tag: k.tag, kit: k.kit, options: nums(k.options), parts: nums(k.parts), dims: Object.fromEntries(Object.entries(k.dims).map(([n, v]) => [n, one(v)])) });
+  return out;
+}
+
+/** Stage S2: the kits live in the library entries (§11.5 field `kits`) with the S1 values. */
+export const layoutKits: readonly Kit[] = kitsOf(LIBRARY);

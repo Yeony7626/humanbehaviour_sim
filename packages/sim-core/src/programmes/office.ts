@@ -3,6 +3,7 @@
 // card wording of ui/src/app/diagnosis/derive.ts and ui/src/app/design/model.ts. Pure data.
 import type { ActivityRecord, MoveRecord, ProgrammeEntry, Reader, SpaceRecord } from './types';
 import { asm, der, src } from './val';
+import { OFFICE_KITS } from './kits';
 
 const LOADER: Reader[] = ['loader', 'sim', 'diagnosis', 'ui'];
 const CFG: Reader[] = ['config', 'sim'];
@@ -148,6 +149,7 @@ export const OFFICE: ProgrammeEntry = {
   what_where: { spaces },
   when: { activities },
   who_may_enter: null,
+  kits: OFFICE_KITS,
   judge: {
     nouns: { anchor: 'desk', anchors: 'desks', place: 'place', places: 'places', day: 'working day' },
     questions: [
