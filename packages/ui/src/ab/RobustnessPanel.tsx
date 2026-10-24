@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { DesignModel } from '../app/design/model';
 import { QUESTIONS, type Question } from '../app/design/model';
-import { ASSUMPTIONS, badgeText, CLASS_WORDS, robustSentence, ROBUSTNESS, type RowRobustness } from './robustness';
+import { ASSUMPTIONS, badgeText, CLASS_WORDS, robustSentence, ROBUSTNESS, variantsFor, type RowRobustness } from './robustness';
 import { durText, type RobustnessCheck } from './robustnessRun';
 import type { Row } from './scorecard';
 
@@ -17,12 +17,12 @@ export function RobustBadge({ r }: { r: RowRobustness }) {
 
 const phaseWord = { queued: 'queued', running: 'running', done: 'done', cached: 'from cache', error: 'failed' } as const;
 
-export function RobustnessPanel({ check, rows, a, onStart, disabled }: { check: RobustnessCheck | null; /** The base scorecard rows (memoised by the view). */ rows: readonly Row[]; a: DesignModel; onStart: () => void; disabled?: boolean }) {
+export function RobustnessPanel({ check, rows, a, b, onStart, disabled }: { check: RobustnessCheck | null; /** The base scorecard rows (memoised by the view). */ rows: readonly Row[]; a: DesignModel; /** Plan B: the pre-run count is the variants selected by applies_to for the pair (§11.5). */ b?: DesignModel; onStart: () => void; disabled?: boolean }) {
   // Progress ticks re-render this panel only.
   const [, setTick] = useState(0);
   useEffect(() => (check ? check.onChange(() => setTick((n) => n + 1)) : undefined), [check]);
   const s = check?.state, busy = s?.phase === 'running';
-  const n = check?.variants.length ?? ROBUSTNESS.variants.length, seeds = ROBUSTNESS.seeds.length;
+  const n = check?.variants.length ?? (b ? variantsFor(a.plan, b.plan, a.config).length : ROBUSTNESS.variants.length), seeds = ROBUSTNESS.seeds.length;
   const res = useMemo(() => (check ? check.result(rows) : null), [check, rows, check?.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const verdictRows = rows.filter((x) => { const r = res?.get(x.key); return r && (r.base || !/descriptive|n\/a/.test(r.reason ?? '')); });
   const count = (st: RowRobustness['status']) => verdictRows.filter((x) => res!.get(x.key)!.status === st).length;

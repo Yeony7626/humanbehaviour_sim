@@ -281,7 +281,7 @@ export function WhatIfRail({ ctl, runSetSeeds, onComputeBase, estimate, baseSet 
   const tool = ctl.tool;
   const pick = (key: string) => ctl.setTool(tool.kind === 'place' && tool.preset === key ? { kind: 'select' } : { kind: 'place', preset: key });
   const presetBtn = (p: (typeof ELEMENT_PRESETS)[number]) => <button key={p.key} className={tool.kind === 'place' && tool.preset === p.key ? 'on' : ''} title={p.hint} onClick={() => pick(p.key)}>{p.label}</button>;
-  const save = async () => { const ok = await saveVariant(ctl.variant, new Date().toISOString(), ctl.origin); setMsg(ok ? 'saved in this browser' : 'could not save (no IndexedDB here): export the file instead'); setSaved(await listVariants(planHash)); };
+  const save = async () => { const ok = await saveVariant(ctl.variant, new Date().toISOString(), ctl.origin ?? ctl.suggestOrigin); setMsg(ok ? 'saved in this browser' : 'could not save (no IndexedDB here): export the file instead'); setSaved(await listVariants(planHash)); };
   const load = async (f: File) => { const v = parseVariantFile(await f.text(), ctl.base); if ('error' in v) setMsg(v.error); else { ctl.setVariant(v); setMsg(`loaded ${v.name ?? v.id}`); } };
   const timing = r ? [...r.seeds.values()].map((s) => `day ${s.seed}: ${s.method} ${fmt(s.wall_ms / 1000, 1)} s`).join(' · ') : '';
   const upToDate = !!cls && cls.sim_tier > 0 && r?.phase === 'done' && r.seeds.size > 0;

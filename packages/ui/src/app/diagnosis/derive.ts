@@ -27,7 +27,7 @@
 //   rooms over places:      people = extra people at the peak (Σ peak − places); time = the room kind's time per visit
 //                           (dwell_per_visit) when the config has one, else not quantified;
 //   egress over the code:   people = desks over the limit; code failure (rank 1).
-import { centroid, configHash, hashOf, sharedBoundary, LIBRARY, LIBRARY_HASH, programmesOf, type EntryId, type MoveRecord, type Plan, type ProgrammeLibrary, type Pt, type RunConfig, type Val } from '@behavior-sim/sim-core';
+import { centroid, configHash, hashOf, layoutNotDrawn, sharedBoundary, LIBRARY, type SpaceRef, LIBRARY_HASH, programmesOf, type EntryId, type MoveRecord, type Plan, type ProgrammeLibrary, type Pt, type RunConfig, type Val } from '@behavior-sim/sim-core';
 import { egressOf, exitWords, findings as deriveFindings, sideOf, zonesOf, roomIdAt, clockOf, anchorNoun, anchorOne, type Finding } from '../design/findings';
 import { amenityLabel, designElements, seatsOf, type DesignModel } from '../design/model';
 import { findingConfidence, metricConfidence, rowConfidence, type Confidence, type ConfidenceClass } from '../design/confidence';
@@ -129,7 +129,9 @@ export const NEW_PLAN_NOTE = 'needs a new plan option (not a what-if)';
 export type MoveAction =
   | { kind: 'element'; preset: string; level: string; segment: [Pt, Pt]; note: string }
   | { kind: 'plan-edit'; template: string; params: Record<string, unknown> }
-  | { kind: 'new-plan'; note: typeof NEW_PLAN_NOTE };
+  | { kind: 'new-plan'; note: typeof NEW_PLAN_NOTE }
+  /** Suggest layouts (owner 2026-10-22, §11.2, §11.4.1): opens the Suggest panel for the space; not an edit list. */
+  | { kind: 'suggest-layouts'; space: SpaceRef };
 export interface Move {
   title: string; effect: string;
   /** null = no preloaded action: "No change needed", or a manual plan edit (`manual`). */ action: MoveAction | null;
@@ -745,3 +747,20 @@ export function problemPins(ps: readonly Problem[]): Finding[] {
 }
 /** The selected problem's rooms and desks for the plan layer. */
 export const highlightOf = (p: Problem | undefined) => (p ? { rooms: p.rooms, desks: p.desks } : null);
+
+/**
+ * §11.4.1 "layout not drawn" on a card (owner 2026-10-22, suggest layouts): per room of the card's `rooms[]` whose places
+ * are the §1.2 density lattice, the line "places in ‹room› are a density lattice (layout not drawn)" and the
+ * `suggest-layouts` move. Computed beside the card at render time, so the `diagnose` output (and its pins) is unchanged.
+ */
+export function layoutNotDrawnOf(plan: Plan, p: Pick<Problem, 'rooms'>): { room: string; line: string; move: Move }[] {
+  const out: { room: string; line: string; move: Move }[] = [];
+  for (const id of [...new Set(p.rooms.map((r) => r.id))]) {
+    if (!layoutNotDrawn(plan, id)) continue;
+    const r = plan.rooms.find((x) => x.id === id);
+    const name = r ? displayName(r, id) : id;
+    out.push({ room: id, line: `places in ${name} are a density lattice (layout not drawn)`,
+      move: { title: `Suggest layouts for ${name}`, effect: 'rule-generated furniture options, ranked by the simulation (people × time lost in this room and next door)', action: { kind: 'suggest-layouts', space: { kind: 'room', id } } } });
+  }
+  return out;
+}

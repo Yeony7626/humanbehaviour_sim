@@ -7,7 +7,8 @@
 import { averageGaze } from '../gaze/derive';
 import { browserPortFactory, gazeRunConfig, runGazeSeed, type GazeRun, type PortFactory } from '../gaze/store';
 import type { FromGazeAnalysis, ToGazeAnalysis } from '../analysis/gazeWorker';
-import { canonicalJson, hashOf, populationHash, resolveConfig, type GazeOutput, type PartialRunConfig, type Plan, type Variant, type VariantEdit } from '@behavior-sim/sim-core';
+import { canonicalJson, hashOf, populationHash, resolveConfig, type GazeOutput, type PartialRunConfig, type Plan, type SpaceRef, type Variant, type VariantEdit } from '@behavior-sim/sim-core';
+import type { SuggestOrigin } from './suggest/record';
 import { appliedFile, emptyVariant, evaluate, undoEdit, withEdit, type Evaluated } from './model';
 import { SeedSet } from '../app/design/seedSet';
 import { pairingLevel, tier2RunPlan, weakestPairing, type PairingLevel } from './pairing';
@@ -79,6 +80,10 @@ export class WhatIfCtl {
   addRoom: AddRoomSpec = ADD_ROOM_SPECS[0];
   /** The diagnosis move the variant was preloaded from (its template and adjustable parameters). */
   origin: Origin | null = null;
+  /** "Use this layout" (spec 11.2 variant record origin.suggest; unhashed, saved beside the variant). */
+  suggestOrigin: SuggestOrigin | null = null;
+  /** Opens the Suggest layouts panel for a room (set by the App; the Plan tools' room panel calls it). */
+  onSuggest: ((space: SpaceRef) => void) | null = null;
   private tier2 = new Map<string, Tier2Run>();
   /** The edited stated file of the current edit list (computed once per variant_hash: an edge drag reads it per move). */
   private statedCache: { hash: string; value: unknown } | null = null;
@@ -110,7 +115,7 @@ export class WhatIfCtl {
     return out;
   }
 
-  setVariant(v: Variant) { this.variant = v; this.ev = evaluate(this.base, v, this.baseRaw); if (!v.edits.length) this.origin = null; else if (this.origin && (this.origin.count ?? 0) > v.edits.length) this.origin = { ...this.origin, count: v.edits.length }; if (this.selected && !this.shown.obstacles.some((o) => o.id === this.selected)) this.selected = null; this.emit(); this.schedule(); this.autosave(); void this.restoreSaved(); }
+  setVariant(v: Variant) { this.variant = v; this.ev = evaluate(this.base, v, this.baseRaw); if (!v.edits.length) { this.origin = null; this.suggestOrigin = null; } else if (this.origin && (this.origin.count ?? 0) > v.edits.length) this.origin = { ...this.origin, count: v.edits.length }; if (this.selected && !this.shown.obstacles.some((o) => o.id === this.selected)) this.selected = null; this.emit(); this.schedule(); this.autosave(); void this.restoreSaved(); }
   /** Autosave of the variant being edited (UX loop 1, R3e): one per base plan, restored on the next visit. */
   private autosave() { try { globalThis.localStorage?.setItem(`behavior-sim.whatif.autosave.${this.variant.base.plan_hash}`, JSON.stringify(this.variant)); } catch { /* private mode */ } }
   /** The autosaved variant of this base plan, if any (the App applies it once the controller exists). */

@@ -178,7 +178,7 @@ describe('problem cards', () => {
         if (!mv.action) { if (mv.manual) expect(mv.manual).toBe(TIER2_NOTE); else expect(mv.title).toMatch(/^No change/); }
         else if (mv.action.kind === 'plan-edit') { expect(typeof mv.action.template).toBe('string'); expect(mv.action.params).toBeTypeOf('object'); }
         else if (mv.action.kind === 'new-plan') expect(mv.action.note).toBe(NEW_PLAN_NOTE);
-        else expect(mv.action.segment).toHaveLength(2);
+        else { expect(mv.action.kind).toBe('element'); if (mv.action.kind === 'element') expect(mv.action.segment).toHaveLength(2); }
         if (mv.action || mv.manual) expect(mv.effect).toMatch(/estimated/);
       }
     }

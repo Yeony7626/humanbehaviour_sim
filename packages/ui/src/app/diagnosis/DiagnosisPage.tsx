@@ -3,7 +3,7 @@
 // behind a link. Presentation only: every number comes from diagnosis/derive.ts.
 import type { ReactNode } from 'react';
 import type { Diagnosis, Header, Move, Problem, CurvePoint, ConfWord } from './derive';
-import { fx } from './derive';
+import { fx, layoutNotDrawnOf } from './derive';
 import { CONFIDENCE_LABEL, type Confidence } from '../design/confidence';
 import { hhmm } from '../../charts/core';
 import type { Plan } from '@behavior-sim/sim-core';
@@ -51,7 +51,7 @@ function MoveRow({ mv, onTest }: { mv: Move; onTest: (m: Move) => void }) {
       <div><b>{mv.title}</b><span className="eff">{mv.effect}</span></div>
       {mv.action?.kind === 'new-plan' ? <span className="newplan" data-testid="move-new-plan">{mv.action.note}</span>
         : (mv.action || mv.manual) && <button className="test" onClick={(e) => { e.stopPropagation(); onTest(mv); }}
-        title={mv.action?.kind === 'element' ? 'Opens What-if with this element placed on the plan' : mv.action?.kind === 'plan-edit' ? `Opens What-if with this move as plan edits (template ${mv.action.template}); adjust its parameters there` : `Opens What-if's Plan tools: ${mv.manual}`}>Test this →</button>}
+        title={mv.action?.kind === 'suggest-layouts' ? 'Opens Suggest layouts: rule-generated options ranked by the simulation; nothing is applied until you pick one' : mv.action?.kind === 'element' ? 'Opens What-if with this element placed on the plan' : mv.action?.kind === 'plan-edit' ? `Opens What-if with this move as plan edits (template ${mv.action.template}); adjust its parameters there` : `Opens What-if's Plan tools: ${mv.manual}`}>{mv.action?.kind === 'suggest-layouts' ? 'Suggest layouts →' : 'Test this →'}</button>}
     </li>
   );
 }
@@ -63,7 +63,8 @@ function VariantLine({ name, c }: { name: string; c: CardCompare }) {
   return <p className={`vstatus ${c.status.replace(/[^a-z]+/g, '-')}`} data-testid="card-variant-status" data-status={c.status}><span className="lbl">{name}</span>{pm(c.base)} → {pm(c.variant)} person-min a day · <b>{STATUS_TEXT[c.status]}</b>{ci}</p>;
 }
 
-export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s, vs }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number; vs?: { name: string; c: CardCompare } }) {
+export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s, vs, plan }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number; vs?: { name: string; c: CardCompare }; /** The card's plan (layout-not-drawn lines, spec 11.4.1). */ plan?: Plan }) {
+  const lnd = plan ? layoutNotDrawnOf(plan, p) : [];
   return (
     <article className={`dcard${selected ? ' sel' : ''}`} data-rank={p.rank} data-testid={`diag-card-${p.rank}`} tabIndex={0} aria-label={`Problem ${p.rank}: ${p.title}`}
       onClick={() => onSelect(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(p.id); } }}>
@@ -71,6 +72,7 @@ export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s
       {vs && <VariantLine name={vs.name} c={vs.c} />}
       <p className="where"><span className="lbl">Where</span><Rich text={p.where} /></p>
       <p className="why"><span className="lbl">Why it matters</span><Rich text={p.why} /></p>
+      {lnd.map((l) => <p key={l.room} className="lnd" data-testid="card-layout-not-drawn">{l.line}</p>)}
       {p.chart && (
         <figure className="cf">
           <OccupancyChart curve={p.chart.curve} seats={p.chart.seats} start_s={start_s} duration_s={duration_s} />
@@ -78,7 +80,7 @@ export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s
         </figure>
       )}
       <div className="bench"><span className="lbl">Compared with</span><ul>{p.bench.map((b) => <li key={b}>{b}</li>)}</ul></div>
-      <div className="moves"><span className="lbl">Design moves</span><ol>{p.moves.map((m) => <MoveRow key={m.title} mv={m} onTest={(mv) => onTest(p, mv)} />)}</ol></div>
+      <div className="moves"><span className="lbl">Design moves</span><ol>{p.moves.map((m) => <MoveRow key={m.title} mv={m} onTest={(mv) => onTest(p, mv)} />)}{lnd.map((l) => <MoveRow key={'lnd-' + l.room} mv={l.move} onTest={(mv) => onTest(p, mv)} />)}</ol></div>
       <footer>
         <Chip c={p.confidence} />
         {p.confidence.assumptions.length > 0 && <span className="asm-t">assumes {p.confidence.assumptions.map((a) => a.replace(/\s*\(.*$/, '').replace(/:.*/, '')).join('; ')}</span>}
@@ -97,6 +99,8 @@ export interface DiagnosisPageProps {
   selected: string | null; onSelect: (id: string) => void;
   plan: ReactNode; planHead: string;
   onTest: (p: Problem, m: Move) => void;
+  /** The plan shown (layout-not-drawn lines and the suggest-layouts move on the cards). */
+  diagPlan?: Plan;
   onDetails: () => void; onWhatIf: () => void;
   /** Without a partner: what to do to get one (button or note). */
   partner?: ReactNode;
@@ -149,7 +153,7 @@ export function DiagnosisPage(props: DiagnosisPageProps) {
             return <div className="vhead" data-testid="diag-variant-head"><b>What-if “{v.name}”</b> vs this plan · {v.full ? `${v.seeds.length} simulated days paired by seed (${v.seeds.join(', ')})` : `quick look, 1 simulated day (seed ${v.seeds[0]}) — direction only, no ± yet`}{pr ? <> · pairing <b>{pr}</b> <span className="muted">({PAIRING_TEXT[pr]})</span></> : null}
               <button className="linkish" onClick={v.onExport} data-testid="diag-export-applied">Export applied plan.json</button></div>;
           })()}
-          {d.problems.map((p) => <ProblemCard key={p.id} p={p} selected={p.id === sel} onSelect={props.onSelect} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s}
+          {d.problems.map((p) => <ProblemCard key={p.id} p={p} plan={props.diagPlan} selected={p.id === sel} onSelect={props.onSelect} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s}
             vs={props.variant?.cmp.statuses.get(p.id) ? { name: props.variant.name, c: props.variant.cmp.statuses.get(p.id)! } : undefined} />)}
           {props.variant && props.variant.cmp.added.length > 0 && <div className="vnew" data-testid="diag-variant-new"><h4>New with “{props.variant.name}” — a cost of the move</h4>
             <ul>{props.variant.cmp.added.map((p) => <li key={p.id} data-status="new"><b>{p.title}</b> · {p.score !== null ? `${fx(p.score / 60)} person-min a day` : 'not quantified'} · <span className="muted">{p.seeds}</span></li>)}</ul></div>}

@@ -238,6 +238,7 @@ export function PlanToolsPanel({ ctl }: { ctl: WhatIfCtl }) {
       {room && isPlanTool(t) && (
         <div className="programme" aria-label="programme">
           <h4>{room.label ?? room.id} <span className="muted">· {room.id} · {fmt(room.area_m2, 1)} m² · {room.capacity} places{isAnchor(room) ? ` · ${anchorPopulation(room, cfg)} people` : ''}</span></h4>
+          {ctl.onSuggest && ctl.base.rooms.some((r) => r.id === room.id) && <button className="ghost" data-testid="plantool-suggest" title="Rule-generated furniture options for this room, ranked by the simulation (the base plan; nothing applied until you pick one)" onClick={() => ctl.onSuggest!({ kind: 'room', id: room.id })}>Suggest layouts…</button>}
           <div className="propgrid">
             <label>programme <select value={room.tag} onChange={(e) => modify({ tag: e.target.value as ProgrammeTag })}>{PROGRAMME_TAGS.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
             <label>label <input key={`l-${room.id}-${room.label}`} defaultValue={room.label ?? ''} onBlur={(e) => e.target.value !== (room.label ?? '') && modify({ label: e.target.value })} /></label>

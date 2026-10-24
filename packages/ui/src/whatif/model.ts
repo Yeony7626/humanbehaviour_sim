@@ -7,6 +7,7 @@ import {
   type LoaderError, type Obstacle, type Plan, type Variant, type VariantClass, type VariantEdit,
 } from '@behavior-sim/sim-core';
 import type { ElementPreset } from './presets';
+import type { SuggestOrigin } from './suggest/record';
 
 type Pt = [number, number];
 
@@ -122,7 +123,7 @@ export function parseVariantFile(text: string, base: Plan): Variant | { error: s
 // ---------- saved variants (IndexedDB, keyed by variant_hash) ----------
 const DB = 'behavior-sim-variants', STORE = 'variants', VERSION = 1;
 /** `origin` (tier 2): the diagnosis move and template parameters it came from; stored unhashed (§11.2 "Cache keys"). */
-export interface SavedVariant { hash: string; plan_id: string; plan_hash: string; name: string; saved_at: string; variant: Variant; origin?: { problem_id: string; template: string; params: Record<string, unknown> } }
+export interface SavedVariant { hash: string; plan_id: string; plan_hash: string; name: string; saved_at: string; variant: Variant; origin?: { problem_id: string; template: string; params: Record<string, unknown> } | SuggestOrigin }
 
 function openDb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
@@ -136,11 +137,12 @@ function openDb(): Promise<IDBDatabase | null> {
 }
 /** Save (or rename) a variant; resolves false when IndexedDB is unavailable. */
 export async function saveVariant(v: Variant, saved_at: string, origin?: SavedVariant['origin'] | null): Promise<boolean> {
+  const o = origin ? ('suggest' in origin ? { suggest: structuredClone(origin.suggest) } : { problem_id: origin.problem_id, template: origin.template, params: origin.params }) : null;
   const db = await openDb();
   if (!db) return false;
   return new Promise((resolve) => {
     const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put({ hash: variantHash(v), plan_id: v.base.plan_id, plan_hash: v.base.plan_hash, name: v.name ?? v.id, saved_at, variant: v, ...(origin ? { origin: { problem_id: origin.problem_id, template: origin.template, params: origin.params } } : {}) } satisfies SavedVariant);
+    tx.objectStore(STORE).put({ hash: variantHash(v), plan_id: v.base.plan_id, plan_hash: v.base.plan_hash, name: v.name ?? v.id, saved_at, variant: v, ...(o ? { origin: o } : {}) } satisfies SavedVariant);
     tx.oncomplete = () => { db.close(); resolve(true); }; tx.onerror = () => { db.close(); resolve(false); };
   });
 }

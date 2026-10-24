@@ -514,3 +514,29 @@ tr.rowlink:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .app .label-choices ul { position: absolute; z-index: 20; background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; padding: 6px 10px; margin: 2px 0; list-style: none; max-width: 520px; }
 .app .label-choices li { margin: 4px 0; }
 .app .label-choices button.on { border-color: var(--accent); }
+
+/* Suggest layouts panel (owner 2026-10-22, spec §11.4.6) */
+.suggestOverlay { position: fixed; inset: 0; background: rgba(20, 20, 20, 0.28); display: flex; align-items: flex-start; justify-content: center; z-index: 60; overflow: auto; padding: 48px 16px; }
+.panel.suggest { background: #fff; max-width: 960px; width: 100%; padding: 16px 20px; border-radius: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); }
+.panel.suggest > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.panel.suggest .slabel { text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; background: #fff4d6; border: 1px solid #e0b84a; padding: 1px 6px; border-radius: 3px; }
+.panel.suggest .sactions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.panel.suggest .scards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 10px 0; }
+.panel.suggest .scard { border: 1px solid #ddd; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.panel.suggest .scard header { display: flex; gap: 8px; align-items: baseline; }
+.panel.suggest .scard .num { font-weight: 700; font-size: 18px; }
+.panel.suggest .scard p { margin: 0; font-size: 13px; }
+.panel.suggest .scard .ok { color: #2a6e3f; }
+.panel.suggest .scard .bad { color: #9a3324; }
+.panel.suggest .warn { color: #8a5a00; font-weight: 600; }
+.sthumb { background: #fafafa; border: 1px solid #eee; }
+.sthumb .sbase { fill: none; stroke: #999; stroke-dasharray: 3 2; stroke-width: 1; }
+.sthumb .sroom { fill: none; stroke: #222; stroke-width: 1.2; }
+.sthumb .sroom.sel { fill: #f5f7ff; }
+.sthumb .sfurn { fill: #c9d3e6; stroke: #50607a; stroke-width: 0.6; }
+.sthumb .sobs { fill: #333; }
+.sthumb .st { fill: #c0392b; }
+.sthumb .saisle { fill: rgba(60, 140, 90, 0.18); stroke: rgba(60, 140, 90, 0.6); stroke-width: 0.6; }
+.sthumb .saisle.primary { fill: rgba(60, 140, 90, 0.3); }
+.sthumb .skc { fill: rgba(230, 150, 30, 0.2); stroke: rgba(230, 150, 30, 0.7); stroke-width: 0.6; stroke-dasharray: 2 1; }
+.dcard .lnd { font-size: 13px; color: #8a5a00; margin: 2px 0; }

@@ -81,7 +81,9 @@ import './diagnosis/diagnosis.css';
 import { scorecardRows } from '../ab/scorecard';
 import { findings as deriveFindings } from './design/findings';
 import { refreshModel, type DesignModel } from './design/model';
-import { hashOf, loadPlan, type Plan } from '@behavior-sim/sim-core';
+import { configHash, hashOf, loadPlan, resolveConfig, type Plan, type SpaceRef } from '@behavior-sim/sim-core';
+import { SuggestPanel } from '../whatif/suggest/SuggestPanel';
+import { seedScoresOf } from '../whatif/suggest/score';
 import { presetOf } from '../whatif/presets';
 import { nextElementId, placeSegment } from '../whatif/model';
 
@@ -444,7 +446,13 @@ export function App() {
   // "Test this →" (owner 2026-10-22): an element move is placed in the What-if variant; any other move opens the What-if
   // with the tier-2 note. A move of the partner plan first opens that plan in Design review (cache restore), then applies.
   const [pendingTest, setPendingTest] = useState<{ raw: unknown; mv: Move; p?: Problem } | null>(null);
+  // Suggest layouts (owner 2026-10-22, §11.4): the panel for one space of the base plan; nothing applied until "Use this layout".
+  const [suggestSpace, setSuggestSpace] = useState<SpaceRef | null>(null);
+  useEffect(() => { if (whatIf) whatIf.onSuggest = (sp) => setSuggestSpace(sp); }, [whatIf]);
+  const suggestBase = useMemo(() => (suggestSpace && set?.model && setDone ? seedScoresOf(set.model, selfName, (s) => gazeRun?.outputs.get(s), suggestSpace.id) : null), [suggestSpace, set, setDone, selfName, gazeRun]);
+  const suggestConfigHash = useMemo(() => (set ? configHash(resolveConfig(structuredClone(set.config))) : ''), [set]);
   const applyMove = (mv: Move, p?: Problem) => {
+    if (mv.action?.kind === 'suggest-layouts') { setSuggestSpace(mv.action.space); return; }
     if (!mv.action && !mv.manual) return;
     if (mv.action?.kind === 'new-plan') { toast(`“${mv.title}” ${mv.action.note}`, 6000); return; }
     if (!whatIf) { setPendingTest({ raw: set?.rawPlan, mv, p }); toast('What-if opens as soon as the plan has loaded; the move is kept until then'); return; }
@@ -681,6 +689,12 @@ export function App() {
       </header>
       <WorkflowStrip tab={tab} view={view} setTab={setTab} goTab={goTab} model={!!model} simulated={simulated} done={setDone} restored={!!set?.restored} busy={busy} abDone={!!ab.result} />
       {tab === 'review' && plan && <LayoutBanner plan={plan} />}
+      {suggestSpace && set?.plan && (
+        <SuggestPanel space={suggestSpace} plan={set.plan} rawPlan={set.rawPlan} config={set.config} env={ENV} config_hash={suggestConfigHash}
+          quick_seed={set.seeds[0]} seeds={set.seeds} baseScores={suggestBase} quick_wall_s={set.timings.quick_seed_s ?? set.timings.quick_s ?? null}
+          onClose={() => setSuggestSpace(null)}
+          onUse={(v, origin, note) => { setSuggestSpace(null); if (!whatIf) return; whatIf.origin = null; whatIf.setVariant(v); whatIf.suggestOrigin = origin; setWhatifNote(note); goTab('whatif'); }} />
+      )}
       {tab === 'review' && <WelcomeCard restored={!!set?.restored} minutes={est} days={set?.seeds.length ?? nSeeds} />}
 
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
@@ -703,6 +717,7 @@ export function App() {
                     height={diagSide.model.plan.levels.length > 1 ? 420 : 720} design={overlay} focus={null} fitKey={fitKey} onPick={(id) => setDiagSel(id)}
                     title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
                 ))}</div>}
+                diagPlan={diagSide.model.plan}
                 onTest={testMove} onDetails={() => goTab(1)} onWhatIf={() => goTab('whatif')}
                 variant={variantCmp && t2 && diagShown === 'self' ? {
                   name: t2.name, cmp: variantCmp, plan: t2.plan, basePlan: diagData.self.model.plan, pairing: [...t2.pairing.values()],
