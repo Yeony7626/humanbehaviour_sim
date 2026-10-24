@@ -18,6 +18,11 @@ export function stageTierText(k: number, n: number): string {
   return k < n ? `${head} · refining: ${k} of ${daysText(n)}` : head;
 }
 
+/** Gaze seeds of a run set of n seeds (§2.8: Draft / Standard 1, the quick-look seed; Thorough the first 5). */
+export const gazeSeedsFor = (n: number) => Math.min(n, FIDELITY[levelOfN(n) ?? 'standard'].gaze_seeds);
+/** Gaze stage line (no verdict, §11.6): "Thorough · gaze on 3 of 5 days". */
+export const gazeStageText = (done: number, n: number) => `${levelText(n)} · gaze on ${done} of ${daysText(gazeSeedsFor(n))}`;
+
 /** Level choices in the run bar, with what each one runs (§2.8 levels table). */
 export const LEVEL_HINT: Record<Fidelity, string> = {
   draft: `1 simulated day: direction only, no ± (quick screening)`,

@@ -2,6 +2,7 @@
 // (exposure) — the wall elevations of the top-5 signage walls, the first-person view (3D), "Found → Change" findings,
 // confidence labels (two on every height band) and the displayed validation checks (not gates). Gaze runs on demand:
 // the quick-look seed first, the other run-set seeds only when asked (store.ts).
+import { gazeStageText } from '../fidelity/text';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GazeLevel, GazeOutput, Plan } from '@behavior-sim/sim-core';
 import { useWidth } from '../charts/core';
@@ -177,7 +178,7 @@ export function GazeRail({ run, out, plan, levels, runSetSeeds, onFocus }: { run
         {shown.flatMap((l) => gazeFindings(l, plan)).map((f) => (
           <p key={`${f.level}-${f.id}`} className="answerline"><b>{f.map} · {f.level} · Found:</b> {f.found}. <span className="arrow">→</span> <b>Change:</b> {f.change}. {f.point && onFocus && <button className="ghost inline" onClick={() => onFocus(f)}>show</button>}</p>
         ))}
-        <p className="muted">{out ? `${done.length} simulated day${done.length > 1 ? 's' : ''} · ${shown.map((l) => `${l.id}: ${fmt(personHours(l), 0)} hours of people sampled`).join(' · ')} · two separate maps (G, E), never one score` : ''}</p>
+        <p className="muted" data-testid="gaze-stage">{out ? `${gazeStageText(done.length, runSetSeeds.length || 1)} · ${done.length} simulated day${done.length > 1 ? 's' : ''} · ${shown.map((l) => `${l.id}: ${fmt(personHours(l), 0)} hours of people sampled`).join(' · ')} · two separate maps (G, E), never one score` : ''}</p>
       </section>
       {more.length > 0 && out && (
         <section className="panel">

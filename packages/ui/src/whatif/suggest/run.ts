@@ -5,12 +5,14 @@
 import { applyVariant, generateLayouts, hashOf, isPassable, variantHash, type LayoutCandidate, type LayoutOpts, type Plan, type SpaceRef } from '@behavior-sim/sim-core';
 import { rankCandidates, relevantRooms, seedS, type Ranked, type ScoredCandidate, type SeedScore } from './rank';
 import { suggestionRecord, type SuggestRecord } from './record';
+import { setStages } from '../../fidelity/stages';
 
 export interface SuggestBase {
   plan: Plan;
   /** The stated file (rawPlan); never modified. */ stated: unknown;
   quick_seed: number; seeds: number[]; config_hash: string; build_hash: string;
   /** The base runs, per seed (reused, never re-run). */ scores: Record<string, SeedScore>;
+  /** Finalists run on the seed list (fidelity dial, §2.8): Draft 0 = screening only; default 3 (Standard, Thorough). */ finalists?: number;
 }
 export interface SuggestProgress { phase: 'screening' | 'final'; done: number; total: number; runs_left: number }
 export interface SuggestDeps {
@@ -18,7 +20,11 @@ export interface SuggestDeps {
   score(applied: Plan, seed: number, signal?: AbortSignal): Promise<SeedScore>;
   signal?: AbortSignal;
   onProgress?: (p: SuggestProgress) => void;
+  /** A final stage published (§11.6): the finalists ranked on the first k seeds of the list, recomputed in place. */
+  onStage?: (s: SuggestStage) => void;
 }
+/** A ranking stage: stage 1 = the screening (quick-look seed), then the finalists on the first k seeds (3, 5, 10). */
+export interface SuggestStage { k: number; ranked: Ranked[] }
 export interface SuggestResult {
   candidates: LayoutCandidate[];
   screening: Ranked[];
@@ -30,6 +36,10 @@ export interface SuggestResult {
   /** Per candidate id: applied plan hash and the per-seed scores that ran. */
   runs: Record<string, { plan_hash: string; per_seed: Record<string, SeedScore> }>;
   notes: string[];
+  /** Rank 1 at each stage reached, ascending k (§11.6). */
+  stages: { k: number; rank1: string | null }[];
+  /** Rank 1 changed between two consecutive stages (§11.6, sticky): the header flag. */
+  unstable: { between: [number, number]; text: string } | null;
 }
 
 export const SUGGEST_ASSUMPTIONS = [
@@ -40,9 +50,9 @@ export const SUGGEST_ASSUMPTIONS = [
 ];
 
 /** Runs the job will make: k screening runs, then 3 finalists × (N − 1) further seeds (the quick-look run is reused). */
-export function suggestRunCount(k: number, seeds: readonly number[], quick: number): { screening: number; final: number } {
+export function suggestRunCount(k: number, seeds: readonly number[], quick: number, finalists = 3): { screening: number; final: number } {
   const further = seeds.filter((s) => s !== quick).length + (seeds.includes(quick) ? 0 : 1);
-  return { screening: k, final: Math.min(3, k) * further };
+  return { screening: k, final: Math.min(finalists, k) * further };
 }
 
 export async function runSuggest(base: SuggestBase, space: SpaceRef, opts: LayoutOpts, deps: SuggestDeps): Promise<SuggestResult> {
@@ -63,7 +73,8 @@ export async function runSuggest(base: SuggestBase, space: SpaceRef, opts: Layou
     return per[String(seed)];
   };
   const tag = room?.tag ?? 'other';
-  const count = suggestRunCount(candidates.length, base.seeds, base.quick_seed);
+  const nFinal = Math.max(0, base.finalists ?? 3);
+  const count = suggestRunCount(candidates.length, base.seeds, base.quick_seed, nFinal);
   let left = count.screening + count.final;
   const cancelled = () => deps.signal?.aborted === true;
   let status: SuggestResult['status'] = 'complete';
@@ -79,24 +90,35 @@ export async function runSuggest(base: SuggestBase, space: SpaceRef, opts: Layou
   }
   const screening = rankCandidates(scored, { tag, R, plan: base.plan, seeds: [base.quick_seed], base: base.scores });
 
-  // Final: the top 3 on exactly the base seed list.
+  // Final: the top 3 (the level's finalists) on exactly the base seed list, seed by seed, so the ranking is recomputed
+  // at each stage of the list (fidelity dial §11.6: 3 → 5 → 10 on the finalists; stage 1 is the screening).
   let final: Ranked[] = [];
-  if (status === 'complete') {
-    const top = screening.slice(0, 3);
-    const fscored: ScoredCandidate[] = [];
+  const stages: SuggestResult['stages'] = status === 'complete' || screening.length ? [{ k: 1, rank1: screening[0]?.id ?? null }] : [];
+  if (status === 'complete' && nFinal > 0) {
+    const top = screening.slice(0, nFinal);
+    const per = new Map(top.map((t) => [t.id, {} as Record<string, SeedScore>]));
+    const ks = setStages(base.seeds.length).filter((k) => k > 1);
+    const scoredOn = (seeds: readonly number[]): ScoredCandidate[] => top.map((t) => ({ id: t.id, index: t.index, per_seed: Object.fromEntries(seeds.map((s) => [String(s), per.get(t.id)![String(s)]])) }));
     let done = 0;
-    outer: for (const t of top) {
-      const per: Record<string, SeedScore> = {};
-      for (const s of base.seeds) {
+    outer: for (let i = 0; i < base.seeds.length; i++) {
+      const s = base.seeds[i];
+      for (const t of top) {
         if (cancelled()) { status = 'cancelled'; break outer; }
         const reused = !!runs[t.id].per_seed[String(s)];
-        try { per[String(s)] = await run(t.index, s); } catch (e) { if (cancelled()) { status = 'cancelled'; break outer; } throw e; }
+        try { per.get(t.id)![String(s)] = await run(t.index, s); } catch (e) { if (cancelled()) { status = 'cancelled'; break outer; } throw e; }
         if (!reused) { left--; done++; deps.onProgress?.({ phase: 'final', done, total: count.final, runs_left: left }); }
       }
-      fscored.push({ id: t.id, index: t.index, per_seed: per });
+      const k = i + 1;
+      if (ks.includes(k)) {
+        const seedsK = base.seeds.slice(0, k), ranked = rankCandidates(scoredOn(seedsK), { tag, R, plan: base.plan, seeds: seedsK, base: base.scores });
+        stages.push({ k, rank1: ranked[0]?.id ?? null });
+        if (k === base.seeds.length) final = ranked; else deps.onStage?.({ k, ranked });
+      }
     }
-    if (status === 'complete') final = rankCandidates(fscored, { tag, R, plan: base.plan, seeds: base.seeds, base: base.scores });
+    if (status === 'complete' && !final.length) final = rankCandidates(scoredOn(base.seeds), { tag, R, plan: base.plan, seeds: base.seeds, base: base.scores });
   }
+  let unstable: SuggestResult['unstable'] = null;
+  for (let i = 1; i < stages.length && !unstable; i++) if (stages[i - 1].rank1 && stages[i].rank1 && stages[i - 1].rank1 !== stages[i].rank1) unstable = { between: [stages[i - 1].k, stages[i].k], text: `unstable: rank 1 changed between ${stages[i - 1].k} and ${stages[i].k} days` };
 
   const record = suggestionRecord(
     { base_plan_hash: baseHash, config_hash: base.config_hash, build_hash: base.build_hash, seeds: base.seeds, space, opts: opts as Record<string, unknown> },
@@ -112,5 +134,5 @@ export async function runSuggest(base: SuggestBase, space: SpaceRef, opts: Layou
       assumptions: SUGGEST_ASSUMPTIONS,
     },
   );
-  return { candidates, screening, final, record, status, R, runs, notes: gen.notes };
+  return { candidates, screening, final, record, status, R, runs, notes: gen.notes, stages, unstable };
 }

@@ -540,3 +540,19 @@ tr.rowlink:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .sthumb .saisle.primary { fill: rgba(60, 140, 90, 0.3); }
 .sthumb .skc { fill: rgba(230, 150, 30, 0.2); stroke: rgba(230, 150, 30, 0.7); stroke-width: 0.6; stroke-dasharray: 2 1; }
 .dcard .lnd { font-size: 13px; color: #8a5a00; margin: 2px 0; }
+
+/* Fidelity dial (spec §2.8, §11.6, owner 2026-10-23): run-bar level and stress selects, the confidence meter, Draft
+   labels, the unstable flag, the Jobs stage and the stress chip. */
+.runbar .fidelity, .runbar .stress { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+.meter { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-size: 11px; white-space: nowrap; vertical-align: 1px; }
+.meter > b { padding: 0 6px; border-radius: 10px; border: 1px solid currentColor; font-weight: 600; }
+.meter.m-high > b { color: #0b0b0b; }
+.meter.m-medium > b { color: #52514e; border-style: dashed; }
+.meter.m-low > b { color: #8a5a00; background: #fff7e0; }
+.meter .mp { font-style: normal; color: var(--muted); }
+.meter .mp + .mp::before, .meter b + .mp::before { content: '· '; }
+.meter .mp.m-low { color: #8a5a00; }
+.stagelabel { font-style: normal; font-size: 11px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: #efeee9; color: #52514e; white-space: nowrap; }
+.unstable { display: inline-block; margin-left: 6px; font-size: 11px; color: #8f1d1d; background: #fdecea; border: 1px solid #e3a59f; border-radius: 10px; padding: 0 6px; white-space: nowrap; }
+.jobstage { color: var(--ink-2); font-weight: 400; }
+.stresschip { color: #5c4300; }

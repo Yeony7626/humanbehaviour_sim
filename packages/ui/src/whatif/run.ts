@@ -15,6 +15,7 @@ import { pairingLevel, tier2RunPlan, weakestPairing, type PairingLevel } from '.
 import { expandTemplate } from './templates';
 import { kvGet, kvPut } from '../runset/kv';
 import { jobs } from '../app/jobs';
+import { jobStageText } from '../fidelity/text';
 
 /** Transport to the gaze analysis worker (browser Worker by default; tests inject one). */
 export type GazePortFactory = () => { post: (m: ToGazeAnalysis) => void; onMessage: (cb: (m: FromGazeAnalysis) => void) => void; terminate: () => void };
@@ -206,7 +207,8 @@ export class WhatIfCtl {
       etaOf: () => { const p = set.quickProgress(), wall = (Date.now() - set.startedAt) / 1000; return p > 0.01 && wall > 0 ? ((1 - p) * dur) / ((p * dur) / wall) : NaN; } });
     if (plan.seeds.length > 1) jobs.add({ id: 'whatif-runset', kind: 'whatif', name: `What-if ${name}: run set (${plan.seeds.length} seeds)`, work: people * dur * plan.seeds.length, parallel: plan.seeds.length,
       progress: () => set.state.progress, phase: () => phaseOf(set.state.phase === 'done'), cancel: () => set.cancel(),
-      etaOf: () => { const q = set.timings.quick_seed_s; return q ? (plan.seeds.length - set.state.finished) * q : NaN; } });
+      etaOf: () => { const q = set.timings.quick_seed_s; return q ? (plan.seeds.length - set.state.finished) * q : NaN; },
+      stage: () => jobStageText(set.stageK, plan.seeds.length) });
     void set.run();
     this.emit();
     return run;

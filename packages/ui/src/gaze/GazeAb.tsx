@@ -1,6 +1,7 @@
 // A/B gaze (spec §11.1 "Normalisation and A/B"; owner 2026-10-20): both sides' G and E maps side by side, per 100 person-h
 // of sampled presence, on ONE shared numeric colour scale (the max over both sides; no per-side min–max). Runs on demand
 // (the paired first seed, same config and build), never automatically.
+import { gazeSeedsFor } from '../fidelity/text';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GazeLevel, GazeOutput, Plan } from '@behavior-sim/sim-core';
 import { fmt } from '../charts/format';
@@ -48,7 +49,7 @@ export function GazeAb({ a, b, env, auto = false }: { a: SeedSet; b: SeedSet; en
   }, [a, b, auto]);
   const start = () => {
     const ra = gazeRunFor(a.rawPlan, a.config, env), rb = gazeRunFor(b.rawPlan, b.config, env);
-    ra.request([a.seeds[0]]); rb.request([b.seeds[0]]);
+    ra.request(a.seeds.slice(0, gazeSeedsFor(a.seeds.length))); rb.request(b.seeds.slice(0, gazeSeedsFor(b.seeds.length)));
     trackGaze(ra, 'gaze-ab-A', `Where people look · plan A`, deskCount(a.rawPlan) * (a.duration || 43200));
     trackGaze(rb, 'gaze-ab-B', `Where people look · plan B`, deskCount(b.rawPlan) * (b.duration || 43200));
     setRuns([ra, rb]);

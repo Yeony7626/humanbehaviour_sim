@@ -5,6 +5,7 @@
 // (click to add a place, click one to remove it; regenerate), and the Programme panel (tag, label, capacity, bookable,
 // access). Every tool appends plan edits to the variant; errors (E_VARIANT_*, loader) are shown inline and Run stays
 // off while any stands. Edits apply to the stated file (§1.3 rule 12), so the applied plan is what a reload would give.
+import { stageTierText } from '../fidelity/text';
 import { useMemo, useState } from 'react';
 import {
   ACCESS_CLASSES, PROGRAMME_TAGS, TAG_DEFAULTS, anchorPopulation, isAnchor, pointInPolygon, polygonArea, resolveConfig,
@@ -324,7 +325,7 @@ export function Tier2Panel({ ctl, baseSet, onDiagnosis, baseRecords = [] }: { ct
     <div className="tier2" data-testid="whatif-tier2">
       <p className="sub">A plan edit moves people: the Variant runs as a plan of its own — a quick look on the Base's quick-look day ({baseSet ? `seed ${baseSet.quick_seed}` : 'run the Base first'}), then the Base's {baseSet?.seeds.length ?? 'N'} days, each paired with the same day of the Base.</p>
       {!run && <button className="primary" disabled={!can} onClick={() => baseSet && ctl.runTier2(baseSet)} data-testid="whatif-run-tier2">Run variant: quick look, then {baseSet?.seeds.length ?? 'N'} days</button>}
-      {run && st && <p className="sub" role="status">{st.phase === 'done' ? `✓ ${run.seeds.length} days simulated (seeds ${run.seeds.join(', ')})` : st.phase === 'error' ? `Error: ${st.message}` : `${st.message} · ${Math.round(100 * st.progress)} %`}{tier === 'quick' ? ' · quick look ready (no ± yet)' : ''}</p>}
+      {run && st && <p className="sub" role="status">{st.phase === 'done' ? `✓ ${run.seeds.length} days simulated (seeds ${run.seeds.join(', ')})` : st.phase === 'error' ? `Error: ${st.message}` : `${st.message} · ${Math.round(100 * st.progress)} %`}{tier === 'quick' && run ? ` · ${stageTierText(run.set.stageK, run.set.seeds.length)}` : ''}</p>}
       {pairing && <p className="sub" data-testid="whatif-pairing"><b>Pairing: {pairing}</b> — {PAIRING_TEXT[pairing]}.</p>}
       {run && (tier === 'quick' || tier === 'full') && onDiagnosis && <button onClick={onDiagnosis}>See base → variant on the Plan diagnosis →</button>}
       {run && tier === 'full' && baseRecords.length > 0 && <PairedTable base={baseRecords} variant={run.set.model?.records ?? []} />}

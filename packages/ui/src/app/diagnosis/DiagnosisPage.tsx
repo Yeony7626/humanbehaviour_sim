@@ -11,6 +11,12 @@ import type { VariantComparison } from './variantCards';
 import { STATUS_TEXT, type CardCompare } from './compare';
 import { PAIRING_TEXT, weakestPairing, type PairingLevel } from '../../whatif/pairing';
 import { VariantPlan } from './VariantPlan';
+import { cardWording, stageLabel, type Instability } from '../../fidelity/wording';
+import { meterOf } from '../../fidelity/meter';
+import { MeterChip, StageLabel, UnstableFlag } from '../../fidelity/FidelityChips';
+
+/** Stage of the numbers shown (fidelity dial, §11.6): k simulated days of the level's target. */
+export interface DiagStage { k: number; target: number }
 
 export interface DiagSide { key: 'self' | 'other'; /** "B · open-plan benching". */ name: string; diag: Diagnosis; header: Header }
 
@@ -57,19 +63,23 @@ function MoveRow({ mv, onTest }: { mv: Move; onTest: (m: Move) => void }) {
 }
 
 /** A card's line under a tier-2 variant: base → variant (person-min a day) and the §11.2 status. */
-function VariantLine({ name, c }: { name: string; c: CardCompare }) {
+function VariantLine({ name, c, k, u }: { name: string; c: CardCompare; /** Paired days behind the status. */ k: number; u?: Instability }) {
   const pm = (v: number | null) => (v === null || !Number.isFinite(v) ? '–' : fx(v / 60));
   const ci = c.delta && Number.isFinite(c.delta.ci) ? ` (Δ ${c.delta.mean >= 0 ? '+' : '−'}${fx(Math.abs(c.delta.mean) / 60, 1)} ± ${fx(c.delta.ci / 60, 1)} person-min, ${c.delta.n} paired days)` : '';
-  return <p className={`vstatus ${c.status.replace(/[^a-z]+/g, '-')}`} data-testid="card-variant-status" data-status={c.status}><span className="lbl">{name}</span>{pm(c.base)} → {pm(c.variant)} person-min a day · <b>{STATUS_TEXT[c.status]}</b>{ci}</p>;
+  const w = cardWording(c, { k, unstable: !!u?.unstable });
+  return <p className={`vstatus ${c.status.replace(/[^a-z]+/g, '-')}`} data-testid="card-variant-status" data-status={c.status} data-clearly={w.clearly || undefined}><span className="lbl">{name}</span>{pm(c.base)} → {pm(c.variant)} person-min a day · <b>{w.clearly ? 'clearly ' : ''}{STATUS_TEXT[c.status]}</b>{ci}<StageLabel label={w.label} /><UnstableFlag u={u} /></p>;
 }
 
-export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s, vs, plan }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number; vs?: { name: string; c: CardCompare }; /** The card's plan (layout-not-drawn lines, spec 11.4.1). */ plan?: Plan }) {
+export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s, vs, plan, stage }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number; vs?: { name: string; c: CardCompare; k: number; u?: Instability }; /** The card's plan (layout-not-drawn lines, spec 11.4.1). */ plan?: Plan; stage?: DiagStage }) {
   const lnd = plan ? layoutNotDrawnOf(plan, p) : [];
+  // Fidelity dial (§11.6): geometry cards are exact (High, no stage); simulated cards carry the Draft label below 5 days.
+  const exact = /^exact/.test(p.seeds), label = !exact && stage ? stageLabel(stage.k) : null;
+  const meter = stage ? meterOf({ k: stage.k, target: stage.target, unstable: false, cls: exact ? 'geometry' : p.confidence.cls, robust: p.robust?.status }) : null;
   return (
     <article className={`dcard${selected ? ' sel' : ''}`} data-rank={p.rank} data-testid={`diag-card-${p.rank}`} tabIndex={0} aria-label={`Problem ${p.rank}: ${p.title}`}
       onClick={() => onSelect(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(p.id); } }}>
       <header><span className="num">{p.rank}</span><h3>{p.title}</h3></header>
-      {vs && <VariantLine name={vs.name} c={vs.c} />}
+      {vs && <VariantLine name={vs.name} c={vs.c} k={vs.k} u={vs.u} />}
       <p className="where"><span className="lbl">Where</span><Rich text={p.where} /></p>
       <p className="why"><span className="lbl">Why it matters</span><Rich text={p.why} /></p>
       {lnd.map((l) => <p key={l.room} className="lnd" data-testid="card-layout-not-drawn">{l.line}</p>)}
@@ -86,6 +96,8 @@ export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s
         {p.confidence.assumptions.length > 0 && <span className="asm-t">assumes {p.confidence.assumptions.map((a) => a.replace(/\s*\(.*$/, '').replace(/:.*/, '')).join('; ')}</span>}
         <Robust r={p.robust} />
         <span className="seeds">{p.seeds}</span>
+        <StageLabel label={label} />
+        <MeterChip m={meter} />
       </footer>
       <p className="basis">{p.code ? 'Ranked first: a building-code failure.' : p.score !== null ? `Ranked on ${fx(p.score / 60)} person-minutes a day (${fx(p.people)} ${p.people === 1 ? 'person' : 'people'} × ${fx(p.perPerson_s ?? 0, 1)} s) — ${p.rankBasis}.` : `Ranked after the quantified problems: ${p.rankBasis}.`}</p>
     </article>
@@ -107,7 +119,10 @@ export interface DiagnosisPageProps {
   start_s: number; duration_s: number;
   foot: string;
   /** A tier-2 variant run from "Test this →" (§11.2 "Compare on the diagnosis"): statuses on the base cards. */
-  variant?: { name: string; cmp: VariantComparison; plan: Plan; basePlan: Plan; pairing: PairingLevel[]; seeds: number[]; full: boolean; onExport: () => void };
+  variant?: { name: string; cmp: VariantComparison; plan: Plan; basePlan: Plan; pairing: PairingLevel[]; seeds: number[]; full: boolean; onExport: () => void;
+    /** Paired days behind the statuses, the level's target, and the unstable flag per card id over the reached stages (§11.6). */ k?: number; target?: number; unstable?: Map<string, Instability> };
+  /** Stage of the base numbers shown (fidelity dial, §11.6). */
+  stage?: DiagStage;
 }
 
 export function DiagnosisPage(props: DiagnosisPageProps) {
@@ -150,11 +165,11 @@ export function DiagnosisPage(props: DiagnosisPageProps) {
           {!d.simulated && <p className="muted pad">Showing the plan geometry (walks, exits) now; queues, crowding and the café appear when the simulated days are in.</p>}
           {props.variant && (() => {
             const v = props.variant, pr = weakestPairing(v.pairing);
-            return <div className="vhead" data-testid="diag-variant-head"><b>What-if “{v.name}”</b> vs this plan · {v.full ? `${v.seeds.length} simulated days paired by seed (${v.seeds.join(', ')})` : `quick look, 1 simulated day (seed ${v.seeds[0]}) — direction only, no ± yet`}{pr ? <> · pairing <b>{pr}</b> <span className="muted">({PAIRING_TEXT[pr]})</span></> : null}
+            return <div className="vhead" data-testid="diag-variant-head"><b>What-if “{v.name}”</b> vs this plan · {v.full ? `${v.seeds.length} simulated days paired by seed (${v.seeds.join(', ')})` : (v.k ?? 1) > 1 ? `${v.k} of ${v.target ?? v.seeds.length} simulated days paired by seed (${v.seeds.slice(0, v.k).join(', ')}) — refining` : `quick look, 1 simulated day (seed ${v.seeds[0]}) — direction only, no ± yet`}{pr ? <> · pairing <b>{pr}</b> <span className="muted">({PAIRING_TEXT[pr]})</span></> : null}
               <button className="linkish" onClick={v.onExport} data-testid="diag-export-applied">Export applied plan.json</button></div>;
           })()}
           {d.problems.map((p) => <ProblemCard key={p.id} p={p} plan={props.diagPlan} selected={p.id === sel} onSelect={props.onSelect} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s}
-            vs={props.variant?.cmp.statuses.get(p.id) ? { name: props.variant.name, c: props.variant.cmp.statuses.get(p.id)! } : undefined} />)}
+            stage={props.stage} vs={props.variant?.cmp.statuses.get(p.id) ? { name: props.variant.name, c: props.variant.cmp.statuses.get(p.id)!, k: props.variant.k ?? (props.variant.full ? props.variant.seeds.length : 1), u: props.variant.unstable?.get(p.id) } : undefined} />)}
           {props.variant && props.variant.cmp.added.length > 0 && <div className="vnew" data-testid="diag-variant-new"><h4>New with “{props.variant.name}” — a cost of the move</h4>
             <ul>{props.variant.cmp.added.map((p) => <li key={p.id} data-status="new"><b>{p.title}</b> · {p.score !== null ? `${fx(p.score / 60)} person-min a day` : 'not quantified'} · <span className="muted">{p.seeds}</span></li>)}</ul></div>}
         </div>

@@ -3,6 +3,10 @@
 // time lost in the space and next door (then exposure). Header "Simulation-ranked suggestion"; nothing is applied
 // until "Use this layout"; "Ignore" closes and changes nothing. "Furnish by rule" is the rule-picked candidate 0
 // (assumed), never ranked by a run.
+import { FIDELITY } from '../../fidelity/levels';
+import { levelOfN, levelText } from '../../fidelity/text';
+import { stageLabel } from '../../fidelity/wording';
+import { StageLabel, UnstableFlag } from '../../fidelity/FidelityChips';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyEditsStated, applyVariant, furnishBaseline, generateLayouts, hashOf, isPassable, layoutKits, layoutNotDrawn, type LayoutCandidate, type Plan, type PartialRunConfig, type SpaceRef, type Variant, type VariantEdit } from '@behavior-sim/sim-core';
 import { jobs, minText } from '../../app/jobs';
@@ -104,7 +108,9 @@ export function SuggestPanel(props: SuggestPanelProps) {
   const [hover, setHover] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
-  const k = gen.candidates.length, runs = suggestRunCount(k, props.seeds, props.quick_seed), nRuns = runs.screening + runs.final;
+  // Fidelity dial (§2.8): Draft = screening only; Standard / Thorough = top 3 on the base seed list (5 / 10 days).
+  const finalists = FIDELITY[levelOfN(props.seeds.length) ?? 'standard'].suggest.finalists;
+  const k = gen.candidates.length, runs = suggestRunCount(k, props.seeds, props.quick_seed, finalists), nRuns = runs.screening + runs.final;
   const eta = props.quick_wall_s ? minText((nRuns * props.quick_wall_s) / 60) : 'ETA after the base quick look';
   const applied = useMemo(() => new Map(gen.candidates.map((c) => {
     const a = applyVariant(plan, { variant_version: '1.0', id: c.id, base: { plan_id: plan.id, plan_hash: hashOf(plan) }, edits: c.edits as VariantEdit[] }, rawPlan);
@@ -122,13 +128,15 @@ export function SuggestPanel(props: SuggestPanelProps) {
       phase: () => (p.phase === 'final' || state === 'done' ? 'done' : state), cancel: () => ac.abort(), etaOf: () => (p.phase === 'screening' ? p.runs_left * per : 0), note: 'never applied automatically · cancel keeps what finished' });
     setPhase({ k: 'running', text: `screening ${k} candidates on the quick-look seed ${props.quick_seed}` });
     try {
-      const res = await runSuggest({ plan, stated: rawPlan, quick_seed: props.quick_seed, seeds: props.seeds, config_hash: props.config_hash, build_hash: props.env.build_hash ?? '', scores: props.baseScores }, space, opts, {
+      const res = await runSuggest({ plan, stated: rawPlan, quick_seed: props.quick_seed, seeds: props.seeds, config_hash: props.config_hash, build_hash: props.env.build_hash ?? '', scores: props.baseScores, finalists }, space, opts, {
         score: headlessScore({ config: props.config, env: props.env, roomId: space.id, tag: room.tag, statedOf: (a) => stated.get(hashOf(a)) }),
         signal: ac.signal,
+        onStage: (st) => { const top = st.ranked[0], c = top ? gen.candidates.find((x) => x.id === top.id) : undefined; setPhase({ k: 'running', text: `final: ranking at ${st.k} of ${props.seeds.length} days · rank 1 now: ${c ? kitWords(c) : '–'} · ${stageLabel(st.k) ?? 'refining'}` }); },
         onProgress: (q) => {
           if (q.phase === 'final' && p.phase === 'screening')
-            jobs.add({ id: 'suggest-final', kind: 'whatif', name: `Suggest layouts ${name}: final (${Math.min(3, k)} × ${props.seeds.length} seeds)`, work: Math.max(1, runs.final), progress: () => (p.phase === 'final' ? p.done / Math.max(1, runs.final) : 0),
-              phase: () => state, cancel: () => ac.abort(), etaOf: () => p.runs_left * per });
+            jobs.add({ id: 'suggest-final', kind: 'whatif', name: `Suggest layouts ${name}: final (${Math.min(finalists, k)} × ${props.seeds.length} seeds)`, work: Math.max(1, runs.final), progress: () => (p.phase === 'final' ? p.done / Math.max(1, runs.final) : 0),
+              phase: () => state, cancel: () => ac.abort(), etaOf: () => p.runs_left * per,
+              stage: () => `${levelText(props.seeds.length)} · final ${Math.floor(p.done / Math.max(1, Math.min(finalists, k)))} of ${props.seeds.length} days` });
           p = q;
           setPhase({ k: 'running', text: q.phase === 'screening' ? `screening: ${q.done} of ${q.total} candidates` : `final: ${q.done} of ${q.total} runs` });
         },
@@ -182,7 +190,7 @@ export function SuggestPanel(props: SuggestPanelProps) {
         {res && (
           <>
             {res.status === 'cancelled' && <p className="warn">Cancelled: screened on 1 seed.</p>}
-            <p className="sub" data-testid="suggest-basis">Ranking basis: people affected × time lost, problems in {name} and next-door rooms, {res.final.length ? props.seeds.length : 1} seed{res.final.length && props.seeds.length > 1 ? 's' : ''}{sensitive ? '; then exposure' : ''}.</p>
+            <p className="sub" data-testid="suggest-basis">Ranking basis: people affected × time lost, problems in {name} and next-door rooms, {res.final.length ? props.seeds.length : 1} seed{res.final.length && props.seeds.length > 1 ? 's' : ''}{sensitive ? '; then exposure' : ''}.{finalists === 0 ? ' Draft: screening only (no finals).' : ''} <StageLabel label={stageLabel(res.final.length ? props.seeds.length : 1)} /> <UnstableFlag u={res.unstable ? { unstable: true, text: res.unstable.text } : null} /></p>
             {res.final[0]?.vs_next?.within_noise && <p className="warn" data-testid="suggest-noise">Top two within noise: choose on design grounds.</p>}
             <div className="scards">
               {shown.map((r) => {

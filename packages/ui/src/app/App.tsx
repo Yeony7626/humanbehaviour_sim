@@ -61,8 +61,10 @@ import { DeskPolicySelect, withDeskPolicy, type DeskPolicy } from '../runset/des
 import { GEOMETRY_LABEL, updatedToast, waitingText, type Tier } from './design/stage';
 import { fidelity, useFidelity } from '../fidelity/store';
 import { FIDELITY, FIDELITY_LEVELS, FIDELITY_NAME, type Fidelity } from '../fidelity/levels';
-import { jobStageText, levelOfN, LEVEL_HINT, stageTierText } from '../fidelity/text';
+import { gazeSeedsFor, jobStageText, levelOfN, LEVEL_HINT, stageTierText } from '../fidelity/text';
 import { applyStress, STRESS, stressById, stressChip, stressText } from '../scenario/stress';
+import { instability } from '../fidelity/wording';
+import type { VariantComparison } from './diagnosis/variantCards';
 import { GazeMain, GazeRail, useGaze } from '../gaze/GazePanels';
 import { cancelRunningGaze, gazeRunFor } from '../gaze/store';
 import { WhatIfCtl } from '../whatif/run';
@@ -319,7 +321,7 @@ export function App() {
   // Opening Gaze or What-if no longer starts a computation (R3c): the "Compute where people look (≈ N min)" button does.
   const gazeWork = set ? workOf(deskCount(set.rawPlan), set.config.run?.duration_s ?? 43200, 1) : 1;
   const gazeEst = minText(jobs.estimateMin(gazeWork));
-  const computeGaze = () => { if (!gazeRun || !set) return; gazeRun.request([set.seeds[0]]); trackGaze(gazeRun, 'gaze', `Where people look · ${sceneShort(ran?.sceneId ?? sceneId)}`, gazeWork); };
+  const computeGaze = () => { if (!gazeRun || !set) return; gazeRun.request(set.seeds.slice(0, gazeSeedsFor(set.seeds.length))); trackGaze(gazeRun, 'gaze', `Where people look · ${sceneShort(ran?.sceneId ?? sceneId)}`, gazeWork); };
   // Chart click (R2F7e; R4-FIX1d): seek the Replay clock only and say where it went; the people stay as the box says.
   const seek = (ts: number) => {
     if (!session) return;
@@ -439,7 +441,19 @@ export function App() {
     const merged: Record<string, string> = {};
     for (const e of t2.edits as { op: string; kind?: string; ids?: [string, string] }[]) if (e.op === 'merge' && e.kind === 'room' && e.ids) merged[e.ids[1]] = e.ids[0];
     try { return compareDiagnoses({ model: diagData.self.model, name: selfName }, { model: t2Shown.model, name: t2.name }, merged); } catch (e) { console.warn('variant comparison failed', e); return null; }
-  }, [t2, t2Tier, t2Phase, diagData, selfName]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [t2, t2Tier, t2Phase, diagData, selfName, t2?.set.stageK]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Stage history of the variant comparison (fidelity dial, §11.6): the statuses shown at each stage reached, so a card
+  // whose direction flips between two stages is flagged "unstable" (sticky for the run set).
+  const cmpHist = useRef<{ run: unknown; base: unknown; hist: Map<number, VariantComparison> }>({ run: null, base: null, hist: new Map() });
+  const t2K = t2?.set.stageK ?? 0;
+  const variantUnstable = useMemo(() => {
+    if (!t2 || !variantCmp || !t2K) return undefined;
+    if (cmpHist.current.run !== t2 || cmpHist.current.base !== diagData?.self.model) cmpHist.current = { run: t2, base: diagData?.self.model, hist: new Map() };
+    const hist = cmpHist.current.hist;
+    hist.set(t2K, variantCmp);
+    const ks = [...hist.keys()].sort((x, y) => x - y);
+    return new Map([...variantCmp.statuses.keys()].map((id) => [id, instability(ks.flatMap((k) => { const c = hist.get(k)!.statuses.get(id); return c ? [{ k, card: c }] : []; }))]));
+  }, [t2, variantCmp, t2K, diagData]);
   // The 3D view of the What-if shows the applied plan (plan edits change rooms and doors).
   const variantSession = useMemo(() => {
     if (!session || !whatIf?.ev.applied || !hasPlanEdits(whatIf.variant)) return null;
@@ -738,11 +752,11 @@ export function App() {
                 onTest={testMove} onDetails={() => goTab(1)} onWhatIf={() => goTab('whatif')}
                 variant={variantCmp && t2 && diagShown === 'self' ? {
                   name: t2.name, cmp: variantCmp, plan: t2.plan, basePlan: diagData.self.model.plan, pairing: [...t2.pairing.values()],
-                  seeds: t2Tier === 'full' ? t2.seeds : [t2.quick_seed], full: t2Tier === 'full',
+                  seeds: t2Tier === 'full' ? t2.seeds : t2K > 1 ? t2.set.seeds : [t2.quick_seed], full: t2Tier === 'full', k: t2K, target: t2.set.seeds.length, unstable: variantUnstable,
                   onExport: () => saveText(`${plan.id}-${t2.name.replace(/[^A-Za-z0-9_-]+/g, '-')}.plan.json`, () => canonicalJson(t2.stated)),
                 } : undefined}
                 partner={pair && !diagData.other ? <p className="dpartner" data-testid="diag-partner">{partner && partner.model.n !== model?.n ? `The comparison with ${otherName} appears when all ${set?.seeds.length ?? nSeeds} simulated days of ${selfName} are in.` : <>The recommendation compares {selfName} with {otherName} once both are simulated with the same days: <button className="ghost inline" onClick={() => setTab('ab')}>Compare with {otherName} (A/B, reuses this run) →</button></>}</p> : undefined}
-                start_s={start_s} duration_s={duration || 43200}
+                start_s={start_s} duration_s={duration || 43200} stage={shownN && set ? { k: shownN, target: set.seeds.length } : undefined}
                 foot={`Simulated: ${diagSide.diag.simulated ? `${shownN} simulated day${shownN > 1 ? 's' : ''} per option (seeds ${set?.seeds.slice(0, Math.max(1, shownN)).join(', ') ?? ''})` : 'not yet — plan geometry only'}; geometry numbers are exact. Robustness: ${robust ? 'A/B check of the assumption variants (A/B tab)' : 'not checked yet (A/B tab → Check robustness)'}. “Estimated” effects are not yet simulated — Test this opens them in the What-if.`}
               />
             ) : <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan diagnosis appears in a few seconds with the plan geometry (walks, exits); the simulated days follow (${waiting}).`}</p>}

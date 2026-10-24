@@ -19,7 +19,8 @@ import { RobustnessCheck } from './robustnessRun';
 import { jobs, workOf, type JobPhase } from '../app/jobs';
 import { applyStress, stressById } from '../scenario/stress';
 import { fidelity } from '../fidelity/store';
-import { jobStageText } from '../fidelity/text';
+import { jobStageText, levelOfN, levelText } from '../fidelity/text';
+import { FIDELITY } from '../fidelity/levels';
 
 export interface AbForm { planA: string; planB: string; sceneId: string; nSeeds: number; deskPolicy: DeskPolicy; includeGaze: boolean; /** Stress overlay id (scenario/stress.ts), one for both sides; absent / null = as set. */ stress?: string | null }
 export interface LastComparison { form: AbForm; at: string }
@@ -186,6 +187,8 @@ export class AbStore {
     this.last = { form: { ...f }, at: new Date().toISOString() };
     try { globalThis.localStorage?.setItem(LAST_KEY, JSON.stringify(this.last)); } catch { /* private mode */ }
     jobs.sample();
+    // Thorough (§2.8): the robustness check runs by itself after the last stage; Standard keeps it an optional job.
+    if (this.result && FIDELITY[levelOfN(seeds.length) ?? 'standard'].robustness && !this.check) this.startCheck();
     this.emit();
     this.next();
   }
@@ -212,7 +215,8 @@ export class AbStore {
     this.check = c;
     (globalThis as { __abRobust?: RobustnessCheck }).__abRobust = c; // console / scripted runs
     jobs.add({ id: 'robust', kind: 'robust', name: 'Checking robustness of the A/B verdicts', work: Math.max(1, (c.state.estimate_s ?? 600) * jobs.throughput),
-      progress: () => c.state.progress, phase: () => (c.state.phase === 'idle' ? 'queued' : c.state.phase === 'cancelled' ? 'cancelled' : c.state.phase === 'error' ? 'error' : c.state.phase === 'done' ? 'done' : 'running'), cancel: () => c.cancel() });
+      progress: () => c.state.progress, phase: () => (c.state.phase === 'idle' ? 'queued' : c.state.phase === 'cancelled' ? 'cancelled' : c.state.phase === 'error' ? 'error' : c.state.phase === 'done' ? 'done' : 'running'), cancel: () => c.cancel(),
+      stage: () => `${levelText(s[0].seeds.length)} · ${c.variants.filter((x) => x.phase === 'done' || x.phase === 'cached' || x.phase === 'error').length} of ${c.variants.length} variants` });
     void c.run();
     this.emit();
   }
