@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "note": "P6 fidelity dial, gate fidelity.stage_ci_equals_formula (spec §13 P6 'Fidelity dial', §11.6 'The CI is not required to narrow monotonically', §5 stage rule, §12 'Stage CI vs the formula ≤ 1e-12 relative'). Ten per-seed values of one summary metric; run records are built from the `base` of fixtures/runsets/five-seeds.json (same build / plan / config hash), one per seed, summary.metrics = { [metric]: values[i] }. Stages k ∈ {1, 3, 5, 10} over the first k seeds of the list in seed-list order. s widens from stage 3 to stage 5 (three agreeing seeds, then two far ones), so the stage-5 CI is wider than the stage-3 CI and must be reported as it is. t₀.₉₇₅ is computed in the test (exact Student-t CDF for integer df, Abramowitz & Stegun 26.7.3 / 26.7.4, bisection); the values below are the test agent's hand reference (df 2 closed form t = (2p − 1) / √(2p(1 − p)) = 0.95 / √0.04875).",
+    "t_975": { "2": 4.302652729749464, "4": 2.776445105197793, "9": 2.262157162798204 },
+    "hand_calc": {
+      "1": "10 ⇒ n 1, mean 10, sd 0, CI NaN (no CI at k = 1)",
+      "3": "10, 10.1, 9.9 ⇒ mean 30 / 3 = 10; Σ(x − 10)² = 0 + 0.01 + 0.01 = 0.02; s = √(0.02 / 2) = 0.1; CI = 4.302652729749464 × 0.1 / √3 = 0.248413771175",
+      "5": "+ 16, 4 ⇒ mean 50 / 5 = 10; Σ = 0.02 + 36 + 36 = 72.02; s = √(72.02 / 4) = √18.005 = 4.243229901855; CI = 2.776445105197793 × 4.243229901855 / √5 = 5.268665805236 (wider than stage 3: s grew 42×)",
+      "10": "+ 11, 9, 12, 8, 10 ⇒ mean 100 / 10 = 10; Σ = 72.02 + 1 + 1 + 4 + 4 + 0 = 82.02; s = √(82.02 / 9) = √9.113333… = 3.018829795357; CI = 2.262157162798204 × 3.018829795357 / √10 = 2.159540742058"
+    },
+    "expected": {
+      "1": { "n": 1, "mean": 10, "sd": 0, "ci": null },
+      "3": { "n": 3, "mean": 10, "sd": 0.1, "ci": 0.248413771175 },
+      "5": { "n": 5, "mean": 10, "sd": 4.243229901855, "ci": 5.268665805236 },
+      "10": { "n": 10, "mean": 10, "sd": 3.018829795357, "ci": 2.159540742058 }
+    },
+    "tolerance": { "formula_rel": 1e-12, "hand_rel": 1e-9, "t_oracle_rel": 1e-12 }
+  },
+  "base_from": "runsets/five-seeds.json",
+  "metric": "queue_wait_mean_s",
+  "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "values": [10, 10.1, 9.9, 16, 4, 11, 9, 12, 8, 10],
+  "arrival_order": [4, 10, 1, 7, 3, 2, 9, 5, 8, 6]
+}
