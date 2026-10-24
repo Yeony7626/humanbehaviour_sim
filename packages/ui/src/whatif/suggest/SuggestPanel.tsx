@@ -105,7 +105,7 @@ export function SuggestPanel(props: SuggestPanelProps) {
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
   const k = gen.candidates.length, runs = suggestRunCount(k, props.seeds, props.quick_seed), nRuns = runs.screening + runs.final;
-  const eta = props.quick_wall_s ? `≈ ${minText((nRuns * props.quick_wall_s) / 60)}` : 'ETA after the base quick look';
+  const eta = props.quick_wall_s ? minText((nRuns * props.quick_wall_s) / 60) : 'ETA after the base quick look';
   const applied = useMemo(() => new Map(gen.candidates.map((c) => {
     const a = applyVariant(plan, { variant_version: '1.0', id: c.id, base: { plan_id: plan.id, plan_hash: hashOf(plan) }, edits: c.edits as VariantEdit[] }, rawPlan);
     return [c.id, Array.isArray(a) ? null : a] as const;

@@ -13,7 +13,7 @@ export function libraryRows(root: unknown, base = ''): LibRow[] {
   const out: LibRow[] = [];
   const go = (o: unknown, path: string, readBy: string) => {
     if (isVal(o)) { out.push({ path, v: Array.isArray(o.v) ? o.v.join('–') : String(o.v), unit: o.unit, prov: o.prov + (o.read ? ` [${o.read}]` : ''), ref: o.ref ?? '', readBy }); return; }
-    if (Array.isArray(o)) { o.forEach((x, i) => go(x, `${path}[${isObj(x) && typeof x.id === 'string' ? x.id : isObj(x) && typeof x.tag === 'string' ? x.tag : isObj(x) && typeof x.name === 'string' ? x.name : i}]`, readBy)); return; }
+    if (Array.isArray(o)) { o.forEach((x, i) => go(x, `${path}[${isObj(x) && typeof x.id === 'string' ? x.id : isObj(x) && typeof x.kit === 'string' ? x.kit : isObj(x) && typeof x.tag === 'string' ? x.tag : isObj(x) && typeof x.name === 'string' ? x.name : i}]`, readBy)); return; }
     if (!isObj(o)) return;
     const rb = Array.isArray(o.read_by) ? (o.read_by.length ? o.read_by.join(', ') : '—') : readBy;
     for (const [k, x] of Object.entries(o)) go(x, path ? `${path}.${k}` : k, rb);
