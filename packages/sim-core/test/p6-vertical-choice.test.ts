@@ -7,7 +7,7 @@ import { createSim, loadPlan, decodeFrame, STATE, Q, KEYFRAME_VERSION, type Sim,
 const fixture = JSON.parse(readFileSync(new URL('../../../fixtures/vertical-choice/four-level.json', import.meta.url), 'utf8'));
 const M = fixture.meta;
 const load = (r: unknown): Plan => { const p=loadPlan(r);if(Array.isArray(p))throw new Error(JSON.stringify(p));return p; };
-const raw = (ids=['A','B','stair']) => {const r=structuredClone(fixture);r.vertical_links=r.vertical_links.filter((l:{id:string;type:string})=>ids.includes(l.id)||(ids.includes('stair')&&l.type==='stair'));return r;};
+const raw = (ids=['A','B','stair']) => {const r=structuredClone(fixture);r.vertical_links=ids.flatMap(id=>r.vertical_links.filter((l:{id:string;type:string})=>id==='stair'?l.type==='stair':l.id===id));return r;};
 const actor = (from='L0',to='L1',extra: Partial<ScriptedActor>&{always_lift?:boolean}={}): ScriptedActor => ({arrive_s:0,entrance:`e-${from}`,speed_mps:1.34,agenda:[{level:to,point:[3,5],dwell_s:1000}],depart:false,...extra});
 const config = (actors: ScriptedActor[], seed=42, share?: number): PartialRunConfig => ({
   run:{seed,dt_s:M.dt_s,duration_s:45,walk_cell_m:.5,record_every_steps:1,snapshot_every_s:1,snapshot_offset_s:0},population:{actors},
