@@ -86,9 +86,9 @@
     }
    },
    "frames": 7201,
-   "events": 937,
-   "frames_sha256": "f1a75e78d1a6a8bc1fa2a710d3a6b046846dcdb0c3c2560b57110e5c841cedac",
-   "events_sha256": "32b19316ee4495309fbce2a8a481b7044e4655d49504f8839c632c4d45a0ba90"
+   "events": 1153,
+   "frames_sha256": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876",
+   "events_sha256": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41"
   },
   "residential-floor.json": {
    "config": {
@@ -107,9 +107,9 @@
     }
    },
    "frames": 7201,
-   "events": 199,
-   "frames_sha256": "93840ba4e33901ce05f8f88f3bda6efba635b628692fb3f683caa01da25922bf",
-   "events_sha256": "1a4c67683869caa1b68f1e9020115dd4a5626a8cfa4652cdd2f7dfd9686ce196"
+   "events": 221,
+   "frames_sha256": "4ae37c6c0e9881b351ae72f17e572e5d12600a4a41a3e723369e7a81d0f85310",
+   "events_sha256": "891f7dc31b988047e80b63837aa4b648e5946d284692e75fe4370d115a738cb9"
   },
   "typical-floor-no-entrance.json": {
    "config": {
@@ -128,9 +128,9 @@
     }
    },
    "frames": 7201,
-   "events": 19,
-   "frames_sha256": "c50495fb45a7ff68fc0808999b9b7a739c6ca2eee69d23a0b52439482d9f7209",
-   "events_sha256": "2fb618a98b77f82b9e876ee31968b36a2a126a3e66867149f54b03e5f700707b"
+   "events": 31,
+   "frames_sha256": "7d8d70bbf153ebf4ead6e31f4a109a02d4f31d28a41f9edb887cd223c8d1e82a",
+   "events_sha256": "ff5aa52143ad62067fe197380a7fbd84cec6104bc2326e211a9bca8053f83f54"
   },
   "typical-floor-single.json": {
    "config": {
@@ -171,8 +171,8 @@
    },
    "frames": 7201,
    "events": 480,
-   "frames_sha256": "5b54997c5607c3e791f437c3b8c164a357d04f82b4c9381698cb69ec63e28d55",
-   "events_sha256": "3e087481cded50aba835d028b4c290cc6850fde2b772aa9679f068260c4abd74"
+   "frames_sha256": "a6966b942ef2b3da8e901bfc97571ca6cb37986eb92e63a846230a1904fa1428",
+   "events_sha256": "8f7f0d9967bc310d12edcccbc320563f3516198c6734d1f584f98a689ad9061d"
   },
   "arch540-b-open-benching.json": {
    "config": {
@@ -191,9 +191,9 @@
     }
    },
    "frames": 7201,
-   "events": 4682,
-   "frames_sha256": "6ceb05efb365a2be78ed933e78df257e14726c3a98ebc013bc7ea4d0f49c4bde",
-   "events_sha256": "8e12fe8a00cbb84643defa053873b2331ee8eab4b2e1ac4aa8c3ac4f6fd1442f"
+   "events": 4688,
+   "frames_sha256": "9ac4ab51a2686df8d24cd2b03e5bf477da0300a197500a92f015ea31f3ca073d",
+   "events_sha256": "655823fbd89043793d149f1ea226abef564da4e55e816d604825aa088623c4e4"
   }
  },
  "gaze": {
@@ -226,9 +226,9 @@
      "enabled": true
     }
    },
-   "frames_sha256": "f1a75e78d1a6a8bc1fa2a710d3a6b046846dcdb0c3c2560b57110e5c841cedac",
-   "events_sha256": "32b19316ee4495309fbce2a8a481b7044e4655d49504f8839c632c4d45a0ba90",
-   "encode_gaze_sha256": "7ab4059937d7d18396bf89126c2dedda1ac6980878f57d782445bfaf5ab480c2"
+   "frames_sha256": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876",
+   "events_sha256": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41",
+   "encode_gaze_sha256": "ea51d5b30bbdc52a85da533f96b5ee6ab2d1b1b35111a5738e68782cd30df0b4"
   }
  },
  "edit_bases": {
@@ -896,5 +896,6 @@
     "L02-desk-es-b6-r8e": 31.740187812179165
    }
   }
- }
+ },
+ "vertical_choice_refresh": "Approved spec §7.1 vertical correction: independently recaptured movement-derived output pins after gate-author baseline 462171d (source working tree under audit), Node v24.19.0. Plan, walk and config hashes, defaults, trip rates, thresholds and all unrelated values remain unchanged. Typical-floor-single is byte-identical. Changed frame/event/gaze bytes, canonical run summaries and diagnosis cards follow seeded stair choice and first-available elevator bank service. See docs/04-decisions.md for the recorded source/gate audit."
 }
