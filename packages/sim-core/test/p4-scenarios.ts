@@ -54,13 +54,16 @@ export function stairRun(n: number, seed = 1, duration_s = 150): Sim {
  * Arrival instants come from a test-side xoshiro stream, so the sim's own streams are untouched.
  */
 export function elevatorRun(n: number, lambda: number, seed = 1): Sim {
+  // A single car isolates the §12 per-car headway benchmark from the §7.1 pooled-bank reduction in waiting.
+  const plan = raw('office-floor');
+  plan.vertical_links = plan.vertical_links.filter((link: { id: string }) => link.id !== 'el2');
   const rng = createStreams(seed + 1000).generator;
   let t = 0;
   const actors: ScriptedActor[] = Array.from({ length: n }, (_, i) => {
     t += -Math.log(1 - rng.float()) / lambda;
     return { arrive_s: Math.round(t * 10) / 10, impaired: true, agenda: [{ level: 'L01', point: [12 + (i % 15), 7 + (i % 3)] as [number, number], dwell_s: 5 }], depart: true };
   });
-  return runAll(createSim(load(raw('office-floor')), {
+  return runAll(createSim(load(plan), {
     run: { seed, dt_s: DT, duration_s: Math.ceil(t) + 300, walk_cell_m: 0.5, record_every_steps: 1000 },
     population: { actors },
   }));

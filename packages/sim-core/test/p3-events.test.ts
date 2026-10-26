@@ -38,7 +38,10 @@ function arrivalsIn(sim: Sim, ids: number[], room: number): number[] {
 describe('P3 events', () => {
   it('events.meeting_waits_for_all_participants', () => {
     const plan = load(raw('office-floor')), meet = roomIndex(plan, 'L01-meet');
-    const sim = createSim(plan, meetingConfig(60));
+    const config = meetingConfig(60);
+    // Keep this meeting-timing fixture on one travel mode; stochastic lift waits are a separate vertical gate.
+    config.parameters!.vertical = { stair_share: { up: { '1': 1 } } };
+    const sim = createSim(plan, config);
     const at = arrivalsIn(sim, [0, 1, 2], meet);
     expect(at.every((x) => x >= 0)).toBe(true);
     expect(at[2]).toBeGreaterThan(Math.max(at[0], at[1]) + 500); // the late one arrives ≥ 50 s after the others

@@ -61,11 +61,11 @@ describe('P4 vertical', () => {
   });
 
   it('elevator.mean_wait_fraction_of_interval', { timeout: 120_000 }, () => {
-    // 1000 wheelchair riders, Poisson 1 per 10 s (below 2 cars × 13 / 25 s), up and down: 2000 measured waits.
+    // 1000 wheelchair riders, Poisson 1 per 10 s (below 1 car × 13 / 25 s), up and down: 2000 measured waits.
     const sim = elevatorRun(1000, 0.1);
     const waits = sim.events.filter((e) => e.kind === 'queue' && /^el[12]:/.test(e.queue)).map((e) => (e as { t_served: number; t_join: number }).t_served - (e as { t_join: number }).t_join);
     expect(waits.length).toBe(2000);
-    const interval = 25; // office-floor el1 / el2 interval_s
+    const interval = 25; // office-floor el1 interval_s; singleton fixture measures the per-car headway model.
     const frac = waits.reduce((s, w) => s + w, 0) / waits.length / interval;
     expect(frac).toBeGreaterThanOrEqual(0.5); // spec §12: 0.55 × interval ± 0.05 × interval
     expect(frac).toBeLessThanOrEqual(0.6);
