@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "baseline": "112452f before vertical-behaviour source changes; gate-author capture 2026-10-25",
+    "control": "four-level.json with only car A, one impaired actor L0 to L1, seed 42, fixed speed 1.34, dt 0.1, 45 seconds, walk cell 0.5, every frame, snapshot each second; all clocks 1000 except A:L0 at 10. No optional always_lift property.",
+    "frames_encoding": "SHA-256 of sim.log.bytes()",
+    "events_encoding": "SHA-256 of UTF-8 JSON.stringify(sim.events)",
+    "purpose": "Single-link protected rider consumes no stair choice; existing service timing, frames and events must remain byte-identical. These pins are captured before implementation, not rebaselined to corrected behavior."
+  },
+  "frames_sha256": "711773def5b603459763affdb9de56c83ff10dfea0277917e666b5d1ca03feaf",
+  "events_sha256": "1ef784dcf095f2305d0d3b2d771ddaa052cb2cd2e65db63d9660a80af30188c4"
+}

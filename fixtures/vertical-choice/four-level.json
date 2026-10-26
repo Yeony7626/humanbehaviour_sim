@@ -1,0 +1,52 @@
+{
+  "schema_version":"1.0", "id":"vertical-choice-four-level", "source":{"kind":"fixture"},
+  "units":"m", "frame":"rhino-world-xy-zup", "epsilon_m":0.01,
+  "meta": {
+    "note":"Four represented levels at 0/3/6/9 m. Each main lobby is 6 x 6 m, separate side lobby x=6..10 has no connecting door. Grade entrances at each level are test access points, not a building model. Bank A/B shares main origin and destination rooms; other-origin, skip and other-destination are ineligible for L0→L1 riders.",
+    "dt_s":0.1, "seed":42, "capacity":{"A":1,"B":2},
+    "boarding":{"A":20,"B":10}, "expected_ids":{"B":[0,1],"A":[2]},
+    "same_pass":{"A":10.09,"B":10.01,"world_pass":10.1},
+    "actual_destination_B":[4,3], "eligible_cars":2,
+    "restore_s":[9,10.5,28],
+    "shares":{"up1":0.5,"up2":0.2,"up3":0,"down1":0.6,"down2":0.3,"down3":0},
+    "sampling":{"seeds":400,"absolute_tolerance":0.08},
+    "timing":"A/B next arrivals controlled at 20/10 s. Per-car interval 1000 s prevents another arrival before 30 s. Boarding+travel = 0+0+0+0+4 s per represented level. Restore 9 s is queued, 10.5 s rides B, 28 s is after both cars alight."
+  },
+  "levels":[
+    {"id":"L0","elevation_m":0,"kind":"ground","floor_to_floor_m":3},
+    {"id":"L1","elevation_m":3,"kind":"typical","grade":true,"floor_to_floor_m":3},
+    {"id":"L2","elevation_m":6,"kind":"typical","grade":true,"floor_to_floor_m":3},
+    {"id":"L3","elevation_m":9,"kind":"typical","grade":true,"floor_to_floor_m":3}
+  ],
+  "rooms":[
+    {"id":"L0-main","level":"L0","tag":"lobby","polygon":[[0,0],[6,0],[6,6],[0,6]]},
+    {"id":"L1-main","level":"L1","tag":"lobby","polygon":[[0,0],[6,0],[6,6],[0,6]]},
+    {"id":"L2-main","level":"L2","tag":"lobby","polygon":[[0,0],[6,0],[6,6],[0,6]]},
+    {"id":"L3-main","level":"L3","tag":"lobby","polygon":[[0,0],[6,0],[6,6],[0,6]]},
+    {"id":"L0-side","level":"L0","tag":"lobby","polygon":[[6,0],[10,0],[10,6],[6,6]]},
+    {"id":"L1-side","level":"L1","tag":"lobby","polygon":[[6,0],[10,0],[10,6],[6,6]]}
+  ],
+  "zones":[],"targets":[],"obstacles":[],"service_points":[],
+  "doors":[
+    {"id":"door-L0","level":"L0","segment":[[0,2],[0,4]]},
+    {"id":"door-L1","level":"L1","segment":[[0,2],[0,4]]},
+    {"id":"door-L2","level":"L2","segment":[[0,2],[0,4]]},
+    {"id":"door-L3","level":"L3","segment":[[0,2],[0,4]]}
+  ],
+  "entrances":[
+    {"id":"e-L0","level":"L0","door":"door-L0","kind":"street","arrival_share":0.25},
+    {"id":"e-L1","level":"L1","door":"door-L1","kind":"street","arrival_share":0.25},
+    {"id":"e-L2","level":"L2","door":"door-L2","kind":"street","arrival_share":0.25},
+    {"id":"e-L3","level":"L3","door":"door-L3","kind":"street","arrival_share":0.25}
+  ],
+  "vertical_links":[
+    {"id":"A","level":"L0","type":"elevator","stops":[{"level":"L0","point":[2,3]},{"level":"L1","point":[2,3]},{"level":"L2","point":[2,3]},{"level":"L3","point":[2,3]}],"elevator":{"car_capacity":1,"interval_s":1000,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}},
+    {"id":"B","level":"L0","type":"elevator","stops":[{"level":"L0","point":[4,3]},{"level":"L1","point":[4,3]},{"level":"L2","point":[4,3]},{"level":"L3","point":[4,3]}],"elevator":{"car_capacity":2,"interval_s":1000,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}},
+    {"id":"stair-01","level":"L0","type":"stair","stops":[{"level":"L0","point":[3,4]},{"level":"L1","point":[3,4]}],"stair":{"width_m":2}},
+    {"id":"stair-12","level":"L1","type":"stair","stops":[{"level":"L1","point":[3,4]},{"level":"L2","point":[3,4]}],"stair":{"width_m":2}},
+    {"id":"stair-23","level":"L2","type":"stair","stops":[{"level":"L2","point":[3,4]},{"level":"L3","point":[3,4]}],"stair":{"width_m":2}},
+    {"id":"other-origin","level":"L0","type":"elevator","stops":[{"level":"L0","point":[8,3]},{"level":"L1","point":[3,3]}],"elevator":{"car_capacity":9,"interval_s":1000}},
+    {"id":"skip","level":"L0","type":"elevator","stops":[{"level":"L0","point":[3,3]},{"level":"L2","point":[3,3]}],"elevator":{"car_capacity":9,"interval_s":1000}},
+    {"id":"other-destination","level":"L0","type":"elevator","stops":[{"level":"L0","point":[3,3]},{"level":"L1","point":[8,3]}],"elevator":{"car_capacity":9,"interval_s":1000}}
+  ]
+}

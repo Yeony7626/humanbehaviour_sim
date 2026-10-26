@@ -50,11 +50,11 @@ describe('P4 determinism + carry-overs', () => {
   });
 
   it('keyframe.rejects_older_versions', () => {
-    expect(KEYFRAME_VERSION).toBe(6); // v6: Phase 6 behaviour build (trip timers, lunch / visit event fields), decisions.md 2026-10-18
+    expect(KEYFRAME_VERSION).toBe(7); // v7: §7.1 vertical choice and actual-car checkpoint state.
     const kf = new Float64Array(a.keyframe());
-    for (const v of [2, 3, 4, 5]) {
+    for (const v of [2, 3, 4, 5, 6]) {
       const old = kf.slice(); old[0] = v;
-      expect(() => a.restore(old.buffer)).toThrow(`keyframe version ${v} ≠ 6`);
+      expect(() => a.restore(old.buffer)).toThrow(`keyframe version ${v} ≠ 7`);
     }
   });
 
