@@ -122,6 +122,22 @@ describe('P6 vertical choice correction',()=>{
       expect(s.log.bytes(),`frames at ${at}`).toEqual(a.log.bytes());expect(s.events,`events at ${at}`).toEqual(a.events);expect(s.snapshots).toEqual(a.snapshots);
       expect(s.accumulators).toEqual(a.accumulators);
     }
+    // Fractional shares exercise the seeded draw, including both resulting modes.
+    const choices=new Set<string>();
+    for(const seed of [1,2,3,4,5,6,7,8]){
+      const fresh=()=>{const s=createSim(load(raw()),config([actor()],seed,.5));setClocks(s,{'A:L0':20,'B:L0':10});return s;};
+      const continuous=finish(fresh());
+      for(const at of [0,.2,9,10.5,28]){
+        const resumed=fresh();through(resumed,at);
+        if(at===.2){const leg=resumed.actors[0].route?.legs.find(l=>l.kind==='stair'||l.kind==='elevator');expect(leg).toBeDefined();choices.add(leg!.kind);}
+        const checkpoint=resumed.keyframe();resumed.step(17);resumed.restore(checkpoint);finish(resumed);
+        expect(resumed.log.bytes(),`fractional frames seed ${seed} at ${at}`).toEqual(continuous.log.bytes());
+        expect(resumed.events,`fractional events seed ${seed} at ${at}`).toEqual(continuous.events);
+        // Keyframe contains all stream states: an extra choice draw is observable even if the route is unchanged.
+        expect(new Uint8Array(resumed.keyframe()),`fractional final state/RNG seed ${seed} at ${at}`).toEqual(new Uint8Array(continuous.keyframe()));
+      }
+    }
+    expect([...choices].sort()).toEqual(['elevator','stair']);
     expect(KEYFRAME_VERSION).toBe(7);const k=new Float64Array(a.keyframe());expect(k[0]).toBe(7);
     for(const v of [2,3,4,5,6]){const old=k.slice();old[0]=v;expect(()=>a.restore(old.buffer)).toThrow(`keyframe version ${v} ≠ 7`);}
   });
