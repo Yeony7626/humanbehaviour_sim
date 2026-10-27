@@ -2,7 +2,7 @@
 import { ACTOR_FIELDS, type Actor } from '../actor/fsm';
 import { STREAMS, type Streams } from '../rng';
 
-export const KEYFRAME_VERSION = 6; // 6: Phase 6 behaviour build — event-manager payload gains per-actor trip timers (due step, trips taken per tag) and lunch / visit event fields (fixed seat, guest, meeting point); 5: Phase 6 audit item 7 — actor served route target (route_to_*, route_dest, route_target); 2: Phase 3 — actor event fields + event-manager payload (`extra`); 3: warnings cursor, Float64 buffers; 4: Phase 4 — actor stair speed + queue fields, movement (door credits, elevator cars, servers) and encounter payloads, density buffers
+export const KEYFRAME_VERSION = 7; // v7: per-journey vertical restriction and queued destination; q_ref preserves the actual boarded car.
 const HEADER = 9; // version, step, frames, events, snapshots, actors, arrived, departed, warnings
 
 export interface KeyframeState {

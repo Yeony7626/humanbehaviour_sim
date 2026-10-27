@@ -7,7 +7,7 @@ import { createStreams } from './rng';
 import { cellOf, lineOfSight, type WalkGrid } from './spatial/grid';
 import type { RoomGraph } from './spatial/graph';
 import { buildSpatial } from './spatial/spatial';
-import { isDwelling, isTransit, levelIndex, makeActor, reroute, STATE, stepActor, type Actor, type World } from './actor/fsm';
+import { boardElevator, isDwelling, isTransit, levelIndex, makeActor, reroute, STATE, stepActor, type Actor, type World } from './actor/fsm';
 import { EventManager } from './events/manager';
 import { createScheduler } from './events/scheduler';
 import type { SpawnRequest } from './events/types';
@@ -89,6 +89,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     mv: undefined as unknown as Movement, // set below, after the population draws (elevator phases use `arrivals`)
     actors: [],
     drawZ: () => streams.movement.normal(0, 1),
+    drawChoice: () => streams.movement.float(),
     eventGoal: (a) => manager.goalFor(a),
   };
   // Population: scripted (P2) or generated (P3, §8) when `population.actors` is empty.
@@ -130,7 +131,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
 
   /** Step 3 (§5): queue bookkeeping, density grid for step n + 1, door tokens, encounters, accumulators. */
   function worldPass(n: number) {
-    mv.elev.step(timeAt(n, dt), n, dt, actors, events);
+    mv.elev.step(timeAt(n, dt), n, dt, actors, events, (a, stop) => boardElevator(world,a,stop));
     mv.svc.step(n, dt, actors, events, toRouting);
     mv.recount(actors, stairLink);
     mv.doors.refill();

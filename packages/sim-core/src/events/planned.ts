@@ -27,7 +27,7 @@ export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>
   const q = ev.space!, n = ev.participants.length;
   const parts = ev.participants.map((id) => actors[id]);
   const access = Math.min(...parts.map((a) => a.access));
-  const opts: RouteOpts = { access, no_stair: parts.some((a) => !!a.script.impaired) && w.config.parameters.vertical.stair_share.impaired_always_lift };
+  const opts: RouteOpts = { access, no_stair: parts.some(a => !!a.script.always_lift || (!!a.script.impaired && w.config.parameters.vertical.stair_share.impaired_always_lift)) };
   const claims = roomClaims(live), held = seatClaims(live);
   const from = ev.nearest_to >= 0 ? ev.nearest_to : roomOfActor(w, parts[0]);
   let best = -1, bestCost = Infinity;

@@ -10,7 +10,7 @@ import type { EventRecord } from '../record/events';
 import { timeAt } from '../clock';
 import { fifo, Q } from './queue';
 
-export interface Rider { id: number; q_kind: number; q_ref: number; q_join: number; state: number; s: number }
+export interface Rider { id: number; q_kind: number; q_ref: number; q_join: number; state: number; s: number; elevator_to_level?: number }
 
 export interface Stop { link: number; level: number; key: string; interval_s: number; capacity: number }
 
@@ -26,8 +26,10 @@ export class Elevators {
   private spread: number;
   private rng: Xoshiro128;
   private byLinkLevel = new Map<string, number>();
+  private plan: Plan;
 
   constructor(plan: Plan, defaultInterval: number, waitFactor: number, rng: Xoshiro128) {
+    this.plan=plan;
     this.rng = rng;
     this.spread = Math.min(1, Math.sqrt(3 * Math.max(0, 2 * waitFactor - 1)));
     plan.vertical_links.forEach((v, li) => {
@@ -46,21 +48,40 @@ export class Elevators {
 
   private headway(H: number) { return H * (1 + this.spread * (2 * this.rng.float() - 1)); }
 
+  /** Same origin lobby and same destination lobby; a car serving another room/floor is not interchangeable. */
+  private eligible(a: Rider, candidate: number) {
+    if(a.q_ref===candidate)return true;
+    const representative=this.stops[a.q_ref], car=this.stops[candidate];
+    if(!representative || representative.level!==car.level)return false;
+    const level=this.plan.levels[car.level].id;
+    const original=this.plan.vertical_links[representative.link], other=this.plan.vertical_links[car.link];
+    const origin=original.stops.find(s=>s.level===level), candidateOrigin=other.stops.find(s=>s.level===level);
+    if(!origin || !candidateOrigin || origin.room!==candidateOrigin.room)return false;
+    const destination=a.elevator_to_level ?? -1;
+    if(destination<0)return true;
+    const id=this.plan.levels[destination].id;
+    const target=original.stops.find(s=>s.level===id), candidateTarget=other.stops.find(s=>s.level===id);
+    return !!target && !!candidateTarget && target.room===candidateTarget.room;
+  }
+
   /** World pass at sim time t: cars due at a stop board its queue (FIFO, ≤ capacity); boarded riders ride from the next step. */
-  step(t: number, step: number, dt: number, riders: Rider[], events: EventRecord[]) {
-    let waiting: Rider[] | null = null;
+  step<T extends Rider>(t: number, step: number, dt: number, riders: T[], events: EventRecord[], onBoard?: (rider:T, stop:number)=>void) {
+    let waiting: T[] | null = null;
     this.released.fill(0);
-    for (let si = 0; si < this.stops.length; si++) {
-      while (this.next[si] <= t + 1e-9) {
+    for (;;) {
+      // Scheduled time, not array iteration, decides who arrived first within this world pass.
+      let si=-1;
+      for(let i=0;i<this.stops.length;i++)if(this.next[i]<=t+1e-9&&(si<0||this.next[i]<this.next[si]))si=i;
+      if(si<0)break;
         this.released[si] = this.stops[si].capacity;
         waiting ??= riders.filter((a) => a.q_kind === Q.elevator);
-        const q = fifo(waiting.filter((a) => a.q_ref === si && a.q_kind === Q.elevator)).slice(0, this.stops[si].capacity);
+        const q = fifo(waiting.filter((a) => a.q_kind === Q.elevator && this.eligible(a,si))).slice(0, this.stops[si].capacity);
         for (const a of q) {
           events.push({ kind: 'queue', queue: this.stops[si].key, actor: a.id, t_join: timeAt(a.q_join, dt), t_served: timeAt(step, dt) });
-          a.q_kind = Q.riding; a.state = 4; a.s = 0;
+          a.q_ref=si; a.q_kind = Q.riding; a.state = 4; a.s = 0;
+          onBoard?.(a,si);
         }
         this.next[si] += this.headway(this.stops[si].interval_s);
-      }
     }
   }
 

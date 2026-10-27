@@ -38,6 +38,8 @@ export interface ScriptedActor {
   anchor?: string;
   /** Wheelchair / mobility-impaired: never routed via a stair (§2.1 `impaired_always_lift`). */
   impaired?: boolean;
+  /** Explicit lift-only preference, without inferring a mobility impairment or a population fraction. */
+  always_lift?: boolean;
   /** Initial access class; defaults by role from `profiles[]` (occupant / visitor → public / staff). */
   access?: AccessClass;
   /** Spontaneous intermediate trips (wc, cafe-kitchen, print-aux) drawn at run time; default true for occupants with an anchor. */

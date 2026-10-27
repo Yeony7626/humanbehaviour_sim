@@ -35,6 +35,8 @@ export interface Actor {
   /** Keyframe v5 (audit item 7): the target the current route serves — place, `dest` room and target index as at route
    *  start — so a restore recomputes the same route even when the goal changed mid-route (spec §3.2 "current route target"). */
   route_to_level: number; route_to_x: number; route_to_y: number; route_dest: number; route_target: number;
+  /** v7: effective journey restriction (0 any, 1 stair, 2 elevator), and the queued ride's destination (−1 outside). */
+  route_mode: number; elevator_to_level: number;
   route: Route | null; // not in keyframes: recomputed (spec §3.2)
   /** Derived, not keyframed (recomputed by the world-pass recount): density cell now / at the last world pass, stair link. */
   dc: number; dc_prev: number; dc_level: number; on_link: number;
@@ -50,6 +52,7 @@ export const ACTOR_FIELDS = [
   'travel_steps', 'distance_m', 'last_cell', 'event', 'goal_key', 'access', 'next_trip_step',
   'stair_speed', 'q_kind', 'q_ref', 'q_join', 'svc_steps',
   'route_to_level', 'route_to_x', 'route_to_y', 'route_dest', 'route_target',
+  'route_mode', 'elevator_to_level',
 ] as const;
 
 export interface World {
@@ -61,6 +64,7 @@ export interface World {
   actors: Actor[];
   /** Standard normal deviate on the `movement` stream; free speed = clip(mean + sd × z) × age/sex modifier, stair speed shares z (A). */
   drawZ(): number;
+  drawChoice(): number;
   /** Goal set by the event layer for an actor it holds (null = none; the agenda goal applies). */
   eventGoal(a: Actor): ResolvedGoal | null;
 }
@@ -83,13 +87,30 @@ export function makeActor(w: World, id: number, script: ScriptedActor): Actor {
     event: -1, goal_key: -1, access: accessRank(access), next_trip_step: -1,
     stair_speed: 0, q_kind: Q.none, q_ref: -1, q_join: 0, svc_steps: 0,
     route_to_level: 0, route_to_x: 0, route_to_y: 0, route_dest: -1, route_target: -1,
+    route_mode: 0, elevator_to_level: -1,
     route: null, dc: -1, dc_prev: -1, dc_level: 0, on_link: -1, svc_goal: -1, svc_rank: 0,
   };
 }
 
 export const routeOpts = (w: World, a: Actor, dest = -1): RouteOpts => ({
-  access: a.access, no_stair: !!a.script.impaired && w.config.parameters.vertical.stair_share.impaired_always_lift, dest,
+  access: a.access, no_stair: !!a.script.always_lift || (!!a.script.impaired && w.config.parameters.vertical.stair_share.impaired_always_lift), dest,
 });
+
+const journeyOpts = (w: World, a: Actor, dest: number): RouteOpts => ({
+  ...routeOpts(w,a,dest), vertical: a.route_mode === 1 ? 'stair' : a.route_mode === 2 ? 'elevator' : undefined,
+});
+
+function chooseVertical(w: World, a: Actor, from: number, to: number) {
+  a.route_mode=0;
+  const origin=w.plan.levels[from].elevation_m, destination=w.plan.levels[to].elevation_m;
+  if(origin===destination) return;
+  if(routeOpts(w,a).no_stair){a.route_mode=2;return;}
+  const elevations=[...new Set(w.plan.levels.map(l=>l.elevation_m))].sort((x,y)=>x-y);
+  const floors=Math.abs(elevations.indexOf(destination)-elevations.indexOf(origin));
+  const table=w.config.parameters.vertical.stair_share[destination>origin?'up':'down'];
+  const share=table[floors>=3?'3+':String(floors)] ?? 0;
+  a.route_mode=(share>=1 || (share>0 && w.drawChoice()<share)) ? 1 : 2;
+}
 
 /** Arrival / departure point: door midpoint, or the link stop on the entrance level (typical floor). */
 export function spawnPlace(w: World, a: Actor): Place {
@@ -203,7 +224,12 @@ function startRoute(w: World, a: Actor, step: number): boolean {
   const goal = goalOf(w, a);
   a.svc_goal = serviceGoal(w, a, goal.target);
   const from: Place = { level: a.level, p: [a.x, a.y] };
-  const route = w.router.route(from, goal.place, routeOpts(w, a, goal.room));
+  chooseVertical(w,a,from.level,goal.place.level);
+  let route = w.router.route(from, goal.place, journeyOpts(w, a, goal.room));
+  if(!route && a.route_mode && !routeOpts(w,a).no_stair){
+    a.route_mode=0;
+    route=w.router.route(from,goal.place,journeyOpts(w,a,goal.room));
+  }
   if (!route) {
     w.warnings.push(`W_NO_ROUTE actor ${a.id} goal ${a.event >= 0 ? `event ${a.event}` : a.goal_i} at t=${timeAt(step, w.dt)}: removed from the run`);
     a.state = STATE.inactive; a.route = null; a.arrive_step = Infinity; a.q_kind = Q.none; w.counts.departed++;
@@ -225,8 +251,25 @@ function startRoute(w: World, a: Actor, step: number): boolean {
 export function reroute(w: World, a: Actor) {
   a.svc_goal = serviceGoal(w, a, a.route_target);
   a.route = isTransit(a.state) && a.state !== STATE.routing
-    ? w.router.route({ level: a.route_from_level, p: [a.route_from_x, a.route_from_y] }, { level: a.route_to_level, p: [a.route_to_x, a.route_to_y] }, routeOpts(w, a, a.route_dest))
+    ? w.router.route({ level: a.route_from_level, p: [a.route_from_x, a.route_from_y] }, { level: a.route_to_level, p: [a.route_to_x, a.route_to_y] }, journeyOpts(w, a, a.route_dest))
     : null;
+  if(a.q_kind===Q.riding && a.route) boardElevator(w,a,a.q_ref);
+}
+
+/** Switch only this rider's leg to the boarding car. Never mutate the router's shared cached route. */
+export function boardElevator(w: World, a: Actor, stop: number) {
+  const leg=a.route?.legs[a.leg_i];
+  if(!leg || leg.kind!=='elevator')return; // typical-floor departure has no in-model destination
+  const car=w.plan.vertical_links[w.mv.elev.stops[stop].link];
+  if(car.id===leg.link)return;
+  const from=car.stops.find(s=>s.level===w.plan.levels[leg.from_level].id)!;
+  const to=car.stops.find(s=>s.level===w.plan.levels[leg.to_level].id)!;
+  const timing=w.config.parameters.elevator.boarding, own=car.elevator!;
+  const duration_s=(own.door_open_s ?? timing.door_open_s)+(own.door_close_s ?? timing.door_close_s)
+    +(own.travel_s_per_level ?? timing.travel_s_per_level)*Math.abs(leg.to_level-leg.from_level);
+  const legs=a.route!.legs.slice();
+  legs[a.leg_i]={...leg,link:car.id,from:from.point,to:to.point,duration_s};
+  a.route={...a.route!,legs};a.x=from.point[0];a.y=from.point[1];
 }
 
 /** Service point whose counter is the goal's target index (−1 none); staff at a counter are its servers, never its customers (A). */
@@ -356,7 +399,7 @@ function advance(w: World, a: Actor, step: number) {
     } else {
       if (a.q_kind !== Q.riding) {
         // Wait at the stop (not counted on the floor grid, A); a car boards the actor in the world pass.
-        if (a.q_kind !== Q.elevator) { hold(a, Q.elevator, mv.elev.stopOf(mv.linkIndex.get(leg.link)!, leg.from_level), step); mv.relocate(a); }
+        if (a.q_kind !== Q.elevator) { a.elevator_to_level=leg.to_level; hold(a, Q.elevator, mv.elev.stopOf(mv.linkIndex.get(leg.link)!, leg.from_level), step); mv.relocate(a); }
         a.state = STATE.queued; a.speed = 0;
         return;
       }
@@ -366,6 +409,15 @@ function advance(w: World, a: Actor, step: number) {
       a.level = leg.to_level; a.x = leg.to[0]; a.y = leg.to[1];
       a.leg_i++; a.seg_i = 0; a.s = 0; a.distance_m += leg.length_m;
       a.q_kind = Q.none; a.q_ref = -1; a.state = STATE.moving;
+      // Re-anchor the remaining journey at the actual car's landing. This also makes post-alighting restore exact.
+      a.route_from_level=a.level;a.route_from_x=a.x;a.route_from_y=a.y;
+      a.route=w.router.route({level:a.level,p:[a.x,a.y]}, {level:a.route_to_level,p:[a.route_to_x,a.route_to_y]},journeyOpts(w,a,a.route_dest));
+      a.leg_i=0;
+      if(a.goal_key!==goalKey(a)){a.state=STATE.routing;a.route=null;mv.relocate(a);return;}
+      if(!a.route){
+        w.warnings.push(`W_NO_ROUTE actor ${a.id} after elevator at t=${timeAt(step,w.dt)}: removed from the run`);
+        a.state=STATE.inactive;a.arrive_step=Infinity;w.counts.departed++;mv.relocate(a);return;
+      }
       mv.relocate(a);
     }
   }
@@ -388,7 +440,7 @@ function finishRoute(w: World, a: Actor, step: number) {
   // Leaving by elevator (typical floor): wait at the stop until a car boards the actor, then leave with it.
   const car = goal.depart || goal.exit ? carStop(w, a) : -1;
   if (car >= 0 && a.q_kind !== Q.riding) {
-    if (a.q_kind !== Q.elevator) { hold(a, Q.elevator, car, step); w.mv.relocate(a); }
+    if (a.q_kind !== Q.elevator) { a.elevator_to_level=-1; hold(a, Q.elevator, car, step); w.mv.relocate(a); }
     a.state = STATE.queued; a.speed = 0;
     return;
   }

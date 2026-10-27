@@ -27,7 +27,7 @@ export const accessRank = (a: AccessClass) => ACCESS_CLASSES.indexOf(a);
 export const STAFF_RANK = ACCESS_CLASSES.length - 1;
 
 /** `dest`: room index of the goal itself, always enterable (an agenda goal is its own invitation, A); −1 = none. */
-export interface RouteOpts { access: number; no_stair: boolean; dest?: number }
+export interface RouteOpts { access: number; no_stair: boolean; dest?: number; vertical?: 'stair' | 'elevator' }
 export const ANY: RouteOpts = { access: STAFF_RANK, no_stair: false };
 
 /**
@@ -92,7 +92,7 @@ export class Router {
 
   route(from: Place, to: Place, opts: RouteOpts = ANY): Route | null {
     const gf = this.sp.grids[from.level], gt = this.sp.grids[to.level];
-    const key = `${from.level}:${cellOf(gf, from.p)}:${to.level}:${cellOf(gt, to.p)}:${opts.access}:${opts.no_stair ? 1 : 0}:${opts.dest ?? -1}`;
+    const key = `${from.level}:${cellOf(gf, from.p)}:${to.level}:${cellOf(gt, to.p)}:${opts.access}:${opts.no_stair ? 1 : 0}:${opts.dest ?? -1}:${opts.vertical ?? 'any'}`;
     const hit = this.cache.get(key);
     if (hit !== undefined) return hit;
     const r = this.compute(from, to, opts);
@@ -213,6 +213,7 @@ export class Router {
       if (done.has(u)) continue;
       done.add(u);
       for (const { to, cost, edge } of this.adj.get(u) ?? []) {
+        if (opts.vertical && (edge.kind === 'stair' || edge.kind === 'elevator') && edge.kind !== opts.vertical) continue;
         if (opts.no_stair && (edge.kind === 'stair' || (edge.kind === 'door' && this.stepsIds.has(edge.via)))) continue;
         if (blocked(to)) continue;
         const c = best.get(u)! + cost;
