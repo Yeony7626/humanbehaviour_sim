@@ -7,6 +7,8 @@ import {
   MeshLambertMaterial, Object3D, Scene, SRGBColorSpace, Sprite, SpriteMaterial, Box3, Vector3,
 } from 'three';
 import type { RunSession } from '../app/session';
+import type { Plan } from '@behavior-sim/sim-core';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CEILING_M, CHAIR_M, buildLevelModel, type LevelModel } from './model';
 import { buildLevelMeshes, floorGeometry, type MeshKey } from './geometry';
 import { FloorDrape } from './floorTexture';
@@ -18,10 +20,10 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 function materials(): Record<MeshKey, Material> {
   return {
-    slab: new MeshLambertMaterial({ color: 0xcfccc4 }),
-    wall: new MeshLambertMaterial({ color: 0xeceae4 }),
-    glass: new MeshLambertMaterial({ color: 0x9ec5f4, transparent: true, opacity: 0.32, depthWrite: false, side: DoubleSide }),
-    furniture: new MeshLambertMaterial({ color: 0xb8b2a4 }),
+      slab: new MeshLambertMaterial({ color: 0xe2ded5 }),
+      wall: new MeshLambertMaterial({ color: 0xf5f2e9 }),
+      glass: new MeshLambertMaterial({ color: 0xe0e7e4, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }),
+      furniture: new MeshLambertMaterial({ color: 0xe5dfd1 }),
     structure: new MeshLambertMaterial({ color: 0x8a877f }),
     core: new MeshLambertMaterial({ color: 0x7d7a72, transparent: true, opacity: 0.5, depthWrite: false }),
   };
@@ -49,34 +51,39 @@ export function textSprite(lines: string[], h: number, colour: string = INK.prim
 export interface Level3D { index: number; model: LevelModel; group: Group; drape: FloorDrape; flow: FlowPlane; /** Wall, glass and core meshes (and their edges): cut to CUT_M in the cutaway. */ tall: Object3D[] }
 
 /** Cutaway wall height [m] on the Flow and question tabs (R2F9c) and the furniture opacity there. */
-export const CUT_M = 1.1, CUT_FURNITURE_OPACITY = 0.28;
+export const CUT_M = 1.1, CUT_FURNITURE_OPACITY = 0.72;
 
 export class Plan3D {
   readonly scene = new Scene();
   readonly levels: Level3D[] = [];
   people: People | null = null;
   private mats = materials();
-  private chairMat = new MeshLambertMaterial({ color: 0x6f6b62 });
-  private furnEdge = new LineBasicMaterial({ color: PLAN.wall });
+  private chairMat = new MeshLambertMaterial({ color: 0xc4c0b5 });
+  private furnEdge = new LineBasicMaterial({ color: PLAN.label });
   cutaway = false;
   private markers = new Group();
   private disposables: { dispose(): void }[] = [];
   private session: RunSession;
 
-  constructor(session: RunSession, anisotropy: number) {
+  constructor(session: RunSession, anisotropy: number, drawingPlan?: Plan) {
     this.session = session;
     this.scene.background = new Color(PLAN.background);
     this.scene.add(new HemisphereLight(0xffffff, 0xd8d4ca, 1.9), new AmbientLight(0xffffff, 0.6));
     const sun = new DirectionalLight(0xffffff, 1.3); sun.position.set(-0.6, -1, 1.6); this.scene.add(sun);
-    const plan = session.plan;
+    const plan = drawingPlan ?? session.plan;
     const edgeMat = new LineBasicMaterial({ color: PLAN.wall });
-    const chairGeom = new BoxGeometry(CHAIR_M, CHAIR_M, CHAIR_M).translate(0, 0, CHAIR_M / 2);
+    const chairParts = [
+      new BoxGeometry(CHAIR_M, CHAIR_M, .06).translate(0,0,.45),
+      new BoxGeometry(CHAIR_M,.055,.36).translate(0,CHAIR_M/2-.03,.66),
+      ...[-1,1].flatMap(x => [-1,1].map(y => new BoxGeometry(.035,.035,.42).translate(x*.18,y*.18,.21))),
+    ];
+    const chairGeom = mergeGeometries(chairParts); chairParts.forEach(g => g.dispose());
     const chairMat = this.chairMat;
     this.disposables.push(edgeMat, chairGeom, chairMat, this.furnEdge, ...Object.values(this.mats));
     plan.levels.forEach((_, i) => {
-      const model = buildLevelModel(plan, session.rawPlan, i);
+      const model = buildLevelModel(plan, drawingPlan ?? session.rawPlan, i);
       const group = new Group(); group.position.z = model.z; group.name = model.id;
-      const drape = new FloorDrape(session, i, model.bbox, anisotropy);
+      const drape = new FloorDrape(session, i, model.bbox, anisotropy, drawingPlan);
       const tall: Object3D[] = [];
       const fg = floorGeometry(model, drape.box);
       if (fg) {
@@ -87,9 +94,9 @@ export class Plan3D {
         const mesh = new Mesh(geometry, this.mats[key]); mesh.name = `${model.id}:${key}`;
         group.add(mesh); this.disposables.push(geometry);
         if (key === 'wall' || key === 'glass' || key === 'core') tall.push(mesh);
-        if (key === 'wall' || key === 'core' || key === 'furniture' || key === 'structure') {
+        if (key === 'wall' || key === 'core' || key === 'furniture' || key === 'structure' || key === 'glass') {
           const eg = new EdgesGeometry(geometry, 30);
-          const lines = new LineSegments(eg, key === 'furniture' ? this.furnEdge : edgeMat); lines.renderOrder = 1;
+          const lines = new LineSegments(eg, key === 'furniture' || key === 'glass' ? this.furnEdge : edgeMat); lines.renderOrder = 1;
           group.add(lines); this.disposables.push(eg);
           if (key !== 'furniture' && key !== 'structure') tall.push(lines);
         }
@@ -97,7 +104,12 @@ export class Plan3D {
       if (model.chairs.length) {
         const chairs = new InstancedMesh(chairGeom, chairMat, model.chairs.length);
         const m = new Matrix4();
-        model.chairs.forEach((p, k) => chairs.setMatrixAt(k, m.makeTranslation(p[0], p[1], 0)));
+        model.chairs.forEach((p, k) => {
+          const tables = model.furniture.filter(f => f.z1 < 1.15 && f.z1 > .6);
+          let best=Infinity, angle=0;
+          for(const f of tables){const x=f.polygon.reduce((s,q)=>s+q[0],0)/f.polygon.length,y=f.polygon.reduce((s,q)=>s+q[1],0)/f.polygon.length,d=Math.hypot(x-p[0],y-p[1]);if(d<best){best=d;angle=Math.atan2(y-p[1],x-p[0])+Math.PI/2;}}
+          chairs.setMatrixAt(k,m.makeRotationZ(angle).setPosition(p[0],p[1],0));
+        });
         chairs.name = `${model.id}:chairs`;
         group.add(chairs); this.disposables.push(chairs);
       }

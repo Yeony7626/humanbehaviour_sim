@@ -20,6 +20,12 @@
 .top h1 { font-size: 15px; margin: 0; letter-spacing: 0.01em; }
 .runbar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; flex-wrap: wrap; }
 .runbar select { max-width: 440px; }
+@media (max-width: 900px) {
+  .top { position: relative; align-items: flex-start; gap: 10px; }
+  .top .runbar { order: 3; flex-basis: 100%; }
+  .top .headtools { margin-left: auto; }
+  .runbar select { max-width: 100%; }
+}
 .status { color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; }
 .status.error { color: #d03b3b; }
 .status progress { width: 160px; }

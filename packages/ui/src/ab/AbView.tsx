@@ -295,7 +295,7 @@ export function Scorecard({ r, a, b, provisional = false, robust, fold = false, 
                     <td title={verdictTitle(x)} data-verdict={verdict} data-provisional={pv ? 'true' : undefined}>{pv ? <span className="provisional">{verdict === 'better' ? '▲ B better' : verdict === 'worse' ? '▼ B worse' : sameMark(x)} <i className="cert c-provisional">{PROVISIONAL}</i></span> : verdict === 'secondary' ? <span className="muted">— (secondary)</span> : verdict === 'descriptive' ? <i className="chip-desc">descriptive</i>
                       : verdict === 'better' ? <b className="good" style={{ color: DELTA_BETTER }} data-clearly={w.clearly || undefined}>▲ B {cl}better</b> : verdict === 'worse' ? <b className="bad" style={{ color: DELTA_WORSE }} data-clearly={w.clearly || undefined}>▼ B {cl}worse</b>
                       : verdict === 'same' ? <span className="same">{sameMark(x)}</span> : <span className="muted">no verdict ({d.verdict})</span>}{rb && <RobustBadge r={rb} />}
-                      {!exact && verdict !== 'descriptive' && verdict !== 'secondary' && <StageLabel label={pv ? null : w.label} />}<UnstableFlag u={u} /></td>
+                      {!exact && verdict !== 'descriptive' && verdict !== 'secondary' && <StageLabel label={w.label} />}<UnstableFlag u={u} /></td>
                     <td>{showRel(def) && Number.isFinite(d.rel) ? `${d.rel >= 0 ? '+' : ''}${fmt(100 * d.rel, 0)} %` : ''}</td>
                   </tr>
                 );

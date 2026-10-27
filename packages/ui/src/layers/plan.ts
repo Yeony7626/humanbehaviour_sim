@@ -3,6 +3,7 @@ import type { Plan } from '@behavior-sim/sim-core';
 import { PLAN } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 import { roomLabel } from '../app/names';
+import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
 
 export interface PlanLayerOpts {
   labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number;
@@ -32,6 +33,37 @@ export const WALL_PX = { exterior: 2.0, core: 2.0, demising: 1.2, partition: 0.8
 export const CORE_TAGS = new Set(['stair', 'elevator', 'shaft', 'riser']);
 const OPEN_EDGE = 3;
 
+/** The reviewed source trace, drawn at the same coordinates in every live plan and floor drape. */
+function drawReferenceCores(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string) {
+  const t = referenceCores(plan, level); if (!t) return;
+  const line = (a: readonly number[], b: readonly number[]) => {
+    const p=toScreen(v,a[0],a[1]),q=toScreen(v,b[0],b[1]);
+    ctx.moveTo(...p);ctx.lineTo(...q);
+  };
+  ctx.save();ctx.strokeStyle=PLAN.label;ctx.lineWidth=.65;
+  for(const s of t.stairs){
+    for(const p of s.landings){polyPath(ctx,v,p);ctx.fillStyle=PLAN.background;ctx.fill();ctx.stroke();}
+    for(const f of s.flights){
+      polyPath(ctx,v,f.poly);ctx.fillStyle=PLAN.background;ctx.fill();ctx.stroke();
+      const [a,,b]=f.poly;ctx.beginPath();
+      for(let i=1;i<f.steps;i++){
+        const k=i/f.steps;
+        if(f.axis==='x'){const x=a[0]+(b[0]-a[0])*k;line([x,a[1]],[x,b[1]]);}
+        else {const y=a[1]+(b[1]-a[1])*k;line([a[0],y],[b[0],y]);}
+      }ctx.stroke();
+    }
+  }
+  for(const l of t.lifts){
+    polyPath(ctx,v,l.poly);ctx.fillStyle=PLAN.background;ctx.fill();ctx.strokeStyle=PLAN.label;ctx.lineWidth=.65;ctx.stroke();
+    ctx.beginPath();line(l.poly[0],l.poly[2]);line(l.poly[1],l.poly[3]);ctx.stroke();
+    ctx.strokeStyle=PLAN.wall;ctx.lineWidth=WALL_PX.core;ctx.beginPath();
+    for(const w of l.walls)line(w.a,w.b);ctx.stroke();
+    ctx.strokeStyle=PLAN.label;ctx.lineWidth=.7;ctx.beginPath();line(...l.door);
+    line([l.door[0][0],l.door[0][1]+.08],[l.door[1][0],l.door[1][1]+.08]);ctx.stroke();
+  }
+  ctx.restore();
+}
+
 const polyPath = (ctx: CanvasRenderingContext2D, v: View, poly: readonly (readonly [number, number])[]) => {
   ctx.beginPath();
   poly.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
@@ -46,6 +78,7 @@ function hatch(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number
 }
 
 export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: PlanLayerOpts) {
+  const traced = referenceCores(plan, levelId);
   const rooms = plan.rooms.filter((r) => r.level === levelId);
   for (const r of rooms) {
     polyPath(ctx, v, r.polygon);
@@ -55,6 +88,7 @@ export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, lev
   if (!o.conventions) return;
   // Core poché (R4-FIX8a): stair rooms at ≈ 35 % of the wall ink, with treads every 0.28 m across the shorter side.
   for (const r of rooms.filter((x) => CORE_TAGS.has(x.tag))) {
+    if (traced?.stairs.some(s => s.room === r.id)) continue;
     ctx.save(); polyPath(ctx, v, r.polygon); ctx.clip();
     ctx.globalAlpha = 0.35; ctx.fillStyle = PLAN.poche; ctx.fill(); ctx.globalAlpha = 1;
     const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
@@ -108,7 +142,8 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
   ctx.strokeStyle = PLAN.wall; ctx.lineWidth = lw;
   if (o.conventions) {
     // Line-weight hierarchy (R4-FIX8a), heaviest last so it reads on top.
-    const es = wallEdges(plan, levelId);
+    const trace = referenceCores(plan, levelId);
+    const es = trace ? cutCoreDoors(wallEdges(plan, levelId), trace) : wallEdges(plan, levelId);
     for (const k of ['partition', 'demising', 'exterior', 'core'] as const) {
       ctx.lineWidth = WALL_PX[k]; ctx.lineCap = 'square'; ctx.beginPath();
       for (const e of es) if (e.k === k) { const [a, b] = [S(e.a[0], e.a[1]), S(e.b[0], e.b[1])]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
@@ -140,7 +175,10 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
   ctx.font = `11px ${FONT}`;
   const placed: Rect[] = [];
   const stopLabels: [string, number, number][] = [];
+  const trace = o.conventions ? referenceCores(plan, levelId) : null;
+  if (trace) drawReferenceCores(ctx, v, plan, levelId);
   for (const l of plan.vertical_links) for (const s of l.stops.filter((x) => x.level === levelId)) {
+    if (trace && (trace.lifts.some(x => x.id === l.id) || trace.stairs.some(x => x.id === l.id))) continue;
     const [x, y] = S(s.point[0], s.point[1]);
     ctx.strokeStyle = PLAN.stop; ctx.lineWidth = 1.5;
     if (l.type === 'elevator') {
@@ -382,7 +420,7 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
   for (const { r, big, pr } of order) {
     const xs = r.polygon.map((p) => toScreen(v, p[0], p[1])[0]), ys = r.polygon.map((p) => toScreen(v, p[0], p[1])[1]);
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
-    const size = big ? 11 : 9, lh = size + 4, named = pr === Infinity;
+    const size = big ? 12 : 10, lh = size + 4, named = pr === Infinity;
     ctx.font = big ? `600 ${size}px ${FONT}` : `${size}px ${FONT}`;
     // Large open rooms with desk dots or pins: the clearest interior spot, else the usual anchor (R2F10a). A named room
     // ignores the dots and draws over them on its halo (R5-FIX7).

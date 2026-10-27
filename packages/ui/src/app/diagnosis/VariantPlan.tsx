@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { drawPlan, drawPlanLabels, drawWalls } from '../../layers/plan';
+import { drawElements } from '../../layers/elements';
 import { PLAN } from '../../view/theme';
 import { fitView, levelBox, toScreen } from '../../view/transform';
 
@@ -18,6 +19,7 @@ export function VariantPlan({ plan, base, levelId, width, height, label }: { pla
     const v = fitView({ x0: Math.min(box.x0, b2.x0), y0: Math.min(box.y0, b2.y0), x1: Math.max(box.x1, b2.x1), y1: Math.max(box.y1, b2.y1) }, width, height, 1.5);
     ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height);
     drawPlan(ctx, v, plan, levelId, { labels: false, targets: true, conventions: true });
+    drawElements(ctx,v,plan,levelId);
     drawWalls(ctx, v, plan, levelId, { labels: false, targets: false, conventions: true });
     // Rooms whose outline changed: the variant's in accent, the base's dashed.
     const same = (a: readonly Pt[], b: readonly Pt[]) => JSON.stringify(a) === JSON.stringify(b);

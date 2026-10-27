@@ -6,6 +6,7 @@ import type { RunSession } from '../app/session';
 import { PlanRenderer, type DesignOverlay, type LayerState } from '../view/PlanRenderer';
 import type { VgaResult } from '../layers/syntaxOverlay';
 import type { Box } from '../view/transform';
+import type { Plan } from '@behavior-sim/sim-core';
 
 /** A: logical plan px per metre of the drape (label and marker sizes as in a 2D view at this zoom; desk-marker text
  *  shows from 14, encounter counts from 22, layers/design.ts) and the max texture side. */
@@ -24,7 +25,7 @@ export class FloorDrape {
   /** Plan box covered by the texture (metres), snapped to whole logical px. */
   readonly box: Box;
 
-  constructor(session: RunSession, level: number, bbox: Box, anisotropy = 1) {
+  constructor(session: RunSession, level: number, bbox: Box, anisotropy = 1, plan?: Plan) {
     const canvas = document.createElement('canvas');
     const r = new PlanRenderer(canvas);
     const m = 0.5, W = bbox.x1 - bbox.x0 + 2 * m, H = bbox.y1 - bbox.y0 + 2 * m;
@@ -34,7 +35,7 @@ export class FloorDrape {
     this.box = { x0: bbox.x0 - m, y0: bbox.y1 + m - hpx / ppm, x1: bbox.x0 - m + wpx / ppm, y1: bbox.y1 + m };
     r.width = wpx; r.height = hpx; canvas.width = wpx * k; canvas.height = hpx * k; // render() takes dpr = canvas.width / width
     r.view = { scale: ppm, ox: this.box.x0, oy: this.box.y1 };
-    r.session = session; r.level = level; r.scaleBar = false;
+    r.session = session; r.plan = plan ?? null; r.level = level; r.scaleBar = false; r.conventions = true;
     this.renderer = r;
     this.texture = new CanvasTexture(canvas);
     this.texture.colorSpace = SRGBColorSpace;

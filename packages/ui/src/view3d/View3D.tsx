@@ -6,7 +6,8 @@
 import { holdVisible } from '../app/flow/clock';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer, type Sprite } from 'three';
-import { frameAt, purposeAt } from '@behavior-sim/sim-core';
+import { frameAt, purposeAt, type Plan } from '@behavior-sim/sim-core';
+import { referenceCores } from '../drawing/referenceCores';
 import type { FlowController } from '../app/flow/controller';
 import { PURPOSE_COLOUR, STAYING } from '../view/theme';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -29,6 +30,8 @@ const DRAPE_THROTTLE_MS = 300;
 const OVERLAY_PAD_PX = 72;
 
 export interface View3DProps {
+  /** Diagnosis may display the partner plan; never borrow its geometry from the replay session. */
+  plan?: Plan;
   session: RunSession; levels: number[]; layers: LayerState; design?: DesignOverlay; vga: Map<string, VgaResult>;
   version: number; focus?: Focus | null; height: number; onLegend?: (l: Legend) => void;
   /** Animated flow layers on a plane above each floor, people from the trajectory store at the flow clock. */
@@ -60,6 +63,7 @@ export default function View3D(props: View3DProps) {
   const ctx = useRef<Ctx | null>(null);
   const propsRef = useRef(props); propsRef.current = props;
   const [projection, setProjection] = useState<Projection>('parallel');
+  const [wallCut, setWallCut] = useState(!!props.cutaway);
   const [info, setInfo] = useState('');
   const [flash, setFlash] = useState(0);
   const { session } = props;
@@ -79,7 +83,7 @@ export default function View3D(props: View3DProps) {
     // Report only a changed legend: the App re-renders on it and passes a fresh layers object each render.
     const lg = shown[0]?.drape.renderer.legend, key = lg ? JSON.stringify(lg) : '';
     if (lg && key !== lastLegend.current) { lastLegend.current = key; q.onLegend?.(lg); }
-    if (!flowActive.current) c.plan.updatePeople(session.replay.frame(), q.layers.actors);
+    if (!flowActive.current) c.plan.updatePeople(session.replay.frame(), q.layers.actors && !q.plan);
     c.request();
   };
 
@@ -160,7 +164,7 @@ export default function View3D(props: View3DProps) {
     const canvas = cv.current!, el = box.current!;
     const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); // PNG export reads the buffer
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    const plan = new Plan3D(session, renderer.capabilities.getMaxAnisotropy());
+    const plan = new Plan3D(session, renderer.capabilities.getMaxAnisotropy(), props.plan);
     const persp = new PerspectiveCamera(FOV, 1, 0.1, 5000), ortho = new OrthographicCamera(-1, 1, 1, -1, -5000, 5000);
     persp.up.set(0, 0, 1); ortho.up.set(0, 0, 1);
     const controls = new OrbitControls(projection === 'parallel' ? ortho : persp, canvas);
@@ -184,11 +188,11 @@ export default function View3D(props: View3DProps) {
     const ro = new ResizeObserver(size); ro.observe(el); size();
 
     plan.show(propsRef.current.levels);
-    plan.setCutaway(!!propsRef.current.cutaway);
+    plan.setCutaway(wallCut);
     repaint(c);
     fit(c, propsRef.current.tabKey !== undefined && propsRef.current.tabKey !== 'replay' ? PLAN_DIR : AXON_DIR);
     const m = plan.levels.reduce((a, l) => a + l.model.furniture.length, 0), ch = plan.levels.reduce((a, l) => a + l.model.chairs.length, 0);
-    setInfo(`${plan.levels.length} level${plan.levels.length > 1 ? 's' : ''} · ${m} furniture blocks · ${ch} chairs`);
+    setInfo(`${plan.levels.length} level${plan.levels.length > 1 ? 's' : ''} · ${m} furniture elements · ${ch} seats`);
 
     // Playhead: move the people; repaint the drapes at most every DRAPE_THROTTLE_MS when a layer follows the playhead.
     // Session data (analysis pass, run done): always repaint, throttled the same way.
@@ -200,20 +204,20 @@ export default function View3D(props: View3DProps) {
       if (wait <= 0) drapeNow(); else drapeTimer = window.setTimeout(drapeNow, wait);
     };
     const onReplay = () => {
-      if (!flowActive.current) plan.updatePeople(session.replay.frame(), propsRef.current.layers.actors);
+      if (!flowActive.current) plan.updatePeople(session.replay.frame(), propsRef.current.layers.actors && !propsRef.current.plan);
       if (timeDependent(propsRef.current.layers)) scheduleDrape();
       c.request();
     };
     const offR = session.replay.onChange(onReplay);
     const offS = session.onChange(scheduleDrape);
     return () => {
-      offR(); offS(); ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(drapeTimer);
+      offR(); offS(); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(adj); clearTimeout(drapeTimer);
       controls.removeEventListener('change', c.request); controls.dispose();
       plan.dispose(); renderer.dispose(); renderer.forceContextLoss();
       ctx.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session]);
+  }, [session, props.plan]);
 
   // Layer / overlay change: repaint the drapes, report the legend (as the first 2D level does), move people.
   useEffect(() => {
@@ -309,11 +313,12 @@ export default function View3D(props: View3DProps) {
   const preset = (p: Preset) => { const c = ctx.current; if (c) fit(c, p === 'plan' ? PLAN_DIR : AXON_DIR); };
   // Tab change: the tab's own preset (question and Flow tabs read the floor from above; Replay is axon) (R2F9b).
   useEffect(() => { if (props.tabKey !== undefined) preset(props.tabKey === 'replay' ? 'axon' : 'plan'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [props.tabKey]);
-  useEffect(() => { const c = ctx.current; if (!c) return; c.plan.setCutaway(!!props.cutaway); c.request(); }, [props.cutaway]);
+  useEffect(() => { setWallCut(!!props.cutaway); }, [props.cutaway]);
+  useEffect(() => { const c = ctx.current; if (!c) return; c.plan.setCutaway(wallCut); c.request(); }, [wallCut]);
   const png = () => {
     const c = ctx.current; if (!c) return;
     c.renderer.render(c.plan.scene, cam(c));
-    downloadCanvasPng(`${session.plan.id}-3d.png`, c.renderer.domElement);
+    downloadCanvasPng(`${(props.plan ?? session.plan).id}-3d.png`, c.renderer.domElement);
   };
 
   return (
@@ -329,8 +334,9 @@ export default function View3D(props: View3DProps) {
           <button className={projection === 'perspective' ? 'on' : ''} onClick={() => setProjection('perspective')}>perspective</button>
         </div>
         <button onClick={png}>3D PNG</button>
+          <label><input type="checkbox" checked={wallCut} onChange={e=>setWallCut(e.target.checked)} /> Cutaway walls</label>
         <span className="muted">{info} · drag = orbit · right-drag = pan · wheel = zoom</span>
-        <span className="caption3d">for presenting the space; read numbers in 2D</span>
+        <span className="caption3d">{referenceCores(props.plan ?? session.plan, (props.plan ?? session.plan).levels[0]?.id ?? '') ? 'Core locations traced from the source plan; stair treads schematic.' : 'Core footprints without source geometry are schematic.'}{(props.plan ?? session.plan).levels.length>1 ? ' Stair preference counts the represented levels only.' : ''}</span>
       </div>
       <div ref={box} className={`view3d-box${flash ? ' flash' : ''}`} onAnimationEnd={() => setFlash(0)}><canvas ref={cv} />{props.overlay}</div>
     </div>

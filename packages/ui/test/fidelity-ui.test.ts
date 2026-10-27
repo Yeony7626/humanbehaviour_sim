@@ -24,7 +24,7 @@ describe('stress overlay (§2.4 hook)', () => {
     expect(JSON.stringify(office)).toBe(before);
     const a = resolveConfig(structuredClone(office)), b = resolveConfig(structuredClone(s));
     expect(b.scenario.population_surge).toBeCloseTo(a.scenario.population_surge * 1.3, 9);
-    for (const [k, v] of Object.entries(a.parameters.intermediate.per_day)) expect(b.parameters.intermediate.per_day[k]).toBeCloseTo((v ?? 0) * 1.3, 6);
+    for (const [k, v] of Object.entries(a.parameters.intermediate.per_day)) expect(b.parameters.intermediate.per_day[k as keyof typeof b.parameters.intermediate.per_day]).toBeCloseTo((v ?? 0) * 1.3, 6);
     expect(configHash(b)).not.toBe(configHash(a));
     expect(b.run.seed).toBe(a.run.seed);
     expect(stressChip(busy)).toMatch(/^stress scenario \(A\): Busy day/);

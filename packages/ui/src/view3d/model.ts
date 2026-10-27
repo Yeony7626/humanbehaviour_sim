@@ -3,6 +3,7 @@
 // raw plan.json for fields the loader does not type (obstacle names, glass hints). No three.js, no DOM: unit-tested in
 // Node. Nothing here names a plan, room or level; everything is found by tag, type or keyword.
 import type { Plan, Pt } from '@behavior-sim/sim-core';
+import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
 
 /** Owner-confirmed heights (decisions row "ARCH540 3D model: furniture as blocks and heights"; browser use = A). */
 export const CEILING_M = 2.75;
@@ -166,6 +167,8 @@ function nearestEdge(poly: Pt[], p: Pt): { a: Pt; b: Pt; dist: number; foot: Pt 
  * stop's room (the landing door side), else centred on the stop. Footprints beyond the plan = A.
  */
 export function coreBlocks(plan: Plan, levelId: string, ftf: number): Prism[] {
+  const trace = referenceCores(plan, levelId);
+  if (trace) return trace.lifts.map(l => ({ id: l.id, polygon: l.poly, z0: -0.01, z1: 0, kind: 'elevator' }));
   const out: Prism[] = [];
   const seenRooms = new Set<string>();
   for (const l of plan.vertical_links) for (const s of l.stops) {
@@ -210,7 +213,11 @@ export function buildLevelModel(plan: Plan, raw: unknown, index: number): LevelM
   const ftf = lv.floor_to_floor_m ?? DEFAULT_FTF_M;
   const z = levelElevations(plan)[index];
   const rooms = plan.rooms.filter((r) => r.level === lv.id).map((r) => ({ id: r.id, polygon: r.polygon }));
-  const walls = wallSegments(plan, lv.id, glassRooms(raw));
+  const trace = referenceCores(plan, lv.id);
+  const originalWalls = wallSegments(plan, lv.id, glassRooms(raw));
+  const walls = trace ? [...cutCoreDoors(originalWalls, trace), ...trace.lifts.flatMap(l => l.walls)] : originalWalls;
+  // Include the shaft floor in the drawing drape; the trace never changes navigable rooms in the simulation.
+  if (trace) rooms.push(...trace.lifts.map(l => ({id: `drawing-${l.id}`, polygon:l.poly})));
   const furniture: Prism[] = [];
   for (const o of plan.obstacles as RawObstacle[]) {
     if (o.level !== lv.id) continue;

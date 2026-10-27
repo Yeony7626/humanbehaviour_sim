@@ -51,7 +51,18 @@ export function buildLevelMeshes(m: LevelModel): { key: MeshKey; geometry: Buffe
   const acc: Record<MeshKey, Acc> = { slab: new Acc(), wall: new Acc(), glass: new Acc(), furniture: new Acc(), structure: new Acc(), core: new Acc() };
   for (const r of m.rooms) acc.slab.prism(r.polygon, -SLAB_T_M, -0.01);
   for (const w of m.walls) (w.glass ? acc.glass : acc.wall).wall(w.a, w.b, w.glass ? WALL_T_M / 2 : WALL_T_M, 0, w.top ?? CEILING_M);
-  for (const f of m.furniture) (f.kind === 'glass' ? acc.glass : f.kind === 'structure' ? acc.structure : acc.furniture).prism(f.polygon, f.z0, f.z1);
+  for (const f of m.furniture) {
+    const target=f.kind === 'glass' ? acc.glass : f.kind === 'structure' ? acc.structure : acc.furniture;
+    // The supplied tabletop footprint and height remain exact; legs are drawing details only.
+    const table=/desk|bench|table|pod|workstation/i.test(f.id) && f.z0===0 && f.z1<=1.1 && f.polygon.length===4;
+    if(!table){target.prism(f.polygon,f.z0,f.z1);continue;}
+    target.prism(f.polygon,Math.max(0,f.z1-.06),f.z1);
+    const cx=f.polygon.reduce((s,p)=>s+p[0],0)/4,cy=f.polygon.reduce((s,p)=>s+p[1],0)/4;
+    for(const p of f.polygon){
+      const x=p[0]+(cx-p[0])*.12,y=p[1]+(cy-p[1])*.12,r=.025;
+      target.prism([[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]],0,f.z1-.06);
+    }
+  }
   for (const c of m.cores) acc.core.prism(c.polygon, c.z0, c.z1);
   const out: { key: MeshKey; geometry: BufferGeometry }[] = [];
   for (const key of Object.keys(acc) as MeshKey[]) { const g = acc[key].geometry(); if (g) out.push({ key, geometry: g }); }

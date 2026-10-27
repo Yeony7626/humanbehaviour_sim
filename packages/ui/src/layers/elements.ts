@@ -15,16 +15,16 @@ export function drawElements(ctx: CanvasRenderingContext2D, v: View, plan: Plan,
   for (const raw of plan.obstacles) {
     if (raw.level !== levelId) continue;
     const e = resolveElement(raw), sel = o.selected === e.id, changed = o.changed?.has(e.id);
-    const ink = sel ? SELECTION : PLAN.wall, passable = e.walk === 'passable';
+    const ink = sel ? SELECTION : PLAN.label, passable = e.walk === 'passable';
     if (e.polygon) {
       ctx.beginPath();
       e.polygon.forEach((p, i) => { const [x, y] = toScreen(v, p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
       ctx.closePath();
       if (changed) { ctx.strokeStyle = withAlpha(SELECTION, 0.25); ctx.lineWidth = 7; ctx.stroke(); }
-      ctx.globalAlpha = e.see_through === 'glazed' ? 0.25 : passable ? 0.35 : 0.8;
+      ctx.globalAlpha = e.see_through === 'glazed' ? 0.18 : passable ? 0.25 : 0.45;
       ctx.fillStyle = PLAN.furniture; ctx.fill(); ctx.globalAlpha = 1;
       ctx.setLineDash(e.bottom_m > 0 || passable ? [4, 3] : e.see_through === 'perforated' ? [1.5, 2] : []);
-      ctx.strokeStyle = ink; ctx.lineWidth = sel ? 2.2 : 1; ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = ink; ctx.lineWidth = sel ? 2.2 : .65; ctx.stroke(); ctx.setLineDash([]);
       continue;
     }
     const [a, b] = e.segment!, [ax, ay] = toScreen(v, a[0], a[1]), [bx, by] = toScreen(v, b[0], b[1]);

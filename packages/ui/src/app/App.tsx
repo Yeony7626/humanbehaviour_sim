@@ -379,6 +379,7 @@ export function App() {
   const labelRooms = useMemo(() => answer?.rooms ?? [], [answer]);
   // ---- Plan diagnosis (owner 2026-10-22): one page instead of tabs 1–4; the metric tables stay behind "Details". ----
   const [diagShown, setDiagShown] = useState<'self' | 'other'>('self');
+  const [diagDrawing, setDiagDrawing] = useState<'plan' | 'axon'>('plan');
   const [diagSel, setDiagSel] = useState<string | null>(null);
   const [whatifNote, setWhatifNote] = useState<string | null>(null);
   const [abTick, setAbTick] = useState(0);
@@ -720,6 +721,7 @@ export function App() {
       </header>
       <WorkflowStrip tab={tab} view={view} setTab={setTab} goTab={goTab} model={!!model} simulated={simulated} done={setDone} restored={!!set?.restored} busy={busy} abDone={!!ab.result} />
       {tab === 'review' && plan && <LayoutBanner plan={plan} />}
+      {tab === 'review' && plan && plan.levels.length > 1 && <p className="muted pad">Stair preference counts the levels represented in this plan. Omitted floors are not inferred.</p>}
       {suggestSpace && set?.plan && (
         <SuggestPanel space={suggestSpace} plan={set.plan} rawPlan={set.rawPlan} config={set.config} env={ENV} config_hash={suggestConfigHash}
           quick_seed={set.seeds[0]} seeds={set.seeds} baseScores={suggestBase} quick_wall_s={set.timings.quick_seed_s ?? set.timings.quick_s ?? null}
@@ -743,11 +745,18 @@ export function App() {
                 sides={{ self: diagData.self, other: diagData.other }} shown={diagShown} setShown={(k) => { setDiagShown(k); setDiagSel(null); }}
                 selected={diagSelId} onSelect={setDiagSel}
                 planHead={`${diagSide.diag.capacity.desks} ${diagSide.diag.capacity.noun} · ${fx(diagSide.diag.capacity.m2PerDesk, 1)} m² per ${anchorOne(diagSide.diag.capacity.noun)} · ${fx(diagSide.diag.capacity.nia_m2)} m² net`}
-                plan={<div className={`plans n${diagSide.model.plan.levels.length}`}>{diagSide.model.plan.levels.map((_, i) => (
+                plan={<><div className="seg small" role="group" aria-label="Diagnosis drawing">
+                  <button aria-pressed={diagDrawing==='plan'} className={diagDrawing==='plan'?'on':''} onClick={()=>setDiagDrawing('plan')}>Plan</button>
+                  <button aria-pressed={diagDrawing==='axon'} className={diagDrawing==='axon'?'on':''} onClick={()=>setDiagDrawing('axon')}>Axonometric</button>
+                </div>{diagDrawing==='axon' ? <Suspense fallback={<p>Preparing axonometric drawing…</p>}>
+                  <View3D session={session} plan={diagSide.model.plan} levels={diagSide.model.plan.levels.map((_,i)=>i)}
+                    layers={{...effLayers,field:'none',actors:false,queues:false,livePairs:false,doorCounts:false,encounters:false,trails:false}} design={overlay} vga={vga} version={vga.size}
+                    height={720} cutaway={true} />
+                </Suspense> : <div className={`plans n${diagSide.model.plan.levels.length}`}>{diagSide.model.plan.levels.map((_, i) => (
                   <PlanView key={`diag-${diagShown}-${session.client.runId}-${i}`} session={session} plan={diagShown === 'other' ? diagSide.model.plan : undefined} level={i} layers={{ ...effLayers, actors: false }} highlightRoom={null} vga={vga} version={vga.size}
                     height={diagSide.model.plan.levels.length > 1 ? 420 : 720} design={overlay} focus={null} fitKey={fitKey} onPick={(id) => setDiagSel(id)}
                     title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
-                ))}</div>}
+                ))}</div>}<p className="muted small">Core locations follow the supplied plan. Stair treads are schematic; stair rise is not reconstructed.</p></>}
                 diagPlan={diagSide.model.plan}
                 onTest={testMove} onDetails={() => goTab(1)} onWhatIf={() => goTab('whatif')}
                 variant={variantCmp && t2 && diagShown === 'self' ? {

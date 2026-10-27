@@ -14,6 +14,7 @@ import { cellMask, type CellGrid } from '../layers/grid';
 import { accWindow, drawDwell, drawHeatmap, dwellField, type AccWindow, type DwellField, type ScaleInfo } from '../layers/heatmap';
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
+import { drawElements } from '../layers/elements';
 import { drawCountLines } from '../layers/countLines';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
 import { clusterHint, drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawnClusters, drawPins, drawScaleBar, designRects, pinHead, pinRects, resetLabels, walkScaleFor, walkValues, type Hit } from '../layers/design';
@@ -234,6 +235,7 @@ export class PlanRenderer {
 
     if (this.movement.on && this.movement.show.heat) drawPresence(ctx, v, lvl.id, this.movement);
     if (this.design.diagnosis) drawDiagnosisRooms(ctx, v, plan, lvl.id, this.design.diagnosis);
+    if (this.conventions) drawElements(ctx, v, plan, lvl.id);
     drawWalls(ctx, v, plan, lvl.id, { ...L, labels: false, conventions: this.conventions });
     drawCountLines(ctx, v, plan, lvl.id, s?.countLines ?? null); // drawn counting lines with p/min (§11.3); none on a legacy plan
     if (this.design.diagnosis) drawDiagnosisMarks(ctx, v, plan, lvl.id, this.design.diagnosis);
