@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "gate": "spec §13 P6 \"Housing (R14 step 3)\": gate-author amendments 1 and 7 (thresholds.legacy_plans_unchanged, library.office_unchanged, metrics.residential_lift_awt) and every housing line that needs the step-2 population",
+    "rule": "Legacy-equivalent setting (spec §2.3): residential.start_at_home false with every activity, visitor and courier rate at 0; it reproduces the step-2 population and agenda exactly. A test builds it from the run config: it resolves the config, sets every numeric leaf named in rate_keys inside the resolved residential block to 0 at the same path (activities, visitors, couriers), and merges partial.residential (start_at_home false). Before the housing build the resolved config has no residential block, so only start_at_home is added (inert: today the sim reads no residential key).",
+    "reading": "Gate-author reading (A): every rate in the §2.3 residential block is a per_unit_day leaf (spec §2.3 names per_unit_day for activities; visitors and couriers \"{…}\" are read the same way, with the §9 table ids). The housing test checks that the resolved block has a per_unit_day for each of the 11 §9 ids, so no rate escapes the setting.",
+    "runs": "runs: the pinned runs that use the setting (amendment 1: residential-floor only)."
+  },
+  "rate_keys": [
+    "per_unit_day"
+  ],
+  "partial": {
+    "residential": {
+      "start_at_home": false
+    }
+  },
+  "runs": [
+    "residential-floor.json"
+  ],
+  "ids": {
+    "activities": [
+      "parcel-pickup",
+      "mail-check",
+      "garbage",
+      "laundry",
+      "gym",
+      "amenity-lounge",
+      "bike"
+    ],
+    "visitors": [
+      "social-visitor",
+      "service-visitor"
+    ],
+    "couriers": [
+      "food-courier",
+      "parcel-courier"
+    ]
+  }
+}

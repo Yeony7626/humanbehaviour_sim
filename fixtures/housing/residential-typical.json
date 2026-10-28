@@ -1,0 +1,2732 @@
+{
+  "schema_version": "1.0",
+  "id": "residential-typical",
+  "name": "Housing test plan: 42 units on four levels",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "Housing gate fixture (test agent, gate-author; spec §13 P6 \"Housing (R14 step 3)\"). Every room states its tag. L00 (ground, grade): corridor L00-corr x 12..30 y 6..8 with the lane door L00-d-lane on its west end; south of it garbage-room, bike-room, storage (6 x 6 m each); north the gym (amenity, 18 x 8 m); the lobby x 30..42 y 6..14 (opening to the corridor, street door on its north wall) with a programme zone L00-z-lounge (amenity, capacity 1) on the walk from the street door to the lift lobby; parcel room and laundry (6 x 6 m) south of the lobby; lift lobby x 42..46 y 6..12 and exit stair x 42..46 y 12..16. L01..L03 (typical): a double-loaded corridor x 0..42 y 8..10 with 14 units of 6 x 8 m (7 south, 7 north; 1.0 m doors on the corridor), the lift lobby and the exit stair as on L00. Two-car lift bank el-a / el-b: stops on all four levels in the lift lobby rooms (one dispatch group of N = 2, spec §7.1), interval_s 90 (whole bank) and car_capacity 8 on both. Exit stair: three 2-stop links st-01, st-12, st-23 (exit by default). Entrances: e-street (street, 0.9), e-lane (loading, 0.1; the lane).",
+    "units": 42,
+    "unit_capacity": {
+      "u1s0": 1,
+      "u1n0": 2,
+      "u1s1": 2,
+      "u1n1": 2,
+      "u1s2": 2,
+      "u1n2": 3,
+      "u1s3": 3,
+      "u1n3": 1,
+      "u1s4": 2,
+      "u1n4": 3,
+      "u1s5": 3,
+      "u1n5": 2,
+      "u1s6": 4,
+      "u1n6": 2,
+      "u2s0": 1,
+      "u2n0": 2,
+      "u2s1": 2,
+      "u2n1": 2,
+      "u2s2": 2,
+      "u2n2": 3,
+      "u2s3": 3,
+      "u2n3": 1,
+      "u2s4": 2,
+      "u2n4": 3,
+      "u2s5": 3,
+      "u2n5": 2,
+      "u2s6": 4,
+      "u2n6": 2,
+      "u3s0": 1,
+      "u3n0": 2,
+      "u3s1": 2,
+      "u3n1": 2,
+      "u3s2": 2,
+      "u3n2": 3,
+      "u3s3": 3,
+      "u3n3": 1,
+      "u3s4": 2,
+      "u3n4": 3,
+      "u3s5": 3,
+      "u3n5": 2,
+      "u3s6": 4,
+      "u3n6": 2
+    },
+    "residents": 96,
+    "residents_hand": "Per typical level: south bedrooms [0,1,1,2,1,2,3] -> persons 1+2+2+3+2+3+4 = 17; north [1,1,2,0,2,1,1] -> 2+2+3+1+3+2+2 = 15; 32 per level x 3 levels = 96 (spec §8, T10: studio 1, else 2 + (bedrooms - 1)).",
+    "present_at_0700": {
+      "schedule_G_h7": 0.7,
+      "value": 67,
+      "hand": "Sum N_r(7) = 96 x 0.7 = 67.2 -> round 67 (spec §8; NECB Schedule G weekday hour 7 = 0.7, brief §2b T9)."
+    },
+    "diagnosis_triggers": {
+      "overfull": "L00-z-lounge: programme zone, capacity 1, on the walk from the street door to the lift lobby; the nearest amenity space for every unit (nearer than the gym), so its peak people exceed its one place.",
+      "far": "garbage, laundry, bike, parcel and the gym are on L00; the homes are on L01..L03 (one to three floors away).",
+      "through-dwell": "L00-z-lounge lies across the walk from the street door (36, 14) to the lift lobby door (42, 9): arrivals whose goal is elsewhere cross it.",
+      "exposed": "unit doors open on the corridors and every unit is a sensitive place (library exposure).",
+      "pinch": "two 8-person cars at a 90 s whole-bank interval and 1.0 m unit doors; the morning down-peak queues at the lift stops.",
+      "egress": "farthest unit door (x 3, y 8 / 10) to the stair door midpoint (44, 12): Euclidean >= 41.2 m > 40 m (unsprinklered limit) on L01..L03.",
+      "vertical-wait": "whole-bank interval 90 s: expected bank wait 0.55 x 90 = 49.5 s > 42 s, the top of S12 25-42 s.",
+      "encounter": "96 residents plus visitors and couriers share corridors, lifts and the lobby (descriptive; no verdict)."
+    },
+    "lift_bank": {
+      "group": [
+        "el-a",
+        "el-b"
+      ],
+      "interval_s": 90,
+      "wait_hand": "0.55 x 90 = 49.5 s (spec §7.1)"
+    }
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "elevation_m": 0,
+      "floor_to_floor_m": 3,
+      "kind": "ground"
+    },
+    {
+      "id": "L01",
+      "name": "Level 1",
+      "elevation_m": 3,
+      "floor_to_floor_m": 3,
+      "kind": "typical"
+    },
+    {
+      "id": "L02",
+      "name": "Level 2",
+      "elevation_m": 6,
+      "floor_to_floor_m": 3,
+      "kind": "typical"
+    },
+    {
+      "id": "L03",
+      "name": "Level 3",
+      "elevation_m": 9,
+      "floor_to_floor_m": 3,
+      "kind": "typical"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "L00-corr",
+      "level": "L00",
+      "label": "Corridor",
+      "tag": "corridor",
+      "polygon": [
+        [
+          12,
+          6
+        ],
+        [
+          30,
+          6
+        ],
+        [
+          30,
+          8
+        ],
+        [
+          12,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "L00-garbage",
+      "level": "L00",
+      "label": "Garbage Room",
+      "tag": "garbage-room",
+      "polygon": [
+        [
+          12,
+          0
+        ],
+        [
+          18,
+          0
+        ],
+        [
+          18,
+          6
+        ],
+        [
+          12,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-bike",
+      "level": "L00",
+      "label": "Bike Room",
+      "tag": "bike-room",
+      "polygon": [
+        [
+          18,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          6
+        ],
+        [
+          18,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-storage",
+      "level": "L00",
+      "label": "Storage",
+      "tag": "storage",
+      "polygon": [
+        [
+          24,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          30,
+          6
+        ],
+        [
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-gym",
+      "level": "L00",
+      "label": "Gym",
+      "tag": "amenity",
+      "polygon": [
+        [
+          12,
+          8
+        ],
+        [
+          30,
+          8
+        ],
+        [
+          30,
+          16
+        ],
+        [
+          12,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "L00-lobby",
+      "level": "L00",
+      "label": "Lobby",
+      "tag": "lobby",
+      "polygon": [
+        [
+          30,
+          6
+        ],
+        [
+          42,
+          6
+        ],
+        [
+          42,
+          14
+        ],
+        [
+          30,
+          14
+        ]
+      ]
+    },
+    {
+      "id": "L00-parcel",
+      "level": "L00",
+      "label": "Parcel Room",
+      "tag": "parcel-room",
+      "polygon": [
+        [
+          30,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          36,
+          6
+        ],
+        [
+          30,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-laundry",
+      "level": "L00",
+      "label": "Laundry",
+      "tag": "laundry",
+      "polygon": [
+        [
+          36,
+          0
+        ],
+        [
+          42,
+          0
+        ],
+        [
+          42,
+          6
+        ],
+        [
+          36,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-lift",
+      "level": "L00",
+      "label": "Elevator Lobby",
+      "tag": "elevator-lobby",
+      "polygon": [
+        [
+          42,
+          6
+        ],
+        [
+          46,
+          6
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          42,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "L00-stair",
+      "level": "L00",
+      "label": "Stair",
+      "tag": "stair",
+      "polygon": [
+        [
+          42,
+          12
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          46,
+          16
+        ],
+        [
+          42,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "L01-corr",
+      "level": "L01",
+      "label": "Corridor",
+      "tag": "corridor",
+      "polygon": [
+        [
+          0,
+          8
+        ],
+        [
+          42,
+          8
+        ],
+        [
+          42,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "u1s0",
+      "level": "L01",
+      "label": "Suite 101",
+      "tag": "unit",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 0
+      }
+    },
+    {
+      "id": "u1n0",
+      "level": "L01",
+      "label": "Suite 102",
+      "tag": "unit",
+      "polygon": [
+        [
+          0,
+          10
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          0,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u1s1",
+      "level": "L01",
+      "label": "Suite 103",
+      "tag": "unit",
+      "polygon": [
+        [
+          6,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          6,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u1n1",
+      "level": "L01",
+      "label": "Suite 104",
+      "tag": "unit",
+      "polygon": [
+        [
+          6,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          6,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u1s2",
+      "level": "L01",
+      "label": "Suite 105",
+      "tag": "unit",
+      "polygon": [
+        [
+          12,
+          0
+        ],
+        [
+          18,
+          0
+        ],
+        [
+          18,
+          8
+        ],
+        [
+          12,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u1n2",
+      "level": "L01",
+      "label": "Suite 106",
+      "tag": "unit",
+      "polygon": [
+        [
+          12,
+          10
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          12,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u1s3",
+      "level": "L01",
+      "label": "Suite 107",
+      "tag": "unit",
+      "polygon": [
+        [
+          18,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          8
+        ],
+        [
+          18,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u1n3",
+      "level": "L01",
+      "label": "Suite 108",
+      "tag": "unit",
+      "polygon": [
+        [
+          18,
+          10
+        ],
+        [
+          24,
+          10
+        ],
+        [
+          24,
+          18
+        ],
+        [
+          18,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 0
+      }
+    },
+    {
+      "id": "u1s4",
+      "level": "L01",
+      "label": "Suite 109",
+      "tag": "unit",
+      "polygon": [
+        [
+          24,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          30,
+          8
+        ],
+        [
+          24,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u1n4",
+      "level": "L01",
+      "label": "Suite 110",
+      "tag": "unit",
+      "polygon": [
+        [
+          24,
+          10
+        ],
+        [
+          30,
+          10
+        ],
+        [
+          30,
+          18
+        ],
+        [
+          24,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u1s5",
+      "level": "L01",
+      "label": "Suite 111",
+      "tag": "unit",
+      "polygon": [
+        [
+          30,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          36,
+          8
+        ],
+        [
+          30,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u1n5",
+      "level": "L01",
+      "label": "Suite 112",
+      "tag": "unit",
+      "polygon": [
+        [
+          30,
+          10
+        ],
+        [
+          36,
+          10
+        ],
+        [
+          36,
+          18
+        ],
+        [
+          30,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u1s6",
+      "level": "L01",
+      "label": "Suite 113",
+      "tag": "unit",
+      "polygon": [
+        [
+          36,
+          0
+        ],
+        [
+          42,
+          0
+        ],
+        [
+          42,
+          8
+        ],
+        [
+          36,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 3
+      }
+    },
+    {
+      "id": "u1n6",
+      "level": "L01",
+      "label": "Suite 114",
+      "tag": "unit",
+      "polygon": [
+        [
+          36,
+          10
+        ],
+        [
+          42,
+          10
+        ],
+        [
+          42,
+          18
+        ],
+        [
+          36,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "L01-lift",
+      "level": "L01",
+      "label": "Elevator Lobby",
+      "tag": "elevator-lobby",
+      "polygon": [
+        [
+          42,
+          6
+        ],
+        [
+          46,
+          6
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          42,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "L01-stair",
+      "level": "L01",
+      "label": "Stair",
+      "tag": "stair",
+      "polygon": [
+        [
+          42,
+          12
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          46,
+          16
+        ],
+        [
+          42,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "L02-corr",
+      "level": "L02",
+      "label": "Corridor",
+      "tag": "corridor",
+      "polygon": [
+        [
+          0,
+          8
+        ],
+        [
+          42,
+          8
+        ],
+        [
+          42,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "u2s0",
+      "level": "L02",
+      "label": "Suite 201",
+      "tag": "unit",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 0
+      }
+    },
+    {
+      "id": "u2n0",
+      "level": "L02",
+      "label": "Suite 202",
+      "tag": "unit",
+      "polygon": [
+        [
+          0,
+          10
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          0,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u2s1",
+      "level": "L02",
+      "label": "Suite 203",
+      "tag": "unit",
+      "polygon": [
+        [
+          6,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          6,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u2n1",
+      "level": "L02",
+      "label": "Suite 204",
+      "tag": "unit",
+      "polygon": [
+        [
+          6,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          6,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u2s2",
+      "level": "L02",
+      "label": "Suite 205",
+      "tag": "unit",
+      "polygon": [
+        [
+          12,
+          0
+        ],
+        [
+          18,
+          0
+        ],
+        [
+          18,
+          8
+        ],
+        [
+          12,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u2n2",
+      "level": "L02",
+      "label": "Suite 206",
+      "tag": "unit",
+      "polygon": [
+        [
+          12,
+          10
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          12,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u2s3",
+      "level": "L02",
+      "label": "Suite 207",
+      "tag": "unit",
+      "polygon": [
+        [
+          18,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          8
+        ],
+        [
+          18,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u2n3",
+      "level": "L02",
+      "label": "Suite 208",
+      "tag": "unit",
+      "polygon": [
+        [
+          18,
+          10
+        ],
+        [
+          24,
+          10
+        ],
+        [
+          24,
+          18
+        ],
+        [
+          18,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 0
+      }
+    },
+    {
+      "id": "u2s4",
+      "level": "L02",
+      "label": "Suite 209",
+      "tag": "unit",
+      "polygon": [
+        [
+          24,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          30,
+          8
+        ],
+        [
+          24,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u2n4",
+      "level": "L02",
+      "label": "Suite 210",
+      "tag": "unit",
+      "polygon": [
+        [
+          24,
+          10
+        ],
+        [
+          30,
+          10
+        ],
+        [
+          30,
+          18
+        ],
+        [
+          24,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u2s5",
+      "level": "L02",
+      "label": "Suite 211",
+      "tag": "unit",
+      "polygon": [
+        [
+          30,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          36,
+          8
+        ],
+        [
+          30,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u2n5",
+      "level": "L02",
+      "label": "Suite 212",
+      "tag": "unit",
+      "polygon": [
+        [
+          30,
+          10
+        ],
+        [
+          36,
+          10
+        ],
+        [
+          36,
+          18
+        ],
+        [
+          30,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u2s6",
+      "level": "L02",
+      "label": "Suite 213",
+      "tag": "unit",
+      "polygon": [
+        [
+          36,
+          0
+        ],
+        [
+          42,
+          0
+        ],
+        [
+          42,
+          8
+        ],
+        [
+          36,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 3
+      }
+    },
+    {
+      "id": "u2n6",
+      "level": "L02",
+      "label": "Suite 214",
+      "tag": "unit",
+      "polygon": [
+        [
+          36,
+          10
+        ],
+        [
+          42,
+          10
+        ],
+        [
+          42,
+          18
+        ],
+        [
+          36,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "L02-lift",
+      "level": "L02",
+      "label": "Elevator Lobby",
+      "tag": "elevator-lobby",
+      "polygon": [
+        [
+          42,
+          6
+        ],
+        [
+          46,
+          6
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          42,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "L02-stair",
+      "level": "L02",
+      "label": "Stair",
+      "tag": "stair",
+      "polygon": [
+        [
+          42,
+          12
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          46,
+          16
+        ],
+        [
+          42,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "L03-corr",
+      "level": "L03",
+      "label": "Corridor",
+      "tag": "corridor",
+      "polygon": [
+        [
+          0,
+          8
+        ],
+        [
+          42,
+          8
+        ],
+        [
+          42,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "u3s0",
+      "level": "L03",
+      "label": "Suite 301",
+      "tag": "unit",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 0
+      }
+    },
+    {
+      "id": "u3n0",
+      "level": "L03",
+      "label": "Suite 302",
+      "tag": "unit",
+      "polygon": [
+        [
+          0,
+          10
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          0,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u3s1",
+      "level": "L03",
+      "label": "Suite 303",
+      "tag": "unit",
+      "polygon": [
+        [
+          6,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          6,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u3n1",
+      "level": "L03",
+      "label": "Suite 304",
+      "tag": "unit",
+      "polygon": [
+        [
+          6,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          6,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u3s2",
+      "level": "L03",
+      "label": "Suite 305",
+      "tag": "unit",
+      "polygon": [
+        [
+          12,
+          0
+        ],
+        [
+          18,
+          0
+        ],
+        [
+          18,
+          8
+        ],
+        [
+          12,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u3n2",
+      "level": "L03",
+      "label": "Suite 306",
+      "tag": "unit",
+      "polygon": [
+        [
+          12,
+          10
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          12,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u3s3",
+      "level": "L03",
+      "label": "Suite 307",
+      "tag": "unit",
+      "polygon": [
+        [
+          18,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          8
+        ],
+        [
+          18,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u3n3",
+      "level": "L03",
+      "label": "Suite 308",
+      "tag": "unit",
+      "polygon": [
+        [
+          18,
+          10
+        ],
+        [
+          24,
+          10
+        ],
+        [
+          24,
+          18
+        ],
+        [
+          18,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 0
+      }
+    },
+    {
+      "id": "u3s4",
+      "level": "L03",
+      "label": "Suite 309",
+      "tag": "unit",
+      "polygon": [
+        [
+          24,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          30,
+          8
+        ],
+        [
+          24,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u3n4",
+      "level": "L03",
+      "label": "Suite 310",
+      "tag": "unit",
+      "polygon": [
+        [
+          24,
+          10
+        ],
+        [
+          30,
+          10
+        ],
+        [
+          30,
+          18
+        ],
+        [
+          24,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u3s5",
+      "level": "L03",
+      "label": "Suite 311",
+      "tag": "unit",
+      "polygon": [
+        [
+          30,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          36,
+          8
+        ],
+        [
+          30,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 2
+      }
+    },
+    {
+      "id": "u3n5",
+      "level": "L03",
+      "label": "Suite 312",
+      "tag": "unit",
+      "polygon": [
+        [
+          30,
+          10
+        ],
+        [
+          36,
+          10
+        ],
+        [
+          36,
+          18
+        ],
+        [
+          30,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "u3s6",
+      "level": "L03",
+      "label": "Suite 313",
+      "tag": "unit",
+      "polygon": [
+        [
+          36,
+          0
+        ],
+        [
+          42,
+          0
+        ],
+        [
+          42,
+          8
+        ],
+        [
+          36,
+          8
+        ]
+      ],
+      "unit": {
+        "bedrooms": 3
+      }
+    },
+    {
+      "id": "u3n6",
+      "level": "L03",
+      "label": "Suite 314",
+      "tag": "unit",
+      "polygon": [
+        [
+          36,
+          10
+        ],
+        [
+          42,
+          10
+        ],
+        [
+          42,
+          18
+        ],
+        [
+          36,
+          18
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "L03-lift",
+      "level": "L03",
+      "label": "Elevator Lobby",
+      "tag": "elevator-lobby",
+      "polygon": [
+        [
+          42,
+          6
+        ],
+        [
+          46,
+          6
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          42,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "L03-stair",
+      "level": "L03",
+      "label": "Stair",
+      "tag": "stair",
+      "polygon": [
+        [
+          42,
+          12
+        ],
+        [
+          46,
+          12
+        ],
+        [
+          46,
+          16
+        ],
+        [
+          42,
+          16
+        ]
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "L00-z-lounge",
+      "level": "L00",
+      "polygon": [
+        [
+          37.5,
+          10
+        ],
+        [
+          40.5,
+          10
+        ],
+        [
+          40.5,
+          13
+        ],
+        [
+          37.5,
+          13
+        ]
+      ],
+      "tag": "waiting-area",
+      "programme": "amenity",
+      "capacity": 1
+    }
+  ],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    {
+      "id": "L00-d-garbage",
+      "level": "L00",
+      "segment": [
+        [
+          14.5,
+          6
+        ],
+        [
+          15.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-bike",
+      "level": "L00",
+      "segment": [
+        [
+          20.5,
+          6
+        ],
+        [
+          21.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-storage",
+      "level": "L00",
+      "segment": [
+        [
+          26.5,
+          6
+        ],
+        [
+          27.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-gym",
+      "level": "L00",
+      "segment": [
+        [
+          20.5,
+          8
+        ],
+        [
+          21.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "L00-o-lobby",
+      "level": "L00",
+      "segment": [
+        [
+          30,
+          6
+        ],
+        [
+          30,
+          8
+        ]
+      ],
+      "kind": "opening"
+    },
+    {
+      "id": "L00-d-parcel",
+      "level": "L00",
+      "segment": [
+        [
+          32.5,
+          6
+        ],
+        [
+          33.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-laundry",
+      "level": "L00",
+      "segment": [
+        [
+          38.5,
+          6
+        ],
+        [
+          39.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-lift",
+      "level": "L00",
+      "segment": [
+        [
+          42,
+          8.2
+        ],
+        [
+          42,
+          9.8
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-stair",
+      "level": "L00",
+      "segment": [
+        [
+          43.2,
+          12
+        ],
+        [
+          44.8,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-street",
+      "level": "L00",
+      "segment": [
+        [
+          35,
+          14
+        ],
+        [
+          37,
+          14
+        ]
+      ]
+    },
+    {
+      "id": "L00-d-lane",
+      "level": "L00",
+      "segment": [
+        [
+          12,
+          6.2
+        ],
+        [
+          12,
+          7.8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1s0",
+      "level": "L01",
+      "segment": [
+        [
+          2.5,
+          8
+        ],
+        [
+          3.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1n0",
+      "level": "L01",
+      "segment": [
+        [
+          2.5,
+          10
+        ],
+        [
+          3.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u1s1",
+      "level": "L01",
+      "segment": [
+        [
+          8.5,
+          8
+        ],
+        [
+          9.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1n1",
+      "level": "L01",
+      "segment": [
+        [
+          8.5,
+          10
+        ],
+        [
+          9.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u1s2",
+      "level": "L01",
+      "segment": [
+        [
+          14.5,
+          8
+        ],
+        [
+          15.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1n2",
+      "level": "L01",
+      "segment": [
+        [
+          14.5,
+          10
+        ],
+        [
+          15.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u1s3",
+      "level": "L01",
+      "segment": [
+        [
+          20.5,
+          8
+        ],
+        [
+          21.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1n3",
+      "level": "L01",
+      "segment": [
+        [
+          20.5,
+          10
+        ],
+        [
+          21.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u1s4",
+      "level": "L01",
+      "segment": [
+        [
+          26.5,
+          8
+        ],
+        [
+          27.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1n4",
+      "level": "L01",
+      "segment": [
+        [
+          26.5,
+          10
+        ],
+        [
+          27.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u1s5",
+      "level": "L01",
+      "segment": [
+        [
+          32.5,
+          8
+        ],
+        [
+          33.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1n5",
+      "level": "L01",
+      "segment": [
+        [
+          32.5,
+          10
+        ],
+        [
+          33.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u1s6",
+      "level": "L01",
+      "segment": [
+        [
+          38.5,
+          8
+        ],
+        [
+          39.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u1n6",
+      "level": "L01",
+      "segment": [
+        [
+          38.5,
+          10
+        ],
+        [
+          39.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "L01-d-lift",
+      "level": "L01",
+      "segment": [
+        [
+          42,
+          8.2
+        ],
+        [
+          42,
+          9.8
+        ]
+      ]
+    },
+    {
+      "id": "L01-d-stair",
+      "level": "L01",
+      "segment": [
+        [
+          43.2,
+          12
+        ],
+        [
+          44.8,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "d-u2s0",
+      "level": "L02",
+      "segment": [
+        [
+          2.5,
+          8
+        ],
+        [
+          3.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u2n0",
+      "level": "L02",
+      "segment": [
+        [
+          2.5,
+          10
+        ],
+        [
+          3.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u2s1",
+      "level": "L02",
+      "segment": [
+        [
+          8.5,
+          8
+        ],
+        [
+          9.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u2n1",
+      "level": "L02",
+      "segment": [
+        [
+          8.5,
+          10
+        ],
+        [
+          9.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u2s2",
+      "level": "L02",
+      "segment": [
+        [
+          14.5,
+          8
+        ],
+        [
+          15.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u2n2",
+      "level": "L02",
+      "segment": [
+        [
+          14.5,
+          10
+        ],
+        [
+          15.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u2s3",
+      "level": "L02",
+      "segment": [
+        [
+          20.5,
+          8
+        ],
+        [
+          21.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u2n3",
+      "level": "L02",
+      "segment": [
+        [
+          20.5,
+          10
+        ],
+        [
+          21.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u2s4",
+      "level": "L02",
+      "segment": [
+        [
+          26.5,
+          8
+        ],
+        [
+          27.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u2n4",
+      "level": "L02",
+      "segment": [
+        [
+          26.5,
+          10
+        ],
+        [
+          27.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u2s5",
+      "level": "L02",
+      "segment": [
+        [
+          32.5,
+          8
+        ],
+        [
+          33.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u2n5",
+      "level": "L02",
+      "segment": [
+        [
+          32.5,
+          10
+        ],
+        [
+          33.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u2s6",
+      "level": "L02",
+      "segment": [
+        [
+          38.5,
+          8
+        ],
+        [
+          39.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u2n6",
+      "level": "L02",
+      "segment": [
+        [
+          38.5,
+          10
+        ],
+        [
+          39.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "L02-d-lift",
+      "level": "L02",
+      "segment": [
+        [
+          42,
+          8.2
+        ],
+        [
+          42,
+          9.8
+        ]
+      ]
+    },
+    {
+      "id": "L02-d-stair",
+      "level": "L02",
+      "segment": [
+        [
+          43.2,
+          12
+        ],
+        [
+          44.8,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "d-u3s0",
+      "level": "L03",
+      "segment": [
+        [
+          2.5,
+          8
+        ],
+        [
+          3.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u3n0",
+      "level": "L03",
+      "segment": [
+        [
+          2.5,
+          10
+        ],
+        [
+          3.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u3s1",
+      "level": "L03",
+      "segment": [
+        [
+          8.5,
+          8
+        ],
+        [
+          9.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u3n1",
+      "level": "L03",
+      "segment": [
+        [
+          8.5,
+          10
+        ],
+        [
+          9.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u3s2",
+      "level": "L03",
+      "segment": [
+        [
+          14.5,
+          8
+        ],
+        [
+          15.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u3n2",
+      "level": "L03",
+      "segment": [
+        [
+          14.5,
+          10
+        ],
+        [
+          15.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u3s3",
+      "level": "L03",
+      "segment": [
+        [
+          20.5,
+          8
+        ],
+        [
+          21.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u3n3",
+      "level": "L03",
+      "segment": [
+        [
+          20.5,
+          10
+        ],
+        [
+          21.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u3s4",
+      "level": "L03",
+      "segment": [
+        [
+          26.5,
+          8
+        ],
+        [
+          27.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u3n4",
+      "level": "L03",
+      "segment": [
+        [
+          26.5,
+          10
+        ],
+        [
+          27.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u3s5",
+      "level": "L03",
+      "segment": [
+        [
+          32.5,
+          8
+        ],
+        [
+          33.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u3n5",
+      "level": "L03",
+      "segment": [
+        [
+          32.5,
+          10
+        ],
+        [
+          33.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-u3s6",
+      "level": "L03",
+      "segment": [
+        [
+          38.5,
+          8
+        ],
+        [
+          39.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-u3n6",
+      "level": "L03",
+      "segment": [
+        [
+          38.5,
+          10
+        ],
+        [
+          39.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "L03-d-lift",
+      "level": "L03",
+      "segment": [
+        [
+          42,
+          8.2
+        ],
+        [
+          42,
+          9.8
+        ]
+      ]
+    },
+    {
+      "id": "L03-d-stair",
+      "level": "L03",
+      "segment": [
+        [
+          43.2,
+          12
+        ],
+        [
+          44.8,
+          12
+        ]
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e-street",
+      "level": "L00",
+      "door": "L00-d-street",
+      "kind": "street",
+      "arrival_share": 0.9
+    },
+    {
+      "id": "e-lane",
+      "level": "L00",
+      "door": "L00-d-lane",
+      "kind": "loading",
+      "arrival_share": 0.1
+    }
+  ],
+  "service_points": [],
+  "vertical_links": [
+    {
+      "id": "el-a",
+      "level": "L00",
+      "type": "elevator",
+      "stops": [
+        {
+          "level": "L00",
+          "point": [
+            43,
+            7
+          ]
+        },
+        {
+          "level": "L01",
+          "point": [
+            43,
+            7
+          ]
+        },
+        {
+          "level": "L02",
+          "point": [
+            43,
+            7
+          ]
+        },
+        {
+          "level": "L03",
+          "point": [
+            43,
+            7
+          ]
+        }
+      ],
+      "elevator": {
+        "interval_s": 90,
+        "car_capacity": 8
+      }
+    },
+    {
+      "id": "el-b",
+      "level": "L00",
+      "type": "elevator",
+      "stops": [
+        {
+          "level": "L00",
+          "point": [
+            45,
+            7
+          ]
+        },
+        {
+          "level": "L01",
+          "point": [
+            45,
+            7
+          ]
+        },
+        {
+          "level": "L02",
+          "point": [
+            45,
+            7
+          ]
+        },
+        {
+          "level": "L03",
+          "point": [
+            45,
+            7
+          ]
+        }
+      ],
+      "elevator": {
+        "interval_s": 90,
+        "car_capacity": 8
+      }
+    },
+    {
+      "id": "st-01",
+      "level": "L00",
+      "type": "stair",
+      "stops": [
+        {
+          "level": "L00",
+          "point": [
+            44,
+            14
+          ]
+        },
+        {
+          "level": "L01",
+          "point": [
+            44,
+            14
+          ]
+        }
+      ],
+      "stair": {
+        "width_m": 1.2
+      }
+    },
+    {
+      "id": "st-12",
+      "level": "L01",
+      "type": "stair",
+      "stops": [
+        {
+          "level": "L01",
+          "point": [
+            44,
+            14
+          ]
+        },
+        {
+          "level": "L02",
+          "point": [
+            44,
+            14
+          ]
+        }
+      ],
+      "stair": {
+        "width_m": 1.2
+      }
+    },
+    {
+      "id": "st-23",
+      "level": "L02",
+      "type": "stair",
+      "stops": [
+        {
+          "level": "L02",
+          "point": [
+            44,
+            14
+          ]
+        },
+        {
+          "level": "L03",
+          "point": [
+            44,
+            14
+          ]
+        }
+      ],
+      "stair": {
+        "width_m": 1.2
+      }
+    }
+  ]
+}

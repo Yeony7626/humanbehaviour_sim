@@ -1,0 +1,453 @@
+{
+  "schema_version": "1.0",
+  "id": "kit-rooms",
+  "name": "Residential kit rooms",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "Residential kits gate fixture (test agent, gate-author; spec §13 P6 layout.residential_kits_clearances, §11.4 \"Residential kits and zones\", §11.4.2 clearances, §11.4.3 generation). One ground level, corridor corr x 0..40 y 8..10 (street door on its west wall); south of it, each joined to the corridor by one threshold on y = 8: parcel-room kparcel 4 x 5 m (parcel-shelves), laundry klaundry 6 x 6 m with a glazed threshold to outside on its south wall (laundry-bank; window band), garbage-room kgarbage 5 x 5 m (bins), bike-room kbike 6 x 8 m (bike-racks), amenity kamenity 10 x 8 m (gym-floor and sofa-group; opening 1.2 m). Every room states its tag and a small capacity, so n = min(n_req, places_fit) = the stated capacity (each room fits it: one shelf run, one washer / dryer pair, three carts, four racks, one machine or one sofa group need far less than the room). Door keep-clear hand rectangles (width + 0.3 m each side x 1.5 m deep, room side; swing into the room, sector radius = width <= 1.5 m) as fixtures/layout/rooms.json.",
+    "rooms": {
+      "kparcel": {
+        "n": 2,
+        "opts": {},
+        "note": "n = stated capacity 2 (n_req); count of the targets the candidate adds (residential kit places are equipment targets, or seats for the sofa group)."
+      },
+      "klaundry": {
+        "n": 2,
+        "opts": {},
+        "note": "n = stated capacity 2 (n_req); count of the targets the candidate adds (residential kit places are equipment targets, or seats for the sofa group)."
+      },
+      "kgarbage": {
+        "n": 3,
+        "opts": {},
+        "note": "n = stated capacity 3 (n_req); count of the targets the candidate adds (residential kit places are equipment targets, or seats for the sofa group)."
+      },
+      "kbike": {
+        "n": 2,
+        "opts": {},
+        "note": "n = stated capacity 2 (n_req); count of the targets the candidate adds (residential kit places are equipment targets, or seats for the sofa group)."
+      },
+      "kamenity": {
+        "n": 2,
+        "opts": {},
+        "note": "n = stated capacity 2 (n_req); count of the targets the candidate adds (residential kit places are equipment targets, or seats for the sofa group)."
+      }
+    },
+    "doors_room_side": {
+      "kparcel": {
+        "door": "d-kparcel",
+        "rect": [
+          [
+            1.25,
+            6.5
+          ],
+          [
+            2.75,
+            6.5
+          ],
+          [
+            2.75,
+            8
+          ],
+          [
+            1.25,
+            8
+          ]
+        ]
+      },
+      "klaundry": {
+        "door": "d-klaundry",
+        "rect": [
+          [
+            6.25,
+            6.5
+          ],
+          [
+            7.75,
+            6.5
+          ],
+          [
+            7.75,
+            8
+          ],
+          [
+            6.25,
+            8
+          ]
+        ]
+      },
+      "kgarbage": {
+        "door": "d-kgarbage",
+        "rect": [
+          [
+            11.75,
+            6.5
+          ],
+          [
+            13.25,
+            6.5
+          ],
+          [
+            13.25,
+            8
+          ],
+          [
+            11.75,
+            8
+          ]
+        ]
+      },
+      "kbike": {
+        "door": "d-kbike",
+        "rect": [
+          [
+            17.25,
+            6.5
+          ],
+          [
+            18.75,
+            6.5
+          ],
+          [
+            18.75,
+            8
+          ],
+          [
+            17.25,
+            8
+          ]
+        ]
+      },
+      "kamenity": {
+        "door": "d-kamenity",
+        "rect": [
+          [
+            25.099999999999998,
+            6.5
+          ],
+          [
+            26.900000000000002,
+            6.5
+          ],
+          [
+            26.900000000000002,
+            8
+          ],
+          [
+            25.099999999999998,
+            8
+          ]
+        ]
+      }
+    },
+    "main_threshold": {
+      "kparcel": "d-kparcel",
+      "klaundry": "d-klaundry",
+      "kgarbage": "d-kgarbage",
+      "kbike": "d-kbike",
+      "kamenity": "d-kamenity"
+    },
+    "glazed_outside": {
+      "klaundry": "g-klaundry"
+    }
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "elevation_m": 0,
+      "floor_to_floor_m": 3,
+      "kind": "ground"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "corr",
+      "level": "L00",
+      "label": "Corridor",
+      "tag": "corridor",
+      "polygon": [
+        [
+          0,
+          8
+        ],
+        [
+          40,
+          8
+        ],
+        [
+          40,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "kparcel",
+      "level": "L00",
+      "label": "Parcel Room",
+      "tag": "parcel-room",
+      "polygon": [
+        [
+          0,
+          3
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "capacity": 2
+    },
+    {
+      "id": "klaundry",
+      "level": "L00",
+      "label": "Laundry",
+      "tag": "laundry",
+      "polygon": [
+        [
+          4,
+          2
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          4,
+          8
+        ]
+      ],
+      "capacity": 2
+    },
+    {
+      "id": "kgarbage",
+      "level": "L00",
+      "label": "Garbage Room",
+      "tag": "garbage-room",
+      "polygon": [
+        [
+          10,
+          3
+        ],
+        [
+          15,
+          3
+        ],
+        [
+          15,
+          8
+        ],
+        [
+          10,
+          8
+        ]
+      ],
+      "capacity": 3
+    },
+    {
+      "id": "kbike",
+      "level": "L00",
+      "label": "Bike Room",
+      "tag": "bike-room",
+      "polygon": [
+        [
+          15,
+          0
+        ],
+        [
+          21,
+          0
+        ],
+        [
+          21,
+          8
+        ],
+        [
+          15,
+          8
+        ]
+      ],
+      "capacity": 2
+    },
+    {
+      "id": "kamenity",
+      "level": "L00",
+      "label": "Gym",
+      "tag": "amenity",
+      "polygon": [
+        [
+          21,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          31,
+          8
+        ],
+        [
+          21,
+          8
+        ]
+      ],
+      "capacity": 2
+    }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    {
+      "id": "d-street",
+      "level": "L00",
+      "segment": [
+        [
+          0,
+          8.2
+        ],
+        [
+          0,
+          9.8
+        ]
+      ]
+    },
+    {
+      "id": "d-kparcel",
+      "level": "L00",
+      "segment": [
+        [
+          1.55,
+          8
+        ],
+        [
+          2.45,
+          8
+        ]
+      ],
+      "rooms": [
+        "kparcel",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-klaundry",
+      "level": "L00",
+      "segment": [
+        [
+          6.55,
+          8
+        ],
+        [
+          7.45,
+          8
+        ]
+      ],
+      "rooms": [
+        "klaundry",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-kgarbage",
+      "level": "L00",
+      "segment": [
+        [
+          12.05,
+          8
+        ],
+        [
+          12.95,
+          8
+        ]
+      ],
+      "rooms": [
+        "kgarbage",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-kbike",
+      "level": "L00",
+      "segment": [
+        [
+          17.55,
+          8
+        ],
+        [
+          18.45,
+          8
+        ]
+      ],
+      "rooms": [
+        "kbike",
+        "corr"
+      ],
+      "swing": "into-a"
+    },
+    {
+      "id": "d-kamenity",
+      "level": "L00",
+      "segment": [
+        [
+          25.4,
+          8
+        ],
+        [
+          26.6,
+          8
+        ]
+      ],
+      "kind": "opening"
+    },
+    {
+      "id": "g-klaundry",
+      "level": "L00",
+      "segment": [
+        [
+          4,
+          2
+        ],
+        [
+          10,
+          2
+        ]
+      ],
+      "kind": "glazed"
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e1",
+      "level": "L00",
+      "door": "d-street",
+      "kind": "street",
+      "arrival_share": 1
+    }
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

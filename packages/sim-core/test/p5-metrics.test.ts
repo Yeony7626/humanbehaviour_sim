@@ -3,12 +3,30 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  CODE, copresence, createSim, createStreams, encodeFrame, frameStride, utilisation,
+  CODE, copresence, createSim, createStreams, encodeFrame, frameStride, resolveConfig, utilisation,
   type ActorFrame, type EventRecord, type ScriptedActor, type Snapshot,
 } from '../src/index';
 import { load, raw } from './fixtures';
 
 const log = (name: string): any => JSON.parse(readFileSync(new URL(`../../../fixtures/logs/${name}.json`, import.meta.url), 'utf8'));
+const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Legacy-equivalent config (spec §2.3; housing amendment 7): `residential.start_at_home: false` and every residential rate
+ * (`rate_keys` of fixtures/housing/legacy-equivalent.json) 0 at the path where the resolved config holds it. */
+const LE = JSON.parse(readFileSync(new URL('../../../fixtures/housing/legacy-equivalent.json', import.meta.url), 'utf8'));
+function legacyEquivalent(partial: any): any {
+  const base = structuredClone(partial);
+  const res = (resolveConfig(structuredClone(base)) as any).residential;
+  const zero = (o: any): any => {
+    const out: Record<string, any> = {};
+    if (!isObj(o)) return out;
+    for (const [k, v] of Object.entries(o)) {
+      if (LE.rate_keys.includes(k) && typeof v === 'number') out[k] = 0;
+      else if (isObj(v)) { const z = zero(v); if (Object.keys(z).length) out[k] = z; }
+    }
+    return out;
+  };
+  return { ...base, residential: { ...zero(res), ...structuredClone(LE.partial.residential) } };
+}
 
 describe('P5 metrics', () => {
   it('metrics.utilisation_on_synthetic_log', () => {
@@ -66,17 +84,21 @@ describe('P5 metrics', () => {
     // so every L01 trip rides el1. 500 residents arrive at the street door as a Poisson process λ = 1/30 s (test-side
     // stream; ≈ 2 riders per 60 s interval each way, well below the car's 8), walk to the L01 corridor, stand 5 s, ride down
     // and leave ⇒ ≈ 1000 waits. Bands: §12 elevator mean wait 0.55 × 60 ± 0.05 × 60 = [30, 36] s; §11 benchmark 25–42 s (S12).
+    // Housing amendment 7 (owner 2026-10-27; spec §13 "Housing (R14 step 3)", "Gate-author amendments" 7): run under the
+    // legacy-equivalent config (fixtures/housing/legacy-equivalent.json: start_at_home false, every residential rate 0), so
+    // the line keeps testing the lift wait model alone; the bands are unchanged. The with-trips lift wait is the
+    // vertical-wait card's number vs S12, displayed and not gated.
     const N = 500, lambda = 1 / 30, rng = createStreams(4242).generator;
     let t = 0;
     const actors: ScriptedActor[] = Array.from({ length: N }, (_, i) => {
       t += -Math.log(1 - rng.float()) / lambda;
       return { arrive_s: Math.round(t * 10) / 10, agenda: [{ level: 'L01', point: [2 + (i % 26), 10.5 + (i % 3) * 0.5] as [number, number], dwell_s: 5 }], depart: true };
     });
-    const sim = createSim(load(raw('residential-floor')), {
+    const sim = createSim(load(raw('residential-floor')), legacyEquivalent({
       preset: 'residential',
       run: { seed: 1, dt_s: 0.1, duration_s: Math.ceil(t) + 300, walk_cell_m: 0.5, record_every_steps: 1000 },
       population: { actors },
-    });
+    }));
     while (!sim.done) sim.step();
 
     const waits = sim.events

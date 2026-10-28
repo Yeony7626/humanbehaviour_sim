@@ -2,6 +2,9 @@
 // §1.4, §11.5 "Synonyms and collisions"). Lines here: synonyms.fixture_labels_reproduced,
 // synonyms.collisions_resolved_warned_chosen. (library.* is p6-library.test.ts and packages/ui/test/p6-library-diagnosis.test.ts.)
 // Gate-author file (test agent): the coding agent builds against it and may not edit it or `fixtures/programmes/*`.
+// Housing amendment 6 (owner 2026-10-27; spec §13 "Housing (R14 step 3)", "Gate-author amendments" 6): the fixtures/housing/*
+// labels are in the frozen matchLabel pin (pins.json labels, first_seen housing/...); their rooms state tags, so the
+// resolveLabel clause does not meet them.
 //
 // API assumed (spec §6 names; shapes as read here, recorded in the gate-author report):
 //   resolveLabel(label, { planSynonyms, level, levelAnchors: { office, residential } }, lib?) →
@@ -109,6 +112,7 @@ describe('P6 programme library: synonyms (spec §13 P6, §11.5)', () => {
         for (const r of doc.rooms) {
           if (!isObj(r) || typeof r.label !== 'string') continue;
           const key = JSON.stringify([r.label, syn]);
+          if (rel.startsWith('housing/')) expect(pinned.has(key), `${rel}: label ${JSON.stringify(r.label)} is in the frozen pin (amendment 6)`).toBe(true);
           const want = pinned.has(key) ? pinned.get(key)! : refMatch(r.label, syn);
           expect(matchLabel(r.label, syn) ?? null, `${rel}: matchLabel(${JSON.stringify(r.label)})`).toBe(want);
           n++;

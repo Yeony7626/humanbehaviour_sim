@@ -48,16 +48,33 @@ const office = (seed: number, window: [number, number], extra: Record<string, an
 
 const runAll = (plan: Plan, cfg: PartialRunConfig) => { const s = createSim(plan, cfg); while (!s.done) s.step(); return s; };
 
+/**
+ * Housing amendment 3 (owner 2026-10-27; spec §13 "Housing (R14 step 3)", "Gate-author amendments" 3): residential visitors
+ * and couriers now join `actors` (ids after every legacy actor, §5), so the whole-list assertions of
+ * arrivals.split_across_entrances_matches_share and population.residential_units_cov_rule read the anchor actors only.
+ * Anchor actor (gate-author reading, A): `anchor` names an anchor room (unit, open-plan, cellular), no `host`, and no
+ * population other than the anchor's own (`population` absent, "resident" or "occupant"). `events` stays [].
+ * The step-3 generation reports W_NO_DESTINATION (a §9 destination tag the plan lacks) and W_TRIP_DROPPED are not arrival
+ * warnings; they are left out of the warnings check (gate-author reading, A).
+ */
+const ANCHOR_TAGS = new Set(['unit', 'open-plan', 'cellular']);
+const anchorActors = (plan: Plan, actors: ScriptedActor[]) => actors.filter((a: any) =>
+  a.anchor !== undefined && a.host === undefined && (a.population === undefined || a.population === 'resident' || a.population === 'occupant')
+  && ANCHOR_TAGS.has(plan.rooms.find((r) => r.id === a.anchor)?.tag as string));
+const STEP3_GENERATION = /^W_(NO_DESTINATION|TRIP_DROPPED)/;
+
 describe('P3 population', () => {
   it('arrivals.split_across_entrances_matches_share', () => {
     const plan = load(raw('residential-floor'));
     // population_surge 67 ⇒ P = Σ ⌊cap × 67⌋ = 201 + 134 + 134 + 67 + 268 + 201 = 1005 residents ≥ N = 1000 (spec §12); each draws an entrance.
     const check = (cfg: PartialRunConfig, shares: Record<string, number>) => {
       const config = resolveConfig(cfg);
-      const { actors, warnings } = generatePopulation(plan, config, createStreams(config.run.seed));
+      const { actors: all, warnings } = generatePopulation(plan, config, createStreams(config.run.seed));
+      const actors = anchorActors(plan, all);
+      expect(all.slice(0, actors.length), 'anchor actors come first (new actors take later ids, §5)').toEqual(actors);
       expect(actors.length).toBeGreaterThanOrEqual(1000);
       expect(actors.length).toBe(raw('residential-floor').meta.p3.population_surge_67);
-      expect(warnings.filter((w) => !w.startsWith('W_TARGETS_SHARED'))).toEqual([]);
+      expect(warnings.filter((w) => !w.startsWith('W_TARGETS_SHARED') && !STEP3_GENERATION.test(w))).toEqual([]);
       const count: Record<string, number> = {};
       for (const a of actors) count[a.entrance!] = (count[a.entrance!] ?? 0) + 1;
       for (const [id, share] of Object.entries(shares)) {
@@ -76,7 +93,9 @@ describe('P3 population', () => {
   it('population.residential_units_cov_rule', () => {
     const f = raw('residential-floor'), plan = load(f);
     const config = resolveConfig({ preset: 'residential', run: { seed: 2 } });
-    const { actors, events } = generatePopulation(plan, config, createStreams(2));
+    const { actors: all, events } = generatePopulation(plan, config, createStreams(2));
+    const actors = anchorActors(plan, all);
+    expect(all.slice(0, actors.length), 'anchor actors come first (new actors take later ids, §5)').toEqual(actors);
     const perUnit: Record<string, number> = {};
     for (const a of actors) perUnit[a.anchor!] = (perUnit[a.anchor!] ?? 0) + 1;
     expect(perUnit).toEqual(f.meta.unit_capacity); // u1 (2-bed) → 3, u4 (studio) → 1, u5 (3-bed) → 4, …

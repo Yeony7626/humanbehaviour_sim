@@ -1,0 +1,313 @@
+{
+  "schema_version": "1.0",
+  "id": "open-plan-no-doors",
+  "name": "Open room with a cafe zone and no threshold between desks and zone",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "Zones gate fixture (test agent, gate-author; spec §13 P6 zones.programme_zone_destination_in_open_room, §1.2 zone programme / places, §9 destination at run time). One ground level. R1 open-plan x 0..20 y 0..10 (street door d-street on its west wall) with 12 stated desks at x 2, 4, 6, 8 and y 3, 5, 7 (centroid (5, 5)); the cafe zone Z1 (programme cafe-kitchen, tag waiting-area) x 13..17 y 3..7 inside R1, so no threshold lies between any desk and Z1; R2 cafe-kitchen x 20..26 y 0..10 joined to R1 by the door d-kitchen at x 20, y 4.5..5.5. Every room states its tag.",
+    "distances": "Desk to Z1 >= 5 m (x 8 -> 13); desk to R2 >= 12 m (x 8 -> 20): Z1 is the nearest cafe-kitchen space for every desk; R2 is the next nearest (spec §9: graph distance to the room + grid path from the room entry to the first place; a desk already stands in R1).",
+    "variants": {
+      "base": "Z1 capacity 6: every cafe visit takes place in Z1.",
+      "full": "Z1 capacity 1: when Z1 is full, the next nearest feasible space (R2) is used; Z1 never holds two visitors at once.",
+      "targets": "Z1 with two stated seat targets z-seat-1 (14, 4) and z-seat-2 (16, 6) and no stated capacity (default = its places count, 2): every Z1 visit dwells at exactly one of them."
+    },
+    "config": {
+      "preset": "office",
+      "run": {
+        "seed": 1,
+        "dt_s": 0.1,
+        "walk_cell_m": 0.25,
+        "record_every_steps": 5
+      },
+      "scenario": {
+        "window": {
+          "start_s": 32400,
+          "end_s": 39600
+        }
+      },
+      "occupancy": {
+        "k_meas": {
+          "default": 1,
+          "peak": 1
+        }
+      },
+      "parameters": {
+        "intermediate": {
+          "per_day": {
+            "cafe-kitchen": 30,
+            "wc": 0,
+            "print-aux": 0
+          }
+        },
+        "lunch": {
+          "p": 0
+        }
+      }
+    },
+    "config_note": "09:00-11:00, k_meas 1 -> P = floor(200 / 20 x 1) = 10 occupants on 12 desks; cafe trips raised to 30 per 8 present hours (about 75 visits of 166 s in 2 h, mean concurrency about 1.7) so that the capacity-1 variant fills; wc / print-aux 0 and lunch off (the plan has neither room, and lunch would add a second kind of cafe visit).",
+    "zone_seats": [
+      [
+        14,
+        4
+      ],
+      [
+        16,
+        6
+      ]
+    ]
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "elevation_m": 0,
+      "floor_to_floor_m": 3,
+      "kind": "ground"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "R1",
+      "level": "L00",
+      "label": "Open Office",
+      "tag": "open-plan",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "R2",
+      "level": "L00",
+      "label": "Kitchen",
+      "tag": "cafe-kitchen",
+      "polygon": [
+        [
+          20,
+          0
+        ],
+        [
+          26,
+          0
+        ],
+        [
+          26,
+          10
+        ],
+        [
+          20,
+          10
+        ]
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "Z1",
+      "level": "L00",
+      "polygon": [
+        [
+          13,
+          3
+        ],
+        [
+          17,
+          3
+        ],
+        [
+          17,
+          7
+        ],
+        [
+          13,
+          7
+        ]
+      ],
+      "tag": "waiting-area",
+      "programme": "cafe-kitchen",
+      "capacity": 6
+    }
+  ],
+  "targets": [
+    {
+      "id": "desk-2-3",
+      "level": "L00",
+      "point": [
+        2,
+        3
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-2-5",
+      "level": "L00",
+      "point": [
+        2,
+        5
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-2-7",
+      "level": "L00",
+      "point": [
+        2,
+        7
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-4-3",
+      "level": "L00",
+      "point": [
+        4,
+        3
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-4-5",
+      "level": "L00",
+      "point": [
+        4,
+        5
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-4-7",
+      "level": "L00",
+      "point": [
+        4,
+        7
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-6-3",
+      "level": "L00",
+      "point": [
+        6,
+        3
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-6-5",
+      "level": "L00",
+      "point": [
+        6,
+        5
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-6-7",
+      "level": "L00",
+      "point": [
+        6,
+        7
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-8-3",
+      "level": "L00",
+      "point": [
+        8,
+        3
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-8-5",
+      "level": "L00",
+      "point": [
+        8,
+        5
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "desk-8-7",
+      "level": "L00",
+      "point": [
+        8,
+        7
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    }
+  ],
+  "obstacles": [],
+  "doors": [
+    {
+      "id": "d-street",
+      "level": "L00",
+      "segment": [
+        [
+          0,
+          4.4
+        ],
+        [
+          0,
+          5.6
+        ]
+      ]
+    },
+    {
+      "id": "d-kitchen",
+      "level": "L00",
+      "segment": [
+        [
+          20,
+          4.5
+        ],
+        [
+          20,
+          5.5
+        ]
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e1",
+      "level": "L00",
+      "door": "d-street",
+      "kind": "street",
+      "arrival_share": 1
+    }
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

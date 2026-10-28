@@ -71,7 +71,9 @@
    ]
   },
   "vertical_choice_refresh": "Approved spec §7.1 vertical correction: independently recaptured movement-derived output pins after gate-author baseline 462171d (source working tree under audit), Node v24.19.0. Plan, walk and config hashes, defaults, trip rates, thresholds and all unrelated values remain unchanged. Typical-floor-single is byte-identical. Changed frame/event/gaze bytes, canonical run summaries and diagnosis cards follow seeded stair choice and first-available elevator bank service. See docs/04-decisions.md for the recorded source/gate audit.",
-  "vertical_correction_repinned": "Re-pinned (gate-author amendment B; owner 2026-10-24 lift bank + stairs, correction to ca51906; spec §7.1 \"Gate files and pins the gate-author amends\"): the 47 values that the vertical-correction gate commit 3569413 marked for re-pin were recomputed by the test agent (gate-author) on the corrected build f5abbb4 (frozen git archive, sim-core linked to it), Node v24.19.0 (V8; spec §5), through the gate tests' own code paths (same configs; SHA-256 of Buffer.from(sim.log.bytes()) and of JSON.stringify(sim.events); canonical run record without run_id, started_at, finished_at, build_hash, engine; the diagnosis cards projection), and the markers were removed. Old values: git show 3569413:fixtures/programmes/pins.json. Cause: one arrival stream per dispatch group (interval_s = whole bank) and stair share 3+ floors 0 -> 0.05 (defaultConfig, hence every config.hash). Every other value in this file is unchanged."
+  "vertical_correction_repinned": "Re-pinned (gate-author amendment B; owner 2026-10-24 lift bank + stairs, correction to ca51906; spec §7.1 \"Gate files and pins the gate-author amends\"): the 47 values that the vertical-correction gate commit 3569413 marked for re-pin were recomputed by the test agent (gate-author) on the corrected build f5abbb4 (frozen git archive, sim-core linked to it), Node v24.19.0 (V8; spec §5), through the gate tests' own code paths (same configs; SHA-256 of Buffer.from(sim.log.bytes()) and of JSON.stringify(sim.events); canonical run record without run_id, started_at, finished_at, build_hash, engine; the diagnosis cards projection), and the markers were removed. Old values: git show 3569413:fixtures/programmes/pins.json. Cause: one arrival stream per dispatch group (interval_s = whole bank) and stair share 3+ floors 0 -> 0.05 (defaultConfig, hence every config.hash). Every other value in this file is unchanged.",
+  "housing_pending": "Housing gate-author amendments 1 and 2 (owner 2026-10-27; spec §13 \"Housing (R14 step 3)\"; test agent, gate-author): values marked {pending_housing_build: \"R14 step 3 housing build\", was: <step-2 value>} depend on the housing build and are recorded after it by a later gate-author amendment (old / new values with the reason); the tests skip only those values. Pending: presets residential and mixed-use: the residential block and config_hash (they now carry the residential block, spec §2.3); runs residential-floor.json (run under the legacy-equivalent config, fixtures/housing/legacy-equivalent.json): the residential block, config_hash and run_record_sha256 (the record holds the config hash; the record without config.hash must still equal run_record). Kept and still checked: residential-floor frames / events counts and SHA-256, plan.hash, walkHash, and every resolved config without its residential block.",
+  "housing_labels": "Housing gate-author amendment 6 (owner 2026-10-27; spec §13 \"Housing (R14 step 3)\"): the distinct room labels of fixtures/housing/* not pinned before (first_seen housing/...) are added to labels with matchLabel(label, document synonyms) computed on HEAD f97eb00 before any step-3 source change (frozen legacy table: Laundry, Garbage Room, Bike Room, Storage, Staff Room, Concierge, Service -> undefined, pinned as null). Their rooms state tags, so the resolveLabel clause does not meet them."
  },
  "plans": {
   "arch540-a-private-offices.json": {
@@ -949,7 +951,13 @@
      "target_z_m": 1.2
     }
    },
-   "config_hash": "cffe4b73acb60ec18f8beea3acb4979b519d04b083e4a758c2a487261b20780f"
+   "config_hash": {
+    "pending_housing_build": "R14 step 3 housing build",
+    "was": "cffe4b73acb60ec18f8beea3acb4979b519d04b083e4a758c2a487261b20780f"
+   },
+   "residential": {
+    "pending_housing_build": "R14 step 3 housing build"
+   }
   },
   "mixed-use": {
    "partial": {
@@ -1378,7 +1386,13 @@
      "target_z_m": 1.2
     }
    },
-   "config_hash": "98d62c583913557f1bb8e20467c827888e7f28ce4257a895c5e69c8a3e377426"
+   "config_hash": {
+    "pending_housing_build": "R14 step 3 housing build",
+    "was": "98d62c583913557f1bb8e20467c827888e7f28ce4257a895c5e69c8a3e377426"
+   },
+   "residential": {
+    "pending_housing_build": "R14 step 3 housing build"
+   }
   }
  },
  "runs": {
@@ -5801,12 +5815,18 @@
      "target_z_m": 1.2
     }
    },
-   "config_hash": "c608e83318bac4b791bb39fdc80b30c1a420923926c7d75620b6fdfa13df6f64",
+   "config_hash": {
+    "pending_housing_build": "R14 step 3 housing build",
+    "was": "c608e83318bac4b791bb39fdc80b30c1a420923926c7d75620b6fdfa13df6f64"
+   },
    "frames": 7201,
    "events": 221,
    "frames_sha256": "4ae37c6c0e9881b351ae72f17e572e5d12600a4a41a3e723369e7a81d0f85310",
    "events_sha256": "891f7dc31b988047e80b63837aa4b648e5946d284692e75fe4370d115a738cb9",
-   "run_record_sha256": "aa0567b4ec2a4adce1b02f1568195da368539d4df45945b8769edd29d129e91c",
+   "run_record_sha256": {
+    "pending_housing_build": "R14 step 3 housing build",
+    "was": "aa0567b4ec2a4adce1b02f1568195da368539d4df45945b8769edd29d129e91c"
+   },
    "run_record": {
     "config": {
      "hash": "c608e83318bac4b791bb39fdc80b30c1a420923926c7d75620b6fdfa13df6f64"
@@ -5915,6 +5935,9 @@
      }
     },
     "warnings": []
+   },
+   "residential": {
+    "pending_housing_build": "R14 step 3 housing build"
    }
   }
  },
@@ -6876,6 +6899,312 @@
    },
    "tag": "unit",
    "first_seen": "programmes/collision-cases.json"
+  },
+  {
+   "label": "Laundry",
+   "synonyms": {},
+   "tag": null,
+   "first_seen": "housing/access-matrix.json"
+  },
+  {
+   "label": "Garbage Room",
+   "synonyms": {},
+   "tag": null,
+   "first_seen": "housing/access-matrix.json"
+  },
+  {
+   "label": "Bike Room",
+   "synonyms": {},
+   "tag": null,
+   "first_seen": "housing/access-matrix.json"
+  },
+  {
+   "label": "Storage",
+   "synonyms": {},
+   "tag": null,
+   "first_seen": "housing/access-matrix.json"
+  },
+  {
+   "label": "Suite 101",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/access-matrix.json"
+  },
+  {
+   "label": "Staff Room",
+   "synonyms": {},
+   "tag": null,
+   "first_seen": "housing/access-matrix.json"
+  },
+  {
+   "label": "Concierge",
+   "synonyms": {},
+   "tag": null,
+   "first_seen": "housing/access-matrix.json"
+  },
+  {
+   "label": "Gym",
+   "synonyms": {},
+   "tag": "amenity",
+   "first_seen": "housing/kit-rooms.json"
+  },
+  {
+   "label": "Kitchen",
+   "synonyms": {},
+   "tag": "cafe-kitchen",
+   "first_seen": "housing/open-plan-no-doors.json"
+  },
+  {
+   "label": "Suite 102",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/placement-cases.json"
+  },
+  {
+   "label": "Suite 103",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/placement-cases.json"
+  },
+  {
+   "label": "Service",
+   "synonyms": {},
+   "tag": null,
+   "first_seen": "housing/placement-cases.json"
+  },
+  {
+   "label": "Suite 104",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 105",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 106",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 107",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 108",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 109",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 110",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 111",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 112",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 113",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 114",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 201",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 202",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 203",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 204",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 205",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 206",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 207",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 208",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 209",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 210",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 211",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 212",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 213",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 214",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 301",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 302",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 303",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 304",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 305",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 306",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 307",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 308",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 309",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 310",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 311",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 312",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 313",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
+  },
+  {
+   "label": "Suite 314",
+   "synonyms": {},
+   "tag": "unit",
+   "first_seen": "housing/residential-typical.json"
   }
  ],
  "resolved_tags": {

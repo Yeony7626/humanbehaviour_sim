@@ -3,6 +3,10 @@
 // difference", "Compare on the diagnosis", "Preloaded moves"; §14 E2 files; tolerances §12 "Paired-difference CI vs hand
 // calculation ≤ 1e-12 relative", "Plan-edit geometry ≤ 1e-9 m").
 // Gate-author file (test agent): the coding agent builds against it and may not edit it or `fixtures/plan-edits/*`.
+// Housing amendment 5 (owner 2026-10-27; spec §13 "Housing (R14 step 3)", "Gate-author amendments" 5):
+// fixtures/plan-edits/move-templates.json gains the five generic placement rules of §11.2 (add-opening, add-places,
+// split-space, grow-room with unstated targets, add-amenity; cases on fixtures/housing/placement-cases.json plans, named by
+// `plan` + `plan_key`), and no move carries `manual` (retired, §11.2 "Generic placement rules").
 //
 // API assumed (files from spec §14 E2; function names and shapes are the gate author's, recorded in the report):
 //   src/whatif/pairing.ts
@@ -218,7 +222,7 @@ describe('P6 tier-2 what-if, UI (spec §13 P6 Tier-2 what-if)', () => {
     const T = fx('plan-edits/move-templates.json');
     // (1) Each (problem kind, move, params) on its fixture plan expands to its expected edit list and applies with no error.
     for (const c of T.cases) {
-      const stated = fx(c.plan), before = JSON.stringify(stated);
+      const stated = c.plan_key ? fx(c.plan).plans[c.plan_key] : fx(c.plan), before = JSON.stringify(stated);
       const got = expandTemplate(c.template, stated, structuredClone(c.params));
       expect(JSON.stringify(stated), `${c.name}: the stated plan is not modified`).toBe(before);
       expect(sameEdits(got, c.expected), `${c.name}: ${JSON.stringify(got)} vs expected ${JSON.stringify(c.expected)} (${c.hand})`).toBe(true);
@@ -229,6 +233,8 @@ describe('P6 tier-2 what-if, UI (spec §13 P6 Tier-2 what-if)', () => {
       expect(sameEdits(pre, c.expected), `${c.name}: Test this → preloads the expanded list`).toBe(true);
     }
     expect(preloadEdits({ kind: 'new-plan', note: T.new_plan.note } as any, fx(OFFICE))).toBeNull();
+    // Amendment 5: the five generic placement rules are among the cases.
+    expect([...new Set(T.cases.map((c: any) => c.template))], 'the template cases include the five §11.2 placement rules').toEqual(expect.arrayContaining(['add-opening', 'add-places', 'split-space', 'grow-room', 'add-amenity']));
 
     // (3) On a real plan (ARCH540 B, synthetic run numbers as the coder's diagnosis tests): every new-plan move carries the
     // note and no list; every plan-edit move carries its §11.2 template and preloads its expansion.
@@ -238,6 +244,7 @@ describe('P6 tier-2 what-if, UI (spec §13 P6 Tier-2 what-if)', () => {
     let newPlan = 0, grow = 0;
     for (const { p, mv } of moves) {
       const a = mv.action as any;
+      expect(Object.prototype.hasOwnProperty.call(mv, 'manual'), `${p.id}: "${mv.title}" has no manual key (retired, amendment 5)`).toBe(false);
       if (T.new_plan.titles.some((re: string) => new RegExp(re).test(mv.title))) {
         newPlan++;
         expect(a, `${p.id}: "${mv.title}" is a new-plan move with the note and no list`).toEqual({ kind: 'new-plan', note: T.new_plan.note });

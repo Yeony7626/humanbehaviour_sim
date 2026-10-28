@@ -4,6 +4,12 @@
 // packages/sim-core/test/p6-library.test.ts under the same name, and the line passes only when both pass),
 // diagnosis.trip_rates_from_library.
 // Gate-author file (test agent): the coding agent builds against it and may not edit it or `fixtures/programmes/*`.
+// Housing amendment 2 (owner 2026-10-27; spec §13 "Housing (R14 step 3)", "Gate-author amendments" 2): the `diagnose` pins
+// take the `housing.office_unchanged` exception — `moves[].action` / `manual` of the moves that were `manual` equal the
+// template expansions in fixtures/housing/pins.json `manual_moves` (`Move.manual` is retired, §11.2 "Generic placement
+// rules"), every other field deep-equals the pin, and no move has a `manual` key; diagnosis.trip_rates_from_library takes
+// the same exception; residential-floor selects the applies_to "all" variants plus the six residential ones (§11.5
+// "Step-3 library changes"), ARCH540 A / B still exactly the nine.
 //
 // API assumed (spec §6 / §11.5 names; shapes as read here, recorded in the gate-author report):
 //   LIBRARY from @behavior-sim/sim-core (§11.5 shape; the office entry is entries[id = "office"]).
@@ -31,6 +37,7 @@ import { diagnose, tripRate, walksPerDay, type Diagnosis } from '../src/app/diag
 const FX = new URL('../../../fixtures/', import.meta.url);
 const fx = (rel: string): any => JSON.parse(readFileSync(new URL(rel, FX), 'utf8'));
 const PINS = fx('programmes/pins.json');
+const HPINS = fx('housing/pins.json');
 
 /** Pins retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906): a marked value is skipped, every
  * other value is still checked; a later gate-author amendment re-pins it on the head that passes gate-run. */
@@ -46,6 +53,32 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 const isVal = (o: unknown): o is Record<string, any> => isObj(o) && Object.prototype.hasOwnProperty.call(o, 'v');
 const CARD = ['id', 'kind', 'findings', 'title', 'tag', 'short', 'where', 'why', 'people', 'perPerson_s', 'score', 'code', 'rankBasis', 'bench', 'moves', 'seeds', 'level', 'pin', 'rooms', 'desks', 'rowKeys', 'rank'] as const;
 const cards = (d: Diagnosis) => enc({ capacity: d.capacity, works: d.works, seeds: d.seeds, simulated: d.simulated, problems: d.problems.map((p: any) => Object.fromEntries(CARD.map((k) => [k, p[k]]))) });
+const hasKey = (o: unknown, k: string) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+/**
+ * Housing amendment 2: the pinned cards with the `manual`-move exception. Every move that was `manual` in the pin must now
+ * carry the plan-edit action of `manual_moves` (template; params.room one of the listed rooms — the spec does not say which
+ * room a two-room or tied move takes, sent back to the owner; params N / capacity when stated) and no `manual` key; for the
+ * deep-equal its action / manual are then taken from the pin. No move of any card has a `manual` key.
+ */
+function checkCards(d: Diagnosis, pin: any, key: string) {
+  for (const p of d.problems as any[]) for (const mv of p.moves ?? []) expect(hasKey(mv, 'manual'), `diagnose ${key} ${p.id}: "${mv.title}" has no manual key (retired)`).toBe(false);
+  if (retiredPin(pin)) return;
+  const got = cards(d);
+  (pin.problems as any[]).forEach((pp: any, i: number) => (pp.moves ?? []).forEach((pm: any, j: number) => {
+    if (!hasKey(pm, 'manual')) return;
+    const m = (HPINS.manual_moves as any[]).find((x) => x.output === key && x.card === pp.id && x.move === j);
+    expect(m, `manual_moves names ${key} ${pp.id} move ${j}`).toBeTruthy();
+    const gm = got.problems?.[i]?.moves?.[j];
+    expect(gm?.title, `${key} ${pp.id} move ${j}: title`).toBe(pm.title);
+    const a = gm?.action;
+    expect(a?.kind, `${key} ${pp.id}: "${pm.title}" is a plan-edit move`).toBe('plan-edit');
+    expect(a?.template, `${key} ${pp.id}: "${pm.title}" template`).toBe(m.template);
+    expect(m.rooms, `${key} ${pp.id}: "${pm.title}" params.room`).toContain(a?.params?.room);
+    for (const [k, v] of Object.entries<any>(m.params ?? {})) if (a?.params?.[k] !== undefined) expect(a.params[k], `${key} ${pp.id}: params.${k}`).toEqual(v);
+    if (gm) { gm.action = pm.action; if (hasKey(pm, 'manual')) gm.manual = pm.manual; }
+  }));
+  expect(got, `diagnose ${key}`).toEqual(pin);
+}
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
 /** A text with every number replaced by # and visit(s) / walk(s) singular: the wording (incl. its provenance words)
  *  without the values (a builder may pluralise "2 meeting-room visits"). */
@@ -110,10 +143,10 @@ describe('P6 programme library: diagnosis, thresholds, robustness (spec §13 P6,
     // (a) diagnose on ARCH540 A, B and office-floor from the seed-1 runs (and the A / B pair): cards deep-equal the pins.
     const out = outputs();
     expect(Object.keys(PINS.diagnosis).sort()).toEqual(Object.keys(out).sort());
-    for (const [k, d] of Object.entries(out)) checkPin(cards(d), PINS.diagnosis[k], `diagnose ${k}`);
+    for (const [k, d] of Object.entries(out)) checkCards(d, PINS.diagnosis[k], k);
     // The built-in library passed explicitly gives the same cards.
     const outL = outputs(LIBRARY);
-    for (const [k, d] of Object.entries(outL)) checkPin(cards(d), PINS.diagnosis[k], `diagnose ${k} with LIBRARY passed`);
+    for (const [k, d] of Object.entries(outL)) checkCards(d, PINS.diagnosis[k], k);
     for (const [k, d] of Object.entries(outL)) expect(cards(d), `diagnose ${k}: LIBRARY passed = not passed`).toEqual(cards(out[k]));
 
     // (b) THRESHOLDS and ADD_ROOM deep-equal their pins.
@@ -131,14 +164,20 @@ describe('P6 programme library: diagnosis, thresholds, robustness (spec §13 P6,
     expect(sel.map((v) => ({ id: v.id, assumption: v.assumption, label: v.label })), 'ARCH540 A / B variants').toEqual(PINS.robustness.variants);
     for (const v of sel) expect(enc(robustnessModule.variantConfig(structuredClone(base), v as any)), `variantConfig ${v.id}`).toEqual(PINS.robustness.variant_configs[v.id]);
     const res = loadPlan(fx('plans/residential-floor.json')) as Plan, rcRes = resolveConfig(structuredClone(PINS.runs['residential-floor.json'].config));
-    expect(variantsFor(res, res, rcRes).map((v) => v.id), 'residential-floor: only the applies_to "all" variants').toEqual(PINS.robustness.residential_all);
+    // Housing amendment 2: residential-floor selects "all" + the six residential variants, which follow today's nine in the
+    // library list (§11.5 "Step-3 library changes").
+    const list = (LIBRARY as any).generic.robustness as { id: string; applies_to: string }[];
+    expect(list.slice(0, 9).map((v) => v.id), 'library robustness list: today\'s nine first').toEqual(PINS.robustness.variants.map((v: any) => v.id));
+    const six = list.slice(9);
+    expect(six.map((v) => v.applies_to), 'six residential variants after the nine').toEqual(Array(6).fill('residential'));
+    expect(variantsFor(res, res, rcRes).map((v) => v.id), 'residential-floor: the applies_to "all" variants + the six residential ones').toEqual([...PINS.robustness.residential_all, ...six.map((v) => v.id)]);
   });
 
   it('diagnosis.trip_rates_from_library', { timeout: 1_800_000 }, () => {
     const META = PINS.meta.trip_rate_cases;
     // (a) diagnose with LIBRARY equals the pin.
     const base = outputs(LIBRARY);
-    for (const k of META.outputs) checkPin(cards(base[k]), PINS.diagnosis[k], `diagnose ${k} with LIBRARY`);
+    for (const k of META.outputs) checkCards(base[k], PINS.diagnosis[k], k);
 
     // (b) A library copy with office meeting_visits_per_day 1 → 2 and core_walks_base 2 → 3 (not in the run config).
     const lib2 = libWith({ meeting_visits_per_day: [1, 2], core_walks_base: [2, 3] });

@@ -1,0 +1,687 @@
+{
+  "schema_version": "1.0",
+  "id": "access-matrix",
+  "name": "Access groups matrix",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "meta": {
+    "note": "Access-group gate fixture (test agent, gate-author; spec §13 P6 access.groups_reproduce_legacy_ladder, §1.4 \"Access groups\", §1.2 zones). One ground level; every room states its tag. Room groups by §1.4: a stated array is used as stated (concierge: [visitor, courier]); otherwise the classes >= L of the room class L (stated, or the tag default) plus the library extra_groups[tag] (step 3: parcel-room + courier); the four new residential tags default to [resident, staff]. Tag classes (§1.4 table): corridor / lobby public, parcel-room occupant (the table lists \"occupant / staff\" for parcel-room, loading: read parcel-room occupant, loading staff, A), unit invited, amenity occupant; staffroom states \"staff\". A zone uses its room's groups (z-lobby-lounge -> lobby). Actor groups (§1.4): legacy class C -> {C}; resident {invited, resident}; courier {public, courier}; residential visitor {public, visitor}.",
+    "groups": {
+      "corr": [
+        "public",
+        "occupant",
+        "invited",
+        "staff"
+      ],
+      "lobby": [
+        "public",
+        "occupant",
+        "invited",
+        "staff"
+      ],
+      "parcel": [
+        "occupant",
+        "invited",
+        "staff",
+        "courier"
+      ],
+      "laundry": [
+        "resident",
+        "staff"
+      ],
+      "garbage": [
+        "resident",
+        "staff"
+      ],
+      "bike": [
+        "resident",
+        "staff"
+      ],
+      "storage": [
+        "resident",
+        "staff"
+      ],
+      "unit": [
+        "invited",
+        "staff"
+      ],
+      "amenity": [
+        "occupant",
+        "invited",
+        "staff"
+      ],
+      "staffroom": [
+        "staff"
+      ],
+      "concierge": [
+        "visitor",
+        "courier"
+      ]
+    },
+    "actors": {
+      "courier": {
+        "access": "public",
+        "groups": [
+          "public",
+          "courier"
+        ]
+      },
+      "resident": {
+        "access": "invited",
+        "groups": [
+          "invited",
+          "resident"
+        ]
+      },
+      "residential-visitor": {
+        "access": "public",
+        "groups": [
+          "public",
+          "visitor"
+        ]
+      },
+      "public": {
+        "access": "public"
+      },
+      "occupant": {
+        "access": "occupant"
+      },
+      "invited": {
+        "access": "invited"
+      },
+      "staff": {
+        "access": "staff"
+      }
+    },
+    "admitted": {
+      "courier": [
+        "corr",
+        "lobby",
+        "parcel",
+        "concierge"
+      ],
+      "resident": [
+        "corr",
+        "lobby",
+        "parcel",
+        "laundry",
+        "garbage",
+        "bike",
+        "storage",
+        "unit",
+        "amenity"
+      ],
+      "residential-visitor": [
+        "corr",
+        "lobby",
+        "concierge"
+      ],
+      "public": [
+        "corr",
+        "lobby"
+      ],
+      "occupant": [
+        "corr",
+        "lobby",
+        "parcel",
+        "amenity"
+      ],
+      "invited": [
+        "corr",
+        "lobby",
+        "parcel",
+        "unit",
+        "amenity"
+      ],
+      "staff": [
+        "corr",
+        "lobby",
+        "parcel",
+        "laundry",
+        "garbage",
+        "bike",
+        "storage",
+        "unit",
+        "amenity",
+        "staffroom"
+      ]
+    },
+    "hand": "admitted[actor] = the rooms whose groups intersect the actor's groups (no invitation). Courier: corr, lobby (public), parcel (courier), concierge (stated array) -- \"public rooms and the parcel room only\" over the default-group rooms. Resident: every room except staffroom and concierge (laundry, garbage, bike, storage by the resident group; unit, parcel, amenity, corr, lobby by invited). With an invitation for a room, every actor is admitted to it.",
+    "errors": {
+      "E_ACCESS_GROUP": {
+        "why": "a stated group array with a group that is not an AccessGroup",
+        "patch": {
+          "room": "amenity",
+          "set": {
+            "access": [
+              "resident",
+              "tenant-a"
+            ]
+          }
+        }
+      },
+      "E_ZONE_OUTSIDE": {
+        "why": "zone polygon x 5..9 y 8..11: its centroid (7, 9.5) is in the lobby (x 0..8), the part x 8..9 is not (parcel room and outside)",
+        "patch": {
+          "zone": "z-lobby-lounge",
+          "set": {
+            "polygon": [
+              [
+                5,
+                8
+              ],
+              [
+                9,
+                8
+              ],
+              [
+                9,
+                11
+              ],
+              [
+                5,
+                11
+              ]
+            ]
+          }
+        }
+      },
+      "E_ZONE_PROGRAMME": {
+        "why": "programme unit (an anchor tag) and programme corridor (a circulation tag) on a zone",
+        "patch": {
+          "zone": "z-lobby-lounge",
+          "set": {
+            "programme": "unit"
+          }
+        },
+        "patch2": {
+          "zone": "z-lobby-lounge",
+          "set": {
+            "programme": "corridor"
+          }
+        }
+      }
+    }
+  },
+  "levels": [
+    {
+      "id": "L00",
+      "name": "Ground",
+      "elevation_m": 0,
+      "floor_to_floor_m": 3,
+      "kind": "ground"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "corr",
+      "level": "L00",
+      "label": "Corridor",
+      "tag": "corridor",
+      "polygon": [
+        [
+          0,
+          4
+        ],
+        [
+          40,
+          4
+        ],
+        [
+          40,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "lobby",
+      "level": "L00",
+      "label": "Lobby",
+      "tag": "lobby",
+      "polygon": [
+        [
+          0,
+          6
+        ],
+        [
+          8,
+          6
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          0,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "parcel",
+      "level": "L00",
+      "label": "Parcel Room",
+      "tag": "parcel-room",
+      "polygon": [
+        [
+          8,
+          6
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          8,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "laundry",
+      "level": "L00",
+      "label": "Laundry",
+      "tag": "laundry",
+      "polygon": [
+        [
+          12,
+          6
+        ],
+        [
+          16,
+          6
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          12,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "garbage",
+      "level": "L00",
+      "label": "Garbage Room",
+      "tag": "garbage-room",
+      "polygon": [
+        [
+          16,
+          6
+        ],
+        [
+          20,
+          6
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          16,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "bike",
+      "level": "L00",
+      "label": "Bike Room",
+      "tag": "bike-room",
+      "polygon": [
+        [
+          20,
+          6
+        ],
+        [
+          24,
+          6
+        ],
+        [
+          24,
+          10
+        ],
+        [
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "storage",
+      "level": "L00",
+      "label": "Storage",
+      "tag": "storage",
+      "polygon": [
+        [
+          24,
+          6
+        ],
+        [
+          28,
+          6
+        ],
+        [
+          28,
+          10
+        ],
+        [
+          24,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "unit",
+      "level": "L00",
+      "label": "Suite 101",
+      "tag": "unit",
+      "polygon": [
+        [
+          28,
+          6
+        ],
+        [
+          34,
+          6
+        ],
+        [
+          34,
+          12
+        ],
+        [
+          28,
+          12
+        ]
+      ],
+      "unit": {
+        "bedrooms": 1
+      }
+    },
+    {
+      "id": "amenity",
+      "level": "L00",
+      "label": "Lounge",
+      "tag": "amenity",
+      "polygon": [
+        [
+          34,
+          6
+        ],
+        [
+          40,
+          6
+        ],
+        [
+          40,
+          12
+        ],
+        [
+          34,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "staffroom",
+      "level": "L00",
+      "label": "Staff Room",
+      "tag": "other",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          0,
+          4
+        ]
+      ],
+      "access": "staff"
+    },
+    {
+      "id": "concierge",
+      "level": "L00",
+      "label": "Concierge",
+      "tag": "other",
+      "polygon": [
+        [
+          6,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          4
+        ],
+        [
+          6,
+          4
+        ]
+      ],
+      "access": [
+        "visitor",
+        "courier"
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "z-lobby-lounge",
+      "level": "L00",
+      "polygon": [
+        [
+          2,
+          8
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          2,
+          11
+        ]
+      ],
+      "tag": "waiting-area",
+      "programme": "amenity"
+    }
+  ],
+  "targets": [],
+  "obstacles": [],
+  "doors": [
+    {
+      "id": "d-street",
+      "level": "L00",
+      "segment": [
+        [
+          0,
+          4.2
+        ],
+        [
+          0,
+          5.8
+        ]
+      ]
+    },
+    {
+      "id": "d-lobby",
+      "level": "L00",
+      "segment": [
+        [
+          3.5,
+          6
+        ],
+        [
+          4.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-parcel",
+      "level": "L00",
+      "segment": [
+        [
+          9.5,
+          6
+        ],
+        [
+          10.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-laundry",
+      "level": "L00",
+      "segment": [
+        [
+          13.5,
+          6
+        ],
+        [
+          14.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-garbage",
+      "level": "L00",
+      "segment": [
+        [
+          17.5,
+          6
+        ],
+        [
+          18.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-bike",
+      "level": "L00",
+      "segment": [
+        [
+          21.5,
+          6
+        ],
+        [
+          22.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-storage",
+      "level": "L00",
+      "segment": [
+        [
+          25.5,
+          6
+        ],
+        [
+          26.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-unit",
+      "level": "L00",
+      "segment": [
+        [
+          30.5,
+          6
+        ],
+        [
+          31.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-amenity",
+      "level": "L00",
+      "segment": [
+        [
+          36.5,
+          6
+        ],
+        [
+          37.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "d-staffroom",
+      "level": "L00",
+      "segment": [
+        [
+          2.5,
+          4
+        ],
+        [
+          3.5,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "d-concierge",
+      "level": "L00",
+      "segment": [
+        [
+          8.5,
+          4
+        ],
+        [
+          9.5,
+          4
+        ]
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e1",
+      "level": "L00",
+      "door": "d-street",
+      "kind": "street",
+      "arrival_share": 1
+    }
+  ],
+  "service_points": [],
+  "vertical_links": []
+}

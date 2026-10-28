@@ -1,5 +1,5 @@
 {
- "note": "diagnosis.move_templates_and_variant_cards, templates (test agent, gate-author; spec 11.2 Preloaded moves). Each case: expandTemplate(template, stated plan, params) must equal expected (as a multiset of edits; numbers <= 1e-9, polygons as counter-clockwise cyclic sequences, door segments in either direction) and applyEditsStated(stated, expected) must return no error. The params are the gate author's (every placement choice the spec leaves open is a parameter). new_plan: the titles whose move must be {kind: \"new-plan\", note} with no edit list. title_templates: the template each plan-edit move title must carry (spec 11.2 table).",
+ "note": "diagnosis.move_templates_and_variant_cards, templates (test agent, gate-author; spec 11.2 Preloaded moves). Each case: expandTemplate(template, stated plan, params) must equal expected (as a multiset of edits; numbers <= 1e-9, polygons as counter-clockwise cyclic sequences, door segments in either direction) and applyEditsStated(stated, expected) must return no error. The params are the gate author's (every placement choice the spec leaves open is a parameter). new_plan: the titles whose move must be {kind: \"new-plan\", note} with no edit list. title_templates: the template each plan-edit move title must carry (spec 11.2 table). Housing amendment 5 (owner 2026-10-27; spec §13 \"Housing (R14 step 3)\"): the five §11.2 generic placement rules (add-opening, add-places, split-space, grow-room with unstated targets, add-amenity) are cases `rule-*` on the plans of fixtures/housing/placement-cases.json (`plan` + `plan_key`); title_templates: \"Split the largest\" -> split-space, \"Widen the door\" -> widen-door or add-opening (add-door renamed), \"Add … near\" and \"Add a second coffee point\" -> add-room or add-amenity (which generalises add-room). No move carries `manual` (retired).",
  "cases": [
   {
    "name": "grow-cafe-stated-seats",
@@ -407,6 +407,252 @@
     }
    ],
    "hand": "half width 0.8 m. Desk 09 (1.5,10) and 10 (4,10) are 0.5 m from the leg y = 10.5; desk 11 (6.5,10) lies on the leg x = 6.5. Every other desk is >= 2.5 m from the route; no elements."
+  },
+  {
+   "name": "rule-add-opening-geometry",
+   "problem_kind": "any problem kind with an add-opening move (e.g. pinch, through-dwell)",
+   "move": "Add an opening",
+   "template": "add-opening",
+   "plan": "housing/placement-cases.json",
+   "plan_key": "ao-geom",
+   "params": {
+    "room": "K",
+    "id": "K-o1"
+   },
+   "expected": [
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "K-o1",
+      "level": "L00",
+      "segment": [
+       [
+        5.9,
+        2
+       ],
+       [
+        7.1,
+        2
+       ]
+      ],
+      "kind": "opening"
+     }
+    }
+   ],
+   "hand": "K (cafe-kitchen, not enclosed) -> an opening 1.2 m. No edgeTraffic: the edge with the longest stretch shared with a circulation room. K edges (CCW [[3,2],[10,2],[10,8],[3,8]]): e0 y = 2, x 3..10 shared with C1 (corridor) 7 m; e1 x = 10, y 2..8 shared with C2 (corridor) 6 m; e2, e3 shared with nothing. -> e0, stretch x 3..10, midpoint x 6.5; opening x 5.9..7.1 on y = 2. Clamps: ends 2.9 / 2.9 m from the stretch ends (>= 0.5), no other threshold on that wall. (Same case as fixtures/housing/placement-cases.json add-opening-geometry; housing amendment 5.)"
+  },
+  {
+   "name": "rule-add-places-host-filter",
+   "problem_kind": "rooms",
+   "move": "Add 2–3 touch-down places next to each room",
+   "template": "add-places",
+   "plan": "housing/placement-cases.json",
+   "plan_key": "ap-host",
+   "params": {
+    "room": "M",
+    "N": 3,
+    "ids": [
+     "M-p1",
+     "M-p2",
+     "M-p3"
+    ]
+   },
+   "expected": [
+    {
+     "op": "add",
+     "kind": "target",
+     "entity": {
+      "id": "M-p1",
+      "level": "L00",
+      "point": [
+       7,
+       8.8
+      ],
+      "type": "seat",
+      "assignment": "shared"
+     }
+    },
+    {
+     "op": "add",
+     "kind": "target",
+     "entity": {
+      "id": "M-p2",
+      "level": "L00",
+      "point": [
+       6.2,
+       8.8
+      ],
+      "type": "seat",
+      "assignment": "shared"
+     }
+    },
+    {
+     "op": "add",
+     "kind": "target",
+     "entity": {
+      "id": "M-p3",
+      "level": "L00",
+      "point": [
+       5.4,
+       8.8
+      ],
+      "type": "seat",
+      "assignment": "shared"
+     }
+    }
+   ],
+   "hand": "R = M (meeting, class occupant -> groups {occupant, invited, staff}). Rooms joined to M by a passable threshold: C1 (circulation, excluded), H1 (print-aux, stated access staff -> groups {staff}, not the same groups: excluded although its shared boundary, 6 m, is the longest), H2 (cafe-kitchen, occupant -> same groups; shared boundary y = 8, x 4.6..9.4 = 4.8 m) -> host H2. Grid 0.8 m, rows parallel to the shared edge: y = 8.8, 9.6, 10.4, 11.2; columns at the stretch midpoint x 7.0 +- 0.8 k (the stretch length 4.8 = 6 x 0.8 puts the stretch ends on the same columns, so anchoring at an end gives the same grid): x 5.4, 6.2, 7.0, 7.8, 8.6 (inside the host inset 0.6 m: x 5.2..8.8, y 8.6..11.4). Excluded (< 0.8 m): (7.8, 8.8) 0.7 m from the column col1 (x 7.7..7.9, y 9.5..9.7); (5.4, 11.2) 0.5 m from the stated target h2-seat (5.0, 11.5). Order (distance to the shared edge, then along the edge from the midpoint, then x, then y): (7.0, 8.8) [0.8, 0], (6.2, 8.8) [0.8, 0.8], (5.4, 8.8) [0.8, 1.6; ties with (8.6, 8.8), lower x first]. The first N = 3 become shared seat targets. (Same case as fixtures/housing/placement-cases.json add-places-host-filter; housing amendment 5.)"
+  },
+  {
+   "name": "rule-split-space-toward-users",
+   "problem_kind": "amenity",
+   "move": "Split the largest meeting room and move half toward …",
+   "template": "split-space",
+   "plan": "housing/placement-cases.json",
+   "plan_key": "ss",
+   "params": {
+    "room": "M",
+    "capacity": 5,
+    "door_id": "M-b-d"
+   },
+   "expected": [
+    {
+     "op": "split",
+     "kind": "room",
+     "id": "M",
+     "line": [
+      [
+       3.6,
+       6
+      ],
+      [
+       3.6,
+       2
+      ]
+     ],
+     "room": {
+      "id": "M-b",
+      "tag": "meeting",
+      "capacity": 3
+     }
+    },
+    {
+     "op": "modify",
+     "kind": "room",
+     "id": "M",
+     "set": {
+      "capacity": 2
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "M-b-d",
+      "level": "L00",
+      "segment": [
+       [
+        5.85,
+        2
+       ],
+       [
+        6.75,
+        2
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "Frame of M (x 0..9, y 2..6) = M itself; long axis x, so the line is x = const. Users centroid: the office occupants use meeting; their anchor targets are the four desks in W, centroid (18.5, 6), east of M. Area fraction toward the users = ceil(5 / 2) / 5 = 0.6: the east part x c..9 with (9 - c) x 4 = 0.6 x 36 -> c = 3.6. Line = the chord of M at x = 3.6 (its two boundary crossings), directed so that the new part lies on its left: (3.6, 6) -> (3.6, 2) (direction (0, -4), left normal (+4, 0) = east). The new part gets id M-b, tag meeting, capacity ceil(5/2) = 3; M keeps floor(5/2) = 2. Then add-opening on M-b (geometry fallback): its edge y = 2, x 3.6..9 is shared with C1 (5.4 m; its east edge is shared with W, not circulation): midpoint 6.3, door 0.9 (meeting is enclosed) -> x 5.85..6.75; dM (x 1.0..1.9) is 3.95 m away. (Same case as fixtures/housing/placement-cases.json split-space-toward-users; housing amendment 5.)"
+  },
+  {
+   "name": "rule-grow-room-unstated-targets",
+   "problem_kind": "cafe",
+   "move": "Grow the café to about N seats (targets not stated)",
+   "template": "grow-room",
+   "plan": "housing/placement-cases.json",
+   "plan_key": "gr",
+   "params": {
+    "room": "K",
+    "N": 5
+   },
+   "expected": [
+    {
+     "op": "move_edge",
+     "kind": "room",
+     "id": "K",
+     "edge": 1,
+     "offset_m": 4
+    }
+   ],
+   "hand": "K (cafe-kitchen, 6 x 5 = 30 m2, no stated targets, no stated capacity): places = auto targets = capacity = floor(30 / 10) = 3 (cafe-kitchen density 10 m2/p, §8 T9). Edge shared longest with a non-circulation room: e1 x = 6, y 2..7 with W (open-plan) 5 m (e0 is shared with the corridor C1). Offset = (N - places) x (area / places) / edge length = (5 - 3) x 10 / 5 = 4 m. Applied: K x 0..10, y 2..7 = 50 m2 -> capacity floor(50 / 10) = 5 and 5 auto targets (re-derived by §1.2 at load); W loses the strip x 6..10, y 2..7 (its desks at x 13..14 stay). (Same case as fixtures/housing/placement-cases.json grow-room-unstated-targets; housing amendment 5.)"
+  },
+  {
+   "name": "rule-add-amenity-residential-parcel",
+   "problem_kind": "far / overfull (residential)",
+   "move": "Add a parcel room near the users",
+   "template": "add-amenity",
+   "plan": "housing/placement-cases.json",
+   "plan_key": "am-res",
+   "params": {
+    "programme": "parcel-room",
+    "level": "L00",
+    "label": "Parcel Room",
+    "id": "PR",
+    "door_id": "PR-d"
+   },
+   "expected": [
+    {
+     "op": "carve",
+     "kind": "room",
+     "from": "ST",
+     "room": {
+      "id": "PR",
+      "level": "L00",
+      "label": "Parcel Room",
+      "tag": "parcel-room",
+      "capacity": 2,
+      "polygon": [
+       [
+        7.5,
+        2
+       ],
+       [
+        10.5,
+        2
+       ],
+       [
+        10.5,
+        6
+       ],
+       [
+        7.5,
+        6
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "kind": "door",
+     "entity": {
+      "id": "PR-d",
+      "level": "L00",
+      "segment": [
+       [
+        8.55,
+        2
+       ],
+       [
+        9.45,
+        2
+       ]
+      ]
+     }
+    }
+   ],
+   "hand": "Residential X = parcel-room, 3.0 x 4.0 m, capacity 2 (§11.2 table; read as 3.0 along the wall, 4.0 into the parent, as the ADD_ROOM wc / cafe rows \"w x d\"; A). Users centroid: the residents use parcel-room; their anchor targets on L00 are the three stated unit targets (3, 11), (9, 11), (15, 11), equal rates -> (9, 11). The storage / other / amenity rooms: ST (storage, x 4..16, y 0..6; 5 m from (9, 11)) and O (other, x 18..24; 10.3 m) -> ST. Its wall nearest (9, 11): y = 6 (5 m; x = 4: 7.1 m, x = 16: 8.6 m, y = 0: 11 m). The rectangle is centred on the projection x 9 of the centroid on that wall: x 7.5..10.5, y 2..6 (carved from ST against that wall; ST keeps its door d-ST at x 13.5..14.5). Door 0.9 m centred on the new room's edge facing the parent (as add-room): y = 2, x 8.55..9.45. (Same case as fixtures/housing/placement-cases.json add-amenity-residential-parcel; housing amendment 5.)"
   }
  ],
  "new_plan": {
@@ -442,13 +688,14 @@
   [
    "^Split the largest ",
    [
-    "add-room"
+    "split-space"
    ]
   ],
   [
    "^Add a second coffee point",
    [
-    "add-room"
+    "add-room",
+    "add-amenity"
    ]
   ],
   [
@@ -467,7 +714,7 @@
    "^Widen the door",
    [
     "widen-door",
-    "add-door"
+    "add-opening"
    ]
   ],
   [
@@ -485,7 +732,8 @@
   [
    "^Add an? .* near ",
    [
-    "add-room"
+    "add-room",
+    "add-amenity"
    ]
   ]
  ]

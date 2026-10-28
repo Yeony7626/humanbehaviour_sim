@@ -5,6 +5,10 @@
 // thresholds.sight_by_kind, levels.multi_grade_loader, egress.street_exits_counted. (countline.* is p6-countlines.test.ts,
 // import.* is packages/ui/test/p6-import.test.ts, analyzer.* is tools/rhino/test_thresholds.py.)
 // Gate-author file (test agent): the coding agent builds against it and may not edit it or `fixtures/thresholds/*`.
+// Housing amendment 1 (owner 2026-10-27; spec §13 "Housing (R14 step 3)", "Gate-author amendments" 1): the residential-floor
+// frames + events pin is kept, re-pointed to the legacy-equivalent config (fixtures/housing/legacy-equivalent.json:
+// `residential.start_at_home: false`, every residential rate 0), which reproduces the pre-step-3 population, agenda and
+// journeys; its plan.hash and walkHash pins stay.
 //
 // API assumed (spec §6 names; shapes as read here, recorded in the gate-author report):
 //   loadPlan(json): Plan | LoaderError[]  — rule 13: `kind`, kind-only fields, levels[].grade, entrances[].exit and
@@ -53,6 +57,26 @@ const retiredPin = (v: unknown): boolean => {
 const checkPin = (actual: unknown, pin: unknown, msg: string) => { if (!retiredPin(pin)) expect(actual, msg).toEqual(pin); };
 const runAll = (s: Sim) => { while (!s.done) s.step(); return s; };
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Legacy-equivalent config (spec §2.3; housing amendment 1): `residential.start_at_home: false` and every residential rate
+ * (`rate_keys` of fixtures/housing/legacy-equivalent.json) 0 at the path where the resolved config holds it. Before the
+ * housing build the resolved config has no `residential` block, so only start_at_home is added (inert). */
+const LE = fx('housing/legacy-equivalent.json');
+function legacyEquivalent(partial: any): any {
+  const base = structuredClone(partial);
+  const res = (resolveConfig(structuredClone(base)) as any).residential;
+  const zero = (o: any): any => {
+    const out: Record<string, any> = {};
+    if (!isObj(o)) return out;
+    for (const [k, v] of Object.entries(o)) {
+      if (LE.rate_keys.includes(k) && typeof v === 'number') out[k] = 0;
+      else if (isObj(v)) { const z = zero(v); if (Object.keys(z).length) out[k] = z; }
+    }
+    return out;
+  };
+  return { ...base, residential: { ...zero(res), ...structuredClone(LE.partial.residential) } };
+}
+const runConfigOf = (f: string, pin: any) => (LE.runs.includes(f) ? legacyEquivalent(pin.config) : structuredClone(pin.config));
 type P = [number, number];
 const DT = 0.1;
 const PASSABLE = new Set(['door', 'opening', 'steps', 'ramp']);
@@ -126,12 +150,13 @@ describe('P6 step 1: thresholds, grade levels, exits (spec §13 P6)', () => {
     }
     expect(loaded, 'every pinned plan without an error list loaded').toBe(Object.values<any>(PINS.plans).filter((x) => !x.errors).length);
 
-    // (b) Seed 1, 1 h: SHA-256 of frames and of events equal the pins (config read from the pins file).
+    // (b) Seed 1, 1 h: SHA-256 of frames and of events equal the pins (config read from the pins file; residential-floor
+    // under the legacy-equivalent config, housing amendment 1).
     expect(Object.keys(PINS.runs).sort()).toEqual(['arch540-a-private-offices.json', 'arch540-b-open-benching.json', 'office-floor.json',
       'residential-floor.json', 'typical-floor-no-entrance.json', 'typical-floor-single.json']);
     const today: Record<string, [string, string]> = {}; // this head's logs: (c) compares against them while a pin is retired
     for (const [f, pin] of Object.entries<any>(PINS.runs)) {
-      const sim = runAll(createSim(load(fx('plans/' + f)), structuredClone(pin.config)));
+      const sim = runAll(createSim(load(fx('plans/' + f)), runConfigOf(f, pin)));
       today[f] = [sha(frameBytes(sim)), sha(eventBytes(sim))];
       checkPin(sim.log.count, pin.frames, `${f}: frames`);
       checkPin(sim.events.length, pin.events, `${f}: events`);

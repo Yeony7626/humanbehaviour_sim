@@ -1,0 +1,2374 @@
+{
+  "meta": {
+    "gate": "spec §13 P6 placement.generic_rules_hand_computed (packages/ui/test/p6-placement.test.ts) and housing amendment 5 (fixtures/plan-edits/move-templates.json); §11.2 \"Generic placement rules\"; tol §12 \"Placement-rule geometry vs hand values <= 1e-9 m\".",
+    "note": "Axis-aligned stated plans (one ground level, every room states its tag) and one case per clause of the §13 line. Each case: expandTemplate(rule, plans[plan_key] (or the file `plan`), params, ctx) must deep-equal `expected` (as a multiset of edits, numbers <= 1e-9, polygons as cyclic CCW sequences, door segments in either direction: the move-templates comparison), apply with no error (applyEditsStated + loadPlan), and push exactly the codes in `warnings` into ctx.warnings. expected null = no edit list (null or []).",
+    "readings": [
+      "Rule signature (§11.2): (stated, params, ctx?) -> Edit[]; called as expandTemplate(name, stated, params, ctx) of ui/src/whatif/templates.ts, where §14 puts \"the five rules\"; ctx = { edgeTraffic?: number[], warnings: string[] }, and W_PLACEMENT / W_TARGETS are pushed to ctx.warnings (the return type has no warning channel; A).",
+      "New entity ids are parameters (id, ids, door_id), as the existing templates (every placement choice the spec leaves open is a parameter); split-space uses the spec id <R>-b.",
+      "A door is written with no `kind` (a stated door), an opening with kind \"opening\"; width_m is not written (= segment length).",
+      "split-space line = the chord of R (its two boundary crossings), directed so the new part lies on its left (§11.2 split op).",
+      "add-places grid columns sit on the stretch midpoint +- 0.8 k; the fixtures make the stretch ends fall on the same columns.",
+      "add-amenity residential: w x d read as along x into; centred on the projection of the users centroid on the parent wall nearest it; door as add-room (0.9 m, centred on the edge facing the parent)."
+    ]
+  },
+  "plans": {
+    "ao-geom": {
+      "schema_version": "1.0",
+      "id": "ao-geom",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C1",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "C2",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              10,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              10,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "K",
+          "level": "L00",
+          "label": "Kitchen",
+          "tag": "cafe-kitchen",
+          "polygon": [
+            [
+              3,
+              2
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              10,
+              8
+            ],
+            [
+              3,
+              8
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        },
+        {
+          "id": "o-c1c2",
+          "level": "L00",
+          "segment": [
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              2
+            ]
+          ],
+          "kind": "opening"
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "ao-res": {
+      "schema_version": "1.0",
+      "id": "ao-res",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              16,
+              0
+            ],
+            [
+              16,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "Lr",
+          "level": "L00",
+          "label": "Laundry",
+          "tag": "laundry",
+          "polygon": [
+            [
+              2,
+              2
+            ],
+            [
+              8,
+              2
+            ],
+            [
+              8,
+              6
+            ],
+            [
+              2,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "Am",
+          "level": "L00",
+          "label": "Lounge",
+          "tag": "amenity",
+          "polygon": [
+            [
+              10,
+              2
+            ],
+            [
+              16,
+              2
+            ],
+            [
+              16,
+              6
+            ],
+            [
+              10,
+              6
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "ao-clamp": {
+      "schema_version": "1.0",
+      "id": "ao-clamp",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C1",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "M",
+          "level": "L00",
+          "label": "Meeting Room",
+          "tag": "meeting",
+          "polygon": [
+            [
+              0,
+              2
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "capacity": 6
+        }
+      ],
+      "zones": [],
+      "targets": [],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        },
+        {
+          "id": "dM",
+          "level": "L00",
+          "segment": [
+            [
+              3.8,
+              2
+            ],
+            [
+              4.7,
+              2
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "ao-nofit": {
+      "schema_version": "1.0",
+      "id": "ao-nofit",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C1",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "T",
+          "level": "L00",
+          "label": "WC",
+          "tag": "wc",
+          "polygon": [
+            [
+              0,
+              2
+            ],
+            [
+              1.6,
+              2
+            ],
+            [
+              1.6,
+              4
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "ap-host": {
+      "schema_version": "1.0",
+      "id": "ap-host",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C1",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "M",
+          "level": "L00",
+          "label": "Meeting Room",
+          "tag": "meeting",
+          "polygon": [
+            [
+              4,
+              2
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              10,
+              8
+            ],
+            [
+              4,
+              8
+            ]
+          ],
+          "capacity": 6
+        },
+        {
+          "id": "H1",
+          "level": "L00",
+          "label": "Print",
+          "tag": "print-aux",
+          "polygon": [
+            [
+              10,
+              2
+            ],
+            [
+              16,
+              2
+            ],
+            [
+              16,
+              8
+            ],
+            [
+              10,
+              8
+            ]
+          ],
+          "access": "staff"
+        },
+        {
+          "id": "H2",
+          "level": "L00",
+          "label": "Kitchen",
+          "tag": "cafe-kitchen",
+          "polygon": [
+            [
+              4.6,
+              8
+            ],
+            [
+              9.4,
+              8
+            ],
+            [
+              9.4,
+              12
+            ],
+            [
+              4.6,
+              12
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [
+        {
+          "id": "h2-seat",
+          "level": "L00",
+          "point": [
+            5,
+            11.5
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "col1",
+          "level": "L00",
+          "polygon": [
+            [
+              7.7,
+              9.5
+            ],
+            [
+              7.9,
+              9.5
+            ],
+            [
+              7.9,
+              9.7
+            ],
+            [
+              7.7,
+              9.7
+            ]
+          ],
+          "height_m": 2.7
+        }
+      ],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        },
+        {
+          "id": "dM",
+          "level": "L00",
+          "segment": [
+            [
+              6.5,
+              2
+            ],
+            [
+              7.5,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "dM-H1",
+          "level": "L00",
+          "segment": [
+            [
+              10,
+              4.5
+            ],
+            [
+              10,
+              5.5
+            ]
+          ]
+        },
+        {
+          "id": "dM-H2",
+          "level": "L00",
+          "segment": [
+            [
+              6.5,
+              8
+            ],
+            [
+              7.5,
+              8
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "ap-short": {
+      "schema_version": "1.0",
+      "id": "ap-short",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C1",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "M",
+          "level": "L00",
+          "label": "Meeting Room",
+          "tag": "meeting",
+          "polygon": [
+            [
+              0,
+              2
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "capacity": 4
+        },
+        {
+          "id": "H",
+          "level": "L00",
+          "label": "Kitchen",
+          "tag": "cafe-kitchen",
+          "polygon": [
+            [
+              6,
+              2
+            ],
+            [
+              8.4,
+              2
+            ],
+            [
+              8.4,
+              3.6
+            ],
+            [
+              6,
+              3.6
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [
+        {
+          "id": "h-seat",
+          "level": "L00",
+          "point": [
+            8.2,
+            2.2
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        }
+      ],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        },
+        {
+          "id": "dM",
+          "level": "L00",
+          "segment": [
+            [
+              2.5,
+              2
+            ],
+            [
+              3.5,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "dM-H",
+          "level": "L00",
+          "segment": [
+            [
+              6,
+              2.4
+            ],
+            [
+              6,
+              3.2
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "ss": {
+      "schema_version": "1.0",
+      "id": "ss",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C1",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              24,
+              0
+            ],
+            [
+              24,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "M",
+          "level": "L00",
+          "label": "Meeting Room",
+          "tag": "meeting",
+          "polygon": [
+            [
+              0,
+              2
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              9,
+              6
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "capacity": 5
+        },
+        {
+          "id": "W",
+          "level": "L00",
+          "label": "Workstations",
+          "tag": "open-plan",
+          "polygon": [
+            [
+              9,
+              2
+            ],
+            [
+              21,
+              2
+            ],
+            [
+              21,
+              10
+            ],
+            [
+              9,
+              10
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [
+        {
+          "id": "w-desk-1",
+          "level": "L00",
+          "point": [
+            18,
+            5
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "w-desk-2",
+          "level": "L00",
+          "point": [
+            19,
+            5
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "w-desk-3",
+          "level": "L00",
+          "point": [
+            18,
+            7
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "w-desk-4",
+          "level": "L00",
+          "point": [
+            19,
+            7
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        }
+      ],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        },
+        {
+          "id": "dM",
+          "level": "L00",
+          "segment": [
+            [
+              1,
+              2
+            ],
+            [
+              1.9,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "dW",
+          "level": "L00",
+          "segment": [
+            [
+              14,
+              2
+            ],
+            [
+              15.2,
+              2
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "gr": {
+      "schema_version": "1.0",
+      "id": "gr",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C1",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "K",
+          "level": "L00",
+          "label": "Kitchen",
+          "tag": "cafe-kitchen",
+          "polygon": [
+            [
+              0,
+              2
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              0,
+              7
+            ]
+          ]
+        },
+        {
+          "id": "W",
+          "level": "L00",
+          "label": "Workstations",
+          "tag": "open-plan",
+          "polygon": [
+            [
+              6,
+              2
+            ],
+            [
+              16,
+              2
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              6,
+              10
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [
+        {
+          "id": "w-desk-1",
+          "level": "L00",
+          "point": [
+            13,
+            5
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "w-desk-2",
+          "level": "L00",
+          "point": [
+            14,
+            5
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "w-desk-3",
+          "level": "L00",
+          "point": [
+            13,
+            7
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "w-desk-4",
+          "level": "L00",
+          "point": [
+            14,
+            7
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        }
+      ],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              0.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ]
+        },
+        {
+          "id": "dK",
+          "level": "L00",
+          "segment": [
+            [
+              2.5,
+              2
+            ],
+            [
+              3.5,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "dW",
+          "level": "L00",
+          "segment": [
+            [
+              12,
+              2
+            ],
+            [
+              13.2,
+              2
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "am-res": {
+      "schema_version": "1.0",
+      "id": "am-res",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              6
+            ],
+            [
+              24,
+              6
+            ],
+            [
+              24,
+              8
+            ],
+            [
+              0,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "U1",
+          "level": "L00",
+          "label": "Suite 101",
+          "tag": "unit",
+          "polygon": [
+            [
+              0,
+              8
+            ],
+            [
+              6,
+              8
+            ],
+            [
+              6,
+              14
+            ],
+            [
+              0,
+              14
+            ]
+          ],
+          "unit": {
+            "bedrooms": 1
+          }
+        },
+        {
+          "id": "U2",
+          "level": "L00",
+          "label": "Suite 102",
+          "tag": "unit",
+          "polygon": [
+            [
+              6,
+              8
+            ],
+            [
+              12,
+              8
+            ],
+            [
+              12,
+              14
+            ],
+            [
+              6,
+              14
+            ]
+          ],
+          "unit": {
+            "bedrooms": 1
+          }
+        },
+        {
+          "id": "U3",
+          "level": "L00",
+          "label": "Suite 103",
+          "tag": "unit",
+          "polygon": [
+            [
+              12,
+              8
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              18,
+              14
+            ],
+            [
+              12,
+              14
+            ]
+          ],
+          "unit": {
+            "bedrooms": 1
+          }
+        },
+        {
+          "id": "ST",
+          "level": "L00",
+          "label": "Storage",
+          "tag": "storage",
+          "polygon": [
+            [
+              4,
+              0
+            ],
+            [
+              16,
+              0
+            ],
+            [
+              16,
+              6
+            ],
+            [
+              4,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "O",
+          "level": "L00",
+          "label": "Service",
+          "tag": "other",
+          "polygon": [
+            [
+              18,
+              0
+            ],
+            [
+              24,
+              0
+            ],
+            [
+              24,
+              6
+            ],
+            [
+              18,
+              6
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [
+        {
+          "id": "U1-home",
+          "level": "L00",
+          "point": [
+            3,
+            11
+          ],
+          "type": "seat",
+          "assignment": "assigned"
+        },
+        {
+          "id": "U2-home",
+          "level": "L00",
+          "point": [
+            9,
+            11
+          ],
+          "type": "seat",
+          "assignment": "assigned"
+        },
+        {
+          "id": "U3-home",
+          "level": "L00",
+          "point": [
+            15,
+            11
+          ],
+          "type": "seat",
+          "assignment": "assigned"
+        }
+      ],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              6.2
+            ],
+            [
+              0,
+              7.8
+            ]
+          ]
+        },
+        {
+          "id": "d-U1",
+          "level": "L00",
+          "segment": [
+            [
+              2.5,
+              8
+            ],
+            [
+              3.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "d-U2",
+          "level": "L00",
+          "segment": [
+            [
+              8.5,
+              8
+            ],
+            [
+              9.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "d-U3",
+          "level": "L00",
+          "segment": [
+            [
+              14.5,
+              8
+            ],
+            [
+              15.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "d-ST",
+          "level": "L00",
+          "segment": [
+            [
+              13.5,
+              6
+            ],
+            [
+              14.5,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "d-O",
+          "level": "L00",
+          "segment": [
+            [
+              20.5,
+              6
+            ],
+            [
+              21.5,
+              6
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    },
+    "am-res-none": {
+      "schema_version": "1.0",
+      "id": "am-res-none",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              6
+            ],
+            [
+              24,
+              6
+            ],
+            [
+              24,
+              8
+            ],
+            [
+              0,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "U1",
+          "level": "L00",
+          "label": "Suite 101",
+          "tag": "unit",
+          "polygon": [
+            [
+              0,
+              8
+            ],
+            [
+              6,
+              8
+            ],
+            [
+              6,
+              14
+            ],
+            [
+              0,
+              14
+            ]
+          ],
+          "unit": {
+            "bedrooms": 1
+          }
+        },
+        {
+          "id": "U2",
+          "level": "L00",
+          "label": "Suite 102",
+          "tag": "unit",
+          "polygon": [
+            [
+              6,
+              8
+            ],
+            [
+              12,
+              8
+            ],
+            [
+              12,
+              14
+            ],
+            [
+              6,
+              14
+            ]
+          ],
+          "unit": {
+            "bedrooms": 1
+          }
+        },
+        {
+          "id": "U3",
+          "level": "L00",
+          "label": "Suite 103",
+          "tag": "unit",
+          "polygon": [
+            [
+              12,
+              8
+            ],
+            [
+              18,
+              8
+            ],
+            [
+              18,
+              14
+            ],
+            [
+              12,
+              14
+            ]
+          ],
+          "unit": {
+            "bedrooms": 1
+          }
+        }
+      ],
+      "zones": [],
+      "targets": [
+        {
+          "id": "U1-home",
+          "level": "L00",
+          "point": [
+            3,
+            11
+          ],
+          "type": "seat",
+          "assignment": "assigned"
+        },
+        {
+          "id": "U2-home",
+          "level": "L00",
+          "point": [
+            9,
+            11
+          ],
+          "type": "seat",
+          "assignment": "assigned"
+        },
+        {
+          "id": "U3-home",
+          "level": "L00",
+          "point": [
+            15,
+            11
+          ],
+          "type": "seat",
+          "assignment": "assigned"
+        }
+      ],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              6.2
+            ],
+            [
+              0,
+              7.8
+            ]
+          ]
+        },
+        {
+          "id": "d-U1",
+          "level": "L00",
+          "segment": [
+            [
+              2.5,
+              8
+            ],
+            [
+              3.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "d-U2",
+          "level": "L00",
+          "segment": [
+            [
+              8.5,
+              8
+            ],
+            [
+              9.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "d-U3",
+          "level": "L00",
+          "segment": [
+            [
+              14.5,
+              8
+            ],
+            [
+              15.5,
+              8
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "add-opening-geometry",
+      "rule": "add-opening",
+      "plan_key": "ao-geom",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                5.9,
+                2
+              ],
+              [
+                7.1,
+                2
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "K (cafe-kitchen, not enclosed) -> an opening 1.2 m. No edgeTraffic: the edge with the longest stretch shared with a circulation room. K edges (CCW [[3,2],[10,2],[10,8],[3,8]]): e0 y = 2, x 3..10 shared with C1 (corridor) 7 m; e1 x = 10, y 2..8 shared with C2 (corridor) 6 m; e2, e3 shared with nothing. -> e0, stretch x 3..10, midpoint x 6.5; opening x 5.9..7.1 on y = 2. Clamps: ends 2.9 / 2.9 m from the stretch ends (>= 0.5), no other threshold on that wall."
+    },
+    {
+      "name": "add-opening-edge-traffic",
+      "rule": "add-opening",
+      "plan_key": "ao-geom",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          5,
+          40,
+          0,
+          0
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                10,
+                4.4
+              ],
+              [
+                10,
+                5.6
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "edgeTraffic per K edge [5, 40, 0, 0] -> e1 (x = 10, y 2..8), the stretch shared with C2, 6 m; ctx carries counts only (spec §11.2: \"for each room edge, the count of ... chords\"), so no chord crossing points reach the rule and the centre is the stretch midpoint y 5 (gate-author reading, A; the \"mean crossing point\" clause needs chord positions in ctx, sent back to the owner). Opening 1.2 m: y 4.4..5.6 on x = 10."
+    },
+    {
+      "name": "add-opening-laundry-door",
+      "rule": "add-opening",
+      "plan_key": "ao-res",
+      "params": {
+        "room": "Lr",
+        "id": "Lr-d1"
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "Lr-d1",
+            "level": "L00",
+            "segment": [
+              [
+                4.55,
+                2
+              ],
+              [
+                5.45,
+                2
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Lr (laundry, enclosed in the §11.2 list) -> a door 0.9 m (no kind key: a stated door). e0 y = 2, x 2..8 shared with C (corridor) 6 m, the only circulation stretch; midpoint x 5 -> x 4.55..5.45."
+    },
+    {
+      "name": "add-opening-amenity-opening",
+      "rule": "add-opening",
+      "plan_key": "ao-res",
+      "params": {
+        "room": "Am",
+        "id": "Am-o1"
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "Am-o1",
+            "level": "L00",
+            "segment": [
+              [
+                12.4,
+                2
+              ],
+              [
+                13.6,
+                2
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Am (amenity, not enclosed) -> an opening 1.2 m. e0 y = 2, x 10..16 shared with C 6 m; midpoint x 13 -> x 12.4..13.6."
+    },
+    {
+      "name": "add-opening-threshold-clamp",
+      "rule": "add-opening",
+      "plan_key": "ao-clamp",
+      "params": {
+        "room": "M",
+        "id": "M-d2"
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "M-d2",
+            "level": "L00",
+            "segment": [
+              [
+                5.7,
+                2
+              ],
+              [
+                6.6,
+                2
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "M (meeting, enclosed) -> door 0.9 m. Stretch e0 y = 2, x 0..9 (shared with C1, 9 m), midpoint 4.5 -> x 4.05..4.95, which overlaps the existing door dM x 3.8..4.7 on that wall. Clamp: >= 1.0 m from dM -> either end <= 2.8 (x 1.9..2.8, centre shift 2.15) or start >= 5.7 (x 5.7..6.6, shift 1.65). The smaller shift, which is also the side away from dM (dM centre 4.25 < 4.5): x 5.7..6.6. Its ends are 5.7 and 2.4 m from the stretch ends (>= 0.5)."
+    },
+    {
+      "name": "add-opening-no-fit",
+      "rule": "add-opening",
+      "plan_key": "ao-nofit",
+      "params": {
+        "room": "T",
+        "id": "T-d1"
+      },
+      "expected": [],
+      "warnings": [
+        "W_PLACEMENT"
+      ],
+      "hand": "T (wc, enclosed) -> door 0.9 m. Its only circulation stretch is e0 y = 2, x 0..1.6 (1.6 m); the end clamp needs 0.9 + 2 x 0.5 = 1.9 m. It cannot fit: no edit, W_PLACEMENT."
+    },
+    {
+      "name": "add-places-host-filter",
+      "rule": "add-places",
+      "plan_key": "ap-host",
+      "params": {
+        "room": "M",
+        "N": 3,
+        "ids": [
+          "M-p1",
+          "M-p2",
+          "M-p3"
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "target",
+          "entity": {
+            "id": "M-p1",
+            "level": "L00",
+            "point": [
+              7,
+              8.8
+            ],
+            "type": "seat",
+            "assignment": "shared"
+          }
+        },
+        {
+          "op": "add",
+          "kind": "target",
+          "entity": {
+            "id": "M-p2",
+            "level": "L00",
+            "point": [
+              6.2,
+              8.8
+            ],
+            "type": "seat",
+            "assignment": "shared"
+          }
+        },
+        {
+          "op": "add",
+          "kind": "target",
+          "entity": {
+            "id": "M-p3",
+            "level": "L00",
+            "point": [
+              5.4,
+              8.8
+            ],
+            "type": "seat",
+            "assignment": "shared"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "R = M (meeting, class occupant -> groups {occupant, invited, staff}). Rooms joined to M by a passable threshold: C1 (circulation, excluded), H1 (print-aux, stated access staff -> groups {staff}, not the same groups: excluded although its shared boundary, 6 m, is the longest), H2 (cafe-kitchen, occupant -> same groups; shared boundary y = 8, x 4.6..9.4 = 4.8 m) -> host H2. Grid 0.8 m, rows parallel to the shared edge: y = 8.8, 9.6, 10.4, 11.2; columns at the stretch midpoint x 7.0 +- 0.8 k (the stretch length 4.8 = 6 x 0.8 puts the stretch ends on the same columns, so anchoring at an end gives the same grid): x 5.4, 6.2, 7.0, 7.8, 8.6 (inside the host inset 0.6 m: x 5.2..8.8, y 8.6..11.4). Excluded (< 0.8 m): (7.8, 8.8) 0.7 m from the column col1 (x 7.7..7.9, y 9.5..9.7); (5.4, 11.2) 0.5 m from the stated target h2-seat (5.0, 11.5). Order (distance to the shared edge, then along the edge from the midpoint, then x, then y): (7.0, 8.8) [0.8, 0], (6.2, 8.8) [0.8, 0.8], (5.4, 8.8) [0.8, 1.6; ties with (8.6, 8.8), lower x first]. The first N = 3 become shared seat targets."
+    },
+    {
+      "name": "add-places-w-targets",
+      "rule": "add-places",
+      "plan_key": "ap-short",
+      "params": {
+        "room": "M",
+        "N": 3,
+        "ids": [
+          "M-p1",
+          "M-p2",
+          "M-p3"
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "target",
+          "entity": {
+            "id": "M-p1",
+            "level": "L00",
+            "point": [
+              6.8,
+              2.8
+            ],
+            "type": "seat",
+            "assignment": "shared"
+          }
+        },
+        {
+          "op": "add",
+          "kind": "target",
+          "entity": {
+            "id": "M-p2",
+            "level": "L00",
+            "point": [
+              7.6,
+              2.8
+            ],
+            "type": "seat",
+            "assignment": "shared"
+          }
+        }
+      ],
+      "warnings": [
+        "W_TARGETS"
+      ],
+      "hand": "Host H (cafe-kitchen, same groups as M, joined by dM-H): shared stretch x = 6, y 2..3.6 (1.6 m), midpoint y 2.8. Rows parallel to it: x = 6.8, 7.6 (host inset 0.6 m: x 6.6..7.8, y 2.6..3.0); columns y 2.8 +- 0.8 k -> only 2.8 inside the inset (2.0 and 3.6 are outside; anchoring at the stretch end y 2.0 gives the same column). Points (6.8, 2.8), (7.6, 2.8); the stated target h-seat (8.2, 2.2) is 0.85 m from the nearer. 2 < N = 3: two targets and W_TARGETS."
+    },
+    {
+      "name": "split-space-toward-users",
+      "rule": "split-space",
+      "plan_key": "ss",
+      "params": {
+        "room": "M",
+        "capacity": 5,
+        "door_id": "M-b-d"
+      },
+      "expected": [
+        {
+          "op": "split",
+          "kind": "room",
+          "id": "M",
+          "line": [
+            [
+              3.6,
+              6
+            ],
+            [
+              3.6,
+              2
+            ]
+          ],
+          "room": {
+            "id": "M-b",
+            "tag": "meeting",
+            "capacity": 3
+          }
+        },
+        {
+          "op": "modify",
+          "kind": "room",
+          "id": "M",
+          "set": {
+            "capacity": 2
+          }
+        },
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "M-b-d",
+            "level": "L00",
+            "segment": [
+              [
+                5.85,
+                2
+              ],
+              [
+                6.75,
+                2
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Frame of M (x 0..9, y 2..6) = M itself; long axis x, so the line is x = const. Users centroid: the office occupants use meeting; their anchor targets are the four desks in W, centroid (18.5, 6), east of M. Area fraction toward the users = ceil(5 / 2) / 5 = 0.6: the east part x c..9 with (9 - c) x 4 = 0.6 x 36 -> c = 3.6. Line = the chord of M at x = 3.6 (its two boundary crossings), directed so that the new part lies on its left: (3.6, 6) -> (3.6, 2) (direction (0, -4), left normal (+4, 0) = east). The new part gets id M-b, tag meeting, capacity ceil(5/2) = 3; M keeps floor(5/2) = 2. Then add-opening on M-b (geometry fallback): its edge y = 2, x 3.6..9 is shared with C1 (5.4 m; its east edge is shared with W, not circulation): midpoint 6.3, door 0.9 (meeting is enclosed) -> x 5.85..6.75; dM (x 1.0..1.9) is 3.95 m away."
+    },
+    {
+      "name": "grow-room-unstated-targets",
+      "rule": "grow-room",
+      "plan_key": "gr",
+      "params": {
+        "room": "K",
+        "N": 5
+      },
+      "expected": [
+        {
+          "op": "move_edge",
+          "kind": "room",
+          "id": "K",
+          "edge": 1,
+          "offset_m": 4
+        }
+      ],
+      "warnings": [],
+      "rederived": {
+        "room": "K",
+        "capacity": 5,
+        "targets": 5
+      },
+      "hand": "K (cafe-kitchen, 6 x 5 = 30 m2, no stated targets, no stated capacity): places = auto targets = capacity = floor(30 / 10) = 3 (cafe-kitchen density 10 m2/p, §8 T9). Edge shared longest with a non-circulation room: e1 x = 6, y 2..7 with W (open-plan) 5 m (e0 is shared with the corridor C1). Offset = (N - places) x (area / places) / edge length = (5 - 3) x 10 / 5 = 4 m. Applied: K x 0..10, y 2..7 = 50 m2 -> capacity floor(50 / 10) = 5 and 5 auto targets (re-derived by §1.2 at load); W loses the strip x 6..10, y 2..7 (its desks at x 13..14 stay)."
+    },
+    {
+      "name": "add-amenity-office-wc",
+      "rule": "add-amenity",
+      "plan": "plan-edits/office-floor-stated.json",
+      "params": {
+        "programme": "wc",
+        "level": "L01",
+        "pin": [
+          1,
+          12
+        ],
+        "label": "WC 2",
+        "id": "L01-wc2",
+        "door_id": "L01-d-wc2"
+      },
+      "expected": [
+        {
+          "op": "carve",
+          "kind": "room",
+          "from": "L01-work",
+          "room": {
+            "id": "L01-wc2",
+            "level": "L01",
+            "label": "WC 2",
+            "tag": "wc",
+            "capacity": 1,
+            "polygon": [
+              [
+                0,
+                11.1
+              ],
+              [
+                2.2,
+                11.1
+              ],
+              [
+                2.2,
+                12.9
+              ],
+              [
+                0,
+                12.9
+              ]
+            ]
+          }
+        },
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "L01-d-wc2",
+            "level": "L01",
+            "segment": [
+              [
+                2.2,
+                11.55
+              ],
+              [
+                2.2,
+                12.45
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Office X = wc: ADD_ROOM verbatim (§11.2 add-amenity, \"Office: as today\"): the expansion equals the add-room case add-wc of fixtures/plan-edits/move-templates.json with the same pin, ids and label (pin (1, 12) in L01-work; nearest wall x = 0 (1.0 m; y = 16 is 4). Rectangle w 1.8 along the wall centred on y 12: y 11.1-12.9, depth 2.2: x 0-2.2. Door 0.9 m centred on the edge x = 2.2: y 11.55-12.45. No desk inside (nearest desks y 10 and 14).)"
+    },
+    {
+      "name": "add-amenity-residential-parcel",
+      "rule": "add-amenity",
+      "plan_key": "am-res",
+      "params": {
+        "programme": "parcel-room",
+        "level": "L00",
+        "label": "Parcel Room",
+        "id": "PR",
+        "door_id": "PR-d"
+      },
+      "expected": [
+        {
+          "op": "carve",
+          "kind": "room",
+          "from": "ST",
+          "room": {
+            "id": "PR",
+            "level": "L00",
+            "label": "Parcel Room",
+            "tag": "parcel-room",
+            "capacity": 2,
+            "polygon": [
+              [
+                7.5,
+                2
+              ],
+              [
+                10.5,
+                2
+              ],
+              [
+                10.5,
+                6
+              ],
+              [
+                7.5,
+                6
+              ]
+            ]
+          }
+        },
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "PR-d",
+            "level": "L00",
+            "segment": [
+              [
+                8.55,
+                2
+              ],
+              [
+                9.45,
+                2
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Residential X = parcel-room, 3.0 x 4.0 m, capacity 2 (§11.2 table; read as 3.0 along the wall, 4.0 into the parent, as the ADD_ROOM wc / cafe rows \"w x d\"; A). Users centroid: the residents use parcel-room; their anchor targets on L00 are the three stated unit targets (3, 11), (9, 11), (15, 11), equal rates -> (9, 11). The storage / other / amenity rooms: ST (storage, x 4..16, y 0..6; 5 m from (9, 11)) and O (other, x 18..24; 10.3 m) -> ST. Its wall nearest (9, 11): y = 6 (5 m; x = 4: 7.1 m, x = 16: 8.6 m, y = 0: 11 m). The rectangle is centred on the projection x 9 of the centroid on that wall: x 7.5..10.5, y 2..6 (carved from ST against that wall; ST keeps its door d-ST at x 13.5..14.5). Door 0.9 m centred on the new room's edge facing the parent (as add-room): y = 2, x 8.55..9.45."
+    },
+    {
+      "name": "add-amenity-residential-garbage",
+      "rule": "add-amenity",
+      "plan_key": "am-res",
+      "params": {
+        "programme": "garbage-room",
+        "level": "L00",
+        "label": "Garbage Room",
+        "id": "GR",
+        "door_id": "GR-d"
+      },
+      "expected": [
+        {
+          "op": "carve",
+          "kind": "room",
+          "from": "ST",
+          "room": {
+            "id": "GR",
+            "level": "L00",
+            "label": "Garbage Room",
+            "tag": "garbage-room",
+            "capacity": 1,
+            "polygon": [
+              [
+                7.8,
+                3
+              ],
+              [
+                10.2,
+                3
+              ],
+              [
+                10.2,
+                6
+              ],
+              [
+                7.8,
+                6
+              ]
+            ]
+          }
+        },
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "GR-d",
+            "level": "L00",
+            "segment": [
+              [
+                8.55,
+                3
+              ],
+              [
+                9.45,
+                3
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Residential X = garbage-room, 2.4 x 3.0 m, capacity 1: as the parcel case, centred on x 9 against ST's wall y = 6: x 7.8..10.2, y 3..6; door 0.9 m on y = 3, x 8.55..9.45."
+    },
+    {
+      "name": "add-amenity-residential-new-plan",
+      "rule": "add-amenity",
+      "plan_key": "am-res-none",
+      "params": {
+        "programme": "laundry",
+        "level": "L00",
+        "label": "Laundry",
+        "id": "LA",
+        "door_id": "LA-d"
+      },
+      "expected": null,
+      "warnings": [],
+      "hand": "No storage, other or amenity room on L00: the rule gives no edit list and the move is new-plan (§11.2 add-amenity \"if there is none, new-plan\"). The rule result is null or [] (gate-author reading, A)."
+    }
+  ]
+}
