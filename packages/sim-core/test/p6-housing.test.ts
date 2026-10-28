@@ -20,7 +20,7 @@
 //     activity, §9 rule step 1) and reports dropped trips as warnings starting `W_TRIP_DROPPED` that name the activity id;
 //     W_NO_DESTINATION likewise (generation warnings or sim.warnings).
 //   A residential trip is an agenda Goal carrying `activity: <id>` (a laundry session = three such goals); it starts when the
-//     preceding goal's `until_s` passes. A residential visitor or courier is a ScriptedActor carrying `activity: <id>` (ids
+//     preceding goal's `until_s` passes. A mail check merged with a parcel pickup (§9) is one goal and one dwell (A). A residential visitor or courier is a ScriptedActor carrying `activity: <id>` (ids
 //     after every legacy actor, §5). The anchor (legacy) actors are the prefix of `actors`.
 //   dwell records gain `zone?` (§9). A desk / home dwell has no `zone` key.
 //   egressPlaces(plan, config) rows {level, point, exit: {m, ...} | null}: residential origins = unit entry doors + the

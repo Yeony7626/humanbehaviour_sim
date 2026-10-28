@@ -32,8 +32,10 @@
       },
       "kamenity": {
         "n": 2,
-        "opts": {},
-        "note": "n = stated capacity 2 (n_req); count of the targets the candidate adds (residential kit places are equipment targets, or seats for the sofa group)."
+        "opts": {
+          "max_candidates": 40
+        },
+        "note": "n = stated capacity 2 (n_req); count of the targets the candidate adds (residential kit places are equipment targets, or seats for the sofa group). opts max_candidates 40: the default 6 would hold only gym-floor candidates (gym-floor comes first in the kit order and the enumeration is kit x orientation x anchor edge x option, §11.4.3), so the sofa-group (lounge) candidates are reached only with a larger cap."
       }
     },
     "doors_room_side": {
