@@ -37,12 +37,25 @@ Top level
 - `label: string` (opt, raw Rhino text) · `tag: ProgrammeTag` (req; the analyzer fills it from `label` via synonyms)
 - `area_m2: number` (opt; derived from the polygon; if present must match within 2 %, else loader error)
 - `capacity: integer` (opt; default ⌊area / ρ_tag⌋ from the NECB density in §8, T9)
-- `access: AccessClass` (opt; default by tag, §1.4) · `is_circulation: boolean` (opt; default by tag) · `bookable: boolean` (opt; default by tag)
+- `access: AccessClass | AccessGroup[]` (opt; default by tag, §1.4; the group array is new, owner 2026-10-22, D1–D10, step 3, D3: kept as stated, an unknown group → `E_ACCESS_GROUP`) · `is_circulation: boolean` (opt; default by tag) · `bookable: boolean` (opt; default by tag)
 - `unit: { bedrooms: integer ≥ 0 }` (req when `tag = "unit"`; studio = 0 bedrooms) — population by the CoV EMG rule, §8 (T10)
 - `density_m2_per_person?: number` · `ceiling_m2_per_person?: number` (opt; per-room overrides of the §8 defaults)
 
 `zones[]` — sub-room areas events and queues refer to
 - `polygon` (req) · `room: string` (opt; derived by centroid containment) · `tag: ZoneTag` (req) · `capacity: integer` (opt)
+- `programme: ProgrammeTag` (opt; owner 2026-10-22, D1–D10, step 3, D2). A zone with a programme is a **destination space** (§9), in addition to its room. `tag` stays required (usually `waiting-area`). Rules:
+  - the zone polygon must lie inside its room within ε, else `E_ZONE_OUTSIDE`;
+  - `programme` must be a transient tag of the library (not `unit`, `open-plan`, `cellular` or a circulation tag), else `E_ZONE_PROGRAMME`;
+  - the default `capacity` of a programme zone is its places count (below);
+  - the zone inherits its room's access (no zone-level access in step 3, **A**).
+
+  The loader writes nothing into a zone (§1.3 rule 15). Defaults live in the derived view `resolveZone` (`sim-core/src/plan/zones.ts`).
+
+**Places of a destination space** (owner 2026-10-22, D1–D10, step 3). This is a derived view, `placesOf(plan, space)` (`sim-core/src/plan/places.ts`). It writes nothing into the loaded plan.
+- The places are the stated or auto-generated targets inside the room or zone.
+- If there are none and the space is a programme zone, or a room tagged `parcel-room`, `laundry`, `garbage-room`, `bike-room` or `storage`, the view adds n = max(1, ⌊area ÷ `place_m2`⌋) points on the §1.2 lattice (inset 0.6 m). `place_m2` comes from the library space record (**A**): parcel-room 4, laundry 3, garbage-room 4, bike-room 6, storage 6; a programme zone takes its programme's value, else 4 m².
+- These points are type `equipment` (standing), except in zones whose programme's target type is `seat`. They are not `targets[]`.
+- So the §1.2 auto-generation list is unchanged, and `residential-floor` (whose parcel room has no targets) keeps its `plan.hash` and `walkHash`.
 
 `targets[]` — where an actor stands or sits
 - `point: [x,y]` (req) · `room` (opt, derived by containment; error if the point is in no room)
@@ -123,12 +136,26 @@ Top level
 12. **The stated file is the edit substrate** (owner 2026-10-22, tier 2). A plan edit (§11.2) is applied to the plan **as stated** (the JSON the user opened, kept by the UI as `rawPlan`; rule 10 already keeps elements as stated), and the result is loaded with `loadPlan`. The loaded `Plan` is never edited for a plan edit, because it cannot tell a stated field (e.g. ARCH540 café `capacity: 22`) from a derived one (`area_m2`, default `capacity`, door `rooms`, auto targets, promoted entrances). So the applied plan equals `loadPlan` of its exported file by construction.
 13. **Thresholds, grade, exits and count lines kept as stated** (owner 2026-10-22, D1–D10, step 1). As rule 10: the loader writes `kind`, the kind-only fields, `levels[].grade`, `entrances[].exit` and `count_lines` into the loaded plan **only when the file states them**; defaults live in derived views (`resolveThreshold`, `isGrade`, `isExit`, `sim-core/src/plan/thresholds.ts`) that every reader uses. The loader keeps writing the four legacy door defaults (`width_m`, `swing`, `leaf_into_path`, `access_controlled`) into every entry exactly as today (inert on a non-door kind; `E_THRESHOLD_FIELD` is checked on the file as stated). So `plan.hash` and `walkHash` of every existing file are unchanged (gate `thresholds.legacy_plans_unchanged`). New codes: `E_THRESHOLD_KIND`, `E_THRESHOLD_FIELD`, `E_GRADE`, `E_EXIT`, `E_COUNT_LINE` (§1.2). Rules 2, 4, 6 and 13 are P6 gate lines (§13).
 14. **Library defaults stay out of the stated plan** (owner 2026-10-22, D1–D10, step 2). The loader takes tag defaults (access, circulation, bookable, role, target type, density) from the library's space records (§11.5). For every tag of §1.4 those values equal today's `TAG_DEFAULTS` exactly, so every loaded plan, `plan.hash` and `walkHash` are unchanged. A synonym collision (§11.5) is reported **beside** the plan by `labelReport(stated)` and **never** in `plan.warnings`, as `W_VARIANT_*_DROPPED` (§11.2), because `plan.hash` covers `warnings`. `office-floor` L00 "Café" (no stated `tag`) is the live case. A one-time collision choice is written into the stated file as a plan-level `synonyms` entry. That changes that file's `plan.hash` like any edit, and nothing else.
+15. **Zones and access groups kept as stated** (owner 2026-10-22, D1–D10, step 3). The loader writes zone `programme`, zone `capacity` and an array `access` only when the file states them. New codes: `E_ZONE_OUTSIDE`, `E_ZONE_PROGRAMME`, `E_ACCESS_GROUP`. A plan that states none of them loads byte-identically to step 2. Rule 15 is a P6 gate line (§13 "Housing").
 
 ### 1.4 Vocabulary (brief §5; lists are A unless cited)
 
 `ProgrammeTag` (office): `lobby reception open-plan cellular meeting cafe-kitchen print-aux wc corridor stair elevator-lobby` (meeting: S37 S38; print-aux: S16 "aux"). Residential adds `parcel-room amenity unit`. Mixed-use adds `retail parkade-lobby loading`. Spec adds `other` (**A**).
 
+(owner 2026-10-22, D1–D10, step 3, D8) Residential adds the tags `laundry`, `garbage-room`, `bike-room` and `storage`. These were step-2 skeleton spaces; their synonym patterns are now active, with the numbered suffix allowed ("Laundry 2"). "Mail room" stays `parcel-room` and "Gym" stays `amenity`, because both are frozen legacy synonyms. The 17 legacy patterns and `matchLabel` are unchanged, and no fixture label matches the new patterns. Untagged "Office" / "Café" on a residential-context level stay `other` (§11.5; owner 2026-10-24, decisions.md row "Owner answers 2026-10-24" (4)).
+
 `AccessClass`: `public · occupant · invited · staff` ([APM] §III.A; four-way split **A**). Rule: an actor may enter a room iff `room.access ≤ actor.access`, or the actor holds an invitation for that room (visitor-via-reception, [APM] §IV A).
+
+**Access groups** (owner 2026-10-22, D1–D10, step 3, D3). Groups replace the ladder. The ladder rule above remains as their exact legacy case.
+- `AccessGroup = "public" | "occupant" | "invited" | "staff" | "resident" | "visitor" | "courier"`. Tenant groups come in step 4.
+- One derived function decides admission: `admits(space, actor, invitations)` (`sim-core/src/plan/access.ts`). Routing feasibility, the §9 `space_query`, the access-controlled door and the §11.4.5 relevant set all read it.
+- **Room groups.** A stated array is used as stated. Otherwise, for a class L (stated, or the library default for the tag), the groups are {classes ≥ L in `public < occupant < invited < staff`} ∪ the library `extra_groups[tag]`.
+  - Step 3 has one extra group: `parcel-room` + `courier`.
+  - The four new residential tags default to `["resident", "staff"]` (**A**).
+  - A zone uses its room's groups.
+- **Actor groups.** The class of the actor's profile, plus its population's groups. Resident: {`invited`, `resident`}. Courier: {`public`, `courier`}. Residential visitor: {`public`, `visitor`}. Office occupant, visitor and staff: exactly {their class}.
+- **Admission**: the room's groups and the actor's groups intersect, or the actor holds an invitation for that room (a visitor via reception; a residential visitor for its host unit).
+- **Exact legacy mapping (D).** A legacy actor holds exactly {C}, and a legacy room's groups are {classes ≥ L}. So they intersect iff C ≥ L, which is the ladder rule. No legacy room lists `resident` or `courier`. Gate `access.groups_reproduce_legacy_ladder`.
 
 `ZoneTag`: `desk seat queue-line service-point door waiting-area` (`waiting-area` **A**).
 
@@ -203,6 +230,14 @@ JSON, versioned, `config_version: "1.0"`. Every field has a preset default; a de
 - mixed-use → `[office, residential]`, profiles **exactly as today** (`presets.ts:18`: office profiles, units take `invited` from their anchor tag), elevator office, entrance shares street 0.6 · parkade-elevator 0.3 · loading 0.1 (**A**).
 
 Populations per programme replace this in step 4 (D7). Step 2 only moves the values.
+
+(owner 2026-10-22, D1–D10, step 3) **Run-config block `residential`.** It appears in the resolved config **only** when the preset record's `entries` include `residential`, that is for the `residential` and `mixed-use` presets. It is **absent for the office preset**, so the office `resolveConfig` and `configHash` are unchanged (the rule-13 pattern; decisions.md row "Step-1 gate-author commits" build risk). Its values come from the library Vals through `resolveConfig` (§2.6 rule 1), so they can be overridden and they are covered by `config.hash`.
+
+`residential: { start_at_home: boolean (default true), activities: {[id]: {per_unit_day: number, dwell_s: number, profile: {weekday: number[24], weekend: number[24]}, …}}, visitors: {…}, couriers: {…} }` (§9 table). Every leaf is the library value. A rate of 0 turns that activity off.
+- **Legacy-equivalent setting**: `start_at_home: false` with every activity, visitor and courier rate at 0. It reproduces the step-2 population and agenda exactly, and §13 uses it.
+- **Parcel-room visit dwell (A)**: 60 s (30–180 s; research Assump), in `activities.parcel-pickup.dwell_s`. The legacy `parameters.dwell_per_visit` values `parcel-room` 120 s and `amenity` 45 min stay as they are, so the office hash holds. No residential trip reads them; they stay until an owner decision retires them.
+- **Mixed-use**: office profiles stay exactly as today. Units now make the residential activities (audit M3).
+- **Reserved, not built**: designer-chosen behaviour scenarios (owner 2026-10-24, decisions.md row "no race / ethnicity variable"): household / gathering types, schedule profiles, personal-space preference and facility needs. The name `residential.scenarios` is reserved and is rejected if stated (`E_CONFIG_RESERVED`) until its own spec. **Standing rule:** no person attribute names race, ethnicity or culture. Diversity enters only as designer-chosen scenarios, worded by behaviour ("evening gatherings", "larger household").
 
 ### 2.4 `scenario`
 `{ day_type: "weekday"|"saturday"|"sunday", weekday: "mon"|"tue"|"wed"|"thu"|"fri" (default "wed"), window: {start_s, end_s} (seconds from 00:00, default 25200–68400 = 07:00–19:00), occupancy_fraction: number (default 1.0; the [OBS] surge sweep multiplies it), levels_in_run: string[] (ground + N typical), arrival_share: {[entrance_id]: number} (overrides plan defaults, must sum to 1), population_surge: number (default 1.0), hybrid: boolean (default false) }`.
@@ -345,6 +380,14 @@ The UI keeps a ring buffer of the last `ring_s` = 600 s of frames (**A**) and ev
 - **Gaze draws from no stream** (owner 2026-10-20, gaze): the gaze pass (§11.1) holds no keyframed state; its one random choice, a non-visitor's seeking trigger (p = `gaze.seek.p_regular`), is a hash, not a seventh stream: `h = s(s(s(seed ⊕ 0x67617A65) ⊕ actor_id) ⊕ n)` with `s(x)` = the first output of `splitmix32(x)` (`rng.ts`), all uint32, `n` = the trigger's step; `u = (h >>> 8) × 2⁻²⁴`; seek iff `u < p`. Order-independent, so the result is the same whether gaze runs alongside the run, after it, or after a seek. Every seeking trigger fires at or after the step at which its sample or record is emitted — never retroactively — and a record emitted at step n is fed before the samples of tick n; so gaze is also the same from the §11.2 store (owner 2026-10-20, elements; clarification). Lift triggers are sample-based (lift-lobby wait start and lift exit, §11.1 (iii)); elevator `queue` records trigger nothing (owner 2026-10-21, gaze; lift-lobby trigger option d).
 - Determinism rule: **same plan hash + config hash + seed + build hash ⇒ byte-identical trajectory log and event log** (frames and `EventRecord[]` compared as bytes). Guaranteed within one engine (V8 in Node and Chromium); cross-engine identity is not promised (**A**).
 - **Stage rule** (owner 2026-10-23, fidelity dial; §2.8, §11.6). **Stage k is defined by seed identity, never by completion order.** With the seed list S = `seedsFrom(first, n)`, stage k (k ∈ {1, 3, 5, 10}, k ≤ n) is published when **all of S[0..k−1]** are done, whatever else has finished (the default `parallel` schedule completes seeds in machine-dependent order). Its numbers are computed by the existing `aggregate` / `pairedDifference` over **exactly those k records in seed-list order** (floating-point sums are order-dependent). Hence stage k's run records are byte-identical to a direct k-seed run set on S[0..k−1], and its mean, sd, CI and verdict classes are equal to that set's, value for value. A later stage replaces an earlier one; it never averages stage results.
+- **Residential draws** (owner 2026-10-22, D1–D10, step 3).
+  - Every residential trip, visitor and courier is drawn **at generation** from hashed sub-streams `s(seed ⊕ hash("res:" + activity id))`, one per activity and population. Units are taken in plan order (proposal B2, as the gaze hash).
+  - The `generator` and `arrivals` draws of legacy actors are unchanged in order and count.
+  - Residential dwells are constants (**A**).
+  - New cross-level journeys take the §7.1 mode draw from the `movement` stream, as every journey does.
+  - No stream and no keyframed state are added, so the keyframe stays **v7** (§7.1).
+  - New actors (residential visitors and couriers) take ids after every legacy actor.
+  - On a mixed-use plan, office actors share the run-time streams with the new actors, so their movement is not byte-identical to step 2. No fixture is mixed-use and no gate requires it.
 - The core contains no `Math.random`, `Date.now`, `performance.now`, `setTimeout` (lint gate, P2).
 
 ---
@@ -432,6 +475,11 @@ The correction intentionally changes some simulation outputs. The gate author ow
 - Capacity ceilings (T5): meeting 1.9 · break 3.7 · cafeteria 0.9 · lobby 9.3 · reception 3.1 m²/p; office 18.6.
 - **Import**: EnergyPlus convention — `peak_people_per_m2` + 24-value fractions per day type, or an 8760 CSV, as ClimateStudio / Honeybee / OpenStudio emit (T1–T4). The default is shown beside every edited value (ClimateStudio pattern).
 - NBC/VBBL occupant-load tables are never read (decisions.md).
+- **Residents start at home** (owner 2026-10-22, D1–D10, step 3; decisions.md row "Test residential plan `ca4d47c` recorded").
+  - With `residential.start_at_home` true (the default), a `unit`-anchor resident whose first presence interval begins at the window start is placed at t = 0 **at its unit target**, dwelling. It has no arrival frame at an entrance, no arrival `door_crossing` and no entrance queue.
+  - Its `entrance` is still drawn from the `arrivals` stream exactly as today, and is used for its first return. So the draw sequence and the arrival-share split are unchanged.
+  - Departures and returns follow the existing presence intervals from NECB Schedule G (T9; S18). The 07–09 h drop gives the morning down-peak; RM-24 [s] describes it, but no RM-24 value is used.
+  - Office anchors and scripted actors are unchanged. At-home residents count as present, so `population.anchor_present_matches_formula` holds.
 - (owner 2026-10-22, D1–D10, step 2) ρ_tag, the schedule letter per tag (`SCHEDULE_OF_TAG`, `other` and `parcel-room` on A as today) and the 62.1 ceilings are read from the library's space records (§11.5). The values are unchanged.
 
 ---
@@ -441,6 +489,49 @@ The correction intentionally changes some simulation outputs. The gate author ow
 Common structure ([CF] §3.4): `Event { id, kind, participants: actor_id[] (1..n), space_query: {tag, capacity ≥ n, free: true, nearest_to: actor|room}, window: {t_start, t_end} | trigger, preconditions, procedure (ordered activities with durations), postconditions, alternative?, priority }`. Boundary rule (brief §5): movement never changes a target; the event layer never sets a position; an unreachable target (access class, closed door, full room) is an unmet precondition.
 
 **v1 — planned-event subset** (S19 S20 S34 S16): per-role skeleton activities with fixed windows from the presence curve (S16); meetings as shared slots (§2.1) that wait for all participants; intermediate activities (wc, cafe-kitchen, print-aux) drawn probabilistically per actor per day in free windows; location = **nearest feasible space by graph distance** (S19) — feasible = tag matches, access allowed, `free` (bookable room not held, occupancy < capacity). Trip timing (owner 2026-10-18): wc and print-aux at a constant rate with the §2.1 `intermediate.min_gap`; cafe-kitchen by the §2.1 `intermediate.cafe_urge` rule (time since the last visit, first visit soon after arrival, suppressed during concentrated work or a meeting). **Lunch** (§2.1 `lunch`): one draw per office occupant per day — whether, start, duration, location; lunch is an intermediate activity (S20 Table 5.1 p. 50), so the conflict rule below applies to it; at the desk = sitting at the actor's own desk or touchdown seat; an occupant with neither (a perch, §8 overflow) eats at its perch and no lunch event is planned, so it is not held for the lunch slot and its intermediate trips still apply (**A**, defect fix 2026-10-20 `7cdc0d1`: a placeless lunch event ran wherever the actor stood and left it there); cafe-kitchen = the nearest feasible cafe-kitchen; out of building = departure, then return after the lunch (§8). **Visitor wait** (§2.1 `visitor.wait_s`): reception check-in → the visitor waits at a lobby seat or standing point → the host walks from its current location to the visitor, timed so it arrives at the end of the drawn wait (a host route longer than the wait stretches it, **D**) → both walk to the host's meeting room or desk; host and visitor are participants of one visit event. Lunch and the visitor wait are drawn for generated actors (§8); a scripted `population.actors` agenda (§2) is followed as written (a scripted visitor is not collected by a host), while intermediate trips still apply to a scripted actor with an `anchor` unless its `trips` is false or `intermediate.per_day` is emptied, as since Phase 3 (`events/manager.ts` trip rule) (**D**). Conflict rule: a skeleton event always wins; an overlapping intermediate activity is **dropped** (P3 gate). Rule-triggered spontaneous events fire at step n+1. The detector only *classifies*; the `ENC → EVM` edge is inactive (`p_recruit` = 0, candidates counted). (owner 2026-10-22, D1–D10, step 2) The v1 trip set (wc, cafe-kitchen, print-aux, lunch, meetings, visitor wait) is the office entry's `activities` with `read_by` ∋ `sim` (§11.5). The trip rule (`events/manager.ts`) is unchanged in step 2. The audit M3 fix (a population makes only its own activities' trips) is step 3.
+
+**Residential activities** (owner 2026-10-22, D1–D10, step 3, D6: trips outside the unit only).
+
+**Trip gate (audit M3).** A population makes only the trips in its own library activity list. Office trips are unchanged for office anchors. `unit` anchors make no office trip.
+
+Activity table: library `residential.when.activities`. Rates are per unit per day unless stated, with the class and read status of `research-residential-mixed-use.md` §1. Hour-band profiles and every dwell are **A**.
+
+| id | destination | rate | dwell | profile, weekday (weekend) | rule |
+|---|---|---|---|---|---|
+| parcel-pickup | parcel-room | 0.20 (derived, RM-1 [v], RM-3 [v]) | 60 s | 07–09 10 %, 09–17 20 %, 17–20 50 %, 20–23 20 % (same) | if nobody of the unit is home, chained to the next return (a stop on the way in) |
+| mail-check | parcel-room, or a stated mail zone | 0.5 (A, RM-6 [s]) | 30 s | as parcel | merged with a parcel pickup by the same resident within 60 min |
+| garbage | garbage-room | 3 / week (derived, RM-7 [v] volume + A litres per trip) | 60 s | 07–09 30 %, 17–21 50 %, 21–23 20 % | — |
+| laundry | laundry | 1.5 sessions / week (derived, RM-8 [v]; ratio input RM-9 [s]) | 3 visits × 180 s | session start 18–22 100 % (09–18 100 %) | **return trip**: load at t → home → move at t + 180 s + washer 1800 s (A, RM-10 [s]) → home → collect at move-end + dryer 2700 s → home; the span fits one home interval |
+| gym | amenity | 0.12 (derived, RM-5 [v] + A share) | 2700 s | 06–09 50 %, 17–21 50 % (09–18 100 %) | — |
+| amenity-lounge | amenity | 0.05 (A) | 3600 s | 18–23 100 % (12–23 100 %) | — |
+| bike | bike-room | 0.25 (A, RM-11 [s], RM-12 [s]) | 90 s | — | always chained to a departure or return of the unit's residents, chosen uniformly |
+| social-visitor | host unit (invited) | 0.08 visitors (A, RM-13 [s]) | 7200 s | 12–17 30 %, 17–22 70 % (11–22 uniform) | arrives from `street`, only while a host is home |
+| service-visitor | host unit (invited) | 0.05 (A) | 3600 s | 09–17 100 % | as social |
+| food-courier | point 0.6 m outside the unit door, corridor side | 0.08 (A) | 180 s | 11–14 30 %, 17–21 70 % | from `street`; never enters the unit |
+| parcel-courier | parcel-room | 0.12 visits (derived, RM-3 [v]) | 300 s | 09–18 60 %, 18–21 30 %, 07–09 + 21–22 10 % (blend, RM-1 vs RM-3 conflict) | from `loading`, else `street` |
+
+**Generation rule (D).** All draws come from the §5 residential sub-streams. For each unit u and activity a:
+1. Draw K ~ Poisson(r_a × W_a), where W_a is the profile share inside the run window.
+2. Draw K times from the profile restricted to the window (uniform within the hour).
+3. Pick the executor: a resident of u who is home at t, chosen uniformly.
+4. If nobody of u is home at t:
+   - chain the trip if the activity has a chaining rule;
+   - otherwise move it to the nearest instant (ties: the earlier) at which a resident of u is home and the activity's span fits before that resident's next departure;
+   - if nothing fits, drop the trip and count it in the generation report as `W_TRIP_DROPPED {activity, unit}`.
+5. Visitors and couriers are new actors whose arrival and departure follow the table. A visitor's time must lie inside a host-home interval, by the same rule.
+
+Placed trips join the resident's agenda before the run and fit its home intervals, so the conflict rule never drops them. Residential visits and courier calls are agenda legs of their own actors and **never generator `events`**: a residential plan's `events` list stays `[]`.
+
+**Destination at run time.** The destination is the nearest feasible space by graph distance, as above. Feasible now means:
+- the space has the activity's destination tag; it may be a room **or a programme zone**;
+- `admits` holds (§1.4);
+- occupancy is below capacity.
+
+The distance to a zone is the graph distance to its room plus the grid path from the room entry to the zone's first place. Ties go to rooms before zones, then the lower id (**A**).
+
+A plan with no space of a destination tag drops that activity with `W_NO_DESTINATION {activity}`, once per run. Trip legs: unit target → a place of the destination (`placesOf`, §1.2) → dwell → unit target. Cross-level legs use §7.1 (lift bank, stair share by floors).
+
+`dwell` records gain `zone?` when the space is a zone. The key is omitted otherwise, so legacy logs keep every byte.
 
 **v2 — scheduler** (S17; toggle; built after Phase 7): each candidate event has a priority and a priority function; one event per actor at a time; a **greedy set-partitioning scheduler** selects the highest-priority non-overlapping set and re-runs after every completed procedure step; running event **+50 %** (`config.v2.running_boost = 0.5`, unvalidated); unmet precondition → postpone; only `emergency` diverts; interrupts, alternative plans ([CF] §3.4), dynamic room status ([APM] §IV B). A detector candidate becomes an **unplanned event admitted with `p_recruit`**; refused proximity stays co-presence. Verified by same-seed toggle A/B delta + tier 3 (brief §3).
 
@@ -495,6 +586,16 @@ C = calibrated against tier 2 (compare pair exists) · B = literature benchmark 
 **Egress exit points** (owner 2026-10-22, D1–D10, step 1, D4). An exit is an exit stair (`vertical_links[].exit`) **or** an entrance with resolved `exit` true. Exit points on a level: every passable threshold of a room holding an exit stair's stop on that level, plus the outside threshold of every exit entrance on that level. Each point is the threshold midpoint, else 0.3 m off it on either side when the midpoint's walk cell is blocked (the `exitDoors` rule as built, `metrics/design.ts`). The egress verdict card ranks **desks** where the level has desks (as built, so ARCH540 A / B, which have no street exit, keep their cards), and **all dwell places** where it has none (so `residential-floor` gets an egress row). The per-place distances for every target are shown in the egress table and ringed on the plan (**A**; the step-2 library names each programme's dwell places).
 
 (owner 2026-10-22, D1–D10, step 2) **Dwell places for egress.** The egress card's origins are the library's `egress_origins` per entry (§11.5). Office = `desk` targets, so the ARCH540 A / B egress cards and the `egress.street_exits_counted` pins hold. Residential = all dwell places, as step 1 built it. **Purpose labels.** The exported `PURPOSES`, `PURPOSE`, `PURPOSE_LABEL` and `purposeOfTag` stay the legacy (office) tables, byte-equal, and are built from the office entry's `purpose_label` and the space records. Programme wording comes from the new accessor `purposeLabel(code, entryIds)`, which the trail legend calls with `programmesOf(plan)`. With `[office]` it returns `PURPOSE_LABEL` verbatim. With `[residential]` code `desk` reads "to home" (**A**). The codes and indices never change.
+
+(owner 2026-10-22, D1–D10, step 3; owner 2026-10-24, decisions.md row "Owner answers 2026-10-24" (3)) **Residential egress origins.** The residential `egress_origins` = **unit entry doors** + **the farthest point of each shared room**.
+- **Unit entry door.** For each `unit`, take every passable threshold joining it to a non-unit room. The origin is the threshold midpoint, or 0.3 m off it toward the unit when the midpoint's walk cell is blocked (the `exitPoints` rule).
+- **Shared room.** For each room or programme zone tagged `parcel-room`, `laundry`, `garbage-room`, `bike-room`, `storage` or `amenity`, the origin is the walkable cell centre whose route to the nearest exit point on its level is longest (ties: lower x, then lower y).
+- An origin on a level with no exit point is listed **"no exit on this level"** with no distance. It is never 0 and never dropped.
+- Office keeps `["desk"]`, so the ARCH540 egress keys hold.
+
+**Lift waits by population** (desc; benchmark S12 25–42 s for residents). These come from the elevator `queue` records, grouped by the actor's population and hour. They are read-only.
+
+**Lobby flows by population.** Threshold and count-line flows are split into resident, visitor and courier from `door_crossing` records joined to the actor's population. They are read-only.
 
 v1 scope (owner 2026-10-18, question (f); as built on `4ee3eb2`, P6 parts revisable in the P6 rework). Scalar rows are `summary.metrics` keys built in sim-core in P5 (§4). The P6 UI draws from the log, snapshots and accumulators: dwell per programme (p25–p75 bar with median, not a histogram), door use per 30 min, queue peak per 5 min, live LOS. Built in **P7** for the compare gates: posture-code shares per space per snapshot (`compare.posture_shares_within_10pp`), hourly main-door count (`compare.hourly_main_door_within_30pct`), peak-hour queue length from the snapshot `queues` (`compare.peak_queue_within_2`); occupancy per space per round is already the snapshot `per_space`. **Not built in v1** (definitions kept): 5-min peak lobby / lift demand; route share as a run metric (the P4 gate `sensitivity.move_cafe_shifts_flow` computes it in the test); throughput per 10-min window per door; the time-weighted LOS mode.
 
@@ -604,13 +705,27 @@ The A/B view (base = A) stays as built.
 | Add a second service point | `add-service-point` | a counter target 1.2 m along the counter from the existing one | target `add` + service_point `add` (servers 1, same service time) |
 | Add an exit stair · move the core · make the plate shallower · widen or add a stair · add a corridor in front of the rooms | — | — | `new-plan` |
 
+**Generic placement rules** (owner 2026-10-22, D1–D10, step 3, D9; they replace the four paused templates).
+
+**`MoveAction` is settled as exactly four forms:** `element`, `plan-edit {template, params}`, `new-plan`, and `suggest-layouts {space}`. **`Move.manual` is retired.** Every move that was `manual` now maps to a rule below or to `new-plan`.
+
+Each rule is a pure function `(stated, params, ctx?) → Edit[]` built from existing ops. Sizes are **A** and are decided at the P6 review. `ctx.edgeTraffic?: number[]` is optional: for each room edge, the count of base quick-look frame chords passing within 2 m on the non-room side. The UI supplies it; without it, each rule uses its geometry fallback.
+
+| rule (was) | parameters (default) | placement |
+|---|---|---|
+| **add-opening** (add-door) | room R. Kind from the library space record: a door 0.9 m for `enclosed` programmes (wc, meeting, cellular, unit, parcel-room, laundry, garbage-room, bike-room, storage), else an opening 1.2 m | **Edge**: the edge of R with the largest `edgeTraffic`; else the edge with the longest stretch shared with a circulation room (ties: lower index). **Centre**: the mean crossing point of those chords projected onto the stretch, else the stretch midpoint. **Clamp**: the threshold ends stay ≥ 0.5 m from the stretch ends and ≥ 1.0 m from any existing threshold on that wall. If it cannot fit: no edit, `W_PLACEMENT` |
+| **add-places** | room R; N from the library (default 3) | **Host**: the non-circulation room that is joined to R by a passable threshold and admits the same groups as R, with the longest shared boundary (ties: lower id); if there is none, R itself. **Points**: a 0.8 m square grid with rows parallel to the shared edge, the first row 0.8 m from it; inside the host inset 0.6 m; ≥ 0.8 m from blocking elements and existing targets. **Order**: distance to the shared edge, then distance along the edge from the stretch midpoint, then x, then y. The first N become shared `seat` targets; fewer than N gives `W_TARGETS` |
+| **split-space** (split-largest-meeting) | room R, capacity c | **Frame**: the §11.4.3 minimum-area rectangle. **Line**: perpendicular to the frame's long axis, placed where the part toward the users' centroid has area fraction ⌈c/2⌉ ÷ c (bisection to 1e-9 m). Users' centroid = the trip-rate-weighted centroid of the anchor targets whose population uses R's programme, else of all anchor targets on the level. **Result**: the new part gets id `<R>-b`, R's tag and capacity ⌈c/2⌉; R keeps ⌊c/2⌋. Then add-opening on the new part (geometry fallback), or onto R if the new part has no circulation edge |
+| **grow-room, unstated targets** | room R, N | `move_edge` on the edge shared longest with a non-circulation room (ties: lower index). Offset = (N − places) × (area ÷ places) ÷ edge length. Targets re-derive by §1.2 at load. Stated targets keep the `regenerate_targets` path |
+| **add-amenity(X)** (generalises `add-room`) | programme X; size and capacity from library entry X. Office: `ADD_ROOM` verbatim. Residential (**A**): parcel-room 3.0 × 4.0 m cap 2 · laundry 3.0 × 4.0 cap 2 · garbage-room 2.4 × 3.0 cap 1 · bike-room 3.0 × 6.0 cap 2 · amenity 6.0 × 8.0 cap 20 | Office: as today. Residential: carve from the `storage`, `other` or `amenity` room on the level nearest the users' centroid, against its nearest wall; if there is none, `new-plan` |
+
 **UI contract, plan edits** (owner 2026-10-22, tier 2; `ui/src/whatif/*`). A **Plan** tool group beside the element palette: select a room → edge handles (drag along the normal, snap 0.05 m; live Δ area, Δ seats / desks and Δ population by derived rule 1 above); **Add room** (draw a rectangle against a wall → `carve`; tag dropdown of §1.4 tags, label, capacity); **Split** (draw a line); **Merge** (pick two); **Door** (click a shared wall → 0.9 m door; drag its ends to widen; delete); **Programme** panel (tag, label, capacity, bookable, access); **Places** (add / remove target points, regenerate). Errors (`E_VARIANT_*`, loader) shown inline on the offending entity; Run is disabled while any error stands. Tier badge 2 "re-run needed" with the pairing level once known. Each tier-2 run is a job in the Jobs panel: "What-if ‹name›: quick look (1 seed)", then "run set (N seeds)", with progress from `progress` messages and ETA = remaining sim-s ÷ (measured sim-s per wall-s), the run-set ETA = remaining seeds × the quick look's wall time. The diagnosis page shows the variant's statuses on the cards (above), the base outline dashed under the edited plan, and "Export applied plan.json" (the `applyEditsStated` bytes).
 
 **Suggested layouts as variants** (owner 2026-10-22, suggest layouts; §11.4):
 - **No new edit op.** A layout candidate's `edits` use only existing ops: element `add` (and `remove` with `replace_drawn`), target `add` / `remove` / `modify`, service_point `modify` (`queue_zone` unset only, so its default strip follows the moved counter). `variant_hash` and every existing hash rule apply unchanged.
 - **Target `modify` may set `point` and `heading_deg`** (clarification of "as the element ops" above). The café and reception kits move an existing counter target this way, because remove + add would raise `E_VARIANT_REF` on its service point.
 - **Tier.** Every candidate is `sim_tier` 2. Generated furniture elements carry `use` (`seat` with `capacity`, `counter`, `gathering`), so by the tier rule above a candidate is `tier` 3 iff it adds an element with `use ≠ "none"` (café, meeting, lounge and reception kits; badge "re-run needed · use not simulated yet (Layer 1)"), else `tier` 2 (benching and desk-room kits, desks only). Behaviour comes from the generated **targets**; elements block walk and sight (§7, §11.1).
-- **`MoveAction`** gains `{ kind: "suggest-layouts", space: SpaceRef }`: shown on any card whose `rooms[]` include a room flagged "layout not drawn" (§11.4.1), and on the room's context menu in the Plan tools. It opens the Suggest panel; it is not an edit list. This is a fourth form beside the three above and beside the `Move.manual` interim (decisions.md row "Tier-2 build `2d85125` recorded"); the step-3 spec settles all four together.
+- **`MoveAction`** gains `{ kind: "suggest-layouts", space: SpaceRef }`: shown on any card whose `rooms[]` include a room flagged "layout not drawn" (§11.4.1), and on the room's context menu in the Plan tools. It opens the Suggest panel; it is not an edit list. This is a fourth form beside the three above and beside the `Move.manual` interim (decisions.md row "Tier-2 build `2d85125` recorded"); the step-3 spec settles all four together. (owner 2026-10-22, D1–D10, step 3) Settled: four forms; `Move.manual` retired (§11.2 "Generic placement rules").
 - **Variant record `origin`** (unhashed, as above) gains `{ suggest: { space, candidate_id, kit, rank, record_hash } }`.
 
 ### 11.3 Own plans: import, thresholds on screen, Rhino analyzer (owner 2026-10-22, D1–D10, step 1; R14 part 1)
@@ -657,6 +772,23 @@ Kits (office now; geometry in m; every place is a target with `type`, `assignmen
 | reception | `reception-counter` | counter 2.0 × 0.8 facing the main threshold, 1.5 m front clear (`counter`) | the existing counter target moved |
 
 Residential (`unit` kitchen island / sofa / bed) and retail / food kits are **defined as the library grows** (steps 3 and 4). Unit kits wait for D6 (in-suite activity later); until then a unit kit would change sight only. From step 2 the kits live in the library entries (§11.5, field `kits`) with the same values.
+
+(owner 2026-10-22, D1–D10, step 3; stage S3) **Residential kits and zones.**
+- `SpaceRef {kind: "zone"}` is live. A programme zone is furnished inside its own polygon, and the room's other elements are fixed obstacles.
+- The relevant set R (§11.4.5) keeps only neighbours whose groups intersect the space's groups.
+- The exposure-sensitive set is read from the library `exposure` field.
+- The baseline furnish stays rule-picked. Kits whose elements hold people (`use ≠ "none"`) stay tier 3, flagged until Layer 1 (owner 2026-10-24, decisions.md row "Owner answers 2026-10-24" (4)).
+- Unit kits wait for D6.
+- All values below are **A**.
+
+| tag | kit | elements (`use`) | targets |
+|---|---|---|---|
+| parcel-room | `parcel-shelves` | shelving 0.45 deep, h 1.8, along the walls away from the door (`none`) | `equipment`, shared, 0.8 m in front of each 1.2 m shelf run |
+| laundry | `laundry-bank` | washer / dryer pairs 0.7 × 0.7, h 0.9 (stacked h 1.8, capped by the window band), on the anchor wall; folding table 1.8 × 0.75 (`none`) | `equipment`, one per pair, 0.8 m in front |
+| garbage-room | `bins` | carts 0.8 × 1.0, one per stream (3), with a 1.5 m pull-out clear (`none`) | `equipment`, one per stream |
+| bike-room | `bike-racks` | vertical racks at 0.6 m pitch, 1.2 m deep, with a 1.5 m aisle (`none`) | `equipment`, one per 4 racks |
+| amenity (gym) | `gym-floor` | machines 2.0 × 0.9 in rows, 1.0 m apart (`none`) | `equipment`, one per machine |
+| amenity (lounge) | `sofa-group` | moves from the office entry to the residential entry; values and order unchanged | as above |
 
 #### 11.4.3 Generation (deterministic enumeration, no random draw)
 1. Frame: the room's minimum-area bounding rectangle (ties: the edge with the lower index). **Main threshold** = the room's widest passable threshold (ties: lower id).
@@ -747,6 +879,36 @@ None of the current fixtures changes. `office-floor` "Café" sits on L00, which 
 
 **Diagnosis, thresholds, wording.** `diagnosis/derive.ts` `tripRate(config, kind, lib = LIBRARY)`: for a rate the sim reads (`intermediate.per_day`, `lunch`), the **resolved run config** value. That is what the run did, and it equals the library value unless overridden. Its provenance text comes from the library Val, and "run config" is shown when the value was overridden. For every other rate (`meeting_visits_per_day`, `other_visits_per_day`, `core_walks_base`) it uses the library value of the plan's programme (`programmesOf`; office on ARCH540). `MEETING_VISITS_PER_DAY`, `OTHER_VISITS_PER_DAY` and the literal `2` leave `derive.ts`. Card wording uses the entry's `nouns`, `questions`, `purpose_label` and `moves`. `anchorNoun` keeps its rule (units only when every anchor is a unit, else desks), now read from `nouns`. A plan with anchors of two entries reads "desks and units" (**A**). The office strings are verbatim, so ARCH540 and `office-floor` cards are byte-equal (gate). `Glossary.tsx` "per working day" reads `nouns.day`.
 
+**Step-3 library changes** (owner 2026-10-22, D1–D10, step 3).
+- **Residential entry** `status: "active"`. Its activities, its visitor and courier populations, its new spaces, `who_may_enter`, `moves`, `questions` and `problems` gain `read_by` ∋ `sim` / `config` / `diagnosis`.
+- **`L_READ_BY` restated.** A record may be read by `sim`, `config` or `loader` iff it is `legacy: true` or its entry is `active`. An active record may hold `assumption` values, shown as **A**. A `read "s"` value stays `assumption` and never appears as a literal or a tolerance in a gate.
+- **`who_may_enter`** is no longer reserved: `{ extra_groups: {[tag]: AccessGroup[]}, population_groups: {[population id]: AccessGroup[]} }` (§1.4). `decision_points` stays reserved.
+- **Tags**: 22 (the 18 of step 2 + `laundry`, `garbage-room`, `bike-room`, `storage`, all owned by the residential entry). Space records gain `place_m2`, `enclosed` and, for the new tags, `groups`.
+- **`generic.robustness`** gains six variants after today's nine, `applies_to "residential"`:
+  - parcels × 0.6 / × 1.6 (pickups and couriers; 0.15 / 0.40 of 0.25 parcels);
+  - courier timing day-heavy (RM-1: 09–18 90 %, 18–21 5 %, rest 5 %) / evening-heavy (RM-3: 42 % / 34 % / 24 %);
+  - laundry 1.0 / 2.5 sessions per week.
+
+  ARCH540 A / B still select exactly the nine.
+- **`judge.problems: ProblemType[]`** per entry (§11.5.1). Office lists exactly today's kinds.
+
+#### 11.5.1 Generic diagnosis problems and moves (owner 2026-10-22, D1–D10, step 3)
+
+The ranking rule is unchanged: people affected × time lost, then confidence. Today's card `kind` values stay, and each maps to one problem type. A programme's cards come only from the types in its `judge.problems`, so no new card kind can appear on an office plan.
+
+| problem type | today's kinds | measured (per population; `admits` applied; library rates) | residential reading | moves (library `moves`, worded per programme) |
+|---|---|---|---|---|
+| overfull | `cafe`, `rooms` | peak people vs places and the ceiling, any destination room or zone | amenity crowding; parcel room at 17–19 h | grow-room · add-places · add-amenity(X) near the users · suggest-layouts |
+| far | `amenity`, `core` | walk time from each population's home places to the destinations it uses × trip rate | garbage, laundry (× 3 visits), bike, amenity, parcel: "‹room› is ‹m› from the lifts: ‹n› homes walk it about ‹k› times a week" | add-amenity(X) near … · new-plan |
+| through-dwell | new `through-dwell` | frame chords of actors whose goal lies elsewhere crossing a destination room or zone | courier route through the lobby seating | element screen · add-opening · clear-walkway |
+| exposed | new `exposed` | §11.1 E "in view" passer person-s at `sensitive` places; `wanted` places report the opposite sign, with no verdict | privacy of unit entries seen from lobby / corridor routes | screen / glazed or frosted element · add-opening |
+| pinch | `held`, `queue` | held-in-crowd cells; `queue` at any threshold, counter or lift stop; line flow by population | lobby 17–19 h: residents + couriers + parcel pickups per hour | widen-door · add-opening · clear-walkway · add-service-point |
+| egress | `egress` | §11 origins of the entry | unit entry doors, farthest points of shared rooms; "no exit on this level" | new-plan |
+| vertical-wait | new `vertical-wait` | lift wait by population and hour vs the entry's benchmark (§7.1 banks) | AM down-peak 07–09 h and 17–19 h vs S12 25–42 s | new-plan |
+| encounter | new `encounter` | encounter records per person-day by space | neighbour encounters in corridors, lobby, amenity: **descriptive, no verdict** (no residential benchmark) | none |
+
+**Wording** comes from `nouns`, `purpose_label` and the move texts of `programmesOf(plan)`. Residential cards never say "desk", "desks" or "working day". Residential move texts are new library records (**A**). Office strings are verbatim.
+
 ### 11.6 Fidelity dial, progressive refinement and the confidence meter (owner 2026-10-23, fidelity dial)
 
 Owner, verbatim (2026-10-23): "add confidence level in the tool. Speed <-> Accuracy. When the simulation gets longer - draft version of it - show it first with the low confidence later - update the result with the in-depth result with the higher confidence". Decision: "Yes: build the speed ↔ accuracy dial (Draft / Standard / Thorough) with progressive refinement and a confidence meter right after suggest layouts; spontaneity statistics with Layer 1, AI part in Layer 2, stress-test scenario earlier." Levels and knobs: §2.8; stage rule: §5.
@@ -826,6 +988,14 @@ Geometry results are High with no stage. So a sourced, robust, 5-day Standard re
 | Stage k vs a direct k-seed run set: run records; mean, sd, CI, verdict class (owner 2026-10-23, fidelity dial) | byte-identical; equal (0) | §5 |
 | Stage CI vs the formula `t₀.₉₇₅,k−1 × s ÷ √k` (and the §11.2 paired CI) (owner 2026-10-23, fidelity dial) | ≤ 1e-12 relative | **D** float64, as `runset.paired_difference_ci` |
 | Unstable flag, decision-grade wording, Draft labels on fixtures (owner 2026-10-23, fidelity dial) | exact | **D** |
+| Office pins after step 3: `plan.hash`, `walkHash`, office `resolveConfig` / `configHash`, frames + events, run record, `encodeGaze`, diagnosis output except the re-pinned move actions (owner 2026-10-22, D1–D10, step 3) | byte-identical / deep-equal (0) | §5 |
+| Access admission vs the legacy ladder (step 3) | exact | **D** |
+| Generated residential trips vs Σ r × W, per activity with expected count ≥ 1000 (step 3) | ± 10 % | appendix default (as arrival share) |
+| Completed trips vs generated trips not cut by the window end (step 3) | exact | **D** |
+| Parcel-room mean occupancy vs Σ λ × W (step 3) | ± 20 % | Little's-law row above |
+| Laundry visit gaps (step 3) | ± dt | build process P2 |
+| Placement-rule geometry vs hand values (step 3) | ≤ 1e-9 m | as the plan-edit row |
+| Residential egress vs hand values, line-of-sight origins (step 3) | ≤ 1e-6 m | as the step-1 egress row |
 
 ---
 
@@ -963,6 +1133,91 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
   - `vertical.stair_share_by_floors`: on a four-level fixture with both modes available, fixed-speed actors over seeds 1–400 have stair shares within 0.08 absolute of up1 0.50, up2 0.20, down1 0.60 and down2 0.30; up3/down3 have 0 stair choices exactly. Overrides 0/1 give 0/400 and 400/400 choices exactly. Reordering `levels[]` does not change the selected mode for any seed after matching level ids. Classification uses the committed route's vertical mode before congestion can prevent travel, not completed-trip counts.
   - `vertical.always_lift_and_fallback`: `always_lift: true` and `impaired: true` with `impaired_always_lift: true` each take 0 stair/steps legs with stair-share overrides 1; without an accessible lift path they emit the existing no-route warning and still take 0 stair legs. Non-protected controls with only the non-preferred mode available reach their goal using that mode; neither fallback nor a bank switch bypasses access restrictions.
   - `vertical.choice_restore_deterministic`: a fixture using both modes and both bank cars twice at seed 42 gives byte-identical frames/events. Restore at three fixture-meta times (queued before first boarding, riding the non-first-listed car, after alighting) reproduces frames, events, snapshots and accumulator arrays exactly; resuming consumes no extra route-choice draw. Version 7 accepted, versions 2–6 rejected. Existing determinism and wait/throughput tolerances remain unchanged.
+- **Housing (R14 step 3)** (owner 2026-10-22, D1–D10, step 3).
+  - **References:** §1.2 zones / places, §1.3 rule 15, §1.4 access groups, §2.3 `residential`, §5, §8, §9, §11, §11.2 placement rules, §11.4 S3, §11.5, §11.5.1.
+  - **Test files:** `packages/sim-core/test/p6-housing.test.ts`, `p6-access.test.ts`, `p6-placement.test.ts`, `packages/ui/test/p6-housing-diagnosis.test.ts`.
+  - **Fixtures** live in `fixtures/housing/*`, not `fixtures/plans/`, and **every room in them states its `tag`**:
+    - `residential-typical.json`: ≥ 40 units on 4 levels, a corridor, a two-car lift bank in one lobby (§7.1), an exit stair, parcel room, laundry, garbage room, bike room, amenity, and street + lane entrances;
+    - `open-plan-no-doors.json`, `placement-cases.json`, `access-matrix.json`, `kit-rooms.json`.
+  - **Pins** are the baselines recorded on decisions.md line 4 at the step-3 gate-author commit (today `fixtures/thresholds/legacy-pins.json` and `fixtures/programmes/pins.json` as of `24c4c2e`), before any step-3 source change.
+  - Tolerances: §12.
+  - `housing.office_unchanged`:
+    - Runs: `office-floor`, `office-floor-cafe-moved`, `typical-floor-no-entrance`, `typical-floor-single`, `arch540-a-private-offices`, `arch540-b-open-benching`, seed 1, 1 h.
+    - `plan.hash`, `walkHash`, SHA-256 of frames + events, the canonical run record, and `office-floor` `encodeGaze` equal the pins.
+    - The office preset: `resolveConfig` deep-equals its pin with no `residential` key, and `configHash` equals its pin.
+    - `diagnose` on ARCH540 A / B and `office-floor` deep-equals its pin in every field (id, kind, text, numbers, score, order, move title and effect), **except** `moves[].action` / `manual` of moves that were `manual`; those equal the template expansions in `meta`.
+    - No card has a `manual` key.
+    - `ADD_ROOM`, `THRESHOLDS` and the ARCH540 A / B robustness selection (the nine, in order) equal their pins.
+    - Tolerance 0.
+  - `access.groups_reproduce_legacy_ladder`:
+    - For every loadable `fixtures/plans/*.json` and `fixtures/housing/*.json`, every room and zone × actor classes public / occupant / invited / staff, with and without an invitation: `admits` equals `room.access ≤ actor.access` or invited.
+    - `access-matrix.json`: a courier is admitted to public rooms and the parcel room only; a resident is admitted to the four new residential tags and not to `staff` rooms; a stated group array admits exactly its groups.
+    - `E_ACCESS_GROUP`, `E_ZONE_OUTSIDE` and `E_ZONE_PROGRAMME` cases each return their code.
+  - `residential.residents_start_at_home`:
+    - On `residential-floor` and `residential-typical`, seeds 1–3, every generated resident present at the window start has its first active frame at t = 0 within ε of its unit target, and no `door_crossing` before its first departure.
+    - The count present at t = 0 equals the §8 allocation exactly.
+    - Each actor's drawn `entrance` and `arrive_s` equal those of the same run with `start_at_home: false`.
+    - Present per hour = Σ N_r(h) ± 10 %.
+  - `residential.activity_rates_match_library`:
+    - Generation only, on `residential-typical`, with enough seeds that each activity's expected count is ≥ 1000.
+    - Per activity, generated trips + `W_TRIP_DROPPED` = Σ of the Poisson draws.
+    - Generated trips ÷ Σ_u r_a × W_a × 1[u has a fitting home interval] is within ± 10 %.
+    - r_a and W_a are read from the resolved config at test time; the test holds no literal research value.
+    - Visitors and couriers are checked the same way.
+    - A plan with no garbage room raises `W_NO_DESTINATION` and generates no garbage trip.
+  - `residential.trips_complete_at_destination`:
+    - `residential-typical`, seed 1, 07:00–19:00.
+    - Every generated trip whose dwell would start before the window end has exactly one `dwell` record at a `placesOf` point of a destination of its tag that admits the actor.
+    - A laundry session has 3 visits, with gaps = washer / dryer time + visit dwell ± dt, and the actor at its unit target between visits.
+    - Food couriers never enter a unit.
+    - The generator's `events` list is `[]`.
+  - `residential.parcel_room_little_law`:
+    - `residential-typical`, with the mail check set to 0, so only non-[s] rates enter: parcel pickups (derived, RM-1 [v]) and parcel couriers (derived, RM-3 [v]); the dwells are A.
+    - The parcel room's mean occupancy over the window = Σ λ_a × W_a (λ from the generated trips, W from the config) ± 20 %.
+    - Laundry is not in this line, because its rate rests on an [s] input (RM-9).
+  - `zones.programme_zone_destination_in_open_room`:
+    - `open-plan-no-doors.json`: a café zone (`programme cafe-kitchen`) inside an open room with no threshold between origin and zone.
+    - Every café visit's dwell point lies inside the zone polygon, and `dwell.zone` = the zone id.
+    - No `door_crossing` occurs between leaving the desk and the dwell.
+    - A zone with stated targets uses exactly them.
+    - When the zone is full, the next nearest feasible space is used.
+  - `placement.generic_rules_hand_computed` (`placement-cases.json`, axis-aligned fixtures with hand values in `meta`). Cases:
+    - add-opening with and without `edgeTraffic`, both clamps, and the kind and width per programme;
+    - add-places: count, positions, the same-groups host filter, and `W_TARGETS`;
+    - split-space: line position, area fraction, the side toward the users, new ids, capacities and the follow-up opening;
+    - grow-room with unstated targets: offset and re-derived count;
+    - add-amenity(X) for one office X and two residential X, plus the residential `new-plan` fallback.
+
+    Each `Edit[]` deep-equals `meta` (coordinates ≤ 1e-9 m) and applies with no error. The same input twice gives equal bytes.
+  - `diagnosis.generic_problems_worded_by_programme` (`packages/ui`, on the `residential-typical` diagnosis from seed-1 runs):
+    - each residential problem type of §11.5.1 yields ≥ 1 card with its library move texts and template;
+    - no residential card text contains "desk", "desks" or "working day";
+    - `encounter` cards carry no verdict;
+    - no person attribute or card text names race, ethnicity or culture;
+    - every move's `action` is one of the four §11.2 forms.
+  - `egress.residential_origins_non_empty`:
+    - On `residential-floor`, the egress row is non-empty, and its origins are exactly the `meta` unit-entry-door points and shared-room farthest points.
+    - L00 origins have route lengths to the street exit point equal to the hand values ≤ 1e-6 m where `meta` marks line of sight, and otherwise ≥ the Euclidean lower bound.
+    - L01 origins are listed "no exit on this level" with no distance.
+  - `layout.residential_kits_clearances`:
+    - On `kit-rooms.json`, every candidate of every residential kit meets every `layout.clearances_exact` clause.
+    - `layout.generator_deterministic` bytes on `fixtures/layout/rooms.json` are unchanged with the lounge kit moved.
+  - **Gate-author amendments due with this block.** Each is recorded on line 4, and no office clause is loosened.
+    1. `thresholds.legacy_plans_unchanged` and `library.office_unchanged`: the `residential-floor` frames + events pin is **kept, re-pointed** to the legacy-equivalent config (`residential.start_at_home: false`, all residential rates 0). That reproduces the pre-step-3 population, agenda and journeys, so the pinned SHA-256 must still hold. Its `plan.hash` and `walkHash` pins stay.
+    2. `library.office_unchanged`:
+       - re-pin the `residential` and `mixed-use` `resolveConfig` / `configHash` (they now carry the `residential` block);
+       - restrict the "non-legacy values × 2" clause to the six office runs;
+       - `residential-floor` selects "all + the six residential variants";
+       - its `diagnose` pin takes the same `moves[].action` exception as `housing.office_unchanged`.
+
+       `diagnosis.trip_rates_from_library` takes the same exception for its `diagnose`-equals-pin clause.
+    3. `arrivals.split_across_entrances_matches_share` and `population.residential_units_cov_rule`: restrict their whole-list assertions to anchor actors (residential visitors and couriers now join `actors`). Their meaning is unchanged, and `events` stays `[]`.
+    4. `library.schema_valid`: 22 tags; `who_may_enter` non-null and schema-checked; the restated `L_READ_BY`.
+    5. `diagnosis.move_templates_and_variant_cards`: `move-templates.json` gains the five placement rules, and no `manual` move remains.
+    6. `synonyms.fixture_labels_reproduced`: add the `fixtures/housing/*` labels to the frozen `matchLabel` pin. Their rooms state tags, so the `resolveLabel` clause does not meet them.
+    7. `metrics.residential_lift_awt`: run under the same legacy-equivalent config; the [30, 36] s and [25, 42] s bands are unchanged, so it keeps testing the lift wait model alone. The with-trips lift wait is the vertical-wait card's number vs S12, displayed and not gated.
+
+    `fidelity.standard_equals_defaults` is relational and holds unchanged.
 - Human gate: **you: legible on a real plan, incl. charts?**
 
 **P7 — validation** (`packages/ui/test/p7-compare.test.ts` on a hand-written count sheet): `compare.occupancy_per_space_per_round_within_tol`, `compare.posture_shares_within_10pp`, `compare.hourly_main_door_within_30pct`, `compare.peak_queue_within_2`; human gates **face-valid?** and **tune**.
@@ -972,6 +1227,25 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
 ## 14. Phase plan and ownership
 
 **Phase 6 vertical correction scope (owner 2026-10-24; implementation requested 2026-10-25):** §7.1 in `sim-core/src/actor/{fsm,route}.ts`, a pure `src/actor/verticalChoice.ts` helper if needed, `src/movement/{elevator,steering}.ts`, `src/{config,sim,index}.ts`, and `src/record/keyframe.ts`; explanatory represented-level wording in `ui/src/app/*`. No new plan field, programme model or character behaviour. Spec OK → gate-author commit of `p6-vertical-choice.test.ts` and its fixtures, plus the v7 assertion amendment → recorded baseline → build → independent gate-author audit of any affected legacy byte pins → recorded pin baseline → fresh gate-run. The coder never edits these gate files or pins. UI plan/axonometric graphic integration uses the existing Phase 6 visualization scope and must continue to show real recorded results; mockup people and example metrics are not simulation evidence. The owner's legibility gate stays open.
+
+**Scope addition, R14 step 3 (housing)** (owner 2026-10-22, D1–D10, step 3). It comes after the design phase (owner order 2026-10-23).
+- **Sim-core.** New files: `src/plan/{zones,places,access}.ts` and `src/population/residential.ts` (the generation rule and sub-streams). Edits:
+  - `src/plan/{schema,loader,planEdits}.ts`;
+  - `src/programmes/{types,residential,office,shared,validate,library,labels}.ts`;
+  - `src/population/{generator,occupancy,presets,populationHash}.ts`;
+  - `src/events/manager.ts` (trip gate, zone destinations);
+  - `src/actor/route.ts` (`admits`);
+  - `src/metrics/design.ts` (egress origins, lift waits by population);
+  - `src/config.ts` (the `residential` block and `E_CONFIG_RESERVED`);
+  - `src/index.ts`.
+- **UI.**
+  - `ui/src/app/diagnosis/{derive,compare}.ts`: problem types; `manual` retired.
+  - `ui/src/whatif/templates.ts`: the five rules; `matchLabel` aligned with `resolveLabel`.
+  - `ui/src/whatif/suggest/*`: zones; R filtered by groups; this is stage S3.
+  - `ui/src/app/design/*`: flows and lift waits by population.
+  - `ui/src/ab/robustness.ts`: the six variants.
+  - The library panel.
+- **Process.** Spec OK → gate-author commit of the §13 "Housing" block, its fixtures and amendments 1–7, recorded on line 4 → build → fresh gate-run.
 
 | phase | package · files created | owner |
 |---|---|---|
@@ -1003,12 +1277,25 @@ Each phase (from Phase 5): test agent writes and commits the gate tests from §1
 10. **Own plans (R14) part 1** (owner 2026-10-22, D1–D10, step 1): import of a plan.json in the documented format (§11.3); DXF / IFC import stays out. Programme library, programme zones, access groups and populations (D2, D3, D6–D9) come as steps 2–4, each its own amendment (D10 order: steps 1 + 2, then 3 + 4, then R9 and Layer 1). §15.4 (massing-tool stack) stays open.
 11. **Layout generator and suggest layouts** (owner 2026-10-22, suggest layouts; §11.4): the baseline furnish is the rule-picked candidate 0, an explicit action on the stated file, never a load default, and never reads a run; suggestions are ranked by the simulation and never auto-applied; the enumeration is deterministic with no random draw; all kit and clearance values **A**.
 12. **Programme library, step 2** (owner 2026-10-22, D1–D10, step 2; §11.5): office is the only fully populated entry. The other four hold today's active tag records plus skeleton values (`read_by: []`). Steps 3–4 activate them (residential trips, zones, access groups D3, populations D7, generic moves D9), each through spec → gate-author → build → gate-run. Reserved and empty in step 2: `who_may_enter` (D3) and `decision_points` (Layer 1 / Layer 2, decisions.md row "Owner direction 2026-10-22: rate-anchored AI choices"). The library is code. A user-editable library and its `library_hash` in the run config are later (§2.6 rule). Legacy synonym patterns are frozen. The numbered suffix and the skeleton senses become active with their entries.
+13. **Housing, step 3** (owner 2026-10-22, D1–D10, step 3).
+    - **Settled by A:**
+      - residents start at home;
+      - trips are placed at generation, and dropped trips are reported;
+      - residential dwells are constants, and the parcel visit is 60 s;
+      - hour-band profiles;
+      - the courier blend 60 / 30 / 10, with both extremes as robustness variants;
+      - `place_m2`;
+      - kit and add-amenity sizes;
+      - the egress "farthest point" read as the cell with the longest route to the nearest exit (owner 2026-10-24 answer (3));
+      - `Move.manual` retired.
+    - **Reserved, not built:** behaviour scenarios (households, gatherings, schedules, personal space, facility needs). No race, ethnicity or culture attribute (owner 2026-10-24).
+    - **Later:** in-suite activity (D6); tenant groups, retail / food populations and per-population entrances (step 4); residential encounter benchmarks (none sourced).
 
 ---
 
 ## 16. Validation plan summary (brief §5, authoritative)
 
-Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one observer, one office building, ≥ 3 days, 8 hourly rounds/day per brief §5 (circuit with S37/S38 codes + queue lengths, then the main door; ≈ 36 person-hours); its plan.json is the reference fixture; the sim's snapshot ticks (§2.6) are aligned to the circuit. Compare pairs: occupancy per space per round, posture-code shares, hourly main-door count, peak-hour queue length (08:00, 09:00, 12:00), tolerances §12. Tier 3 = Yeony face-validates the office 09:00 lobby and the residential 17:00–19:00 lobby + parcel room replays; residential is tier 3 only in v1. Tuning edits run config only; "model wrong" returns to the decision maker and reopens only the affected phases.
+Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one observer, one office building, ≥ 3 days, 8 hourly rounds/day per brief §5 (circuit with S37/S38 codes + queue lengths, then the main door; ≈ 36 person-hours); its plan.json is the reference fixture; the sim's snapshot ticks (§2.6) are aligned to the circuit. Compare pairs: occupancy per space per round, posture-code shares, hourly main-door count, peak-hour queue length (08:00, 09:00, 12:00), tolerances §12. Tier 3 = Yeony face-validates the office 09:00 lobby and the residential 17:00–19:00 lobby + parcel room replays; residential is tier 3 only in v1. (owner 2026-10-22, D1–D10, step 3) From step 3 the residential lobby and parcel-room replay contains parcel pickups, couriers and visitors. Tuning edits run config only; "model wrong" returns to the decision maker and reopens only the affected phases.
 
 ---
 
@@ -1022,4 +1309,15 @@ Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one o
 - **Thresholds amendment (owner 2026-10-22, D1–D10, step 1), assumptions**: §15 items 8–10; new fields kept as stated so legacy hashes hold (§1.3 rule 13); egress card keeps desks where desks exist (ARCH540 unchanged), all dwell places elsewhere; imported plans persisted in IndexedDB by `plan.hash`; analyzer gate needs Python 3 (stdlib) at gate-run; steps / ramp reuse the stair hold (keyframe v6).
 - **Programme library amendment (owner 2026-10-22, D1–D10, step 2), assumptions**: §15 item 12; collision rule steps 3–5 (context by office-anchor vs unit room counts on the level; majority, ties → legacy; first non-office sense in entry order); `W_SYNONYM_AMBIGUOUS` beside the plan, never in `plan.warnings`; the one-time choice stored as a plan-level `synonyms` entry; residential "Office" / "Café" → `other` in step 2; legacy synonym patterns frozen, numbered suffix on skeleton patterns only; `library_hash` outside config, plan and run-record hashes; diagnosis takes resolved-config values for sim-read rates and library values for the rest; mixed noun "desks and units"; unit purpose label "to home"; robustness selection by `applies_to`; both parcel-room dwell values kept until step 3; `legacy: true` gates which records may reach a run; `PURPOSE_LABEL` stays the office table; `planEdits.ts` / `templates.ts` keep `matchLabel` until step 3.
 - **Suggest layouts (owner 2026-10-22, suggest layouts), assumptions**: §15 item 11; the owner's "it will be based on sim simulation?" read as baseline by rule + simulation-ranked suggestions (pending the owner); baseline furnish is an action on the stated file, not a loader default; "seeded" replaced by a deterministic enumeration with no random draw; kits with `use` elements (café, meeting, lounge, reception) are `tier` 3 for now (owner question parked; alternative `use: "none"` until Layer 1); target `modify` may set `point` / `heading_deg` (clarification of §11.2); equal place counts per space; the new "layout not drawn" flag; every clearance and kit size, `max_candidates` 6 and the top 3 are **A**, no code width cited until verified; the `suggest-layouts` `MoveAction` form beside `Move.manual`, settled with step 3.
+- **Housing amendment (owner 2026-10-22, D1–D10, step 3), assumptions:**
+  - §15 item 13;
+  - the `residential` config block is absent for office;
+  - legacy `dwell_per_visit` parcel 120 s / amenity 45 min kept for the office hash;
+  - zone tie rule (rooms before zones);
+  - the `enclosed` list;
+  - add-places host rule;
+  - new problem kinds only for programmes that list them;
+  - the office diagnosis change limited to `manual` → template move actions;
+  - laundry kept out of the Little's-law line (orchestrator reading, row "Step-3 (housing) spec draft ready");
+  - lift-wait band kept under the legacy-equivalent config.
 - **Open**: massing-tool stack and ground-floor export (§15.4); Kladek gate band stated as 0.61 ± 10 % (0.55–0.67) rather than the brief's descriptive 0.6–0.7 — owner to confirm; NECB 2011 vs 2020 dwelling density check and the other research gaps remain as listed in decisions.md.
