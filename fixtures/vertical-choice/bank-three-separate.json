@@ -1,0 +1,35 @@
+{
+  "schema_version":"1.0", "id":"vertical-choice-bank-three-separate", "source":{"kind":"fixture"},
+  "units":"m", "frame":"rhino-world-xy-zup", "epsilon_m":0.01,
+  "meta": {
+    "gate":"spec §13 vertical.bank_wait_is_bank_interval, separate-room control (owner 2026-10-24, lift bank + stairs; correction to ca51906)",
+    "note":"bank-three.json with the L0 lobby split into three 4 x 6 m rooms (no door between them), each with its own street entrance: the L0 stops of A, B, C are three one-car groups. L1 is one hall (there the three stops are still one group, which no rider here waits at). Hand values in bank-three.json meta.separate.",
+    "dt_s":0.1, "interval_s":20, "riders":3000, "rider_mean_gap_s":4, "seed":42, "entrances":["eA-L0","eB-L0","eC-L0"]
+  },
+  "levels":[
+    {"id":"L0","elevation_m":0,"kind":"ground","floor_to_floor_m":3},
+    {"id":"L1","elevation_m":3,"kind":"typical","floor_to_floor_m":3}
+  ],
+  "rooms":[
+    {"id":"L0-ra","level":"L0","tag":"lobby","polygon":[[0,0],[4,0],[4,6],[0,6]]},
+    {"id":"L0-rb","level":"L0","tag":"lobby","polygon":[[4,0],[8,0],[8,6],[4,6]]},
+    {"id":"L0-rc","level":"L0","tag":"lobby","polygon":[[8,0],[12,0],[12,6],[8,6]]},
+    {"id":"L1-hall","level":"L1","tag":"lobby","polygon":[[0,0],[62,0],[62,52],[0,52]]}
+  ],
+  "zones":[],"targets":[],"obstacles":[],"service_points":[],
+  "doors":[
+    {"id":"door-a","level":"L0","segment":[[0,2],[0,4]]},
+    {"id":"door-b","level":"L0","segment":[[5,0],[7,0]]},
+    {"id":"door-c","level":"L0","segment":[[12,2],[12,4]]}
+  ],
+  "entrances":[
+    {"id":"eA-L0","level":"L0","door":"door-a","kind":"street","arrival_share":0.34},
+    {"id":"eB-L0","level":"L0","door":"door-b","kind":"street","arrival_share":0.33},
+    {"id":"eC-L0","level":"L0","door":"door-c","kind":"street","arrival_share":0.33}
+  ],
+  "vertical_links":[
+    {"id":"A","level":"L0","type":"elevator","stops":[{"level":"L0","point":[2,3]},{"level":"L1","point":[4,3]}],"elevator":{"car_capacity":20,"interval_s":20,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}},
+    {"id":"B","level":"L0","type":"elevator","stops":[{"level":"L0","point":[6,3]},{"level":"L1","point":[6,3]}],"elevator":{"car_capacity":20,"interval_s":20,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}},
+    {"id":"C","level":"L0","type":"elevator","stops":[{"level":"L0","point":[10,3]},{"level":"L1","point":[8,3]}],"elevator":{"car_capacity":20,"interval_s":20,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}}
+  ]
+}

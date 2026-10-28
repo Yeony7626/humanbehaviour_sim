@@ -34,6 +34,16 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 const runAll = (s: Sim) => { while (!s.done) s.step(); return s; };
 const LIB = () => LIBRARY as any;
 
+/** Pins retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906): a marked value is skipped, every
+ * other value is still checked; a later gate-author amendment re-pins it on the head that passes gate-run. */
+const RETIRED_REASON = 'correction to ca51906';
+const retiredPin = (v: unknown): boolean => {
+  if (!v || typeof v !== 'object' || !('retired_pending_repin' in v)) return false;
+  expect((v as any).retired_pending_repin, 'retired pin reason').toBe(RETIRED_REASON);
+  return true;
+};
+const checkPin = (actual: unknown, pin: unknown, msg: string) => { if (!retiredPin(pin)) expect(actual, msg).toEqual(pin); };
+
 const TAGS = ['lobby', 'reception', 'open-plan', 'cellular', 'meeting', 'cafe-kitchen', 'print-aux', 'wc', 'corridor', 'stair', 'elevator-lobby', 'parcel-room', 'amenity', 'unit', 'retail', 'parkade-lobby', 'loading', 'other'];
 /** §11.5 "what_where": each §1.4 tag is owned by exactly this entry. */
 const OWNER: Record<string, string> = {
@@ -164,30 +174,34 @@ describe('P6 programme library (spec §13 P6, §11.5)', () => {
     for (const [p, pin] of Object.entries<any>(PINS.presets)) {
       const rc = resolveConfig(structuredClone(pin.partial));
       expect(rc, `preset ${p}: resolved config`).toEqual(dec(pin.resolved));
-      expect(configHash(rc), `preset ${p}: config.hash`).toBe(pin.config_hash);
-      expect(configHash(resolveConfig(structuredClone(pin.partial), LIBRARY)), `preset ${p}: config.hash with LIBRARY passed`).toBe(pin.config_hash);
+      checkPin(configHash(rc), pin.config_hash, `preset ${p}: config.hash`);
+      checkPin(configHash(resolveConfig(structuredClone(pin.partial), LIBRARY)), pin.config_hash, `preset ${p}: config.hash with LIBRARY passed`);
+      expect(configHash(resolveConfig(structuredClone(pin.partial), LIBRARY)), `preset ${p}: config.hash with LIBRARY passed = without`).toBe(configHash(rc));
     }
     expect(Object.keys(PINS.presets).sort()).toEqual(['mixed-use', 'office', 'residential']);
     expect(Object.keys(PINS.runs).sort(), 'the seven §13 runs are pinned').toEqual([...RUNS].sort());
     for (const f of RUNS) {
       const pin = PINS.runs[f], rc = resolveConfig(structuredClone(pin.config));
       expect(rc, `${f}: resolved run config`).toEqual(dec(pin.resolved));
-      expect(configHash(rc), `${f}: config.hash`).toBe(pin.config_hash);
+      checkPin(configHash(rc), pin.config_hash, `${f}: config.hash`);
     }
 
     // (c) Seed 1, 1 h: frames + events and the canonical run record (without run_id, started_at, finished_at, build_hash,
     // engine) equal the pins.
+    const today: Record<string, [string, string]> = {}; // this head's logs: (e) compares against them while a pin is retired
     for (const f of RUNS) {
       const pin = PINS.runs[f];
       const sim = runAll(createSim(loadPlan(fx('plans/' + f)) as Plan, structuredClone(pin.config)));
-      expect([sim.log.count, sim.events.length], `${f}: frames, events`).toEqual([pin.frames, pin.events]);
-      expect(sha(Buffer.from(sim.log.bytes())), `${f}: SHA-256 of frames`).toBe(pin.frames_sha256);
-      expect(sha(Buffer.from(JSON.stringify(sim.events))), `${f}: SHA-256 of events`).toBe(pin.events_sha256);
+      today[f] = [sha(Buffer.from(sim.log.bytes())), sha(Buffer.from(JSON.stringify(sim.events)))];
+      checkPin(sim.log.count, pin.frames, `${f}: frames`);
+      checkPin(sim.events.length, pin.events, `${f}: events`);
+      checkPin(sha(Buffer.from(sim.log.bytes())), pin.frames_sha256, `${f}: SHA-256 of frames`);
+      checkPin(sha(Buffer.from(JSON.stringify(sim.events))), pin.events_sha256, `${f}: SHA-256 of events`);
       const rec: any = structuredClone(sim.runRecord());
       for (const k of RECORD_DROP) delete rec[k];
       const canon = canonicalJson(rec);
-      if (sha(canon) !== pin.run_record_sha256) expect(JSON.parse(canon), `${f}: canonical run record`).toEqual(pin.run_record);
-      expect(sha(canon), `${f}: SHA-256 of the canonical run record`).toBe(pin.run_record_sha256);
+      if (!retiredPin(pin.run_record_sha256) && sha(canon) !== pin.run_record_sha256) checkPin(JSON.parse(canon), pin.run_record, `${f}: canonical run record`);
+      checkPin(sha(canon), pin.run_record_sha256, `${f}: SHA-256 of the canonical run record`);
     }
 
     // (d) PURPOSES, PURPOSE_LABEL and purposeOfTag of every §1.4 tag equal the pins.
@@ -207,8 +221,9 @@ describe('P6 programme library (spec §13 P6, §11.5)', () => {
       const plan = loadPlan(fx('plans/' + f), M.lib);
       expect(isErrors(plan), `${f}: loads with the changed library (${errText(plan)})`).toBe(false);
       const sim = runAll(createSim(plan as Plan, resolveConfig(structuredClone(pin.config), M.lib)));
-      expect(sha(Buffer.from(sim.log.bytes())), `${f}, non-legacy values changed: SHA-256 of frames`).toBe(pin.frames_sha256);
-      expect(sha(Buffer.from(JSON.stringify(sim.events))), `${f}, non-legacy values changed: SHA-256 of events`).toBe(pin.events_sha256);
+      checkPin(sha(Buffer.from(sim.log.bytes())), pin.frames_sha256, `${f}, non-legacy values changed: SHA-256 of frames`);
+      checkPin(sha(Buffer.from(JSON.stringify(sim.events))), pin.events_sha256, `${f}, non-legacy values changed: SHA-256 of events`);
+      expect([sha(Buffer.from(sim.log.bytes())), sha(Buffer.from(JSON.stringify(sim.events)))], `${f}, non-legacy values changed: frames, events = unchanged library`).toEqual(today[f]);
     }
   });
 

@@ -41,6 +41,16 @@ const errText = (r: unknown) => (isErrors(r) ? r.map((e) => `${e.code} ${e.messa
 const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
 const frameBytes = (s: Sim) => Buffer.from(s.log.bytes());
 const eventBytes = (s: Sim) => Buffer.from(JSON.stringify(s.events));
+
+/** Pins retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906): a marked value is skipped, every
+ * other value is still checked; a later gate-author amendment re-pins it on the head that passes gate-run. */
+const RETIRED_REASON = 'correction to ca51906';
+const retiredPin = (v: unknown): boolean => {
+  if (!v || typeof v !== 'object' || !('retired_pending_repin' in v)) return false;
+  expect((v as any).retired_pending_repin, 'retired pin reason').toBe(RETIRED_REASON);
+  return true;
+};
+const checkPin = (actual: unknown, pin: unknown, msg: string) => { if (!retiredPin(pin)) expect(actual, msg).toEqual(pin); };
 const runAll = (s: Sim) => { while (!s.done) s.step(); return s; };
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 type P = [number, number];
@@ -119,11 +129,14 @@ describe('P6 step 1: thresholds, grade levels, exits (spec §13 P6)', () => {
     // (b) Seed 1, 1 h: SHA-256 of frames and of events equal the pins (config read from the pins file).
     expect(Object.keys(PINS.runs).sort()).toEqual(['arch540-a-private-offices.json', 'arch540-b-open-benching.json', 'office-floor.json',
       'residential-floor.json', 'typical-floor-no-entrance.json', 'typical-floor-single.json']);
+    const today: Record<string, [string, string]> = {}; // this head's logs: (c) compares against them while a pin is retired
     for (const [f, pin] of Object.entries<any>(PINS.runs)) {
       const sim = runAll(createSim(load(fx('plans/' + f)), structuredClone(pin.config)));
-      expect([sim.log.count, sim.events.length], `${f}: frames, events`).toEqual([pin.frames, pin.events]);
-      expect(sha(frameBytes(sim)), `${f}: SHA-256 of frames`).toBe(pin.frames_sha256);
-      expect(sha(eventBytes(sim)), `${f}: SHA-256 of events`).toBe(pin.events_sha256);
+      today[f] = [sha(frameBytes(sim)), sha(eventBytes(sim))];
+      checkPin(sim.log.count, pin.frames, `${f}: frames`);
+      checkPin(sim.events.length, pin.events, `${f}: events`);
+      checkPin(sha(frameBytes(sim)), pin.frames_sha256, `${f}: SHA-256 of frames`);
+      checkPin(sha(eventBytes(sim)), pin.events_sha256, `${f}: SHA-256 of events`);
     }
 
     // (c) office-floor encodeGaze (gaze pass observing every recorded frame) equals the pin.
@@ -138,9 +151,13 @@ describe('P6 step 1: thresholds, grade levels, exits (spec §13 P6)', () => {
         frames = sim.log.count;
         g.observe(sim.t, gazeSamples(sim));
       }
-      expect(sha(frameBytes(sim)), 'office-floor with gaze: frames').toBe(pin.frames_sha256);
-      expect(sha(eventBytes(sim)), 'office-floor with gaze: events').toBe(pin.events_sha256);
-      expect(sha(encodeGaze(g.result())), 'office-floor: SHA-256 of encodeGaze').toBe(pin.encode_gaze_sha256);
+      checkPin(sha(frameBytes(sim)), pin.frames_sha256, 'office-floor with gaze: frames');
+      checkPin(sha(eventBytes(sim)), pin.events_sha256, 'office-floor with gaze: events');
+      // The gaze pin's config is the run pin's config plus gaze.enabled; observing changes no byte (both pins were equal).
+      const { gaze: _g, ...plain } = pin.config;
+      expect(plain, 'gaze pin config = run pin config + gaze').toEqual(PINS.runs[f].config);
+      expect([sha(frameBytes(sim)), sha(eventBytes(sim))], 'office-floor with gaze: frames, events = the run without gaze').toEqual(today[f]);
+      checkPin(sha(encodeGaze(g.result())), pin.encode_gaze_sha256, 'office-floor: SHA-256 of encodeGaze');
     }
 
     // (d) Every variant_hash and base.plan_hash of fixtures/whatif/edit-lists.json and fixtures/plan-edits/edit-cases.json

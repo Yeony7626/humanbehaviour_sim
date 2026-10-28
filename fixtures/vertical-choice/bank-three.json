@@ -1,0 +1,40 @@
+{
+  "schema_version":"1.0", "id":"vertical-choice-bank-three", "source":{"kind":"fixture"},
+  "units":"m", "frame":"rhino-world-xy-zup", "epsilon_m":0.01,
+  "meta": {
+    "gate":"spec §13 vertical.bank_wait_is_bank_interval (owner 2026-10-24, lift bank + stairs; correction to ca51906); §7.1 dispatch group, interval = whole bank, arrival release; §12 elevator and bank rows",
+    "note":"Two levels 0/3 m. L0-lobby (12 x 6 m) holds the three stops of cars A, B, C, which serve the same stop levels {L0, L1}: one dispatch group of N = 3 on L0 and on L1. L1-hall (62 x 52 m): each rider walks to one of 50 points (2 m grid), dwells 1 s and departs, riding down by the L1 group (not measured), so the run stays small. Riders: arrive_s from the test-side Poisson generator (mulberry32, seed 42, exponential gaps of mean 4 s, 0.1 s resolution), fixed speed 1.34 m/s; only L0 boardings are measured. No stair: every L0 -> L1 rider rides.",
+    "dt_s":0.1,
+    "bank":{
+      "interval_s":20, "cars":3, "car_capacity":20, "wait_factor":0.55,
+      "riders":3000, "rider_mean_gap_s":4, "seed":42,
+      "hand":"Headways are uniform on H x [1 - a, 1 + a] with a = sqrt(3 x (2 x 0.55 - 1)) = 0.5477 (spec §2.1 elevator, unchanged by the correction), so CV^2 = a^2 / 3 = 0.1. A Poisson rider meets the group's single stream at random incidence: mean wait = H / 2 x (1 + CV^2) = 20 / 2 x 1.1 = 11.0 s; band 0.55 +- 0.025 x 20 = [10.5, 11.5] s. Rotation in member order A, B, C gives each car 1/3 of the group arrivals and, below capacity, 1/3 of the riders: share band [0.3033, 0.3633] (binomial sd sqrt(1/3 x 2/3 / 3000) = 0.0086). Each car's spacing = 3 group headways = 3 x 20 = 60 s, band [54, 66] s. Below capacity: mean riders per headway 20 / 4 = 5; the longest headway 20 x 1.5477 = 30.95 s gives a mean of 7.7 riders, and capacity 20 is about 4.5 sd above it.",
+      "per_car_counterfactual":"ca51906 behaviour (each car its own interval_s stream): a rider takes the first of three independent streams, so the mean wait is far below 10.5 s, and each car's spacing is 20 s, not 60 s."
+    },
+    "separate":{
+      "fixture":"bank-three-separate.json",
+      "hand":"Same three links, each L0 stop in its own room with its own street entrance and no connecting door: three one-car groups. Riders 0, 1, 2, ... use eA-L0, eB-L0, eC-L0 in turn (1000 each). Each car is its own stream at H = 20 s: mean wait 0.55 x 20 = 11.0 s per car, band [10.5, 11.5] s."
+    },
+    "typical":{"fixture":"bank-typical.json"}
+  },
+  "levels":[
+    {"id":"L0","elevation_m":0,"kind":"ground","floor_to_floor_m":3},
+    {"id":"L1","elevation_m":3,"kind":"typical","floor_to_floor_m":3}
+  ],
+  "rooms":[
+    {"id":"L0-lobby","level":"L0","tag":"lobby","polygon":[[0,0],[12,0],[12,6],[0,6]]},
+    {"id":"L1-hall","level":"L1","tag":"lobby","polygon":[[0,0],[62,0],[62,52],[0,52]]}
+  ],
+  "zones":[],"targets":[],"obstacles":[],"service_points":[],
+  "doors":[
+    {"id":"door-L0","level":"L0","segment":[[0,2],[0,4]]}
+  ],
+  "entrances":[
+    {"id":"e-L0","level":"L0","door":"door-L0","kind":"street","arrival_share":1}
+  ],
+  "vertical_links":[
+    {"id":"A","level":"L0","type":"elevator","stops":[{"level":"L0","point":[4,3]},{"level":"L1","point":[4,3]}],"elevator":{"car_capacity":20,"interval_s":20,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}},
+    {"id":"B","level":"L0","type":"elevator","stops":[{"level":"L0","point":[6,3]},{"level":"L1","point":[6,3]}],"elevator":{"car_capacity":20,"interval_s":20,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}},
+    {"id":"C","level":"L0","type":"elevator","stops":[{"level":"L0","point":[8,3]},{"level":"L1","point":[8,3]}],"elevator":{"car_capacity":20,"interval_s":20,"door_open_s":0,"door_close_s":0,"board_s":0,"alight_s":0,"travel_s_per_level":4}}
+  ]
+}

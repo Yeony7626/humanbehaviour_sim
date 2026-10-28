@@ -1,0 +1,163 @@
+{
+ "schema_version": "1.0",
+ "id": "vertical-choice-bank-typical",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "epsilon_m": 0.01,
+ "meta": {
+  "gate": "spec §13 vertical.bank_wait_is_bank_interval, typical-floor control (owner 2026-10-24, lift bank + stairs; correction to ca51906); §7.1 arrival release; §1.3 rule 4",
+  "note": "A typical floor (no grade level, so elevator-kind entrances are legal): one 30 x 20 m hall with the single stops of cars A (capacity 1) and B (capacity 2), interval_s 20 (whole bank); entrance eA-L1 arrives by A, eB-L1 by B.",
+  "dt_s": 0.1,
+  "cars": [
+   "A",
+   "B"
+  ],
+  "interval_s": 20,
+  "wait_factor": 0.5,
+  "capacity": {
+   "A": 1,
+   "B": 2
+  },
+  "clocks": {
+   "A:L1": 10,
+   "B:L1": "Infinity"
+  },
+  "riders": "ids 0..5 arrive at 0 s by elevator at L1; even ids at eB-L1, odd ids at eA-L1",
+  "hand": "A, B (one stop each on the typical floor L1, same room, same stop levels {L1}) form a two-car group on L1 with fixed 20 s headways (wait_factor 0.5 -> spread 0). Arrivals: A 10, B 30, A 50, B 70. A car arrival releases its own car_capacity to the arrivals of both entrances, scheduled arrival order then actor id: A@10 releases 1 -> id 0 (drawn to B's entrance); B@30 releases 2 -> ids 1, 2; A@50 releases 1 -> id 3; B@70 releases 2 -> ids 4, 5. Released = out of the inactive state or holding a place in the car (q_kind riding); checked one step before and 0.3 s after each arrival.",
+  "released_after": {
+   "9.9": [],
+   "10.3": [
+    0
+   ],
+   "29.9": [
+    0
+   ],
+   "30.3": [
+    0,
+    1,
+    2
+   ],
+   "49.9": [
+    0,
+    1,
+    2
+   ],
+   "50.3": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "69.9": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "70.3": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "per_car_counterfactual": "ca51906 behaviour: A releases only to eA-L1 (id 1 at 10 s, not id 0), and eB-L1 arrivals wait for B's own clock."
+ },
+ "levels": [
+  {
+   "id": "L1",
+   "elevation_m": 3,
+   "kind": "typical",
+   "floor_to_floor_m": 3
+  }
+ ],
+ "rooms": [
+  {
+   "id": "L1-hall",
+   "level": "L1",
+   "tag": "lobby",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     20
+    ],
+    [
+     0,
+     20
+    ]
+   ]
+  }
+ ],
+ "zones": [],
+ "targets": [],
+ "obstacles": [],
+ "service_points": [],
+ "doors": [],
+ "entrances": [
+  {
+   "id": "eA-L1",
+   "level": "L1",
+   "vertical_link": "A",
+   "kind": "elevator",
+   "arrival_share": 0.5
+  },
+  {
+   "id": "eB-L1",
+   "level": "L1",
+   "vertical_link": "B",
+   "kind": "elevator",
+   "arrival_share": 0.5
+  }
+ ],
+ "vertical_links": [
+  {
+   "id": "A",
+   "level": "L1",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "L1",
+     "point": [
+      4,
+      3
+     ]
+    }
+   ],
+   "elevator": {
+    "car_capacity": 1,
+    "interval_s": 20
+   }
+  },
+  {
+   "id": "B",
+   "level": "L1",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "L1",
+     "point": [
+      8,
+      3
+     ]
+    }
+   ],
+   "elevator": {
+    "car_capacity": 2,
+    "interval_s": 20
+   }
+  }
+ ]
+}

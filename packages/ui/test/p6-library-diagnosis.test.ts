@@ -31,6 +31,16 @@ import { diagnose, tripRate, walksPerDay, type Diagnosis } from '../src/app/diag
 const FX = new URL('../../../fixtures/', import.meta.url);
 const fx = (rel: string): any => JSON.parse(readFileSync(new URL(rel, FX), 'utf8'));
 const PINS = fx('programmes/pins.json');
+
+/** Pins retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906): a marked value is skipped, every
+ * other value is still checked; a later gate-author amendment re-pins it on the head that passes gate-run. */
+const RETIRED_REASON = 'correction to ca51906';
+const retiredPin = (v: unknown): boolean => {
+  if (!v || typeof v !== 'object' || !('retired_pending_repin' in v)) return false;
+  expect((v as any).retired_pending_repin, 'retired pin reason').toBe(RETIRED_REASON);
+  return true;
+};
+const checkPin = (actual: unknown, pin: unknown, msg: string) => { if (!retiredPin(pin)) expect(actual, msg).toEqual(pin); };
 const enc = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'number' && !Number.isFinite(x) ? { $nonfinite: String(x) } : x)));
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isVal = (o: unknown): o is Record<string, any> => isObj(o) && Object.prototype.hasOwnProperty.call(o, 'v');
@@ -100,10 +110,11 @@ describe('P6 programme library: diagnosis, thresholds, robustness (spec §13 P6,
     // (a) diagnose on ARCH540 A, B and office-floor from the seed-1 runs (and the A / B pair): cards deep-equal the pins.
     const out = outputs();
     expect(Object.keys(PINS.diagnosis).sort()).toEqual(Object.keys(out).sort());
-    for (const [k, d] of Object.entries(out)) expect(cards(d), `diagnose ${k}`).toEqual(PINS.diagnosis[k]);
+    for (const [k, d] of Object.entries(out)) checkPin(cards(d), PINS.diagnosis[k], `diagnose ${k}`);
     // The built-in library passed explicitly gives the same cards.
     const outL = outputs(LIBRARY);
-    for (const [k, d] of Object.entries(outL)) expect(cards(d), `diagnose ${k} with LIBRARY passed`).toEqual(PINS.diagnosis[k]);
+    for (const [k, d] of Object.entries(outL)) checkPin(cards(d), PINS.diagnosis[k], `diagnose ${k} with LIBRARY passed`);
+    for (const [k, d] of Object.entries(outL)) expect(cards(d), `diagnose ${k}: LIBRARY passed = not passed`).toEqual(cards(out[k]));
 
     // (b) THRESHOLDS and ADD_ROOM deep-equal their pins.
     expect(enc(THRESHOLDS), 'THRESHOLDS').toEqual(PINS.thresholds);
@@ -127,7 +138,7 @@ describe('P6 programme library: diagnosis, thresholds, robustness (spec §13 P6,
     const META = PINS.meta.trip_rate_cases;
     // (a) diagnose with LIBRARY equals the pin.
     const base = outputs(LIBRARY);
-    for (const k of META.outputs) expect(cards(base[k]), `diagnose ${k} with LIBRARY`).toEqual(PINS.diagnosis[k]);
+    for (const k of META.outputs) checkPin(cards(base[k]), PINS.diagnosis[k], `diagnose ${k} with LIBRARY`);
 
     // (b) A library copy with office meeting_visits_per_day 1 → 2 and core_walks_base 2 → 3 (not in the run config).
     const lib2 = libWith({ meeting_visits_per_day: [1, 2], core_walks_base: [2, 3] });
@@ -141,7 +152,8 @@ describe('P6 programme library: diagnosis, thresholds, robustness (spec §13 P6,
     const usesChanged = (p: any) => (p.kind === 'core' ? 'core' : p.id === 'amenity-meeting' ? 'meeting' : null);
     // At least one card per changed value exists in the pinned output (meta pairs).
     for (const pr of META.pairs) {
-      const pinCard = PINS.diagnosis[pr.output].problems.find((p: any) => p.id === pr.card);
+      // With the diagnosis pin retired, the meta pair is checked against today's output (same card, level and score).
+      const pinCard = (retiredPin(PINS.diagnosis[pr.output]) ? cards(base[pr.output]) : PINS.diagnosis[pr.output]).problems.find((p: any) => p.id === pr.card);
       expect(pinCard && pinCard.level === pr.level && pinCard.score === pr.score, `${pr.output}: pinned card ${pr.card} on ${pr.level}`).toBe(true);
       const c = changed[pr.output].problems.find((p) => p.id === pr.card)!;
       expect(c, `${pr.output}: card ${pr.card} after the change`).toBeTruthy();

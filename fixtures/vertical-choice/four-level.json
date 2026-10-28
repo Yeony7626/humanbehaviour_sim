@@ -5,12 +5,14 @@
     "note":"Four represented levels at 0/3/6/9 m. Each main lobby is 6 x 6 m, separate side lobby x=6..10 has no connecting door. Grade entrances at each level are test access points, not a building model. Bank A/B shares main origin and destination rooms; other-origin, skip and other-destination are ineligible for L0→L1 riders.",
     "dt_s":0.1, "seed":42, "capacity":{"A":1,"B":2},
     "boarding":{"A":20,"B":10}, "expected_ids":{"B":[0,1],"A":[2]},
-    "same_pass":{"A":10.09,"B":10.01,"world_pass":10.1},
+    "same_pass":{"A":10.09,"B":10.01,"world_pass":10.1,"note":"two groups in one room (A stops {L0, L1} only, B {L0..L3}); B scheduled earlier wins although A is first in plan order. Exact ties (both 10) go to plan order."},
+    "bank":{"interval_s":10,"wait_factor":0.5,"clocks":{"A:L0":"Infinity","B:L0":10},"arrivals":[["B",10],["A",20],["B",30],["A",40],["B",50]],"car_spacing_s":20,"hand":"(owner 2026-10-24, lift bank + stairs; correction to ca51906) The test sets A and B interval_s to the whole-bank 10 s and wait_factor 0.5 (spread sqrt(3 x 0) = 0: fixed headways). A, B = one dispatch group (same room, same stop levels). Group clock on B at 10 s, A +Infinity: B boards ids 0, 1 (capacity 2) at 10 s, the rotation moves the clock to A at 10 + 10 = 20 s, A boards id 2 (capacity 1); later arrivals B 30, A 40, B 50: each car every 20 s. Link order [B, A] with the clock on B gives the same boardings (B 10, then A 20)."},
     "actual_destination_B":[4,3], "eligible_cars":2,
     "restore_s":[9,10.5,28],
-    "shares":{"up1":0.5,"up2":0.2,"up3":0,"down1":0.6,"down2":0.3,"down3":0},
-    "sampling":{"seeds":400,"absolute_tolerance":0.08},
-    "timing":"A/B next arrivals controlled at 20/10 s. Per-car interval 1000 s prevents another arrival before 30 s. Boarding+travel = 0+0+0+0+4 s per represented level. Restore 9 s is queued, 10.5 s rides B, 28 s is after both cars alight."
+    "shares":{"up1":0.5,"up2":0.2,"up3":0.05,"down1":0.6,"down2":0.3,"down3":0.05},
+    "shares_note":"up3 / down3 0.05 (owner 2026-10-24, lift bank + stairs; correction to ca51906: was 0 exactly); tolerance 0.03 absolute (binomial sd sqrt(0.05 x 0.95 / 400) = 0.0109, 2.8 sd) and at least one stair choice each.",
+    "sampling":{"seeds":400,"absolute_tolerance":0.08,"absolute_tolerance_3plus":0.03},
+    "timing":"Bank lines (fifo, isolation, restore): A/B interval_s set to the whole-bank 10 s with wait_factor 0.5 and the group clock on B at 10 s (A +Infinity), so B arrives at 10 s and A at 20 s, then B 30, A 40 with nobody waiting. The other three cars keep interval 1000 s (one-car groups). The single-link control keeps A alone at interval 1000 s and default wait_factor (its pins). Boarding+travel = 0+0+0+0+4 s per represented level. Restore 9 s is queued, 10.5 s rides B, 28 s is after both cars alight."
   },
   "levels":[
     {"id":"L0","elevation_m":0,"kind":"ground","floor_to_floor_m":3},

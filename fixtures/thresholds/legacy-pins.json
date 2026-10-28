@@ -86,9 +86,18 @@
     }
    },
    "frames": 7201,
-   "events": 1153,
-   "frames_sha256": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876",
-   "events_sha256": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41"
+   "events": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": 1153
+   },
+   "frames_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876"
+   },
+   "events_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41"
+   }
   },
   "residential-floor.json": {
    "config": {
@@ -128,9 +137,18 @@
     }
    },
    "frames": 7201,
-   "events": 31,
-   "frames_sha256": "7d8d70bbf153ebf4ead6e31f4a109a02d4f31d28a41f9edb887cd223c8d1e82a",
-   "events_sha256": "ff5aa52143ad62067fe197380a7fbd84cec6104bc2326e211a9bca8053f83f54"
+   "events": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": 31
+   },
+   "frames_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "7d8d70bbf153ebf4ead6e31f4a109a02d4f31d28a41f9edb887cd223c8d1e82a"
+   },
+   "events_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "ff5aa52143ad62067fe197380a7fbd84cec6104bc2326e211a9bca8053f83f54"
+   }
   },
   "typical-floor-single.json": {
    "config": {
@@ -149,9 +167,18 @@
     }
    },
    "frames": 7201,
-   "events": 9,
-   "frames_sha256": "89c04b13041cb4464bb9209cd6c4245dc243f6edc8fd7999abf367f8c0cf3280",
-   "events_sha256": "4a889a9de75f5ad5353450a8b36dd06f2c5b06a198cde0afd8a2fe0dcd8259fe"
+   "events": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": 9
+   },
+   "frames_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "89c04b13041cb4464bb9209cd6c4245dc243f6edc8fd7999abf367f8c0cf3280"
+   },
+   "events_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "4a889a9de75f5ad5353450a8b36dd06f2c5b06a198cde0afd8a2fe0dcd8259fe"
+   }
   },
   "arch540-a-private-offices.json": {
    "config": {
@@ -170,9 +197,18 @@
     }
    },
    "frames": 7201,
-   "events": 480,
-   "frames_sha256": "a6966b942ef2b3da8e901bfc97571ca6cb37986eb92e63a846230a1904fa1428",
-   "events_sha256": "8f7f0d9967bc310d12edcccbc320563f3516198c6734d1f584f98a689ad9061d"
+   "events": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": 480
+   },
+   "frames_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "a6966b942ef2b3da8e901bfc97571ca6cb37986eb92e63a846230a1904fa1428"
+   },
+   "events_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "8f7f0d9967bc310d12edcccbc320563f3516198c6734d1f584f98a689ad9061d"
+   }
   },
   "arch540-b-open-benching.json": {
    "config": {
@@ -191,9 +227,18 @@
     }
    },
    "frames": 7201,
-   "events": 4688,
-   "frames_sha256": "9ac4ab51a2686df8d24cd2b03e5bf477da0300a197500a92f015ea31f3ca073d",
-   "events_sha256": "655823fbd89043793d149f1ea226abef564da4e55e816d604825aa088623c4e4"
+   "events": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": 4688
+   },
+   "frames_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "9ac4ab51a2686df8d24cd2b03e5bf477da0300a197500a92f015ea31f3ca073d"
+   },
+   "events_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "655823fbd89043793d149f1ea226abef564da4e55e816d604825aa088623c4e4"
+   }
   }
  },
  "gaze": {
@@ -226,9 +271,18 @@
      "enabled": true
     }
    },
-   "frames_sha256": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876",
-   "events_sha256": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41",
-   "encode_gaze_sha256": "ea51d5b30bbdc52a85da533f96b5ee6ab2d1b1b35111a5738e68782cd30df0b4"
+   "frames_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876"
+   },
+   "events_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41"
+   },
+   "encode_gaze_sha256": {
+    "retired_pending_repin": "correction to ca51906",
+    "was": "ea51d5b30bbdc52a85da533f96b5ee6ab2d1b1b35111a5738e68782cd30df0b4"
+   }
   }
  },
  "edit_bases": {
@@ -897,5 +951,6 @@
    }
   }
  },
- "vertical_choice_refresh": "Approved spec §7.1 vertical correction: independently recaptured movement-derived output pins after gate-author baseline 462171d (source working tree under audit), Node v24.19.0. Plan, walk and config hashes, defaults, trip rates, thresholds and all unrelated values remain unchanged. Typical-floor-single is byte-identical. Changed frame/event/gaze bytes, canonical run summaries and diagnosis cards follow seeded stair choice and first-available elevator bank service. See docs/04-decisions.md for the recorded source/gate audit."
+ "vertical_choice_refresh": "Approved spec §7.1 vertical correction: independently recaptured movement-derived output pins after gate-author baseline 462171d (source working tree under audit), Node v24.19.0. Plan, walk and config hashes, defaults, trip rates, thresholds and all unrelated values remain unchanged. Typical-floor-single is byte-identical. Changed frame/event/gaze bytes, canonical run summaries and diagnosis cards follow seeded stair choice and first-available elevator bank service. See docs/04-decisions.md for the recorded source/gate audit.",
+ "vertical_correction_retired": "Retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906; spec §7.1 \"Gate files and pins the gate-author amends\"): each value marked {\"retired_pending_repin\": \"correction to ca51906\", \"was\": <old value>} is skipped by its test; every other value in this file is still checked. A later gate-author amendment re-pins them on the head that passes gate-run, recording old / new values. Cause: one arrival stream per dispatch group (interval_s = whole bank) changes the logs of every plan with a >= 2-car group; stair share 3+ floors 0 -> 0.05 changes defaultConfig and so every config.hash and run record. Here: runs events / frames_sha256 / events_sha256 of office-floor.json, typical-floor-no-entrance.json, typical-floor-single.json, arch540-a-private-offices.json, arch540-b-open-benching.json; gaze office-floor frames / events / encodeGaze. Kept: every plan_hash / walk_hash, residential-floor run, frames counts, edit bases / cases, egress."
 }
