@@ -7,7 +7,10 @@ import { createStreams } from './rng';
 import { cellOf, lineOfSight, type WalkGrid } from './spatial/grid';
 import type { RoomGraph } from './spatial/graph';
 import { buildSpatial } from './spatial/spatial';
-import { boardElevator, isDwelling, isTransit, levelIndex, makeActor, reroute, STATE, stepActor, type Actor, type World } from './actor/fsm';
+import { boardElevator, isDestGoal, isDwelling, isTransit, levelIndex, makeActor, reroute, routeOpts, STATE, stepActor, type Actor, type World } from './actor/fsm';
+import { candidates, destinationClaims, freePlace, loadOf } from './events/destination';
+import { roomOfActor } from './events/planned';
+import { destinationTag } from './population/residential';
 import { EventManager } from './events/manager';
 import { createScheduler } from './events/scheduler';
 import type { SpawnRequest } from './events/types';
@@ -91,7 +94,31 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     drawZ: () => streams.movement.normal(0, 1),
     drawChoice: () => streams.movement.float(),
     eventGoal: (a) => manager.goalFor(a),
+    destination: (a, activity) => destination(a, activity),
+    hasZones: plan.zones.some((z) => z.programme !== undefined),
+    agendaLoad: () => 0, // set below, once the actors exist
   };
+  /** An actor holding a run-time destination now: dwelling at it, or travelling to it (its route started, §9). */
+  const atDestination = (x: Actor) => x.event < 0 && isDestGoal(x.script.agenda[x.goal_i]) && x.state !== STATE.inactive
+    && (isDwelling(x.state) ? x.dwell_room >= 0 : x.goal_key === x.goal_i && x.route_dest >= 0);
+  /** §9 "Destination at run time": the nearest feasible space of the activity's tag (rooms, then programme zones). */
+  function destination(a: Actor, activity: string) {
+    const tag = destinationTag(activity);
+    if (!tag) return null;
+    const mine = (1 << a.access) | a.groups, invited = new Set(a.script.invited ?? []);
+    const admitted = (i: number) => (router.roomMask(i) & mine) !== 0 || invited.has(plan.rooms[i].id);
+    const from = roomOfActor(world, a), at: [number, number] | null = Number.isNaN(a.x) ? null : [a.x, a.y];
+    const claims = destinationClaims(world, actors, a.id, atDestination);
+    for (const c of candidates(world, tag, from, at, routeOpts(world, a), admitted)) {
+      if (loadOf(c, claims) + 1 > c.cap) continue;
+      const place = freePlace(c, claims);
+      if (!place) continue;
+      return { room: c.room, zone: c.zone, place, target: place.target !== undefined ? plan.targets.findIndex((t) => t.id === place.target) : -1 };
+    }
+    return null;
+  }
+  /** Agenda destination claims inside a zone of a room (counted against a zone's capacity by `resolveSpace`). */
+  world.agendaLoad = (room, poly) => loadOf({ room, zone: 0, id: '', cost: 0, places: [], cap: 0, poly }, destinationClaims(world, actors, -1, atDestination));
   // Population: scripted (P2) or generated (P3, §8) when `population.actors` is empty.
   let scripts = config.population.actors, planned = config.population.events;
   if (!scripts.length) {

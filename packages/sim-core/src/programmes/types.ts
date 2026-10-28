@@ -3,7 +3,7 @@
 // Every number in the library is a `Val` (gate `library.provenance_on_every_value`). Every record carries `read_by`
 // (who reads it today; [] = skeleton, read by nothing). Only a record with `legacy: true` may be read by `sim`, `config`
 // or `loader` in step 2 (`L_READ_BY`), so no new or [s] value can reach a run.
-import type { AccessClass, ProgrammeTag, TargetType } from '../plan/schema';
+import type { AccessClass, AccessGroup, ProgrammeTag, TargetType } from '../plan/schema';
 
 export type Prov = 'sourced' | 'derived' | 'assumption';
 /** One value with its provenance (§11.5 "Value and provenance"). */
@@ -59,8 +59,14 @@ export interface SpaceRecord extends Rec {
   ceiling_m2_per_person?: Val;
   schedule: 'A' | 'B' | 'C' | 'G' | 'H';
   dwell_per_visit?: Val;
-  /** Reserved: read by nothing until step 3. */
+  /** Exposure sensitivity (step 3: read by the suggest-layouts ranking and the `exposed` problem type, §11.4 S3, §11.5.1). */
   exposure: 'sensitive' | 'wanted' | 'neutral';
+  /** Step 3 (§1.2 places): area per auto place of a destination space without targets (A). */
+  place_m2?: Val;
+  /** Step 3 (§11.2 add-opening): an enclosed programme takes a door, else an opening. */
+  enclosed?: boolean;
+  /** Step 3 (§1.4): the default groups of a tag that the ladder cannot express (the four new residential tags). */
+  groups?: AccessGroup[];
   /** Trip purpose code of a walk to this tag (`metrics/purpose.ts` `purposeOfTag`; A, today's map). */
   purpose?: string;
   note?: string;
@@ -79,6 +85,10 @@ export interface ActivityRecord extends Rec {
   setting?: string;
   /** The §2.1 label of the value. */
   label?: string;
+  /** Step 3 (§9 table): a residential trip of a resident, a visitor or a courier (the `residential` config group). */
+  kind?: 'activity' | 'visitor' | 'courier';
+  /** Step 3 (§9 rule column): the chaining rule of a residential activity. */
+  chain?: 'next-return' | 'departure-or-return';
   note?: string;
 }
 
@@ -105,7 +115,14 @@ export interface Judge {
   purpose_label: Record<string, string>;
   /** VariantRecord ids of the assumptions this programme is checked against. */
   assumed: string[];
+  /** Step 3 (§11.5.1): the generic problem types whose cards this programme may raise. */
+  problems?: ProblemType[];
 }
+/** The §11.5.1 generic problem types. */
+export const PROBLEM_TYPES = ['overfull', 'far', 'through-dwell', 'exposed', 'pinch', 'egress', 'vertical-wait', 'encounter'] as const;
+export type ProblemType = (typeof PROBLEM_TYPES)[number];
+/** Step 3 (§1.4, §11.5): admission groups beyond the ladder. */
+export interface WhoMayEnter { extra_groups: Partial<Record<ProgrammeTag, AccessGroup[]>>; population_groups: Record<string, AccessGroup[]> }
 
 export interface ProgrammeEntry {
   id: EntryId;
@@ -114,8 +131,8 @@ export interface ProgrammeEntry {
   who: { populations: PopulationRecord[] };
   what_where: { spaces: SpaceRecord[] };
   when: { activities: ActivityRecord[] };
-  /** Reserved (D3 access groups, step 3): null in step 2 (`L_RESERVED`). */
-  who_may_enter: null;
+  /** Access groups (step 3, D3; §1.4): extra room groups per tag and extra actor groups per population. */
+  who_may_enter: WhoMayEnter;
   judge: Judge;
   // `decision_points` (Layer 1 / Layer 2, decisions.md row "Owner direction 2026-10-22: rate-anchored AI choices") is
   // reserved and ABSENT in step 2 (`L_RESERVED` if present).
@@ -126,12 +143,15 @@ export interface ProgrammeEntry {
 /** One furniture kit (§11.4.2): `options` = place pitch along a row; `parts` = band depths across a row from the anchor
  *  side (absent: a counter-only kit); `dims` = the kit's other sizes. */
 export interface KitRecord extends Rec {
-  kit: 'bench-double' | 'bench-single' | 'desk-room' | 'table' | 'counter-tables' | 'sofa-group' | 'reception-counter';
+  kit: 'bench-double' | 'bench-single' | 'desk-room' | 'table' | 'counter-tables' | 'sofa-group' | 'reception-counter'
+    | 'parcel-shelves' | 'laundry-bank' | 'bins' | 'bike-racks' | 'gym-floor';
   tag: ProgrammeTag;
   label: string;
   options: Val;
   parts?: Val;
   dims: Record<string, Val>;
+  /** Step 3 (A): the kit is not offered to a room whose label matches this pattern (the lounge sense of an amenity room). */
+  unless_label?: string;
   note?: string;
 }
 

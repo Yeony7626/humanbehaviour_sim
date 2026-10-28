@@ -91,3 +91,33 @@ export function entranceShares(lib: ProgrammeLibrary): Record<string, number> {
   for (const [k, v] of Object.entries(lib.presets['mixed-use'].entrance_share ?? {})) out[k] = num(v);
   return out;
 }
+
+/** Area per auto place of a destination space (§1.2 "Places", A): the space record's `place_m2`, else 4 m². */
+export function placeM2(lib: ProgrammeLibrary, tag: ProgrammeTag): number {
+  const v = spaceRecords(lib).get(tag)?.place_m2;
+  return v ? num(v) : 4;
+}
+/** Tags of `enclosed` programmes (§11.2 add-opening: a door, else an opening). */
+export function enclosedTags(lib: ProgrammeLibrary): Set<ProgrammeTag> {
+  const out = new Set<ProgrammeTag>();
+  for (const [tag, s] of spaceRecords(lib)) if (s.enclosed) out.add(tag);
+  return out;
+}
+/** Residential activities, visitors and couriers of the §9 table (records with `kind`), in library order. */
+export const residentialActivities = (lib: ProgrammeLibrary) => entryOf(lib, 'residential').when.activities.filter((a) => a.kind !== undefined);
+
+/**
+ * §2.3 run-config block `residential` from the library Vals (owner 2026-10-22, D1–D10, step 3): per §9 id `per_unit_day`,
+ * `dwell_s`, the hour profiles (weekday / weekend, absent when the activity has none) and every other param as a number.
+ */
+export function residentialBlock(lib: ProgrammeLibrary): { start_at_home: boolean; activities: Record<string, any>; visitors: Record<string, any>; couriers: Record<string, any> } {
+  const out = { start_at_home: true, activities: {} as Record<string, any>, visitors: {} as Record<string, any>, couriers: {} as Record<string, any> };
+  for (const a of residentialActivities(lib)) {
+    const rec: Record<string, any> = { per_unit_day: num(a.per_unit_day), dwell_s: num(a.params?.dwell_s) };
+    const wd = a.params?.profile_weekday, we = a.params?.profile_weekend;
+    if (wd) rec.profile = { weekday: [...(wd.v as number[])], weekend: [...((we ?? wd).v as number[])] };
+    for (const [k, v] of Object.entries(a.params ?? {})) if (k !== 'dwell_s' && k !== 'profile_weekday' && k !== 'profile_weekend') rec[k] = Array.isArray(v.v) ? [...v.v] : v.v;
+    out[a.kind === 'activity' ? 'activities' : a.kind === 'visitor' ? 'visitors' : 'couriers'][a.id] = rec;
+  }
+  return out;
+}

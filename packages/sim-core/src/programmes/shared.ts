@@ -43,7 +43,7 @@ export const SHARED: ProgrammeEntry = {
       { id: 'lift-daily-residential', to: 'elevator-lobby', timing: 'window', note: 'residential daily lift profile (A, RM-24 [s]): shape to be set in step 3; no value yet', read_by: [] },
     ],
   },
-  who_may_enter: null,
+  who_may_enter: { extra_groups: {}, population_groups: {} },
   judge: {
     nouns: { anchor: 'person', anchors: 'people', place: 'space', places: 'spaces', day: 'day' },
     questions: [], benchmarks: [], moves: [], egress_origins: 'all', purpose_label: {}, assumed: ['radius-1.2', 'radius-1.8', 'speed-0.9', 'speed-1.1'],

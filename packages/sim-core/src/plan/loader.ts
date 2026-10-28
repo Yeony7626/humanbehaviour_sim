@@ -1,9 +1,9 @@
 // plan.json loader (spec §1.2 schema, §1.3 rules 1–13; thresholds, grade levels, exits and count lines: owner 2026-10-22,
 // D1–D10, step 1 — kept as stated, rule 13, read through plan/thresholds.ts).
-import { area, centroid, edges, pointInPolygon, segLength, segOnSeg, type Pt, type Seg } from '../geom';
+import { area, centroid, distPointSeg, edges, pointInPolygon, segLength, segOnSeg, type Pt, type Seg } from '../geom';
 import {
-  ACCESS_CLASSES, AUTO_TARGET_TAGS, PROGRAMME_TAGS, ZONE_TAGS,
-  type Door, type ElevatorSpec, type Entrance, type LoaderError, type Plan, type ProgrammeTag, type Room,
+  ACCESS_CLASSES, ACCESS_GROUPS, AUTO_TARGET_TAGS, PROGRAMME_TAGS, ZONE_TAGS,
+  type Door, type ElevatorSpec, type StatedGroups, type Entrance, type LoaderError, type Plan, type ProgrammeTag, type Room,
   type Target, type VerticalLink,
 } from './schema';
 import { resolveRooms, hasActiveMatch } from '../programmes/labels';
@@ -93,7 +93,11 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
     const d = TAG_DEFAULTS[tag];
     const a = area(r.polygon);
     if (r.area_m2 !== undefined && Math.abs(r.area_m2 - a) > 0.02 * a) err('E_AREA', `rooms/${r.id}: area_m2 ${r.area_m2} ≠ polygon ${a.toFixed(2)} (> 2 %)`);
-    if (r.access !== undefined && !ACCESS_CLASSES.includes(r.access)) err('E_SCHEMA', `rooms/${r.id}: unknown access "${r.access}"`);
+    // Rule 15 (owner 2026-10-22, D1–D10, step 3, D3): a stated group array is kept as stated; an unknown group → E_ACCESS_GROUP.
+    if (Array.isArray(r.access)) {
+      const bad = r.access.filter((g: unknown) => !(ACCESS_GROUPS as readonly unknown[]).includes(g));
+      if (bad.length || !r.access.length) err('E_ACCESS_GROUP', `rooms/${r.id}.access: ${bad.length ? `unknown group ${bad.map(String).join(', ')}` : 'empty group array'} (groups: ${ACCESS_GROUPS.join(', ')})`);
+    } else if (r.access !== undefined && !ACCESS_CLASSES.includes(r.access)) err('E_SCHEMA', `rooms/${r.id}: unknown access "${r.access}"`);
     let capacity: number = r.capacity ?? Math.floor(a / (r.density_m2_per_person ?? d.density));
     if (tag === 'unit') {
       // Rule 8: CoV EMG — 2 for the first bedroom + 1 per additional; studio 1 (T10).
@@ -103,7 +107,7 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
     }
     rooms.push({
       id: r.id, level: r.level, polygon: r.polygon, label: r.label, tag, area_m2: a, capacity,
-      access: r.access ?? d.access, is_circulation: r.is_circulation ?? d.circ, bookable: r.bookable ?? d.bookable,
+      access: Array.isArray(r.access) ? [...r.access] as StatedGroups : r.access ?? d.access, is_circulation: r.is_circulation ?? d.circ, bookable: r.bookable ?? d.bookable,
       unit: r.unit, density_m2_per_person: r.density_m2_per_person, ceiling_m2_per_person: r.ceiling_m2_per_person,
     });
   }
@@ -226,7 +230,16 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
     if (!isPoly(z.polygon) || !ZONE_TAGS.includes(z.tag)) { err('E_SCHEMA', `zones/${z.id}: polygon and tag required`); continue; }
     const room = z.room ?? roomAt(z.level, centroid(z.polygon));
     if (!room) { err('E_ZONE_OUTSIDE', `zones/${z.id}: centroid is in no room`); continue; }
-    zones.push({ id: z.id, level: z.level, polygon: z.polygon, room, tag: z.tag, capacity: z.capacity });
+    // Rule 15 (step 3, D2): a programme is a transient, non-circulation tag; a programme zone lies inside its room within ε.
+    if (z.programme !== undefined) {
+      const pd = (PROGRAMME_TAGS as readonly unknown[]).includes(z.programme) ? TAG_DEFAULTS[z.programme as ProgrammeTag] : undefined;
+      if (!pd || pd.role !== 'transient' || pd.circ) { err('E_ZONE_PROGRAMME', `zones/${z.id}.programme: "${z.programme}" is not a transient programme tag (not unit, open-plan, cellular or circulation)`); continue; }
+      const rp = rooms.find((x) => x.id === room)!.polygon;
+      const near = (p: Pt) => pointInPolygon(p, rp) || edges(rp).some((e) => distPointSeg(p, e) <= eps);
+      const mids = edges(z.polygon).map(([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Pt);
+      if (![...z.polygon, ...mids].every(near)) { err('E_ZONE_OUTSIDE', `zones/${z.id}: polygon is not inside room ${room} within epsilon_m`); continue; }
+    }
+    zones.push({ id: z.id, level: z.level, polygon: z.polygon, room, tag: z.tag, capacity: z.capacity, ...(z.programme !== undefined ? { programme: z.programme } : {}) });
   }
   for (const s of j.service_points) {
     const t = targets.find((x) => x.id === s.target);

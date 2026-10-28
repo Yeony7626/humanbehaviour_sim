@@ -8,12 +8,24 @@ export const PROGRAMME_TAGS = [
   'lobby', 'reception', 'open-plan', 'cellular', 'meeting', 'cafe-kitchen', 'print-aux', 'wc',
   'corridor', 'stair', 'elevator-lobby', 'parcel-room', 'amenity', 'unit', 'retail',
   'parkade-lobby', 'loading', 'other',
+  // Step 3 (owner 2026-10-22, D1–D10, step 3, D8): residential shared rooms, appended so every earlier index (keyframe codes) holds.
+  'laundry', 'garbage-room', 'bike-room', 'storage',
 ] as const;
 export type ProgrammeTag = (typeof PROGRAMME_TAGS)[number];
 
 /** Ordered by rank: an actor may enter iff room.access ≤ actor.access (spec §1.4). */
 export const ACCESS_CLASSES = ['public', 'occupant', 'invited', 'staff'] as const;
 export type AccessClass = (typeof ACCESS_CLASSES)[number];
+/** Access groups (spec §1.4, owner 2026-10-22, D1–D10, step 3, D3): the four classes plus the residential groups. */
+export const ACCESS_GROUPS = ['public', 'occupant', 'invited', 'staff', 'resident', 'visitor', 'courier'] as const;
+export type AccessGroup = (typeof ACCESS_GROUPS)[number];
+/**
+ * A room's `access` (§1.2, §1.3 rule 15): a class, or a stated group array kept as stated. The array is typed with a
+ * string brand so readers written for the class (string) form still compile; at run time it is an array — narrow with
+ * `Array.isArray` and decide admission with `admits` (plan/access.ts).
+ */
+export type StatedGroups = AccessGroup[] & string;
+export type RoomAccess = AccessClass | StatedGroups;
 
 export const ZONE_TAGS = ['desk', 'seat', 'queue-line', 'service-point', 'door', 'waiting-area'] as const;
 export type ZoneTag = (typeof ZONE_TAGS)[number];
@@ -38,11 +50,13 @@ export interface Level {
 
 export interface Room {
   id: string; level: string; polygon: Pt[]; label?: string; tag: ProgrammeTag;
-  area_m2: number; capacity: number; access: AccessClass; is_circulation: boolean; bookable: boolean;
+  /** A class (the ladder; stated or the tag default), or a stated group array kept as stated (§1.3 rule 15). Read through `admits` (plan/access.ts). */
+  area_m2: number; capacity: number; access: RoomAccess; is_circulation: boolean; bookable: boolean;
   unit?: { bedrooms: number }; density_m2_per_person?: number; ceiling_m2_per_person?: number;
 }
 
-export interface Zone { id: string; level: string; polygon: Pt[]; room: string; tag: ZoneTag; capacity?: number }
+/** `programme` (step 3, D2) makes the zone a destination space (§1.2, §9); kept only when stated (§1.3 rule 15); defaults in `resolveZone`. */
+export interface Zone { id: string; level: string; polygon: Pt[]; room: string; tag: ZoneTag; capacity?: number; programme?: ProgrammeTag }
 
 export interface Target {
   id: string; level: string; point: Pt; room: string; type: TargetType;

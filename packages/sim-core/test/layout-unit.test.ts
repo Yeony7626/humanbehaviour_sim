@@ -28,8 +28,14 @@ describe('layout generator (unit)', () => {
       { tag: 'cellular', kit: 'desk-room', options: [1.6], parts: [0.8, 0.7], dims: { desk_h: 0.75 } },
       { tag: 'meeting', kit: 'table', options: [0.7], parts: [0.7, 1.0, 0.7], dims: { table_h: 0.75, table_end: 0.3 } },
       { tag: 'cafe-kitchen', kit: 'counter-tables', options: [1.6], parts: [0.7, 0.8, 0.7], dims: { counter_len: 3.0, counter_depth: 0.6, counter_h: 1.05, table_w: 0.8, table_h: 0.75 } },
-      { tag: 'amenity', kit: 'sofa-group', options: [2.0], parts: [0.7, 0.9], dims: { sofa_len: 2.0, armchair: 0.8, seat_h: 0.8 } },
       { tag: 'reception', kit: 'reception-counter', options: [2.0], parts: [], dims: { counter_len: 2.0, counter_depth: 0.8, counter_h: 1.05 } },
+      // Step 3 (§11.4 S3): the residential kits; the lounge kit moved from the office entry, values unchanged.
+      { tag: 'parcel-room', kit: 'parcel-shelves', options: [1.2], parts: [0.45], dims: { h: 1.8, front: 1.0, target: 0.8 } },
+      { tag: 'laundry', kit: 'laundry-bank', options: [0.7, 1.4], parts: [0.7], dims: { h: 1.8, h_pair: 0.9, front: 1.0, target: 0.8 } },
+      { tag: 'garbage-room', kit: 'bins', options: [0.8], parts: [1.0], dims: { h: 1.2, front: 1.5, target: 0.75 } },
+      { tag: 'bike-room', kit: 'bike-racks', options: [2.4], parts: [1.2], dims: { pitch: 0.6, h: 1.8, front: 1.5, target: 0.75 } },
+      { tag: 'amenity', kit: 'gym-floor', options: [0.9], parts: [2.0], dims: { h: 1.5, front: 1.0, target: 0.5 }, unless_label: '^lounge$' },
+      { tag: 'amenity', kit: 'sofa-group', options: [2.0], parts: [0.7, 0.9], dims: { sofa_len: 2.0, armchair: 0.8, seat_h: 0.8 } },
     ]);
   });
 

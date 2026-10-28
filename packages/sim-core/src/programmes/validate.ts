@@ -4,7 +4,7 @@
 // (`who_may_enter` not null, `decision_points` present), L_READ_BY (a record without `legacy: true` read by sim, config
 // or loader), L_PROVENANCE (a number outside a Val's `v`, a Val without unit / prov, `sourced` without a source ref or
 // from a search-summary read, `derived` without its derivation).
-import { ACCESS_CLASSES, PROGRAMME_TAGS } from '../plan/schema';
+import { ACCESS_CLASSES, ACCESS_GROUPS, PROGRAMME_TAGS } from '../plan/schema';
 import { ENTRY_IDS, type LibraryError } from './types';
 
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -61,7 +61,17 @@ export function validateLibrary(lib: unknown): LibraryError[] {
       if (has(en, 'id') && !ENTRY_IDS.includes(en.id)) e('L_SCHEMA', `${p}.id`, `unknown entry id ${String(en.id)}`);
       if (has(en, 'name') && !isStr(en.name)) e('L_SCHEMA', `${p}.name`, 'string');
       if (has(en, 'status') && en.status !== 'active' && en.status !== 'skeleton') e('L_SCHEMA', `${p}.status`, 'active | skeleton');
-      if (has(en, 'who_may_enter') && en.who_may_enter !== null) e('L_RESERVED', `${p}.who_may_enter`, 'reserved (D3 access groups, step 3): null in step 2');
+      // Step 3 (§11.5 "Step-3 library changes", §1.4): who_may_enter = {extra_groups, population_groups}, schema-checked.
+      if (has(en, 'who_may_enter')) {
+        const w = en.who_may_enter;
+        const groups = (v: unknown) => Array.isArray(v) && v.every((g) => (ACCESS_GROUPS as readonly unknown[]).includes(g));
+        if (!isObj(w) || !isObj(w.extra_groups) || !isObj(w.population_groups)) e('L_SCHEMA', `${p}.who_may_enter`, '{extra_groups, population_groups} required');
+        else {
+          for (const [tag, gs] of Object.entries<any>(w.extra_groups)) if (!PROGRAMME_TAGS.includes(tag as any) || !groups(gs)) e('L_SCHEMA', `${p}.who_may_enter.extra_groups.${tag}`, 'a §1.4 tag → AccessGroup[]');
+          const pops = new Set((Array.isArray(en.who?.populations) ? en.who.populations : []).map((x: any) => x?.id));
+          for (const [pid, gs] of Object.entries<any>(w.population_groups)) if (!pops.has(pid) || !groups(gs)) e('L_SCHEMA', `${p}.who_may_enter.population_groups.${pid}`, 'a population of the entry → AccessGroup[]');
+        }
+      }
       if (has(en, 'decision_points')) e('L_RESERVED', `${p}.decision_points`, 'reserved (Layer 1 / Layer 2): absent in step 2');
 
       const pops = en.who?.populations;
@@ -81,6 +91,8 @@ export function validateLibrary(lib: unknown): LibraryError[] {
           if (!isStr(s.name)) e('L_SCHEMA', `${q}.name`, 'string');
           if (!ROLES.includes(s.role)) e('L_SCHEMA', `${q}.role`, ROLES.join(' | '));
           if (!ACCESS_CLASSES.includes(s.access)) e('L_SCHEMA', `${q}.access`, 'an AccessClass');
+          if (has(s, 'groups') && !(Array.isArray(s.groups) && s.groups.every((g: unknown) => (ACCESS_GROUPS as readonly unknown[]).includes(g)))) e('L_SCHEMA', `${q}.groups`, 'AccessGroup[]');
+          if (has(s, 'enclosed') && typeof s.enclosed !== 'boolean') e('L_SCHEMA', `${q}.enclosed`, 'boolean');
           if (typeof s.circulation !== 'boolean' || typeof s.bookable !== 'boolean') e('L_SCHEMA', q, 'circulation, bookable booleans');
           if (!has(s, 'target_type') || (s.target_type !== null && !TARGETS.includes(s.target_type))) e('L_SCHEMA', `${q}.target_type`, 'a TargetType or null');
           if (!has(s, 'density_m2_per_person')) e('L_SCHEMA', `${q}.density_m2_per_person`, 'required');
@@ -152,17 +164,22 @@ export function validateLibrary(lib: unknown): LibraryError[] {
       if (/RM-\d+/.test(ref) && o.read !== 'v') e('L_PROVENANCE', path, 'a sourced RM ref needs read "v"');
     }
     if (o.prov === 'derived' && !ref) e('L_PROVENANCE', path, 'derived needs its derivation in ref');
-    for (const [k, x] of Object.entries(o)) if (k !== 'v') walk(x, `${path}.${k}`, k);
+    for (const [k, x] of Object.entries(o)) if (k !== 'v') walk(x, `${path}.${k}`, k, true);
   };
-  const walk = (o: unknown, path: string, key: string): void => {
+  // Restated L_READ_BY (step 3, §11.5): a record may be read by sim, config or loader iff it is `legacy: true` or its
+  // entry is `active` (records outside the entries: legacy only).
+  const walk = (o: unknown, path: string, key: string, active: boolean): void => {
     if (typeof o === 'number') { if (!ID_KEYS.has(key)) e('L_PROVENANCE', path, 'a bare number: every number is a Val'); return; }
-    if (Array.isArray(o)) { o.forEach((x, i) => walk(x, `${path}[${i}]`, key)); return; }
+    if (Array.isArray(o)) { o.forEach((x, i) => walk(x, `${path}[${i}]`, key, active)); return; }
     if (!isObj(o)) return;
     if (has(o, 'v')) { val(o, path); return; }
-    if (Array.isArray(o.read_by) && o.legacy !== true && o.read_by.some((x: unknown) => RUN_READERS.includes(x as string)))
-      e('L_READ_BY', path, 'only a legacy record may be read by sim, config or loader in step 2');
-    for (const [k, x] of Object.entries(o)) walk(x, `${path}.${k}`, k);
+    if (!active && Array.isArray(o.read_by) && o.legacy !== true && o.read_by.some((x: unknown) => RUN_READERS.includes(x as string)))
+      e('L_READ_BY', path, 'only a legacy record, or a record of an active entry, may be read by sim, config or loader');
+    for (const [k, x] of Object.entries(o)) walk(x, `${path}.${k}`, k, active);
   };
-  walk(L, '', '');
+  for (const [k, x] of Object.entries(L)) {
+    if (k === 'entries' && Array.isArray(x)) x.forEach((en: any, i: number) => walk(en, `.entries[${i}]`, 'entries', isObj(en) && en.status === 'active'));
+    else walk(x, `.${k}`, k, false);
+  }
   return out;
 }

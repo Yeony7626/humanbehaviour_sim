@@ -5,6 +5,7 @@ import { resolveThreshold } from '../plan/thresholds';
 import { ACCESS_CLASSES, type AccessClass, type Plan } from '../plan/schema';
 import type { GraphEdge, RoomGraph } from '../spatial/graph';
 import { cellOf, findPath, polylineLength, type WalkGrid } from '../spatial/grid';
+import { roomMask } from '../plan/access';
 
 export interface WalkLeg { kind: 'walk'; level: number; polyline: Pt[]; length_m: number }
 export interface LinkLeg { kind: 'stair' | 'elevator'; link: string; from_level: number; to_level: number; from: Pt; to: Pt; duration_s: number; length_m: number }
@@ -26,9 +27,13 @@ export interface Spatial { plan: Plan; grids: WalkGrid[]; graph: RoomGraph }
 export const accessRank = (a: AccessClass) => ACCESS_CLASSES.indexOf(a);
 export const STAFF_RANK = ACCESS_CLASSES.length - 1;
 
-/** `dest`: room index of the goal itself, always enterable (an agenda goal is its own invitation, A); −1 = none. */
-export interface RouteOpts { access: number; no_stair: boolean; dest?: number; vertical?: 'stair' | 'elevator' }
+/**
+ * `dest`: room index of the goal itself, always enterable (an agenda goal is its own invitation, A); −1 = none. `groups`: the
+ * actor's access groups beyond its class as a bit mask (plan/access.ts `groupMask`; §1.4, step 3); absent = a legacy actor.
+ */
+export interface RouteOpts { access: number; no_stair: boolean; dest?: number; vertical?: 'stair' | 'elevator'; groups?: number }
 export const ANY: RouteOpts = { access: STAFF_RANK, no_stair: false };
+const NONE = new Uint8Array(0);
 
 /**
  * Route planner with the §7 cache (key: levels + from/to cells + options). Door edges are costed by centroid distance at
@@ -39,6 +44,8 @@ export class Router {
   private cache = new Map<string, Route | null>();
   private forbidden = new Map<string, Uint8Array>();
   private roomIndex: Map<string, number>;
+  /** Group mask of each room (§1.4; `admits` as a bit test). */
+  private roomMasks: Int32Array;
   private sp: Spatial;
   private walkMps: number;
   private stairMps: number;
@@ -49,6 +56,7 @@ export class Router {
   constructor(sp: Spatial, walkMps: number, stairMps: number) {
     this.sp = sp; this.walkMps = walkMps; this.stairMps = stairMps;
     this.roomIndex = new Map(sp.plan.rooms.map((r, i) => [r.id, i]));
+    this.roomMasks = Int32Array.from(sp.plan.rooms, (r) => roomMask(r));
     const cent = new Map(sp.plan.rooms.map((r) => [r.id, centroid(r.polygon)]));
     const kind = new Map(sp.graph.nodes.map((n) => [n.id, n.kind]));
     this.held = sp.plan.levels.map((l) => sp.plan.doors.filter((d) => d.level === l.id).flatMap((d): Held[] => {
@@ -66,6 +74,9 @@ export class Router {
 
   clearCache() { this.cache.clear(); }
 
+  /** Group mask of a room (§1.4; plan/access.ts `roomMask`). */
+  roomMask(i: number): number { return this.roomMasks[i]; }
+
   /** The walk grid an actor uses on a level: a no-stair (wheelchair) actor never takes steps (§1.2). */
   private gridFor(level: number, opts: RouteOpts) {
     const g = this.sp.grids[level];
@@ -77,22 +88,28 @@ export class Router {
     return c < 0 ? -1 : g.room[c];
   }
 
-  /** Rooms impassable for an access rank (room.access rank > actor rank) except the origin and `dest` rooms (an actor may always leave where it is); null = none. */
-  forbiddenFor(access: number, origin = -1, dest = -1): Uint8Array | null {
-    if (access >= STAFF_RANK) return null;
-    const key = `${access}:${origin}:${dest}`;
+  /**
+   * Rooms the actor may not enter (§1.4 `admits`: the room's groups and the actor's groups do not intersect) except the
+   * origin and `dest` rooms (an actor may always leave where it is); null = none. A legacy actor holds exactly {its class},
+   * so this is the ladder `room.access rank > actor rank` (gate `access.groups_reproduce_legacy_ladder`).
+   */
+  forbiddenFor(access: number, origin = -1, dest = -1, groups = 0): Uint8Array | null {
+    const key = `${access}:${origin}:${dest}:${groups}`;
     let m = this.forbidden.get(key);
-    if (!m) {
-      m = new Uint8Array(this.sp.plan.rooms.length);
-      this.sp.plan.rooms.forEach((r, i) => { if (i !== dest && i !== origin && accessRank(r.access) > access) m![i] = 1; });
+    if (m === undefined) {
+      const mine = (1 << access) | groups;
+      const f = new Uint8Array(this.sp.plan.rooms.length);
+      let any = false;
+      this.sp.plan.rooms.forEach((_, i) => { if (i !== dest && i !== origin && (this.roomMasks[i] & mine) === 0) { f[i] = 1; any = true; } });
+      m = any ? f : NONE;
       this.forbidden.set(key, m);
     }
-    return m;
+    return m === NONE ? null : m;
   }
 
   route(from: Place, to: Place, opts: RouteOpts = ANY): Route | null {
     const gf = this.sp.grids[from.level], gt = this.sp.grids[to.level];
-    const key = `${from.level}:${cellOf(gf, from.p)}:${to.level}:${cellOf(gt, to.p)}:${opts.access}:${opts.no_stair ? 1 : 0}:${opts.dest ?? -1}:${opts.vertical ?? 'any'}`;
+    const key = `${from.level}:${cellOf(gf, from.p)}:${to.level}:${cellOf(gt, to.p)}:${opts.access}:${opts.no_stair ? 1 : 0}:${opts.dest ?? -1}:${opts.vertical ?? 'any'}:${opts.groups ?? 0}`;
     const hit = this.cache.get(key);
     if (hit !== undefined) return hit;
     const r = this.compute(from, to, opts);
@@ -108,7 +125,7 @@ export class Router {
   }
 
   private walk(level: number, a: Pt, b: Pt, opts: RouteOpts): Leg[] | null {
-    const polyline = findPath(this.gridFor(level, opts), a, b, this.forbiddenFor(opts.access, this.roomOf(level, a), opts.dest ?? -1) ?? undefined);
+    const polyline = findPath(this.gridFor(level, opts), a, b, this.forbiddenFor(opts.access, this.roomOf(level, a), opts.dest ?? -1, opts.groups ?? 0) ?? undefined);
     if (!polyline) return null;
     return this.held[level].length ? this.splitAtCrossings(level, polyline) : [{ kind: 'walk', level, polyline, length_m: polylineLength(polyline) }];
   }
@@ -200,7 +217,7 @@ export class Router {
 
   /** Edge sequence + cost of the cheapest node path, or null. Ties broken by insertion order (deterministic). */
   private dijkstra(src: string, dst: string, opts: RouteOpts): { edges: GraphEdge[]; cost: number } | null {
-    const forbidden = this.forbiddenFor(opts.access, this.roomIndex.get(src) ?? -1, opts.dest ?? -1);
+    const forbidden = this.forbiddenFor(opts.access, this.roomIndex.get(src) ?? -1, opts.dest ?? -1, opts.groups ?? 0);
     const blocked = (node: string) => { const i = this.roomIndex.get(node); return i !== undefined && !!forbidden && forbidden[i] === 1; };
     if (blocked(src) || blocked(dst)) return null;
     const best = new Map<string, number>([[src, 0]]), prev = new Map<string, { from: string; edge: GraphEdge }>();

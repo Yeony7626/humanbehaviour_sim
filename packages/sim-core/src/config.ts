@@ -5,7 +5,7 @@ import { hashOf } from './hash';
 import { DT_DEFAULT_S } from './clock';
 import { LIBRARY } from './programmes/library';
 import type { ProgrammeLibrary } from './programmes/types';
-import { dwellOf, num, pair, paramOf, activityOf, presetProfiles } from './programmes/views';
+import { dwellOf, num, pair, paramOf, activityOf, presetProfiles, residentialBlock } from './programmes/views';
 import { checkGaze, defaultGaze, type GazeConfig } from './metrics/gazeConfig';
 
 export type Preset = 'office' | 'residential' | 'mixed-use';
@@ -20,6 +20,13 @@ export interface Goal {
   target?: string; level?: string; point?: [number, number]; dwell_s?: number; until_s?: number; posture?: Posture; exit?: boolean;
   /** Visitor wait (§9): dwell here until the host (`ScriptedActor.host`) collects, or for dwell_s if the host cannot come. */
   collect?: boolean;
+  /**
+   * Step 3 (§9 residential activities): the §9 activity id of a residential trip. A goal with `activity` and neither `target`
+   * nor `point` goes to the nearest feasible space of the activity's destination tag, chosen at run time.
+   */
+  activity?: string;
+  /** Step 3 (laundry visits, A): scheduled dwell start (sim s); an earlier arrival waits at the place and the dwell runs from here. */
+  at_s?: number;
 }
 
 /**
@@ -46,6 +53,25 @@ export interface ScriptedActor {
   trips?: boolean;
   /** Visitor (generator, §9): actor id of the host who collects it at its `collect` goal. */
   host?: number;
+  /** Step 3 (§9): the §9 id of a residential visitor or courier (a new actor, ids after every legacy actor, §5). */
+  activity?: string;
+  /** Step 3 (§1.4 actor groups): the library population of the actor (absent = by its anchor / role). */
+  population?: string;
+  /** Step 3 (§1.4): room ids the actor holds an invitation for (a residential visitor's host unit). */
+  invited?: string[];
+}
+
+/** One §9 residential activity, visitor or courier in the resolved config (§2.3 `residential`; values from the library). */
+export interface ResidentialActivity {
+  per_unit_day: number; dwell_s: number; profile?: { weekday: number[]; weekend: number[] };
+  [k: string]: unknown;
+}
+/** §2.3 run-config block `residential` (owner 2026-10-22, D1–D10, step 3): only for presets whose record includes residential. */
+export interface ResidentialConfig {
+  start_at_home: boolean;
+  activities: Record<string, ResidentialActivity>;
+  visitors: Record<string, ResidentialActivity>;
+  couriers: Record<string, ResidentialActivity>;
 }
 
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
@@ -123,6 +149,8 @@ export interface RunConfig {
   };
   /** §2.7 gaze pass (owner 2026-10-20, gaze): read only by metrics/gaze.ts; left out of config.hash (§2.6). */
   gaze: GazeConfig;
+  /** §2.3 (step 3): present only when the preset record's entries include residential; absent for office (hash unchanged). */
+  residential?: ResidentialConfig;
 }
 
 type Deep<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? Deep<T[K]> : T[K] };
@@ -188,6 +216,8 @@ export function defaultConfig(preset: Preset = 'office', lib: ProgrammeLibrary =
       snapshot_offset_s: 450, event_manager: 'v1', headless: false, density_cell_m: 1.0, walk_cell_m: 0.5, vga_cell_m: 1.0,
     },
     gaze: defaultGaze(), // §2.7
+    // §2.3 (owner 2026-10-22, D1–D10, step 3): the residential block only where the preset record includes residential.
+    ...(lib.presets[preset].entries.includes('residential') ? { residential: residentialBlock(lib) } : {}),
   };
 }
 
@@ -202,7 +232,13 @@ function merge<T>(base: T, over: unknown): T {
 
 /** Partial config over the preset defaults. `run.seed` is required (spec §2.6). Throws RangeError on invalid run control. */
 export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary = LIBRARY): RunConfig {
-  const c = merge(defaultConfig(partial.preset ?? 'office', lib), partial);
+  // §2.3 reserved (owner 2026-10-24): designer-chosen behaviour scenarios are not built; stating them is rejected.
+  if (isObj((partial as any).residential) && (partial as any).residential.scenarios !== undefined)
+    throw new RangeError('E_CONFIG_RESERVED: residential.scenarios is reserved (behaviour scenarios, not built yet)');
+  const base = defaultConfig(partial.preset ?? 'office', lib);
+  // A preset without the residential block (office) ignores a stated one, so its config.hash is unchanged (§2.3, A).
+  const over = base.residential === undefined && (partial as any).residential !== undefined ? (({ residential: _r, ...rest }) => rest)(partial as any) : partial;
+  const c = merge(base, over);
   if (partial.profiles) c.profiles = partial.profiles as Profile[]; // arrays replace, never merge by index
   // An explicitly empty `intermediate.per_day` silences every trip incl. the café urge (spec §9 "per_day is emptied"); a
   // non-empty one still merges over the defaults (A).

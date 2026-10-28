@@ -2,8 +2,8 @@
 // trips, spontaneous events fired at step n + 1, skeleton-over-spontaneous priority, lunch, visitor collection. Runs as
 // step-order phase 1.
 import { stepsOf, timeAt } from '../clock';
-import { claimActor, endDwell, isDwelling, placeGoal, releaseActor, routeOpts, STATE, type Actor, type ResolvedGoal, type World } from '../actor/fsm';
-import { PROGRAMME_TAGS, type ProgrammeTag } from '../plan/schema';
+import { claimActor, endDwell, isDwelling, levelIndex, placeGoal, releaseActor, routeOpts, STATE, type Actor, type ResolvedGoal, type World } from '../actor/fsm';
+import { PROGRAMME_TAGS, TAG_DEFAULTS, type ProgrammeTag } from '../plan/schema';
 import { isOfficeAnchor } from '../population/occupancy';
 import type { Xoshiro128 } from '../rng';
 import { resolveSpace, roomOfActor } from './planned';
@@ -38,7 +38,11 @@ export class EventManager {
 
   constructor(w: World, actors: Actor[], rng: Xoshiro128, planned: PlannedEvent[]) {
     this.w = w; this.actors = actors; this.rng = rng;
-    this.anchorRoom = Int32Array.from(actors, (a) => (a.script.anchor ? w.plan.rooms.findIndex((r) => r.id === a.script.anchor) : -1));
+    // Trip gate (§9, audit M3; step 3): a population makes only its own activities' trips, so a unit anchor makes no office trip.
+    this.anchorRoom = Int32Array.from(actors, (a) => {
+      const i = a.script.anchor ? w.plan.rooms.findIndex((r) => r.id === a.script.anchor) : -1;
+      return i >= 0 && w.plan.rooms[i].tag === 'unit' ? -1 : i;
+    });
     const im = w.config.parameters.intermediate, per = im.per_day;
     this.trips = (Object.keys(per) as ProgrammeTag[])
       .filter((tag) => (per[tag] ?? 0) > 0 && TRIP_TAGS.includes(tag as EventKind) && w.plan.rooms.some((r) => r.tag === tag))
@@ -80,7 +84,9 @@ export class EventManager {
   goalFor(a: Actor): ResolvedGoal | null {
     const ev = this.events.get(a.event);
     if (!ev || ev.room < 0) return null;
-    if (ev.point) return { place: { level: ev.point.level, p: ev.point.p }, room: ev.room, target: -1, posture: 'standing', dwell_steps: Infinity, depart: false };
+    // A visit's meeting point (standing), or a programme-zone place without a target (§9 step 3; seated where the
+    // programme's places are seats).
+    if (ev.point) return { place: { level: ev.point.level, p: ev.point.p }, room: ev.room, target: -1, posture: ev.guest < 0 && ev.space && TAG_DEFAULTS[ev.space.tag]?.target === 'seat' ? 'sitting' : 'standing', dwell_steps: Infinity, depart: false };
     return placeGoal(this.w, ev.seats[ev.participants.indexOf(a.id)] ?? -1, ev.room);
   }
 
@@ -177,11 +183,12 @@ export class EventManager {
       claimActor(w, this.actors[keep[0]], ev.id, n);
       this.gather(ev, n);
     } else if (ev.space) {
-      let s = ev.space.target !== undefined ? this.fixedSeat(ev.space.target, keep.length) : resolveSpace(w, this.actors, this.live, ev);
+      let s: { room: number; seats: number[]; point?: [number, number] } | null = ev.space.target !== undefined ? this.fixedSeat(ev.space.target, keep.length) : resolveSpace(w, this.actors, this.live, ev);
       // A lunch with no free cafe-kitchen is eaten at the actor's desk (A).
       if (!s && ev.kind === 'lunch') { const a = this.actors[keep[0]], t = a.script.agenda[a.goal_i]?.target; if (t !== undefined) s = this.fixedSeat(t, keep.length); }
       if (!s) { this.drop(ev, n, `no free ${ev.space.tag} reachable (W_EVENT_NO_SPACE)`); return; }
       ev.room = s.room; ev.seats = s.seats; ev.state = 'gathering';
+      if (s.point) ev.point = { level: levelIndex(w.plan, w.plan.rooms[s.room].level), p: s.point }; // a programme-zone place (§9)
       for (const id of keep) claimActor(w, this.actors[id], ev.id, n);
       this.gather(ev, n);
     } else {

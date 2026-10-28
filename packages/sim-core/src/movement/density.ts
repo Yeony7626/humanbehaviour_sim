@@ -24,10 +24,21 @@ export function buildDensity(g: WalkGrid, cell: number): DensityGrid {
   return { x0: g.x0, y0: g.y0, cell, nx, ny, area, count: new Int32Array(nx * ny), prev: new Int32Array(nx * ny) };
 }
 
-/** Density cell of a point, −1 outside the grid. */
+/**
+ * Density cell of a point, −1 outside the grid. A point exactly on a cell's low edge (a door midpoint on a north or east
+ * wall that lies on a 1 m grid line) whose floored cell has no walkable area belongs to the walkable cell below or left of
+ * that edge (defect fix, housing build 2026-10-27: such a cell had cap 0, so the door could never be entered; A).
+ */
 export function dcell(d: DensityGrid, x: number, y: number): number {
-  const ix = Math.floor((x - d.x0) / d.cell), iy = Math.floor((y - d.y0) / d.cell);
-  return ix < 0 || iy < 0 || ix >= d.nx || iy >= d.ny ? -1 : iy * d.nx + ix;
+  const fx = (x - d.x0) / d.cell, fy = (y - d.y0) / d.cell;
+  const ix = Math.floor(fx), iy = Math.floor(fy);
+  const ok = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < d.nx && cy < d.ny;
+  if (!ok(ix, iy)) return -1;
+  const i = iy * d.nx + ix;
+  if (d.area[i] > 0 || (fx !== ix && fy !== iy)) return i;
+  for (const [cx, cy] of [[fx === ix ? ix - 1 : ix, iy], [ix, fy === iy ? iy - 1 : iy], [fx === ix ? ix - 1 : ix, fy === iy ? iy - 1 : iy]])
+    if ((cx !== ix || cy !== iy) && ok(cx, cy) && d.area[cy * d.nx + cx] > 0) return cy * d.nx + cx;
+  return i;
 }
 
 /** ρ [P/m²] in the 3 × 3 block around cell i from the previous step's counts; `self` = 1 when the actor is counted in that block. */

@@ -13,7 +13,10 @@ import { isExit, isPassable } from '../plan/thresholds';
 import type { EventRecord } from '../record/events';
 import type { RunRecord } from '../record/runRecord';
 import { Router, accessRank, isCrossLeg, type Route } from '../actor/route';
-import type { WalkGrid } from '../spatial/grid';
+import { centre, DIRS, type WalkGrid } from '../spatial/grid';
+import { pointInPolygon } from '../geom';
+import { programmesOf } from '../programmes/labels';
+import { residentialRun, residentialStatic, type ResidentialRun, type ResidentialStatic } from './residentialDesign';
 import type { RoomGraph } from '../spatial/graph';
 import { buildSpatial } from '../spatial/spatial';
 import { heldByRoom, type HeldRecord, type HeldRun } from './held';
@@ -426,19 +429,142 @@ export function locatedEncounters(plan: Plan, grids: readonly WalkGrid[], events
  */
 export interface EgressPlace { target: string; level: string; room: string; point: Pt; type: string; exit: (Trip & { ref: string; door: string }) | null }
 export function egressPlaces(plan: Plan, config: RunConfig, sp: DesignSpatial = designSpatial(plan, config)): EgressPlace[] {
-  const deskLevels = new Set(anchorsOf(plan).filter((a) => a.kind === 'desk').map((a) => a.level));
   const exits = new Map(plan.levels.map((l) => [l.id, exitPoints(plan, sp, l.id)]));
-  return plan.targets.filter((t) => !deskLevels.has(t.level) && (exits.get(t.level)?.length ?? 0) > 0).map((t) => {
-    const ex = exits.get(t.level)!;
-    const e = nearestTrip(plan, config, sp, { level: t.level, point: t.point }, ex.map((x) => ({ level: t.level, point: x.point, ref: `${x.exit}|${x.threshold}` })));
-    const exit = e ? { ...e, ref: e.ref.slice(0, e.ref.indexOf('|')), door: e.ref.slice(e.ref.indexOf('|') + 1) } : null;
-    return { target: t.id, level: t.level, room: t.room, point: t.point, type: t.type, exit };
-  });
+  const tripTo = (level: string, point: Pt) => {
+    const ex = exits.get(level) ?? [];
+    if (!ex.length) return null;
+    const e = nearestTrip(plan, config, sp, { level, point }, ex.map((x) => ({ level, point: x.point, ref: `${x.exit}|${x.threshold}` })));
+    return e ? { ...e, ref: e.ref.slice(0, e.ref.indexOf('|')), door: e.ref.slice(e.ref.indexOf('|') + 1) } : null;
+  };
+  // §11.5 `egress_origins` per entry (step 3): office = desks (the per-desk rows of `coreAccess`) plus, as built, the dwell
+  // places of levels without desks; residential = unit entry doors + the farthest point of each shared room (§11).
+  const progs = programmesOf(plan, config);
+  const out: EgressPlace[] = [];
+  if (progs.includes('office') || !progs.includes('residential')) {
+    const deskLevels = new Set(anchorsOf(plan).filter((a) => a.kind === 'desk').map((a) => a.level));
+    for (const t of plan.targets) if (!deskLevels.has(t.level) && (exits.get(t.level)?.length ?? 0) > 0)
+      out.push({ target: t.id, level: t.level, room: t.room, point: t.point, type: t.type, exit: tripTo(t.level, t.point) });
+  }
+  if (progs.includes('residential'))
+    for (const o of residentialOrigins(plan, config, sp, exits)) out.push({ target: o.ref, level: o.level, room: o.room, point: o.point, type: o.kind, exit: tripTo(o.level, o.point) });
+  return out;
 }
 
-export interface DesignStatic { anchors: Anchor[]; core: CoreAccess; amenity: AmenityTag[]; /** Dwell-place egress on levels without desks (step 1); absent in a cache written before it. */ places?: EgressPlace[] }
+/** Tags of the shared rooms whose farthest point is a residential egress origin (§11 "Residential egress origins"). */
+export const SHARED_EGRESS_TAGS: readonly ProgrammeTag[] = ['parcel-room', 'laundry', 'garbage-room', 'bike-room', 'storage', 'amenity'];
+
+/**
+ * Residential egress origins (spec §11, owner 2026-10-22, D1–D10, step 3; owner 2026-10-24 answer (3)):
+ * - unit entry doors: every passable threshold joining a unit to a non-unit room, at its midpoint, else 0.3 m off it toward
+ *   the unit when the midpoint's walk cell is blocked (the `exitPoints` rule);
+ * - shared rooms (and programme zones) tagged parcel-room, laundry, garbage-room, bike-room, storage or amenity: the
+ *   walkable cell centre whose route to the nearest exit point on its level is longest (ties: lower x, then lower y). Routes
+ *   are the exact walk-grid routes; an octile distance field over the grid orders the cells and bounds the search (a route
+ *   is never longer than its octile path). On a level with no exit point the origin is the walkable cell nearest the
+ *   space's centroid (A) and is listed "no exit on this level" (exit null; never 0, never dropped).
+ */
+export function residentialOrigins(plan: Plan, config: RunConfig, sp: DesignSpatial, exits = new Map(plan.levels.map((l) => [l.id, exitPoints(plan, sp, l.id)]))):
+  { level: string; point: Pt; room: string; kind: 'unit-door' | 'shared'; ref: string }[] {
+  const out: { level: string; point: Pt; room: string; kind: 'unit-door' | 'shared'; ref: string }[] = [];
+  const units = new Set(plan.rooms.filter((r) => r.tag === 'unit').map((r) => r.id));
+  for (const u of plan.rooms.filter((r) => r.tag === 'unit')) {
+    const g = sp.grids[levelIdx(plan, u.level)];
+    for (const d of plan.doors.filter((x) => x.level === u.level && isPassable(x) && x.rooms.includes(u.id) && x.rooms.some((r) => r !== u.id && r !== 'outside' && !units.has(r)))) {
+      const m = mid(d.segment[0], d.segment[1]);
+      let p: Pt | undefined = m;
+      if (!walkableAt(g, m)) {
+        const dx = d.segment[1][0] - d.segment[0][0], dy = d.segment[1][1] - d.segment[0][1], len = Math.hypot(dx, dy) || 1;
+        const cands: Pt[] = [[m[0] + 0.3 * (-dy / len), m[1] + 0.3 * (dx / len)], [m[0] - 0.3 * (-dy / len), m[1] - 0.3 * (dx / len)]];
+        p = cands.find((q) => walkableAt(g, q) && pointInPolygon(q, u.polygon)) ?? cands.find((q) => walkableAt(g, q));
+      }
+      if (p) out.push({ level: u.level, point: p, room: u.id, kind: 'unit-door', ref: d.id });
+    }
+  }
+  const spaces: { id: string; room: number; level: string; poly: Pt[] | null }[] = [];
+  plan.rooms.forEach((r, i) => { if (SHARED_EGRESS_TAGS.includes(r.tag)) spaces.push({ id: r.id, room: i, level: r.level, poly: null }); });
+  for (const z of plan.zones) if (z.programme && SHARED_EGRESS_TAGS.includes(z.programme)) spaces.push({ id: z.id, room: plan.rooms.findIndex((r) => r.id === z.room), level: z.level, poly: z.polygon });
+  const fields = new Map<string, Float64Array>();
+  const v = config.parameters.speed.free_mean_mps, opts = { access: accessRank('occupant'), no_stair: false };
+  for (const s of spaces) {
+    if (s.room < 0) continue;
+    const li = levelIdx(plan, s.level), g = sp.grids[li];
+    if (!g) continue;
+    const cells: number[] = [];
+    for (let c = 0; c < g.walkable.length; c++) if (g.walkable[c] === 1 && g.room[c] === s.room && (!s.poly || pointInPolygon(centre(g, c), s.poly))) cells.push(c);
+    if (!cells.length) continue;
+    const ex = exits.get(s.level) ?? [];
+    const roomId = plan.rooms[s.room].id;
+    if (!ex.length) {
+      const c0 = centroid(s.poly ?? plan.rooms[s.room].polygon);
+      const best = cells.map((c) => ({ c, d: dist(centre(g, c), c0) })).sort((a, b) => a.d - b.d || a.c - b.c)[0];
+      out.push({ level: s.level, point: centre(g, best.c), room: roomId, kind: 'shared', ref: s.id });
+      continue;
+    }
+    let field = fields.get(s.level);
+    if (!field) { field = octileField(g, ex.map((x) => x.point)); fields.set(s.level, field); }
+    const order = cells.filter((c) => Number.isFinite(field![c])).sort((a, b) => field![b] - field![a] || a - b);
+    let best: { p: Pt; m: number } | null = null;
+    for (const c of order) {
+      if (best && field[c] < best.m - 1e-9) break; // a route is never longer than its octile path
+      const p = centre(g, c);
+      let m = Infinity;
+      for (const x of ex) {
+        const r = sp.router.route({ level: li, p }, { level: li, p: x.point }, opts);
+        if (r) m = Math.min(m, tripOf(r, config, sp.graph).m);
+      }
+      if (!Number.isFinite(m)) continue;
+      if (!best || m > best.m + 1e-9 || (Math.abs(m - best.m) <= 1e-9 && (p[0] < best.p[0] || (p[0] === best.p[0] && p[1] < best.p[1])))) best = { p, m };
+    }
+    if (best) out.push({ level: s.level, point: best.p, room: roomId, kind: 'shared', ref: s.id });
+  }
+  return out;
+}
+
+const walkableAt = (g: WalkGrid | undefined, p: Pt) => { if (!g) return false; const c = cellOfPt(g, p); return c >= 0 && g.walkable[c] === 1; };
+
+/** Octile walk distance [m] from the nearest of the source points to every cell (multi-source Dijkstra on the legal moves). */
+function octileField(g: WalkGrid, sources: Pt[]): Float64Array {
+  const d = new Float64Array(g.nx * g.ny).fill(Infinity);
+  const heap: [number, number][] = [];
+  const push = (k: number, c: number) => {
+    heap.push([k, c]);
+    for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+  };
+  const pop = (): [number, number] => {
+    const top = heap[0], last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+      }
+    }
+    return top;
+  };
+  for (const p of sources) { const c = cellOfPt(g, p); if (c >= 0) { const k = dist(p, centre(g, c)); if (k < d[c]) { d[c] = k; push(k, c); } } }
+  while (heap.length) {
+    const [k, c] = pop();
+    if (k > d[c]) continue;
+    const x = c % g.nx, y = (c - x) / g.nx;
+    for (let i = 0; i < DIRS.length; i++) {
+      if (!((g.nbr[c] >> i) & 1)) continue;
+      const [dx, dy] = DIRS[i], n = (y + dy) * g.nx + (x + dx);
+      const nk = k + g.cell * (dx && dy ? Math.SQRT2 : 1);
+      if (nk < d[n]) { d[n] = nk; push(nk, n); }
+    }
+  }
+  return d;
+}
+
+export interface DesignStatic { anchors: Anchor[]; core: CoreAccess; amenity: AmenityTag[]; /** Dwell-place egress on levels without desks (step 1); absent in a cache written before it. */ places?: EgressPlace[];
+  /** Step 3: residential destinations, walks, through-routes and exposed entries (only when the plan's programmes include residential). */ residential?: ResidentialStatic }
 export function designStatic(plan: Plan, config: RunConfig, sp: DesignSpatial = designSpatial(plan, config)): DesignStatic {
-  return { anchors: anchorsOf(plan), core: coreAccess(plan, config, sp), amenity: amenityAccess(plan, config, sp), places: egressPlaces(plan, config, sp) };
+  const res = programmesOf(plan, config).includes('residential') ? residentialStatic(plan, config, sp) : undefined;
+  return { anchors: anchorsOf(plan), core: coreAccess(plan, config, sp), amenity: amenityAccess(plan, config, sp), places: egressPlaces(plan, config, sp), ...(res ? { residential: res } : {}) };
 }
 
 /**
@@ -459,13 +585,15 @@ export function arrivedDistinct(events: readonly EventRecord[]): number {
 
 /** Per-seed part: from one run's event log and run record. */
 export interface DesignRun { seed: number; delays: ElementDelay[]; vertical: VerticalUse; encounters: LocatedEncounters; crowding: ReturnType<typeof crowding>; metrics: Record<string, number>; /** Distinct people who arrived this seed (`arrivedDistinct`). */ arrived_distinct: number;
-  /** Time held by full density cells, by room (owner decision 2026-10-20, item 3); absent when the run had no held recorder. */ held?: HeldRun }
-export function designRun(plan: Plan, grids: readonly WalkGrid[], record: RunRecord, events: readonly EventRecord[], held?: HeldRecord | null): DesignRun {
+  /** Time held by full density cells, by room (owner decision 2026-10-20, item 3); absent when the run had no held recorder. */ held?: HeldRun;
+  /** Step 3: residential run metrics (with the config and the residential static part). */ residential?: ResidentialRun }
+export function designRun(plan: Plan, grids: readonly WalkGrid[], record: RunRecord, events: readonly EventRecord[], held?: HeldRecord | null, config?: RunConfig, res?: ResidentialStatic): DesignRun {
   return {
     seed: record.seed, delays: elementDelays(plan, events), vertical: verticalUse(plan, events),
     encounters: locatedEncounters(plan, grids, events, record), crowding: crowding(plan, record), metrics: { ...record.summary.metrics },
     arrived_distinct: arrivedDistinct(events),
     ...(held ? { held: heldByRoom(plan, grids, held) } : {}),
+    ...(config && res ? { residential: residentialRun(plan, config, grids, res, record, events) } : {}),
   };
 }
 

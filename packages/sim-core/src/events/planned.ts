@@ -1,7 +1,10 @@
 // Planned-event helpers (spec §9 v1): nearest feasible space by graph distance, seat assignment.
-import { accessRank, type RouteOpts } from '../actor/route';
+import type { RouteOpts } from '../actor/route';
 import type { Actor, World } from '../actor/fsm';
 import { ceilingCapacity } from '../population/occupancy';
+import { programmeZones } from '../plan/zones';
+import { pointInPolygon, type Pt } from '../geom';
+import { candidates, freePlace } from './destination';
 import type { SimEvent } from './types';
 
 /** Participants of active events per room (claims count against a room's capacity). */
@@ -23,16 +26,19 @@ export function seatClaims(events: Iterable<SimEvent>): Set<number> {
  * rooms are not held by another event, occupancy claims + n ≤ capacity. Returns the room index and one seat per participant
  * (−1 = room centroid when seats run out). null when no room qualifies.
  */
-export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>, ev: SimEvent): { room: number; seats: number[] } | null {
+export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>, ev: SimEvent): { room: number; seats: number[]; point?: Pt } | null {
   const q = ev.space!, n = ev.participants.length;
   const parts = ev.participants.map((id) => actors[id]);
   const access = Math.min(...parts.map((a) => a.access));
   const opts: RouteOpts = { access, no_stair: parts.some(a => !!a.script.always_lift || (!!a.script.impaired && w.config.parameters.vertical.stair_share.impaired_always_lift)) };
   const claims = roomClaims(live), held = seatClaims(live);
   const from = ev.nearest_to >= 0 ? ev.nearest_to : roomOfActor(w, parts[0]);
+  // Admission (§1.4 `admits`, step 3): every participant's groups meet the room's groups (the ladder for legacy actors).
+  const masks = parts.map((a) => (1 << a.access) | a.groups);
+  const admitted = (i: number) => masks.every((m) => (w.router.roomMask(i) & m) !== 0);
   let best = -1, bestCost = Infinity;
   w.plan.rooms.forEach((r, i) => {
-    if (r.tag !== q.tag || accessRank(r.access) > access) return;
+    if (r.tag !== q.tag || !admitted(i)) return;
     const claimed = claims.get(i) ?? 0;
     if (r.bookable && claimed > 0) return;
     const cap = r.bookable ? r.capacity : ceilingCapacity(r);
@@ -40,6 +46,26 @@ export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>
     const cost = from < 0 ? 0 : w.router.graphCost(from, i, opts);
     if (cost < bestCost) { best = i; bestCost = cost; }
   });
+  // Step 3 (§9, D2): a programme zone of the tag is a destination too, for a one-participant event (a trip; A). Rooms win a
+  // tie. A plan without programme zones takes none of this path, so every legacy log is unchanged.
+  if (n === 1 && programmeZones(w.plan, q.tag).length && !(q.capacity! > 1)) {
+    const a = parts[0], at: Pt | null = Number.isNaN(a.x) ? null : [a.x, a.y];
+    const pts: { room: number; p: Pt }[] = [];
+    for (const e of live) if ((e.state === 'gathering' || e.state === 'running') && e.room >= 0) {
+      if (e.point && e.guest < 0) pts.push({ room: e.room, p: e.point.p });
+      for (const t of e.seats) if (t >= 0) pts.push({ room: w.plan.rooms.findIndex((r) => r.id === w.plan.targets[t].room), p: w.plan.targets[t].point });
+    }
+    for (const c of candidates(w, q.tag, from, at, opts, admitted)) {
+      if (c.zone < 0) { if (best >= 0 && c.room === best) break; continue; } // the chosen room is reached first: rooms keep their legacy choice
+      if (best >= 0 && c.cost >= bestCost) break;
+      const load = pts.filter((x) => x.room === c.room && pointInPolygon(x.p, c.poly!)).length + w.agendaLoad(c.room, c.poly!);
+      if (load + n > c.cap) continue;
+      const pl = freePlace(c, pts);
+      if (!pl) continue;
+      const ti = pl.target !== undefined ? w.plan.targets.findIndex((t) => t.id === pl.target) : -1;
+      return ti >= 0 ? { room: c.room, seats: [ti] } : { room: c.room, seats: [-1], point: pl.point };
+    }
+  }
   if (best < 0) return null;
   const free = w.plan.targets.map((t, i) => (t.room === w.plan.rooms[best].id && !held.has(i) ? i : -1)).filter((i) => i >= 0);
   return { room: best, seats: ev.participants.map((_, k) => free[k] ?? -1) };

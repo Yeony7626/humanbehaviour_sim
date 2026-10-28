@@ -23,11 +23,11 @@ describe('programme library (step 2, builder unit tests)', () => {
     expect(SCHEDULE_OF_TAG['parcel-room']).toBe('A');
   });
 
-  it('collisions: residential context reads the non-office sense; skeleton-only labels stay unknown', () => {
+  it('collisions: residential context reads the non-office sense; step 3 activates the laundry sense (numbered suffix)', () => {
     expect(resolveLabel('Café', { levelAnchors: { office: 0, residential: 3 } })).toMatchObject({ tag: 'other', rule: 'context' });
     expect(resolveLabel('Lounge', { levelAnchors: { office: 0, residential: 3 } })).toMatchObject({ tag: 'amenity', rule: 'context' });
     expect(resolveLabel('Kitchen', { levelAnchors: none })).toMatchObject({ tag: 'cafe-kitchen', rule: 'single' });
-    expect(sensesOf('Laundry 2')).toEqual([{ entry: 'residential', tag: null, step2_tag: 'other' }]);
+    expect(sensesOf('Laundry 2')).toEqual([{ entry: 'residential', tag: 'laundry', step2_tag: 'laundry' }]);
     const plan = {
       schema_version: '1.0', id: 'x', units: 'm', frame: 'rhino-world-xy-zup', levels: [{ id: 'L0', elevation_m: 0, kind: 'ground' }],
       rooms: [{ id: 'a', level: 'L0', label: 'Laundry', polygon: [[0, 0], [4, 0], [4, 4], [0, 4]] }, { id: 'b', level: 'L0', label: 'Lobby', polygon: [[4, 0], [8, 0], [8, 4], [4, 4]] }],
@@ -35,8 +35,8 @@ describe('programme library (step 2, builder unit tests)', () => {
     };
     const p = loadPlan(plan) as Plan;
     expect(Array.isArray(p)).toBe(false);
-    expect(p.rooms.find((r) => r.id === 'a')!.tag).toBe('other');
-    expect(p.warnings.some((w) => w.startsWith('W_UNKNOWN_LABEL rooms/a'))).toBe(true);
+    expect(p.rooms.find((r) => r.id === 'a')!.tag).toBe('laundry');
+    expect(p.warnings.some((w) => w.startsWith('W_UNKNOWN_LABEL rooms/a'))).toBe(false);
     expect(labelReport(plan)).toEqual([]);
   });
 

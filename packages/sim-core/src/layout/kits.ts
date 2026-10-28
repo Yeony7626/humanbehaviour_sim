@@ -19,8 +19,11 @@ export const LAYOUT_CLEAR = {
   chair_zone_m: 0.7,
 } as const;
 
-export type KitKind = 'bench-double' | 'bench-single' | 'desk-room' | 'table' | 'counter-tables' | 'sofa-group' | 'reception-counter';
-export const KIT_KINDS: readonly KitKind[] = ['bench-double', 'bench-single', 'desk-room', 'table', 'counter-tables', 'sofa-group', 'reception-counter'];
+export type KitKind = 'bench-double' | 'bench-single' | 'desk-room' | 'table' | 'counter-tables' | 'sofa-group' | 'reception-counter'
+  | 'parcel-shelves' | 'laundry-bank' | 'bins' | 'bike-racks' | 'gym-floor';
+export const KIT_KINDS: readonly KitKind[] = ['bench-double', 'bench-single', 'desk-room', 'table', 'counter-tables', 'sofa-group', 'reception-counter', 'parcel-shelves', 'laundry-bank', 'bins', 'bike-racks', 'gym-floor'];
+/** Row kits (step 3, §11.4 S3): items against the anchor wall, a clear strip in front, one equipment place per slot. */
+export const ROW_KITS: ReadonlySet<KitKind> = new Set(['parcel-shelves', 'laundry-bank', 'bins', 'bike-racks', 'gym-floor']);
 
 /**
  * One kit (§11.4.2 table). `options` = the kit options (pitch of one place along a row, m); `parts` = the band depths
@@ -32,6 +35,8 @@ export interface Kit {
   options: readonly number[];
   parts: readonly number[];
   dims: Readonly<Record<string, number>>;
+  /** Not offered to a room whose label matches (A, step 3). */
+  unless_label?: string;
 }
 
 const nums = (v: Val | undefined): number[] => (v === undefined ? [] : typeof v.v === 'number' ? [v.v] : [...v.v]);
@@ -41,7 +46,7 @@ const one = (v: Val): number => nums(v)[0];
 export function kitsOf(lib: ProgrammeLibrary): Kit[] {
   const out: Kit[] = [];
   for (const e of lib.entries) for (const k of e.kits ?? [])
-    out.push({ tag: k.tag, kit: k.kit, options: nums(k.options), parts: nums(k.parts), dims: Object.fromEntries(Object.entries(k.dims).map(([n, v]) => [n, one(v)])) });
+    out.push({ tag: k.tag, kit: k.kit, options: nums(k.options), parts: nums(k.parts), dims: Object.fromEntries(Object.entries(k.dims).map(([n, v]) => [n, one(v)])), ...(k.unless_label ? { unless_label: k.unless_label } : {}) });
   return out;
 }
 

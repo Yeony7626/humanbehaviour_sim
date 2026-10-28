@@ -13,6 +13,8 @@ import { GRIDLOCK_S, remaining, walkAlong, type Movement } from '../movement/ste
 import { Q } from '../movement/queue';
 import { stairFreeSpeed } from '../movement/stairs';
 import { QUEUE_SPACING_M } from '../movement/service';
+import { groupMask, populationGroups } from '../plan/access';
+import { zoneAt, type Destination } from '../events/destination';
 
 /** Frame state codes (spec §3.1). */
 export const STATE = { inactive: 0, routing: 1, moving: 2, queued: 3, riding: 4, stair: 5, sitting: 6, standing: 7 } as const;
@@ -44,6 +46,8 @@ export interface Actor {
   svc_goal: number;
   /** Derived each world pass: FIFO place in a service queue. */
   svc_rank: number;
+  /** Derived from the script (§1.4, step 3): access groups beyond the class as a bit mask (0 = a legacy actor). */
+  groups: number;
 }
 
 export const ACTOR_FIELDS = [
@@ -67,12 +71,30 @@ export interface World {
   drawChoice(): number;
   /** Goal set by the event layer for an actor it holds (null = none; the agenda goal applies). */
   eventGoal(a: Actor): ResolvedGoal | null;
+  /** Step 3 (§9): the nearest feasible destination space of a residential trip goal now (null = none free; retry). */
+  destination(a: Actor, activity: string): Destination | null;
+  /** The plan has programme zones (dwell records may carry `zone`). */
+  hasZones: boolean;
+  /** Agenda destination claims (dwelling or travelling) inside a polygon of a room (zone capacity, §9). */
+  agendaLoad: (room: number, poly: Pt[]) => number;
 }
 
 export const levelIndex = (plan: Plan, id: string) => plan.levels.findIndex((l) => l.id === id);
 export const doorMid = (d: Door): Pt => [(d.segment[0][0] + d.segment[1][0]) / 2, (d.segment[0][1] + d.segment[1][1]) / 2];
 
 const INVITED = accessRank('invited');
+
+/**
+ * Extra access groups of a scripted actor (§1.4 "Actor groups", step 3): its library population's groups (a residential
+ * visitor or courier names it; a unit-anchored resident is the `resident` population, A). Legacy actors: none.
+ */
+function extraGroups(w: World, script: ScriptedActor): number {
+  const pop = script.population ?? (w.config.residential && script.anchor !== undefined && w.plan.rooms.find((r) => r.id === script.anchor)?.tag === 'unit' ? 'resident' : undefined);
+  return pop ? groupMask(populationGroups(pop)) : 0;
+}
+
+/** A residential trip goal whose destination is chosen at run time (§9): `activity` with neither target nor point. */
+export const isDestGoal = (g: ScriptedActor['agenda'][number] | undefined) => !!g && g.activity !== undefined && g.target === undefined && g.point === undefined;
 
 export function makeActor(w: World, id: number, script: ScriptedActor): Actor {
   const entrance = script.entrance ? w.plan.entrances.find((e) => e.id === script.entrance) : w.plan.entrances[0];
@@ -88,12 +110,13 @@ export function makeActor(w: World, id: number, script: ScriptedActor): Actor {
     stair_speed: 0, q_kind: Q.none, q_ref: -1, q_join: 0, svc_steps: 0,
     route_to_level: 0, route_to_x: 0, route_to_y: 0, route_dest: -1, route_target: -1,
     route_mode: 0, elevator_to_level: -1,
-    route: null, dc: -1, dc_prev: -1, dc_level: 0, on_link: -1, svc_goal: -1, svc_rank: 0,
+    route: null, dc: -1, dc_prev: -1, dc_level: 0, on_link: -1, svc_goal: -1, svc_rank: 0, groups: extraGroups(w, script),
   };
 }
 
 export const routeOpts = (w: World, a: Actor, dest = -1): RouteOpts => ({
   access: a.access, no_stair: !!a.script.always_lift || (!!a.script.impaired && w.config.parameters.vertical.stair_share.impaired_always_lift), dest,
+  ...(a.groups ? { groups: a.groups } : {}),
 });
 
 const journeyOpts = (w: World, a: Actor, dest: number): RouteOpts => ({
@@ -125,6 +148,10 @@ export interface ResolvedGoal {
   place: Place; room: number; target: number; posture: Posture; dwell_steps: number; depart: boolean;
   /** Absolute step the dwell ends at (until_s), or the re-entry step for an exit goal. */
   until_step?: number; exit?: boolean;
+  /** Step 3 (laundry visits, A): scheduled dwell start; an earlier arrival waits at the place. */
+  at_step?: number;
+  /** Step 3 (§9): no destination space is free now; the actor stays where it is and retries. */
+  wait?: boolean;
 }
 
 /** Goal for a target index or a point in a room (event layer and agenda share it). */
@@ -145,6 +172,22 @@ export function goalOf(w: World, a: Actor): ResolvedGoal {
   const until_step = g.until_s === undefined ? undefined : stepsOf(g.until_s, w.dt);
   if (g.exit) return { place: spawnPlace(w, a), room: -1, target: -1, posture: 'standing', dwell_steps: 0, depart: false, exit: true, until_step };
   let place: Place, room: number, target = -1, t: Target | undefined;
+  if (isDestGoal(g)) {
+    // Step 3 (§9): the destination is chosen once, when the route to it starts (startRoute), and read back from the
+    // keyframed route fields while the actor travels, so a later lookup never moves the goal.
+    if (a.goal_key === a.goal_i && a.event < 0 && a.route_dest >= 0) {
+      place = { level: a.route_to_level, p: [a.route_to_x, a.route_to_y] }; room = a.route_dest; target = a.route_target;
+    } else {
+      const d = w.destination(a, g.activity!);
+      if (!d) return { place: { level: a.level, p: [a.x, a.y] }, room: -1, target: -1, posture: 'standing', dwell_steps: 0, depart: false, wait: true };
+      place = { level: levelIndex(w.plan, w.plan.rooms[d.room].level), p: d.place.point }; room = d.room; target = d.target;
+    }
+    t = target >= 0 ? w.plan.targets[target] : undefined;
+    return {
+      place, room, target, posture: postureOf(g, t), dwell_steps: stepsOf(dwellSeconds(g, w.plan.rooms[room], w.config), w.dt), depart: false, until_step,
+      ...(g.at_s !== undefined ? { at_step: stepsOf(g.at_s, w.dt) } : {}),
+    };
+  }
   if (g.target !== undefined) {
     target = w.plan.targets.findIndex((x) => x.id === g.target);
     if (target < 0) throw new RangeError(`actor ${a.id}: target ${g.target} not in plan`);
@@ -162,6 +205,7 @@ export function goalOf(w: World, a: Actor): ResolvedGoal {
   return {
     place, room, target, posture: postureOf(g, t),
     dwell_steps: last || collect ? Infinity : stepsOf(dwellSeconds(g, w.plan.rooms[room], w.config), w.dt), depart: false, until_step,
+    ...(g.at_s !== undefined ? { at_step: stepsOf(g.at_s, w.dt) } : {}),
   };
 }
 
@@ -171,7 +215,7 @@ const goalKey = (a: Actor) => (a.event >= 0 ? 1e6 + a.event : a.goal_i);
 export function stepActor(w: World, a: Actor, step: number) {
   switch (a.state) {
     case STATE.inactive:
-      if (step >= a.arrive_step) spawn(w, a);
+      if (step >= a.arrive_step) spawn(w, a, step);
       break;
     case STATE.routing:
       if (startRoute(w, a, step)) advance(w, a, step);
@@ -198,8 +242,34 @@ export function stepActor(w: World, a: Actor, step: number) {
   if (isTransit(a.state)) a.travel_steps++;
 }
 
+/**
+ * Residents start at home (§8, step 3): with `residential.start_at_home`, a unit-anchored resident whose first presence
+ * interval begins at the window start appears at t = 0 at its unit target, dwelling: no arrival frame at an entrance, no
+ * arrival door_crossing, no entrance queue. Its drawn entrance is kept for its first return.
+ */
+const startsAtHome = (w: World, a: Actor) => !!w.config.residential?.start_at_home && a.script.arrive_s === 0 && a.goal_i === 0 && a.free_speed === 0
+  && a.script.agenda[0]?.target !== undefined && !a.script.agenda[0]?.exit && a.script.anchor !== undefined && w.plan.rooms.find((r) => r.id === a.script.anchor)?.tag === 'unit';
+
+function drawSpeeds(w: World, a: Actor) {
+  const role = a.script.role ?? 'occupant', sp = w.config.parameters.speed;
+  const z = a.script.speed_mps === undefined ? w.drawZ() : 0;
+  const mod = sp.age_sex_modifier[w.config.profiles.find((x) => x.role === role)?.speed_class ?? 'mixed'] ?? 1;
+  a.free_speed = a.script.speed_mps ?? Math.min(sp.clip[1], Math.max(sp.clip[0], (sp.free_mean_mps + sp.free_sd_mps * z) * mod)); // S2 scales the speed, S1 clip applies after
+  a.stair_speed = stairFreeSpeed(w.config, z, !!a.script.impaired && !w.config.parameters.vertical.stair_share.impaired_always_lift);
+}
+
 /** Arrive at the entrance point when its density cell has room (else retry next step); the door token is taken by the first move. */
-function spawn(w: World, a: Actor) {
+function spawn(w: World, a: Actor, step: number) {
+  if (startsAtHome(w, a)) {
+    const goal = goalOf(w, a);
+    a.level = goal.place.level; a.x = goal.place.p[0]; a.y = goal.place.p[1];
+    drawSpeeds(w, a);
+    a.speed = 0; a.arrive_step = Infinity; a.q_kind = Q.none;
+    w.counts.arrived++; // A: an at-home resident counts as present from the start
+    arrive(w, a, step, goal);
+    w.mv.relocate(a);
+    return;
+  }
   const { level, p } = spawnPlace(w, a);
   const at = { ...a, level, x: p[0], y: p[1] };
   // Arriving by elevator (typical floor, rule 4): board a car that opened at this stop (q_kind riding while not yet
@@ -208,13 +278,7 @@ function spawn(w: World, a: Actor) {
   if (car >= 0 && a.q_kind !== Q.riding) { const pool = w.mv.elev.releasedIn(car); if (pool < 0) return; w.mv.elev.released[pool]--; a.q_kind = Q.riding; }
   if (!w.mv.admits({ ...at, dc: -1 }, p[0], p[1])) return;
   a.level = level; a.x = p[0]; a.y = p[1];
-  if (!a.free_speed) {
-    const role = a.script.role ?? 'occupant', sp = w.config.parameters.speed;
-    const z = a.script.speed_mps === undefined ? w.drawZ() : 0;
-    const mod = sp.age_sex_modifier[w.config.profiles.find((x) => x.role === role)?.speed_class ?? 'mixed'] ?? 1;
-    a.free_speed = a.script.speed_mps ?? Math.min(sp.clip[1], Math.max(sp.clip[0], (sp.free_mean_mps + sp.free_sd_mps * z) * mod)); // S2 scales the speed, S1 clip applies after
-    a.stair_speed = stairFreeSpeed(w.config, z, !!a.script.impaired && !w.config.parameters.vertical.stair_share.impaired_always_lift);
-  }
+  if (!a.free_speed) drawSpeeds(w, a);
   a.speed = 0; a.state = STATE.routing; a.arrive_step = Infinity; a.q_kind = Q.none;
   w.mv.relocate(a);
   w.counts.arrived++;
@@ -222,6 +286,7 @@ function spawn(w: World, a: Actor) {
 
 function startRoute(w: World, a: Actor, step: number): boolean {
   const goal = goalOf(w, a);
+  if (goal.wait) { a.state = STATE.routing; a.speed = 0; return false; } // §9: every destination space is full; retry next step
   a.svc_goal = serviceGoal(w, a, goal.target);
   const from: Place = { level: a.level, p: [a.x, a.y] };
   chooseVertical(w,a,from.level,goal.place.level);
@@ -463,14 +528,20 @@ function arrive(w: World, a: Actor, step: number, goal: ResolvedGoal) {
   // A served customer dwells for the drawn service time (spec §1.2 service_time) instead of dwell_per_visit.
   a.dwell_left = a.q_kind === Q.served ? a.svc_steps : goal.until_step !== undefined ? Math.max(0, goal.until_step - step) : goal.dwell_steps;
   a.dwell_t0 = step; a.dwell_room = goal.room; a.dwell_target = goal.target;
+  // Step 3 (laundry visits, A): an arrival before the scheduled start waits at the place; the dwell runs from the schedule.
+  if (goal.at_step !== undefined && step < goal.at_step && a.q_kind !== Q.served) { a.dwell_left += goal.at_step - step; a.dwell_t0 = goal.at_step; }
   if (a.dwell_left === 0) finishDwell(w, a, step);
 }
 
 /** Record the dwell and clear the dwell fields (no agenda advance). */
 export function endDwell(w: World, a: Actor, step: number) {
+  const room = w.plan.rooms[a.dwell_room]?.id ?? '', target = w.plan.targets[a.dwell_target];
+  // Step 3 (§9): `zone` when the dwell is in a programme zone (its point inside the zone polygon; a desk dwell never is, A).
+  // The key is omitted otherwise, so legacy logs keep every byte.
+  const zone = w.hasZones && !(target && target.type === 'desk') ? zoneAt(w.plan.zones, room, [a.x, a.y])?.id : undefined;
   w.events.push({
-    kind: 'dwell', actor: a.id, room: w.plan.rooms[a.dwell_room]?.id ?? '', target: w.plan.targets[a.dwell_target]?.id,
-    t0: timeAt(a.dwell_t0, w.dt), t1: timeAt(step, w.dt), posture: a.state === STATE.sitting ? 'sitting' : 'standing',
+    kind: 'dwell', actor: a.id, room, target: target?.id, ...(zone !== undefined ? { zone } : {}),
+    t0: timeAt(Math.min(a.dwell_t0, step), w.dt), t1: timeAt(step, w.dt), posture: a.state === STATE.sitting ? 'sitting' : 'standing',
   });
   a.dwell_room = -1; a.dwell_target = -1; a.dwell_left = 0; a.state = STATE.routing;
   if (a.q_kind === Q.served) a.q_kind = Q.none; // frees the server at the next world pass

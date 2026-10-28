@@ -45,7 +45,7 @@ export const RETAIL_FOOD: ProgrammeEntry = {
       { id: 'group-size', to: 'public café', timing: 'visit', params: { mean: asm(2.4, 'people/group', 'RM-18', { read: 's' }) }, read_by: [] },
     ],
   },
-  who_may_enter: null,
+  who_may_enter: { extra_groups: {}, population_groups: {} },
   judge: {
     nouns: { anchor: 'shop', anchors: 'shops', place: 'shop', places: 'shops', day: 'trading day' },
     questions: [], benchmarks: [], moves: [], egress_origins: 'all', purpose_label: {}, assumed: [],

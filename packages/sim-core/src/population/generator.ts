@@ -11,11 +11,13 @@ import type { Streams, Xoshiro128 } from '../rng';
 import { hotDeskScores } from './deskScore';
 import { anchorPopulation, expectedOccupancy, isAnchor, isOfficeAnchor } from './occupancy';
 import { clockToSim, hourToSim, resolveScenario, type Scenario } from './scenario';
+import { generateResidential, type ResidentialReport } from './residential';
 
 export const VISIT_DWELL_S = 1800; // A: a visitor stands at the host's desk for 30 min
 const PERCH_CLEAR_M = 0.6; // A: a perch point keeps this distance from every target and obstacle
 
-export interface Population { actors: ScriptedActor[]; events: PlannedEvent[]; warnings: string[] }
+/** `residential` (step 3, §9): the generation report — Σ of the Poisson draws K per §9 id — when the config has the block. */
+export interface Population { actors: ScriptedActor[]; events: PlannedEvent[]; warnings: string[]; residential?: ResidentialReport }
 
 export function generatePopulation(plan: Plan, config: RunConfig, streams: Streams): Population {
   const warnings: string[] = [];
@@ -105,6 +107,13 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   }
 
   events.push(...lunches(plan, config, actors, P, events, gen));
+  // Step 3 (§9, §5): residential trips, visitors and couriers, drawn last from their own sub-streams; new actors take ids
+  // after every legacy actor. Absent block (office preset) = nothing drawn.
+  if (config.residential) {
+    const res = generateResidential(plan, config, actors, anchors.filter((r) => r.tag === 'unit'), windowLen, warnings);
+    actors.push(...res.actors);
+    return { actors, events, warnings, residential: res.report };
+  }
   return { actors, events, warnings };
 }
 
@@ -347,6 +356,7 @@ function buildAgenda(target: string, intervals: [number, number][], hours: numbe
 export function presentAt(a: ScriptedActor, t: number): boolean {
   if (t < a.arrive_s) return false;
   for (const g of a.agenda) {
+    if (g.activity !== undefined) continue; // a residential trip stays in the building (§9)
     if (g.exit) { if (t < (g.until_s ?? Infinity)) return false; continue; }
     if (g.until_s === undefined || t < g.until_s) return true;
   }

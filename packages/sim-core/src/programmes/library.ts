@@ -41,6 +41,7 @@ export type ThresholdKey = keyof typeof THRESHOLD_RECORDS;
 
 const RB: Reader[] = ['robustness', 'ui'];
 const variant = (id: string, assumption: string, label: string, applies_to: VariantRecord['applies_to']): VariantRecord => ({ id, assumption, label, applies_to, read_by: RB, legacy: true });
+const rvariant = (id: string, assumption: string, label: string): VariantRecord => ({ id, assumption, label, applies_to: 'residential', read_by: RB });
 /** The nine robustness variants in today's order (`ui/src/ab/robustness.ts` ROBUSTNESS.variants), selected by `applies_to`. */
 const ROBUSTNESS_RECORDS: VariantRecord[] = [
   variant('trips-0.7', 'trips', 'trip rates × 0.7', 'office'),
@@ -52,6 +53,13 @@ const ROBUSTNESS_RECORDS: VariantRecord[] = [
   variant('speed-0.9', 'speed', 'walking speed × 0.9', 'all'),
   variant('speed-1.1', 'speed', 'walking speed × 1.1', 'all'),
   variant('desk-other', 'desk', 'the other desk policy', 'office'),
+  // Step 3 (owner 2026-10-22, D1–D10, step 3; §11.5 "Step-3 library changes"): six residential variants after the nine.
+  rvariant('parcels-0.6', 'parcels', 'parcel pickups and couriers × 0.6'),
+  rvariant('parcels-1.6', 'parcels', 'parcel pickups and couriers × 1.6'),
+  rvariant('courier-day', 'courier_timing', 'courier timing day-heavy (RM-1: 09–18 90 %)'),
+  rvariant('courier-evening', 'courier_timing', 'courier timing evening-heavy (RM-3: 42 / 34 / 24 %)'),
+  rvariant('laundry-1.0', 'laundry', 'laundry 1.0 sessions a week'),
+  rvariant('laundry-2.5', 'laundry', 'laundry 2.5 sessions a week'),
 ];
 
 export const LIBRARY: ProgrammeLibrary = {
@@ -79,6 +87,7 @@ export const LIBRARY: ProgrammeLibrary = {
     { id: 'RM-7', cite: 'Regional District of Okanagan-Similkameen 2016, best practice guide (multi-family waste)', read: 'v' },
     { id: 'RM-8', cite: 'U.S. DOE 2022, test procedures for residential clothes washers', read: 'v' },
     { id: 'RM-9', cite: 'Multi-Family Laundry Association, water conservation', read: 's' },
+    { id: 'RM-10', cite: 'washer / dryer cycle times (search summary)', read: 's' },
     { id: 'RM-11', cite: 'City of Vancouver, 2024 Transportation Survey Report', read: 's' },
     { id: 'RM-12', cite: 'City of Vancouver news release 2023-05-31 (cycling)', read: 's' },
     { id: 'RM-13', cite: 'Statistics Canada, The Daily 2025-06-17, Time Use Survey 2022', read: 's' },

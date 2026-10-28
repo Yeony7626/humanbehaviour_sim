@@ -10,7 +10,7 @@ import { applyEditsStated, type AnyEdit } from '../plan/planEdits';
 import { isPassable } from '../plan/thresholds';
 import { isBlocking, resolveElement } from '../plan/elements';
 import type { Door, Obstacle, Plan, ProgrammeTag, Room } from '../plan/schema';
-import { LAYOUT_CLEAR as C, layoutKits, type Kit } from './kits';
+import { LAYOUT_CLEAR as C, layoutKits, ROW_KITS, type Kit } from './kits';
 import { bbox, rArea, rInter, rectInPoly, rectPoly, stripIntervals, type R } from './clearance';
 
 export type SpaceRef = { kind: 'room'; id: string };
@@ -82,7 +82,7 @@ export function layoutNotDrawn(plan: Plan, roomId: string): boolean {
 
 // ---------- one variant ----------
 interface Item { r: R; height: number; use?: 'seat' | 'counter' | 'gathering'; capacity?: number; name: string; tids: number[] }
-interface Tg { p: Pt; type: 'desk' | 'seat'; assignment: 'assigned' | 'shared'; heading: number }
+interface Tg { p: Pt; type: 'desk' | 'seat' | 'equipment'; assignment: 'assigned' | 'shared'; heading: number }
 interface Built {
   items: Item[]; targets: Tg[];
   aisles: { r: R; cls: LayoutRect['class']; w: number }[];
@@ -155,11 +155,21 @@ function build(ctx: Ctx, roomId: string, kit: Kit, axis: 'x' | 'y', anchor: 'lo'
     kcs.push({ r: front, reason: 'counter', src: ctx.counterTarget?.id ?? 'counter' });
     strips.push({ v: fv, cls: 'egress' });
     if (ctx.counterTarget) counterMove = { id: ctx.counterTarget.id, p: P(uc, dir > 0 ? fv[0] + 0.35 : fv[1] - 0.35), heading: headingV(-dir) };
+  } else if (ROW_KITS.has(kit.kit)) {
+    // Row kits (step 3): the first row stands against the anchor wall; each row has its clear strip in front (an aisle of
+    // the strip's width: egress class from 1.1 m, A).
+    const fw = D.front, d = parts[0];
+    while (fits(d + fw)) {
+      const v = take(d);
+      bands.push({ v, parts: [v] });
+      strips.push({ v: take(fw), cls: fw >= C.egress_clear_m - EPS ? 'egress' : 'secondary' });
+    }
+    if (!bands.length) return null;
   } else if (kit.kit !== 'desk-room') {
     if (!fits(aisleW)) return null;
     strips.push({ v: take(aisleW), cls: 'secondary' });
   }
-  if (parts.length) {
+  if (parts.length && !ROW_KITS.has(kit.kit)) {
     while (fits(depth + aisleW)) {
       const v = take(depth), ps: [number, number][] = [];
       let c = dir > 0 ? v[0] : v[1];
@@ -222,7 +232,28 @@ function build(ctx: Ctx, roomId: string, kit: Kit, axis: 'x' | 'y', anchor: 'lo'
   const prim = () => aisles.filter((a) => a.cls === 'primary').map((a) => a.r);
   const tn = (p: Pt, type: Tg['type'], heading: number) => { targets.push({ p, type, assignment: type === 'desk' ? 'assigned' : 'shared', heading }); return targets.length - 1; };
   const tableK = Math.max(1, Math.ceil(ctx.nReq / 2));
-  for (const band of bands) {
+  if (ROW_KITS.has(kit.kit)) for (const band of bands) {
+    // One slot (an item, or the 4 racks of a bike-rack group) per `option` m along the row; its place in the front strip.
+    const face = dir > 0 ? band.v[1] : band.v[0], tv = face + dir * D.target;
+    const h = kit.kit === 'laundry-bank' && option > 0.7 + EPS ? D.h_pair : D.h;
+    for (const [ia, ib] of stripIntervals(poly, axis, band.v[0], band.v[1])) {
+      let u = ia;
+      for (;;) {
+        const L = option;
+        if (u + L > ib + EPS) break;
+        const slot = uv(u, u + L, band.v[0], band.v[1]);
+        const hit = [...prim().filter((r) => rInter(r, slot) > EPS), ...[...kcs.map((x) => x.r), ...obstacles, ...items.map((i) => i.r)].filter((r) => rInter(r, slot) > EPS)];
+        if (hit.length || !rectInPoly(poly, slot) || !pointInPolygon(P(u + L / 2, tv), poly)) { u = hit.length ? Math.max(u + 0.05, Math.min(...hit.map((r) => uOf(r)[1]))) : u + 0.1; continue; }
+        const t1 = tn(P(u + L / 2, tv), 'equipment', headingV(-dir));
+        if (kit.kit === 'bike-racks') {
+          const pitch = D.pitch, k = Math.max(1, Math.round(L / pitch));
+          for (let j = 0; j < k; j++) items.push({ r: uv(u + j * pitch, u + (j + 1) * pitch, band.v[0], band.v[1]), height: h, name: 'bike rack', tids: [t1] });
+        } else items.push({ r: slot, height: h, name: kit.kit === 'parcel-shelves' ? 'shelving' : kit.kit === 'laundry-bank' ? 'washer / dryer' : kit.kit === 'bins' ? 'cart' : 'gym machine', tids: [t1] });
+        u += L;
+      }
+    }
+  }
+  if (!ROW_KITS.has(kit.kit)) for (const band of bands) {
     const pc = (k: number) => (band.parts[k][0] + band.parts[k][1]) / 2;
     const fp = kit.kit === 'desk-room' ? [band.parts[0]] : kit.kit === 'bench-double' ? [band.parts[1], band.parts[2]] : [band.parts[1]];
     const fv0 = Math.min(...fp.map((x) => x[0])), fv1 = Math.max(...fp.map((x) => x[1]));
@@ -351,7 +382,7 @@ export function generateLayouts(stated: unknown, space: SpaceRef, opts: LayoutOp
   if (Array.isArray(plan)) return empty(0, 'the plan does not load');
   const room = plan.rooms.find((r) => r.id === space.id);
   if (!space || space.kind !== 'room' || !room) return empty(0, `no room ${space?.id}`);
-  const kits = layoutKits.filter((k) => k.tag === room.tag);
+  const kits = layoutKits.filter((k) => k.tag === room.tag && !(k.unless_label && room.label !== undefined && new RegExp(k.unless_label, 'i').test(room.label.trim())));
   const counterOnly = kits.length > 0 && kits.every((k) => k.parts.length === 0);
   const n_req = counterOnly ? 0 : room.capacity;
   if (!kits.length) return empty(n_req, `no layout kit for tag ${room.tag}`);

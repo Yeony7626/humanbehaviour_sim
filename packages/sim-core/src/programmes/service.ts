@@ -33,7 +33,7 @@ export const SERVICE: ProgrammeEntry = {
       { id: 'move-in-out', to: 'loading', timing: 'visit', params: { per_unit_year: asm(0.5, 'moves/unit/year') }, read_by: [] },
     ],
   },
-  who_may_enter: null,
+  who_may_enter: { extra_groups: {}, population_groups: {} },
   judge: {
     nouns: { anchor: 'bay', anchors: 'bays', place: 'bay', places: 'bays', day: 'day' },
     questions: [], benchmarks: [], moves: [], egress_origins: 'all', purpose_label: {}, assumed: [],

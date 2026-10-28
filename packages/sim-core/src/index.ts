@@ -80,3 +80,14 @@ export { ENTRY_IDS, type ProgrammeLibrary, type ProgrammeEntry, type Val, type P
 // Suggest layouts (owner 2026-10-22; spec §6 "layout generator", §11.4): the pure, rule-based layout generator.
 export { generateLayouts, furnishBaseline, layoutNotDrawn, elementInRoom, DEFAULT_MAX_CANDIDATES, LAYOUT_ASSUMED, type SpaceRef, type LayoutCandidate, type LayoutResult, type LayoutOpts, type LayoutRect, type LayoutKeepClear } from './layout/generate';
 export { layoutKits, LAYOUT_CLEAR, KIT_KINDS, type Kit, type KitKind } from './layout/kits';
+// Step 3, housing (owner 2026-10-22, D1–D10, step 3; spec §1.2 zones / places, §1.4 access groups, §2.3 `residential`, §9):
+// access groups, programme zones as destinations, places of a destination space, residential generation.
+export { admits, roomGroups, populationGroups, groupMask, roomMask, roomRank, type AccessActor } from './plan/access';
+export { placesOf, LATTICE_TAGS, type PlaceOf, type SpaceRef as PlaceSpaceRef } from './plan/places';
+export { resolveZone, programmeZones, type ResolvedZone } from './plan/zones';
+export { generateResidential, destinationTag, residentialStream, type ResidentialReport } from './population/residential';
+export { residentialBlock, residentialActivities, placeM2, enclosedTags } from './programmes/views';
+export { residentialStatic, residentialRun, populationsOf, RES_DEST_TAGS, type ResidentialStatic, type ResidentialRun, type ResSpace, type ResFarRow, type ResThrough, type ResExposed, type ResSpaceRun, type ResLiftRow } from './metrics/residentialDesign';
+export { residentialOrigins, SHARED_EGRESS_TAGS } from './metrics/design';
+export { PROBLEM_TYPES, type ProblemType, type WhoMayEnter } from './programmes/types';
+export type { ResidentialConfig, ResidentialActivity } from './config';
