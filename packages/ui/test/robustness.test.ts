@@ -8,12 +8,15 @@ import { withMaterial, type Row } from '../src/ab/scorecard';
 import { pairedDelta } from '../src/app/design/stats';
 import type { MetricDef } from '../src/app/design/model';
 
+/** The office variants (the nine of 2026-10-20); step 3 appends six residential ones (§11.5), selected by `applies_to`. */
+const OFFICE_VARIANTS = ROBUSTNESS.variants.filter((v) => v.applies_to !== 'residential');
 const BASE: PartialRunConfig = { preset: 'office', run: { seed: 1, walk_cell_m: 0.25, snapshot_every_s: 900, snapshot_offset_s: 450 }, occupancy: { k_meas: { default: 1, peak: 1 } } };
 
 describe('variant table and run configs', () => {
   it('robustness.variant_set_as_proposed', () => {
     expect(ROBUSTNESS.seeds).toEqual([1, 2, 3]);
-    expect(ROBUSTNESS.variants.map((v) => v.id)).toEqual(['trips-0.7', 'trips-1.3', 'lunch-out-0.15', 'lunch-out-0.35', 'radius-1.2', 'radius-1.8', 'speed-0.9', 'speed-1.1', 'desk-other']);
+    expect(ROBUSTNESS.variants.map((v) => v.id)).toEqual(['trips-0.7', 'trips-1.3', 'lunch-out-0.15', 'lunch-out-0.35', 'radius-1.2', 'radius-1.8', 'speed-0.9', 'speed-1.1', 'desk-other',
+      'parcels-0.6', 'parcels-1.6', 'courier-day', 'courier-evening', 'laundry-1.0', 'laundry-2.5']);
     expect(new Set(ROBUSTNESS.variants.map((v) => v.id)).size).toBe(ROBUSTNESS.variants.length);
   });
   it('robustness.variant_configs_change_one_assumption', () => {
@@ -32,14 +35,25 @@ describe('variant table and run configs', () => {
     expect(r('desk-other').occupancy.desk_policy).toBe('hot-desk');
     expect(resolveConfig(variantConfig({ ...BASE, occupancy: { ...BASE.occupancy, desk_policy: 'hot-desk' } }, 'desk-other')).occupancy.desk_policy).toBe('assigned');
     expect(variantLabel(ROBUSTNESS.variants[8], BASE)).toMatch(/^hot-desking/);
-    for (const v of ROBUSTNESS.variants) {
+    for (const v of OFFICE_VARIANTS) {
       const c = r(v.id);
       // Everything else is the base: the scenario, the occupancy, the run control (seed list set by the runner).
       expect(c.occupancy.k_meas).toEqual(b.occupancy.k_meas);
       expect(c.run.walk_cell_m).toBe(0.25);
       hashes.add(configHash(c));
     }
-    expect(hashes.size).toBe(ROBUSTNESS.variants.length + 1); // each variant is its own cache entry
+    expect(hashes.size).toBe(OFFICE_VARIANTS.length + 1); // each variant is its own cache entry
+    // Step 3: the six residential variants change only the residential block of a residential config.
+    const RB: PartialRunConfig = { preset: 'residential', run: { seed: 1 } };
+    const rb = resolveConfig(RB), rr = (id: string) => resolveConfig(variantConfig(RB, id)).residential!;
+    expect(rr('parcels-0.6').activities['parcel-pickup'].per_unit_day).toBeCloseTo(0.6 * rb.residential!.activities['parcel-pickup'].per_unit_day, 6);
+    expect(rr('parcels-1.6').couriers['parcel-courier'].per_unit_day).toBeCloseTo(1.6 * rb.residential!.couriers['parcel-courier'].per_unit_day, 6);
+    expect(rr('laundry-2.5').activities.laundry.per_unit_day).toBeCloseTo(2.5 / 7, 6);
+    const day = rr('courier-day').couriers['parcel-courier'].profile!.weekday;
+    expect(day.slice(9, 18).reduce((a, b) => a + b, 0)).toBeCloseTo(0.9, 5);
+    const rh = new Set([configHash(rb)]);
+    for (const v of ROBUSTNESS.variants.filter((x) => x.applies_to === 'residential')) rh.add(configHash(resolveConfig(variantConfig(RB, v.id))));
+    expect(rh.size).toBe(7);
   });
 });
 
@@ -71,7 +85,7 @@ describe('class rule and per-row result', () => {
       row([20, 21, 22], [10, 11, 12], DEF(), 'e')]; // e: 5 seeds ≈ same, seeds 1–3 B better → not testable
     const same = [row([20, 21, 22], [10, 11, 12], DEF(), 'a'), row([20, 21, 22], [10, 11, 12], DEF(), 'b'), row([20, 21, 22], [10, 11, 12], DEF(), 'e')];
     const flip = [row([20, 21, 22], [10, 11, 12], DEF(), 'a'), row([20, 21, 22], [20.2, 21.2, 22.2], DEF(), 'b')]; // b → ≈ same
-    const vs = ROBUSTNESS.variants.map((v, i) => ({ v, rows: i === 3 ? flip : same }));
+    const vs = OFFICE_VARIANTS.map((v, i) => ({ v, rows: i === 3 ? flip : same }));
     const r = robustness(base, ctl, vs);
     expect(r.get('a')!.status).toBe('holds');
     expect(badgeText(r.get('a')!)).toBe('holds');
