@@ -157,7 +157,7 @@ export function defaultConfig(preset: Preset = 'office', lib: ProgrammeLibrary =
         boarding: { board_s: 1.2, alight_s: 1.0, door_open_s: 2, door_close_s: 3, travel_s_per_level: 1.5 }, // S12; travel A
         wait_factor: 0.55, // D
       },
-      vertical: { stair_share: { up: { '1': 0.5, '2': 0.2, '3+': 0 }, down: { '1': 0.6, '2': 0.3, '3+': 0 }, impaired_always_lift: true } }, // S10; A
+      vertical: { stair_share: { up: { '1': 0.5, '2': 0.2, '3+': 0.05 }, down: { '1': 0.6, '2': 0.3, '3+': 0.05 }, impaired_always_lift: true } }, // S10; A; 3+ owner 2026-10-24
       encounter: { r_m: 1.5, T_s: 20, facing_deg: 60, p_recruit: 0 }, // S41 S42 S38
       // Programme values from the library space records and the office activities (§11.5; values and sources there).
       dwell_per_visit: { wc: dwellOf(lib, 'wc'), meeting: dwellOf(lib, 'meeting'), 'cafe-kitchen': dwellOf(lib, 'cafe-kitchen'), 'print-aux': dwellOf(lib, 'print-aux'), reception: dwellOf(lib, 'reception'), 'parcel-room': dwellOf(lib, 'parcel-room'), amenity: dwellOf(lib, 'amenity'), lobby: dwellOf(lib, 'lobby') },

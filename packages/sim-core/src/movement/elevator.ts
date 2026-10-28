@@ -1,9 +1,11 @@
 // Elevator wait model (spec §2.1 `elevator`, §12; CLAUDE.md "simple wait model": wait 0.5–0.6 × interval, default 0.55,
-// + car capacity). Each stop sees cars arrive with headways of mean `interval_s`; a car boards up to `car_capacity`
-// waiting riders in FIFO order. Random incidence on a renewal process gives a mean wait of H/2 × (1 + CV²) (D), so the
+// + car capacity). Each dispatch group (a lift bank, spec §7.1) sees cars arrive with headways of mean `interval_s`, the
+// whole-bank interval (owner 2026-10-24); its cars serve the arrivals in rotation, so each car comes every N × interval.
+// A car boards up to `car_capacity` waiting riders in FIFO order. Random incidence on a renewal process gives a mean wait of H/2 × (1 + CV²) (D), so the
 // headways are drawn uniform on H × [1 − a, 1 + a] with CV² = a²/3 = 2 × wait_factor − 1: wait_factor 0.55 → a = 0.548,
 // mean wait 0.55 × H (A: dispatch bunching as headway spread). Draws on the `arrivals` stream (unused after population
-// generation), stop by stop in plan order.
+// generation): one phase per group in the order of its first member stop, then one headway per group arrival; a one-car
+// group draws exactly as a single stop did before.
 import type { Plan } from '../plan/schema';
 import type { Xoshiro128 } from '../rng';
 import type { EventRecord } from '../record/events';
@@ -27,6 +29,12 @@ export class Elevators {
   private rng: Xoshiro128;
   private byLinkLevel = new Map<string, number>();
   private plan: Plan;
+  /** Dispatch groups (spec §7.1, derived): member stops in plan link/stop order. */
+  readonly groups: number[][] = [];
+  /** Group index of each stop. */
+  readonly group: Int32Array;
+  /** Whole-bank interval of each group: the smallest member value (W_BANK_INTERVAL when they differ, A). */
+  readonly groupInterval: number[] = [];
 
   constructor(plan: Plan, defaultInterval: number, waitFactor: number, rng: Xoshiro128) {
     this.plan=plan;
@@ -40,11 +48,33 @@ export class Elevators {
         this.stops.push({ link: li, level, key: `${v.id}:${s.level}`, interval_s: v.elevator!.interval_s ?? defaultInterval, capacity: v.elevator!.car_capacity });
       }
     });
-    this.next = Float64Array.from(this.stops, (s) => this.rng.float() * s.interval_s);
+    // Dispatch group: same level, same loaded stop room, same set of stop levels (owner 2026-10-24, lift bank).
+    const byKey = new Map<string, number[]>();
+    this.stops.forEach((st, i) => {
+      const key = groupKey(plan, st.link, plan.levels[st.level].id);
+      (byKey.get(key) ?? byKey.set(key, []).get(key)!).push(i);
+    });
+    this.group = new Int32Array(this.stops.length);
+    for (const members of byKey.values()) {
+      const g = this.groups.length;
+      this.groups.push(members);
+      for (const i of members) this.group[i] = g;
+      this.groupInterval.push(Math.min(...members.map((i) => this.stops[i].interval_s)));
+    }
+    // State (§7.1): the group's next arrival sits on the due member's clock, +Infinity on the others (keyframe v7).
+    this.next = new Float64Array(this.stops.length).fill(Infinity);
+    this.groups.forEach((members, g) => { this.next[members[0]] = this.rng.float() * this.groupInterval[g]; });
     this.released = new Int32Array(this.stops.length);
   }
 
   stopOf(link: number, level: number): number { return this.byLinkLevel.get(`${link}:${level}`) ?? -1; }
+
+  /** A stop of `stop`'s group holding released arrival places this step, or -1: any car of the bank releases arrivals
+   *  of every elevator entrance of its group (§7.1 arrival release, D). */
+  releasedIn(stop: number): number {
+    for (const i of this.groups[this.group[stop]]) if (this.released[i] > 0) return i;
+    return -1;
+  }
 
   private headway(H: number) { return H * (1 + this.spread * (2 * this.rng.float() - 1)); }
 
@@ -81,7 +111,14 @@ export class Elevators {
           a.q_ref=si; a.q_kind = Q.riding; a.state = 4; a.s = 0;
           onBoard?.(a,si);
         }
-        this.next[si] += this.headway(this.stops[si].interval_s);
+        // Rotation: the next group arrival goes to the following member (one-car group: the same car, as before).
+        const g = this.group[si], members = this.groups[g];
+        if (members.length === 1) this.next[si] += this.headway(this.groupInterval[g]);
+        else {
+          const due = this.next[si];
+          this.next[si] = Infinity;
+          this.next[members[(members.indexOf(si) + 1) % members.length]] = due + this.headway(this.groupInterval[g]);
+        }
     }
   }
 
@@ -99,4 +136,10 @@ export class Elevators {
     for (let i = 0; i < this.released.length; i++) this.released[i] = v[o++];
     return o;
   }
+}
+
+/** Dispatch-group key of an elevator link's stop on a level (spec §7.1): level, loaded stop room, set of stop levels. */
+export function groupKey(plan: Pick<Plan, 'vertical_links'>, link: number, level: string): string {
+  const v = plan.vertical_links[link];
+  return `${level}|${v.stops.find((x) => x.level === level)!.room}|${v.stops.map((x) => x.level).sort().join(',')}`;
 }

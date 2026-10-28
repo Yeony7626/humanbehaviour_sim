@@ -205,7 +205,7 @@ function spawn(w: World, a: Actor) {
   // Arriving by elevator (typical floor, rule 4): board a car that opened at this stop (q_kind riding while not yet
   // out), then step out as soon as the landing cell has room — a full landing never loses the place in the car.
   const car = carStop(w, a);
-  if (car >= 0 && a.q_kind !== Q.riding) { if (w.mv.elev.released[car] <= 0) return; w.mv.elev.released[car]--; a.q_kind = Q.riding; }
+  if (car >= 0 && a.q_kind !== Q.riding) { const pool = w.mv.elev.releasedIn(car); if (pool < 0) return; w.mv.elev.released[pool]--; a.q_kind = Q.riding; }
   if (!w.mv.admits({ ...at, dc: -1 }, p[0], p[1])) return;
   a.level = level; a.x = p[0]; a.y = p[1];
   if (!a.free_speed) {

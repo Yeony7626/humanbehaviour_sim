@@ -161,6 +161,16 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
     }
     links.push(link);
   }
+  // Dispatch groups (§7.1, owner 2026-10-24, lift bank): stated whole-bank intervals should agree; the group uses the smallest (A).
+  const banks = new Map<string, { links: string[]; values: number[] }>();
+  for (const l of links) if (l.type === 'elevator' && l.elevator!.interval_s !== undefined)
+    for (const s of l.stops) {
+      const key = `${s.level}|${s.room}|${l.stops.map((x) => x.level).sort().join(',')}`;
+      const b = banks.get(key) ?? banks.set(key, { links: [], values: [] }).get(key)!;
+      b.links.push(l.id); b.values.push(l.elevator!.interval_s);
+    }
+  for (const [key, b] of banks) if (new Set(b.values).size > 1)
+    warnings.push(`W_BANK_INTERVAL: lift bank ${b.links.join(', ')} on ${key.split('|')[0]} states interval_s ${b.values.join(', ')}; using ${Math.min(...b.values)} s`);
 
   // Entrances (rules 4, 5): validate, or promote links on a typical-floor plan.
   const entrances: Entrance[] = [];
