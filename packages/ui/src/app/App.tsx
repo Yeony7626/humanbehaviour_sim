@@ -477,14 +477,10 @@ export function App() {
   const suggestConfigHash = useMemo(() => (set ? configHash(resolveConfig(structuredClone(set.config))) : ''), [set]);
   const applyMove = (mv: Move, p?: Problem) => {
     if (mv.action?.kind === 'suggest-layouts') { setSuggestSpace(mv.action.space); return; }
-    if (!mv.action && !mv.manual) return;
+    if (!mv.action) return; // "No change needed" (Move.manual is retired, §11.2 step 3)
     if (mv.action?.kind === 'new-plan') { toast(`“${mv.title}” ${mv.action.note}`, 6000); return; }
     if (!whatIf) { setPendingTest({ raw: set?.rawPlan, mv, p }); toast('What-if opens as soon as the plan has loaded; the move is kept until then'); return; }
-    if (!mv.action) {
-      // A plan edit with no template yet (owner question open): the Plan tools open with the note.
-      whatIf.setTool({ kind: 'room' });
-      setWhatifNote(`From the Plan diagnosis: “${mv.title}” — ${mv.manual ?? TIER2_NOTE}. Select a room and use Add room, Door or Places.`);
-    } else if (mv.action.kind === 'plan-edit') {
+    if (mv.action.kind === 'plan-edit') {
       // §11.2 "Preloaded moves": the template's expansion on the open plan's stated file; parameters adjustable.
       try {
         whatIf.preload({ problem_id: p?.id ?? '', title: mv.title, template: mv.action.template, params: mv.action.params });

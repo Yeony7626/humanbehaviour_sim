@@ -56,8 +56,8 @@ function MoveRow({ mv, onTest }: { mv: Move; onTest: (m: Move) => void }) {
     <li>
       <div><b>{mv.title}</b><span className="eff">{mv.effect}</span></div>
       {mv.action?.kind === 'new-plan' ? <span className="newplan" data-testid="move-new-plan">{mv.action.note}</span>
-        : (mv.action || mv.manual) && <button className="test" onClick={(e) => { e.stopPropagation(); onTest(mv); }}
-        title={mv.action?.kind === 'suggest-layouts' ? 'Opens Suggest layouts: rule-generated options ranked by the simulation; nothing is applied until you pick one' : mv.action?.kind === 'element' ? 'Opens What-if with this element placed on the plan' : mv.action?.kind === 'plan-edit' ? `Opens What-if with this move as plan edits (template ${mv.action.template}); adjust its parameters there` : `Opens What-if's Plan tools: ${mv.manual}`}>{mv.action?.kind === 'suggest-layouts' ? 'Suggest layouts →' : 'Test this →'}</button>}
+        : mv.action && <button className="test" onClick={(e) => { e.stopPropagation(); onTest(mv); }}
+        title={mv.action?.kind === 'suggest-layouts' ? 'Opens Suggest layouts: rule-generated options ranked by the simulation; nothing is applied until you pick one' : mv.action?.kind === 'element' ? 'Opens What-if with this element placed on the plan' : mv.action?.kind === 'plan-edit' ? `Opens What-if with this move as plan edits (template ${mv.action.template}); adjust its parameters there` : 'Opens What-if'}>{mv.action?.kind === 'suggest-layouts' ? 'Suggest layouts →' : 'Test this →'}</button>}
     </li>
   );
 }

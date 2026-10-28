@@ -12,14 +12,24 @@ import { LIBRARY, programmesOf, resolveConfig, type EntryId, type PartialRunConf
 import { rowVerdict, type Row } from './scorecard';
 
 /** Assumptions varied (label A: the orchestrator's proposal of 2026-10-20, owner to confirm). */
-export type AssumptionId = 'trips' | 'lunch_out' | 'radius' | 'speed' | 'desk';
+export type AssumptionId = 'trips' | 'lunch_out' | 'radius' | 'speed' | 'desk' | 'parcels' | 'courier_timing' | 'laundry';
 export const ASSUMPTIONS: Record<AssumptionId, string> = {
   trips: 'intermediate trip rates (WC, café, print)',
   lunch_out: 'share eating lunch out of the building',
   radius: 'encounter radius',
   speed: 'free walking speed',
   desk: 'desk policy',
+  // Step 3 (§11.5 "Step-3 library changes"): the six residential variants.
+  parcels: 'parcel pickups and courier deliveries',
+  courier_timing: 'time of day of parcel deliveries',
+  laundry: 'laundry sessions a week',
 };
+/** Courier time-of-day blends of the two timing variants (§11.5: RM-1 day-heavy, RM-3 evening-heavy), as hour bands. */
+const COURIER_BANDS: Record<string, [number, number, number][]> = {
+  day: [[7, 9, 0.05 * 2 / 3], [9, 18, 0.9], [18, 21, 0.05], [21, 22, 0.05 / 3]],
+  evening: [[7, 9, 0.24 * 2 / 3], [9, 18, 0.42], [18, 21, 0.34], [21, 22, 0.24 / 3]],
+};
+const bandsOf = (b: [number, number, number][]) => { const out = new Array<number>(24).fill(0); for (const [h0, h1, x] of b) for (let h = h0; h < h1; h++) out[h] += x / (h1 - h0); return out.map((x) => round(x)); };
 
 export interface Variant { id: string; assumption: AssumptionId; /** "trip rates × 0.7" */ label: string; /** Programme entry it applies to, or "all" (§11.5). */ applies_to?: EntryId | 'all' }
 
@@ -73,6 +83,21 @@ export function variantConfig(base: PartialRunConfig, v: Variant | string): Part
     case 'radius': over = { parameters: { encounter: { r_m: num } } }; break;
     case 'speed': over = { parameters: { speed: { free_mean_mps: round(P.speed.free_mean_mps * num), free_sd_mps: round(P.speed.free_sd_mps * num) } } }; break;
     case 'desk': over = { occupancy: { desk_policy: c.occupancy.desk_policy === 'hot-desk' ? 'assigned' : 'hot-desk' } }; break;
+    // Step 3 residential variants (§11.5): parcels × 0.6 / × 1.6 (pickups and couriers), courier timing day / evening,
+    // laundry 1.0 / 2.5 sessions a week. A config without the residential block is unchanged.
+    case 'parcels': {
+      const R = c.residential;
+      if (!R) break;
+      over = { residential: { activities: { 'parcel-pickup': { per_unit_day: round((R.activities['parcel-pickup']?.per_unit_day ?? 0) * num) } }, couriers: { 'parcel-courier': { per_unit_day: round((R.couriers['parcel-courier']?.per_unit_day ?? 0) * num) } } } };
+      break;
+    }
+    case 'courier_timing': {
+      const b = COURIER_BANDS[vv.id.replace(/^courier-/, '')];
+      if (!c.residential || !b) break;
+      over = { residential: { couriers: { 'parcel-courier': { profile: { weekday: bandsOf(b), weekend: bandsOf(b) } } } } };
+      break;
+    }
+    case 'laundry': if (c.residential) over = { residential: { activities: { laundry: { per_unit_day: round(num / 7) } } } }; break;
   }
   return merge(base, over);
 }

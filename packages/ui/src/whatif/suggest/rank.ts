@@ -1,6 +1,6 @@
 // Suggest-layouts ranking (spec §11.4.5; owner 2026-10-22, suggest layouts). A pure function of the numbers: no run, no
 // clock, no randomness. Noise is shown (paired Δ and CI, §11.2) and never reorders.
-import { pointInPolygon, type Plan, type ProgrammeTag, type Pt } from '@behavior-sim/sim-core';
+import { LIBRARY, pointInPolygon, roomGroups, type Plan, type ProgrammeTag, type Pt } from '@behavior-sim/sim-core';
 import { tQuantile } from '../../runset/aggregate';
 import type { Problem } from '../../app/diagnosis/derive';
 
@@ -21,8 +21,9 @@ export interface Ranked {
 }
 export interface RankOpts { tag: ProgrammeTag; R: string[]; plan: Plan; seeds: number[]; base: Record<string, SeedScore> }
 
-/** Exposure-sensitive spaces (§11.4.5 rule 4; the residential unit joins in step 3). */
-export const EXPOSURE_SENSITIVE: readonly ProgrammeTag[] = ['open-plan', 'cellular', 'wc'];
+/** Exposure-sensitive spaces (§11.4.5 rule 4): read from the library `exposure` field from step 3 (§11.4 S3): open-plan,
+ *  cellular, wc and the residential unit. */
+export const EXPOSURE_SENSITIVE: readonly ProgrammeTag[] = LIBRARY.entries.flatMap((e) => e.what_where.spaces.filter((x) => x.tag !== null && x.exposure === 'sensitive').map((x) => x.tag!));
 
 /**
  * The relevant set R (§11.4.5): the space ∪ the rooms one passable threshold away on the same level, plus the rooms of
@@ -32,7 +33,9 @@ export function relevantRooms(plan: Plan, spaceId: string, isPassable: (d: Plan[
   const room = plan.rooms.find((r) => r.id === spaceId);
   if (!room) return [spaceId];
   const out = new Set<string>([spaceId]);
-  for (const d of plan.doors) if (d.level === room.level && d.rooms.includes(spaceId) && isPassable(d)) for (const r of d.rooms) if (r !== 'outside') out.add(r);
+  // Step 3 (§11.4 S3): only neighbours whose access groups meet the space's groups (every class room shares `staff`).
+  const g = roomGroups(room), meets = (id: string) => { const q = plan.rooms.find((x) => x.id === id); return !!q && roomGroups(q).some((x) => g.includes(x)); };
+  for (const d of plan.doors) if (d.level === room.level && d.rooms.includes(spaceId) && isPassable(d)) for (const r of d.rooms) if (r !== 'outside' && (r === spaceId || meets(r))) out.add(r);
   for (const v of plan.vertical_links) if (v.stops.some((s) => s.room === spaceId)) for (const s of v.stops) out.add(s.room);
   return [...out];
 }

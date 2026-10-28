@@ -174,12 +174,12 @@ describe('problem cards', () => {
       expect(p.bench.length).toBeGreaterThan(0);
       for (const mv of p.moves) {
         // Tier 2 (owner 2026-10-22): a plan-edit move names its template and params; a new-plan move carries its note;
-        // a move whose template is still an open owner question has no action and opens the Plan tools (TIER2_NOTE).
-        if (!mv.action) { if (mv.manual) expect(mv.manual).toBe(TIER2_NOTE); else expect(mv.title).toMatch(/^No change/); }
+        // step 3 retires Move.manual: a move with no action is "No change needed".
+        if (!mv.action) expect(mv.title).toMatch(/^No change/);
         else if (mv.action.kind === 'plan-edit') { expect(typeof mv.action.template).toBe('string'); expect(mv.action.params).toBeTypeOf('object'); }
         else if (mv.action.kind === 'new-plan') expect(mv.action.note).toBe(NEW_PLAN_NOTE);
         else { expect(mv.action.kind).toBe('element'); if (mv.action.kind === 'element') expect(mv.action.segment).toHaveLength(2); }
-        if (mv.action || mv.manual) expect(mv.effect).toMatch(/estimated/);
+        if (mv.action) expect(mv.effect).toMatch(/estimated/);
       }
     }
   });

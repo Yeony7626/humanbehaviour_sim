@@ -36,6 +36,7 @@ import { statOf } from '../design/stats';
 import { rowVerdict, type Row } from '../../ab/scorecard';
 import { ASSUMPTIONS, type RowRobustness } from '../../ab/robustness';
 import { displayName, roomName } from '../names';
+import { residentialProblems } from './residential';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Trip rates of the ranking
@@ -132,13 +133,16 @@ export type MoveAction =
   | { kind: 'new-plan'; note: typeof NEW_PLAN_NOTE }
   /** Suggest layouts (owner 2026-10-22, §11.2, §11.4.1): opens the Suggest panel for the space; not an edit list. */
   | { kind: 'suggest-layouts'; space: SpaceRef };
+/** A move (spec §11.2): its action is one of the four forms (element · plan-edit · new-plan · suggest-layouts), or null for
+ *  "No change needed". `Move.manual` is retired (owner 2026-10-22, D1–D10, step 3, D9). */
 export interface Move {
   title: string; effect: string;
-  /** null = no preloaded action: "No change needed", or a manual plan edit (`manual`). */ action: MoveAction | null;
-  /** A plan edit without a template yet: "Test this →" opens the Plan tools with this note. */ manual?: string;
+  /** null = no preloaded action ("No change needed"). */ action: MoveAction | null;
 }
 
-export type ProblemKind = 'egress' | 'core' | 'amenity' | 'cafe' | 'held' | 'queue' | 'rooms';
+/** Card kinds: today's office kinds and the step-3 generic problem types (§11.5.1) a programme lists in `judge.problems`. */
+export type ProblemKind = 'egress' | 'core' | 'amenity' | 'cafe' | 'held' | 'queue' | 'rooms'
+  | 'overfull' | 'far' | 'through-dwell' | 'exposed' | 'pinch' | 'vertical-wait' | 'encounter';
 export interface HighlightRoom { id: string; role: 'selected' | 'amenity' | 'service' }
 export interface Problem {
   id: string; kind: ProblemKind;
@@ -315,8 +319,6 @@ const moveParam = (m: MoveRecord, k: string): number => { const v = m.params?.[k
 const planEdit = (title: string, effect: string, template: string, params: Record<string, unknown>): Move => ({ title, effect, action: { kind: 'plan-edit', template, params } });
 /** A move the what-if cannot test (§11.2 `new-plan` row). */
 const newPlan = (title: string, effect: string): Move => ({ title, effect, action: { kind: 'new-plan', note: NEW_PLAN_NOTE } });
-/** A plan edit with no template yet (owner question open): opens the Plan tools. */
-const manual = (title: string, effect: string, ..._template: unknown[]): Move => ({ title, effect, action: null, manual: TIER2_NOTE });
 
 // ---- template parameters from the plan (defaults A, §11.2 table; the user adjusts them in the What-if) ----
 /** An id not yet used in `ids`: `base`, then `base-2`, `base-3` … */
@@ -333,8 +335,6 @@ function addRoomParams(p: Plan, tag: keyof typeof ADD_ROOM, level: string, pin: 
   const d = ADD_ROOM[tag], id = freshId(p.rooms.map((r) => r.id), `${level}-${d.key}-new`);
   return { level, pin: [pin[0], pin[1]], tag, label: d.label, w: d.w, d: d.d, capacity: d.capacity, id, door_id: freshId(p.doors.map((x) => x.id), `${id}-door`) };
 }
-/** grow-room is preloaded only for a room whose targets are stated (owner question open for derived seats). */
-const statedSeats = (p: Plan, room: string) => p.targets.some((t) => t.room === room && !t.auto_generated);
 /** clear-walkway route: from the room's busiest door (most queueing, else the first) to its counter, else its long axis. */
 function walkwayRoute(m: DesignModel, roomId: string): Pt[] {
   const p = m.plan, room = roomById(p, roomId)!;
@@ -399,6 +399,10 @@ export function diagnose(input: DiagInput): Diagnosis {
   const eg = egressOf(m), oeg = om ? egressOf(om) : null;
   const codeLine = (fail: boolean) => `Code: ${T.egress_travel_m_sprinklered.value} m to an exit (sprinklered; ${T.egress_travel_m.value} m if not) — ${fail ? 'fails' : 'passes'}`;
 
+  // Step 3 (§11.5.1): a programme's cards come only from its `judge.problems`; the office builders below run for a plan
+  // with office (or no residential) programmes, the residential builder for a plan with residential ones.
+  const officeCards = ents.includes('office') || !ents.includes('residential');
+  if (officeCards) {
   // (1) Egress over the code limit.
   const fe = fs.find((f) => f.id === 'egress-over');
   if (fe && eg) {
@@ -466,12 +470,14 @@ export function diagnose(input: DiagInput): Diagnosis {
       : `These ${noun} walk about **${fx(g)} s** each way to a ${label}, against **${fx(a.s.mean)} s** for the floor on average — on every trip, every day.${seatLine}`;
     const wAdd = W('amenity-meeting-add', { zone, label, noun, s: fx(oa ? oa.s.mean : a.s.mean) }), wSplit = W('amenity-meeting-split', { label, side });
     const wCafe = W('amenity-cafe-add', { side, noun }), wWc = W('amenity-wc-add', { label, side, n: group.length, noun }), wOther = W('amenity-other-add', { label, side, n: group.length, noun });
+    // Split: the largest meeting room by seats (ties: plan order, A) → split-space with its capacity (§11.2, step 3).
+    const big = a.rooms.filter((id) => seatsOf(plan, id) >= moveParam(wSplit.rec, 'min_seats')).sort((x, y) => seatsOf(plan, y) - seatsOf(plan, x) || plan.rooms.findIndex((r) => r.id === x) - plan.rooms.findIndex((r) => r.id === y))[0];
     const moves: Move[] = a.tag === 'meeting'
       ? [planEdit(wAdd.title, wAdd.effect, 'add-room', addRoomParams(plan, 'meeting', lv, pin)),
-        ...(a.rooms.some((id) => seatsOf(plan, id) >= moveParam(wSplit.rec, 'min_seats')) ? [manual(wSplit.title, wSplit.effect)] : [])]
+        ...(big ? [planEdit(wSplit.title, wSplit.effect, 'split-space', { room: big, capacity: roomById(plan, big)!.capacity, door_id: freshId(plan.doors.map((x) => x.id), `${big}-b-door`) })] : [])]
       : a.tag === 'cafe-kitchen' ? [planEdit(wCafe.title, wCafe.effect, 'add-room', addRoomParams(plan, 'cafe-kitchen', lv, pin))]
       : a.tag === 'wc' ? [planEdit(wWc.title, wWc.effect, 'add-room', addRoomParams(plan, 'wc', lv, pin))]
-      : [manual(wOther.title, wOther.effect)];
+      : [(() => { const id = freshId(plan.rooms.map((r) => r.id), `${lv}-${a.tag}-new`); return planEdit(wOther.title, wOther.effect, 'add-amenity', { programme: a.tag, level: lv, pin: [pin[0], pin[1]], label: cap(label), id, door_id: freshId(plan.doors.map((x) => x.id), `${id}-door`) }); })()];
     out.push(base({ id: `amenity-${a.tag}`, kind: 'amenity', findings: [fFar?.id, fLvl?.id].filter((x): x is string => !!x), title,
       tag: mode === 'other' ? `${cap(label)}s` : `Far from ${a.tag === 'wc' ? 'WC' : label}`, short: mode === 'other' ? `most ${noun} are far from a ${label}` : `${zone} ${/ and /.test(zone) ? 'are' : 'is'} far from the ${label}${a.tag === 'wc' ? 's' : ''}`,
       where: `${group.length} of ${rowsA.length} ${noun} (shaded) · ${a.rooms.length} ${plural(a.rooms.length, label, `${label}s`)}${seatsHere ? `, ${seatsHere} seats` : ''}`,
@@ -506,7 +512,7 @@ export function diagnose(input: DiagInput): Diagnosis {
         rankBasis: per !== null ? 'held-in-a-crowd time in the room ÷ people who arrived' : 'people without a seat at the peak; time lost not quantified',
         bench: [...(oc ? [`${other!.name}: ${fx(oc.peak.mean)} people for ${oc.seats} seats (${pctOf(oc.ratio)})`] : []), `This plan: ${pctOf(cafe.ratio)} of seats`, 'Aim: peak ≤ seats'],
         moves: over
-          ? [(() => { const w = W('cafe-grow', { name, n: Math.ceil(cafe.peak.mean), add, m2: fx(add * m2seat), m2seat: fx(m2seat, 1) }); return (statedSeats(plan, cafe.room) ? planEdit : manual)(w.title, w.effect, 'grow-room', { room: cafe.room, N: Math.ceil(cafe.peak.mean) }); })(),
+          ? [(() => { const w = W('cafe-grow', { name, n: Math.ceil(cafe.peak.mean), add, m2: fx(add * m2seat), m2seat: fx(m2seat, 1) }); return planEdit(w.title, w.effect, 'grow-room', { room: cafe.room, N: Math.ceil(cafe.peak.mean) }); })(),
             (() => { const w = W('cafe-second', { side: placeWords(plan, cafe.level, farthestFrom(m, cafe.point)), noun }); return planEdit(w.title, w.effect, 'add-room', addRoomParams(plan, 'cafe-kitchen', cafe.level, farthestFrom(m, cafe.point))); })(),
             (() => { const w = W('cafe-walkway'); return planEdit(w.title, w.effect, 'clear-walkway', { room: cafe.room, width: moveParam(w.rec, 'width'), route: walkwayRoute(m, cafe.room) }); })()]
           : [(() => { const w = W('cafe-path'); return planEdit(w.title, w.effect, 'clear-walkway', { room: cafe.room, width: moveParam(w.rec, 'width'), route: walkwayRoute(m, cafe.room) }); })()],
@@ -553,7 +559,7 @@ export function diagnose(input: DiagInput): Diagnosis {
       bench: [...(w ? [`A ${fx(w, 1)} m door passes ${fx(w * T.door_rate.value, 1)} people a second`] : []), ...(om ? [(() => { const oe = designElements(om).find((x) => x.id === e.id); return oe ? `${other!.name}: ${fx(oe.delay.mean / 60)} person-minutes a day here` : `${other!.name}: no queue here`; })()] : [])],
       moves: e.kind === 'door' ? [(() => { const by = moveParam(moveRecord(lib, ents, 'queue-door'), 'by'), wd = W('queue-door', { to: w ? ` to about ${fx(w + by, 1)} m` : '' }); return planEdit(wd.title, wd.effect, 'widen-door', { door: e.members[0].id, by }); })()]
         : e.kind === 'stair' ? [np('queue-stair')]
-        : [(() => { const sp = servicePointParams(plan, e.members[0].id), ws = W('queue-service'); return sp ? planEdit(ws.title, ws.effect, 'add-service-point', sp) : manual(ws.title, ws.effect); })()],
+        : (() => { const sp = servicePointParams(plan, e.members[0].id), ws = W('queue-service'); return sp ? [planEdit(ws.title, ws.effect, 'add-service-point', sp)] : []; })(),
       confidence: findingConfidence(f, m), level: e.level, pin: e.point, rooms: f.rooms?.length ? [{ id: f.rooms[0], role: 'selected' }] : [], desks: [],
       rowKeys: isWorst ? ['queue_delay_worst_ps__per_arrived_person'] : [] }));
   }
@@ -575,13 +581,18 @@ export function diagnose(input: DiagInput): Diagnosis {
       people, perPerson_s: per, score: per !== null ? per * people : null, code: false,
       rankBasis: per !== null ? `extra people at the peak × ${fx(per / 60)} min a visit (run config)` : 'extra people at the peak; time lost not quantified',
       bench: ['Places as drawn', ...(oro !== undefined ? [`${other!.name}: ${fx(oro, 1)} rooms over at peak`] : [])],
-      moves: [(() => { const w = W('rooms-touchdown'); return manual(w.title, w.effect); })(), (() => {
+      // Step 3 (§11.2): touch-down places → add-places on the first room (N from the library move, default 3); a merge
+      // with no adjacent pair has no edit list and is not offered (A); enlarge → grow-room (stated or derived targets).
+      moves: [(() => { const w = W('rooms-touchdown'), N = moveParam(w.rec, 'N'); return planEdit(w.title, w.effect, 'add-places', { room: first.room, N, ids: Array.from({ length: N }, (_, i) => freshId(plan.targets.map((t) => t.id), `${first.room}-touchdown-${i + 1}`)) }); })(), ...(() => {
         const w = W(items.length > 1 ? 'rooms-merge' : 'rooms-enlarge'), title = w.title, effect = w.effect;
-        if (items.length > 1) { const pair = mergePair(plan, items.map((x) => x.c.room)); return pair ? planEdit(title, effect, 'merge-rooms', { rooms: pair }) : manual(title, effect); }
-        return statedSeats(plan, first.room) ? planEdit(title, effect, 'grow-room', { room: first.room, N: Math.ceil(first.peak.mean) }) : manual(title, effect);
+        if (items.length > 1) { const pair = mergePair(plan, items.map((x) => x.c.room)); return pair ? [planEdit(title, effect, 'merge-rooms', { rooms: pair })] : []; }
+        return [planEdit(title, effect, 'grow-room', { room: first.room, N: Math.ceil(first.peak.mean) })];
       })()],
       confidence: findingConfidence(items[0].f, m), level: rp.level, pin: centroid(rp.polygon), rooms: items.map((x) => ({ id: x.c.room, role: 'selected' as const })), desks: [], rowKeys: ['rooms_over_capacity'] }));
   }
+
+  }
+  if (ents.includes('residential')) out.push(...residentialProblems({ m, fx, W, freshId, seeds, base }));
 
   const ranked = rankProblems(out);
   const header: DiagnosisHeader = { plan_hash: planHashOf(plan), config_hash: configHash(cfg), library_hash: lib === LIBRARY ? LIBRARY_HASH : hashOf(lib) };
