@@ -89,7 +89,7 @@
   },
   "unit_area_note": "Digitised polygons follow the inside face of the exterior wall and the centre of party / corridor walls; stated areas (sales areas to the outside face) run larger, so every unit reads 3.5-8.5 % under (floor total 441 m2 digitised vs 5,066 sf = 470.6 m2 stated, -6.3 %). Unit 07 (1 bed 566 sf) includes the dead-end entry passage off the south corridor; without it it would read -16 %, which supports that assignment (see assumptions).",
   "people": "Loader bedroom rule (studio 1, 1-bed 2, 2-bed 3): 17 per floor, 238 for L17-L30.",
-  "lifts": "Three passenger lifts (3 cars, shafts 8'-4\" x 8'-8\", stacked north-south, doors east into the lift lobby; all three shafts stay void in the plan). Modelled as ONE elevator link \"lifts\" = one bank (stop at the middle car door on every floor), interval_s 20 = 3 cars each at a 60 s dispatch interval, car_capacity 13 per car. Why (lift-choice investigation, 2026-10-24): one vertical link is one bank and interval_s is the bank interval; separate links per car always send every rider to the first-listed link, so three links would leave two cars idle.",
+  "lifts": "Three passenger lifts (shafts 8'-4\" x 8'-8\", stacked north-south on the west side of the lift lobby, doors east into the lobby; the shafts stay void in the plan). Modelled as three elevator links, one per car (lift-n, lift-m, lift-s), each stopping at its own car door in the lobby on every floor. Same lobby + same stop levels = one dispatch group of 3 cars (spec 7.1), so riders take the first arriving car with room. interval_s 20 on each = the whole-bank interval (each car about every 60 s), car_capacity 13 per car. Revised 2026-10-28 at owner request (was one link at the middle car, drawn as a single lift).",
   "validation_2026_10_24": "loadPlan on a git-archive copy of HEAD b75dfb1: 0 errors, 0 warnings, no label collisions; 238 unit occupants. Egress (coreAccess, walk cell 0.25 m): every unit reaches an exit stair; worst unit-to-stair-door 6.5 m (units xx05 via Stair 2), against the 45 m sprinklered limit. Smoke run residential preset, seed 7, 07:00-10:00, after remodelling the lifts as one 3-car bank (interval_s 20): 309 lift boardings, lift_awt_s 15.4 s (queue wait p95 28.9 s). The earlier three-link model gave 69.7 s with every upper-floor ride on el1.",
   "assumptions": [
    "A: one typical plan stands for all of L17-L30 (the sheet title says so); balconies are not modelled (not walkable programme for this sim).",
@@ -10939,7 +10939,7 @@
   {
    "id": "e-lifts",
    "level": "L17",
-   "vertical_link": "lifts",
+   "vertical_link": "lift-m",
    "kind": "elevator",
    "arrival_share": 0.95
   },
@@ -11611,7 +11611,116 @@
    }
   },
   {
-   "id": "lifts",
+   "id": "lift-n",
+   "level": "L17",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "L17",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L18",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L19",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L20",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L21",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L22",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L23",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L24",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L25",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L26",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L27",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L28",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L29",
+     "point": [
+      16.1,
+      22.49
+     ]
+    },
+    {
+     "level": "L30",
+     "point": [
+      16.1,
+      22.49
+     ]
+    }
+   ],
+   "elevator": {
+    "car_capacity": 13,
+    "interval_s": 20
+   }
+  },
+  {
+   "id": "lift-m",
    "level": "L17",
    "type": "elevator",
    "stops": [
@@ -11711,6 +11820,115 @@
      "point": [
       16.1,
       19.73
+     ]
+    }
+   ],
+   "elevator": {
+    "car_capacity": 13,
+    "interval_s": 20
+   }
+  },
+  {
+   "id": "lift-s",
+   "level": "L17",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "L17",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L18",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L19",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L20",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L21",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L22",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L23",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L24",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L25",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L26",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L27",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L28",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L29",
+     "point": [
+      16.1,
+      16.91
+     ]
+    },
+    {
+     "level": "L30",
+     "point": [
+      16.1,
+      16.91
      ]
     }
    ],
