@@ -359,7 +359,13 @@ Worker → UI
 `frame_stride = 2 + 6 × max_actors` floats. Frame = `[t_s, active_count, actor_0 …, actor_{M−1}]`; actor record = `[x_m, y_m, level_index, speed_mps, heading_rad, state]`; `state` codes: 0 inactive · 1 routing · 2 moving · 3 queued · 4 riding · 5 stair · 6 dwelling-sitting · 7 dwelling-standing. An inactive actor has `x = NaN`. Actor ids are dense `0..M−1`, `M = max_actors` fixed at `init` (= generator population × 1.1, **D**). Batch byte length = `count × frame_stride × 4`. Headless runs post no `frames` and no `keyframe` messages.
 
 ### 3.2 `seek` semantics (settles deferred item 2)
-The UI keeps a ring buffer of the last `ring_s` = 600 s of frames (**A**) and every keyframe. **Seek inside the buffer is UI-side**: jump to the nearest recorded frame; the worker is not involved. **Seek outside the buffer**: UI sends `seek{t}`; the worker restores keyframe `k = ⌊t / keyframe_every_s⌋`, steps silently to `t` and replies `seeked`; the UI then requests frames from `t` (`step` while paused, or `start`) — the worker posts frames only while stepping or playing (owner 2026-10-18, question (p)). A keyframe holds: all actor arrays (position, FSM state, agenda cursor, current route target), the event queue, all PRNG stream states, accumulators, log cursor. Routes are not stored; A* is deterministic so recomputation is identical. Correctness rule: **frames produced after a seek are byte-identical to the continuous run** (gates P2 `keyframe.resume_equals_continuous`, P6 `replay.scrub_then_play_equals_continuous`).
+The UI keeps a ring buffer of the last `ring_s` = 600 s of frames (**A**) and every keyframe. **Seek inside the buffer is UI-side**: jump to the nearest recorded frame; the worker is not involved. **Seek outside the buffer**: UI sends `seek{t}`; the worker restores keyframe `k = ⌊t / keyframe_every_s⌋`, steps silently to `t` and replies `seeked`; the UI then requests frames from `t` (`step` while paused, or `start`) — the worker posts frames only while stepping or playing (owner 2026-10-18, question (p)). A keyframe holds: all actor arrays (position, FSM state, agenda cursor, current route target), the event queue, all PRNG stream states, accumulators, log cursor. Routes are not stored. A* is deterministic, so recomputation is identical **within the `Sim` that produced the keyframe, or one that has run the same prefix** (owner 2026-10-27, keyframe option A). A keyframe is **not guaranteed to restore identically into a fresh `Sim`** on plans where the §7 route cache matters:
+- The cache is keyed by cell (`actor/route.ts`, `Router.route`), but a cached route keeps the exact start point of its first caller, because `findPath` starts at `from`. Who that first caller was is history the keyframe does not hold.
+- A fresh `Sim` starts with an empty cache and re-routes in actor-id order on restore. A later cache miss can therefore recompute from a different point in the same cell. This is seen on office-floor P4-busy, restoring at 45 s and 130 s, and has been so since Phase 2.
+- Seek restores into the same `Sim` (`simWorker.ts`), so seek is unaffected.
+- A fresh-`Sim` restore is gated only on the vertical-choice fixture (§13 P6 `vertical.choice_restore_fresh_object`), where the cache does not matter.
+
+Correctness rule: **frames produced after a seek are byte-identical to the continuous run** (gates P2 `keyframe.resume_equals_continuous`, P6 `replay.scrub_then_play_equals_continuous`).
 
 ---
 
@@ -984,6 +990,7 @@ Geometry results are High with no stage. So a sourced, robust, 5-day Standard re
 | Tier 2: hourly main-door count | ± 30 % | brief §5 |
 | Tier 2: peak-hour queue length | ± 2 | brief §5 |
 | Replay / determinism | byte-identical (0 tolerance) | appendix |
+| Fresh-`Sim` restore on the vertical-choice fixture: post-keyframe frames, events and snapshots; accumulators; final keyframe bytes with header[2] ignored (owner 2026-10-27, keyframe option A) | byte-identical / equal (0) | §5, §3.2 |
 | Rendered position vs log | ≤ 0.5 px | **A** |
 | Gaze flat-wall shares (each 0.1 m bin, floor, ceiling) vs closed form (owner 2026-10-20, gaze); seated desk / floor / wall-bin / ceiling shares (owner 2026-10-21, gaze; seated geometric) | ≤ 1e-4 absolute share of sample mass | **D**: the elevation split is exact (§11.1); the tol covers Φ / erf approximations |
 | Gaze mass conservation, seated task mass (owner 2026-10-20, gaze; task, owner 2026-10-21) | ≤ 1e-9 relative | **D**: float64 accumulation |
@@ -1155,6 +1162,16 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
   - `vertical.stair_share_by_floors`: on a four-level fixture with both modes available, fixed-speed actors over seeds 1–400 have stair shares within 0.08 absolute of up1 0.50, up2 0.20, down1 0.60 and down2 0.30; up3/down3 have stair shares within 0.03 absolute of 0.05 and at least one stair choice each (owner 2026-10-24, lift bank + stairs; correction to ca51906: was 0 exactly). Overrides 0/1 give 0/400 and 400/400 choices exactly. Reordering `levels[]` does not change the selected mode for any seed after matching level ids. Classification uses the committed route's vertical mode before congestion can prevent travel, not completed-trip counts.
   - `vertical.always_lift_and_fallback`: `always_lift: true` and `impaired: true` with `impaired_always_lift: true` each take 0 stair/steps legs with stair-share overrides 1; without an accessible lift path they emit the existing no-route warning and still take 0 stair legs. Non-protected controls with only the non-preferred mode available reach their goal using that mode; neither fallback nor a bank switch bypasses access restrictions.
   - `vertical.choice_restore_deterministic`: a fixture using both modes and both bank cars twice at seed 42 gives byte-identical frames/events. Restore at three fixture-meta times (queued before first boarding, riding the non-first-listed car, after alighting) reproduces frames, events, snapshots and accumulator arrays exactly; resuming consumes no extra route-choice draw. Version 7 accepted, versions 2–6 rejected. Existing determinism and wait/throughput tolerances remain unchanged.
+  - `vertical.choice_restore_fresh_object` (owner 2026-10-27, keyframe option A): on `fixtures/vertical-choice/four-level.json`, with one fixed-speed actor, seeds 1–8 and stair shares 0.5 and 0, at each keyframe time {0.2, 9, 10.5, 28} s:
+    - Take a keyframe from sim X, restore it into a **new** `createSim` of the same plan and config, and step to the end.
+    - The new log's frames equal the continuous frames from index `k.frames` on.
+    - `events.slice(k.events)` and `snapshots.slice(k.snapshots)` equal the continuous run's.
+    - The accumulator arrays are equal.
+    - The final keyframe bytes are equal, with header[2] (frame count) ignored.
+    - Nothing before the keyframe cursors is compared: the log history is not in a keyframe (§3.2).
+    - The line must not use office-floor P4-busy, which diverges by design under §3.2.
+    - Tolerance: exact (§12).
+    - The gate-author writes this line **after** the vertical correction build, because that build changes the fixture's arrival clocks.
 - **Housing (R14 step 3)** (owner 2026-10-22, D1–D10, step 3).
   - **References:** §1.2 zones / places, §1.3 rule 15, §1.4 access groups, §2.3 `residential`, §5, §8, §9, §11, §11.2 placement rules, §11.4 S3, §11.5, §11.5.1.
   - **Test files:** `packages/sim-core/test/p6-housing.test.ts`, `p6-access.test.ts`, `p6-placement.test.ts`, `packages/ui/test/p6-housing-diagnosis.test.ts`.
