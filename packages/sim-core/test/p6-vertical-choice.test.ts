@@ -228,4 +228,45 @@ describe('P6 vertical choice correction',()=>{
     expect(KEYFRAME_VERSION).toBe(7);const k=new Float64Array(a.keyframe());expect(k[0]).toBe(7);
     for(const v of [2,3,4,5,6]){const old=k.slice();old[0]=v;expect(()=>a.restore(old.buffer)).toThrow(`keyframe version ${v} ≠ 7`);}
   });
+
+  // Gate-author amendment B (owner 2026-10-27, keyframe option A; spec §3.2, §12, §13): the keyframe alone must carry the
+  // vertical state (route mode, boarded car, bank clocks, choice stream). The new Sim gets no setClocks: the clocks come from
+  // the keyframe. Only post-keyframe output is compared, because the log history is not in a keyframe (§3.2).
+  it('vertical.choice_restore_fresh_object',{timeout:600_000},()=>{
+    const AT=[0.2,9,10.5,28];
+    const plan=load(banked());
+    const make=(seed:number,share:number)=>createSim(plan,config([actor()],seed,share,true));
+    const source=(seed:number,share:number)=>{const s=make(seed,share);setClocks(s,BANK_CLOCKS);return s;}; // B 10 s, A +Infinity (meta.bank)
+    const modes:Record<string,Set<string>>={'0.5':new Set(),'0':new Set()};let ridingB=0;
+    for(const share of [0.5,0])for(const seed of [1,2,3,4,5,6,7,8]){
+      const a=finish(source(seed,share));
+      const ak=new Uint8Array(a.keyframe()), bytesA=a.log.bytes(), fb=a.frame_stride*Float32Array.BYTES_PER_ELEMENT;
+      for(const at of AT){
+        const tag=`share ${share} seed ${seed} keyframe ${at} s`;
+        const x=source(seed,share);through(x,at);
+        if(at===.2){const leg=x.actors[0].route?.legs.find(l=>l.kind==='stair'||l.kind==='elevator');expect(leg,`${tag}: committed vertical route`).toBeDefined();modes[String(share)].add(leg!.kind);}
+        if(at===10.5&&x.actors[0].state===STATE.riding&&boards(x).some(e=>e.queue==='B:L0'))ridingB++;
+        const kf=x.keyframe(), k=new Float64Array(kf.slice(0));
+        const kFrames=k[2], kEvents=k[3], kSnaps=k[4];
+        const y=make(seed,share);
+        expect(y,`${tag}: a new Sim object`).not.toBe(x);
+        y.restore(kf);finish(y);
+        expect(y.log.count,`${tag}: frame count after restore`).toBe(a.log.count-kFrames);
+        expect(Buffer.compare(Buffer.from(y.log.bytes()),Buffer.from(bytesA.subarray(kFrames*fb))),`${tag}: frames from k.frames`).toBe(0);
+        expect(y.events.slice(kEvents),`${tag}: events after the cursor`).toEqual(a.events.slice(kEvents));
+        expect(y.snapshots.slice(kSnaps),`${tag}: snapshots after the cursor`).toEqual(a.snapshots.slice(kSnaps));
+        expect(y.accumulators,`${tag}: accumulators`).toEqual(a.accumulators);
+        const yk=new Uint8Array(y.keyframe()), hdr=2*Float64Array.BYTES_PER_ELEMENT, end=3*Float64Array.BYTES_PER_ELEMENT;
+        expect(yk.length,`${tag}: final keyframe length`).toBe(ak.length);
+        // header[2] (frame count) ignored: bytes [16, 24) of the Float64 header.
+        expect(Buffer.compare(Buffer.from(yk.subarray(0,hdr)),Buffer.from(ak.subarray(0,hdr))),`${tag}: final keyframe header[0..1]`).toBe(0);
+        expect(Buffer.compare(Buffer.from(yk.subarray(end)),Buffer.from(ak.subarray(end))),`${tag}: final keyframe bytes after header[2]`).toBe(0);
+      }
+    }
+    // Coverage preconditions: share 0.5 draws both modes across seeds 1–8; share 0 is always the lift; some 10.5 s keyframes
+    // are taken while riding B, the non-first-listed car, so the boarded-car identity must survive the fresh restore.
+    expect([...modes['0.5']].sort(),'share 0.5: both modes').toEqual(['elevator','stair']);
+    expect([...modes['0']],'share 0: lift only').toEqual(['elevator']);
+    expect(ridingB,'keyframes at 10.5 s riding car B').toBeGreaterThan(0);
+  });
 });

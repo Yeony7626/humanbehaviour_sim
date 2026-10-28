@@ -86,18 +86,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": 1153
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41"
-   }
+   "events": 1056,
+   "frames_sha256": "daafc20e55252e83796d9d31ebf5330b79e3402668c658446ea59edf990c36ca",
+   "events_sha256": "d424cd2e094a14455b64cc502041707449beba4358f693636a1c901aeb2b9ffb"
   },
   "residential-floor.json": {
    "config": {
@@ -137,18 +128,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": 31
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "7d8d70bbf153ebf4ead6e31f4a109a02d4f31d28a41f9edb887cd223c8d1e82a"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "ff5aa52143ad62067fe197380a7fbd84cec6104bc2326e211a9bca8053f83f54"
-   }
+   "events": 25,
+   "frames_sha256": "b97548f1e0ee50daac587376c3a0f9539e9a5d4daea5586f179f852050f75139",
+   "events_sha256": "b2ae40b950e7d917ddad6ccd5446bda11bd072867b7517d3fc7b321863124808"
   },
   "typical-floor-single.json": {
    "config": {
@@ -167,18 +149,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": 9
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "89c04b13041cb4464bb9209cd6c4245dc243f6edc8fd7999abf367f8c0cf3280"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "4a889a9de75f5ad5353450a8b36dd06f2c5b06a198cde0afd8a2fe0dcd8259fe"
-   }
+   "events": 9,
+   "frames_sha256": "80ea6ef09facfee8a43891bb3c7deb0ef5811b3d444cd4d28cee6eb1e220f700",
+   "events_sha256": "af604d29ec9060664893bbd99606277fcf023f900177e0c551a053f3bd3eb19c"
   },
   "arch540-a-private-offices.json": {
    "config": {
@@ -197,18 +170,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": 480
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "a6966b942ef2b3da8e901bfc97571ca6cb37986eb92e63a846230a1904fa1428"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "8f7f0d9967bc310d12edcccbc320563f3516198c6734d1f584f98a689ad9061d"
-   }
+   "events": 474,
+   "frames_sha256": "77d8c192d2d41b1a45c74de9c1977f2ac6a9dcadbc76650a13de88a7aff188a8",
+   "events_sha256": "14d3da471552491df8830a96ffdbc09205411804eee673a19ced8215de7d8538"
   },
   "arch540-b-open-benching.json": {
    "config": {
@@ -227,18 +191,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": 4688
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "9ac4ab51a2686df8d24cd2b03e5bf477da0300a197500a92f015ea31f3ca073d"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "655823fbd89043793d149f1ea226abef564da4e55e816d604825aa088623c4e4"
-   }
+   "events": 4090,
+   "frames_sha256": "961b85ae4bbe749fa97ae34cdce6351353ad62c1432e073baed617082a339ceb",
+   "events_sha256": "11b0931d4f4aa864ff1f40203e9f3012ace3ed691fef58805ba844049db19320"
   }
  },
  "gaze": {
@@ -271,18 +226,9 @@
      "enabled": true
     }
    },
-   "frames_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "f636ec555f78fcba14170814efd0bd665f45cb8489e0d55ee8cde2b72e193876"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "25ea1c8a87037ac10242fc95066fad3ab35e4cf4d472427ed966ebf8dfc24c41"
-   },
-   "encode_gaze_sha256": {
-    "retired_pending_repin": "correction to ca51906",
-    "was": "ea51d5b30bbdc52a85da533f96b5ee6ab2d1b1b35111a5738e68782cd30df0b4"
-   }
+   "frames_sha256": "daafc20e55252e83796d9d31ebf5330b79e3402668c658446ea59edf990c36ca",
+   "events_sha256": "d424cd2e094a14455b64cc502041707449beba4358f693636a1c901aeb2b9ffb",
+   "encode_gaze_sha256": "beebdaed87cbaa4461093515a0f0358b2ccb5dd3658605fa56976e5c504141e1"
   }
  },
  "edit_bases": {
@@ -952,5 +898,5 @@
   }
  },
  "vertical_choice_refresh": "Approved spec §7.1 vertical correction: independently recaptured movement-derived output pins after gate-author baseline 462171d (source working tree under audit), Node v24.19.0. Plan, walk and config hashes, defaults, trip rates, thresholds and all unrelated values remain unchanged. Typical-floor-single is byte-identical. Changed frame/event/gaze bytes, canonical run summaries and diagnosis cards follow seeded stair choice and first-available elevator bank service. See docs/04-decisions.md for the recorded source/gate audit.",
- "vertical_correction_retired": "Retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906; spec §7.1 \"Gate files and pins the gate-author amends\"): each value marked {\"retired_pending_repin\": \"correction to ca51906\", \"was\": <old value>} is skipped by its test; every other value in this file is still checked. A later gate-author amendment re-pins them on the head that passes gate-run, recording old / new values. Cause: one arrival stream per dispatch group (interval_s = whole bank) changes the logs of every plan with a >= 2-car group; stair share 3+ floors 0 -> 0.05 changes defaultConfig and so every config.hash and run record. Here: runs events / frames_sha256 / events_sha256 of office-floor.json, typical-floor-no-entrance.json, typical-floor-single.json, arch540-a-private-offices.json, arch540-b-open-benching.json; gaze office-floor frames / events / encodeGaze. Kept: every plan_hash / walk_hash, residential-floor run, frames counts, edit bases / cases, egress."
+ "vertical_correction_repinned": "Re-pinned (gate-author amendment B; owner 2026-10-24 lift bank + stairs, correction to ca51906; spec §7.1 \"Gate files and pins the gate-author amends\"): the 18 values that the vertical-correction gate commit 3569413 marked for re-pin were recomputed by the test agent (gate-author) on the corrected build f5abbb4 (frozen git archive, sim-core linked to it), Node v24.19.0 (V8; spec §5), through the gate tests' own code paths (same configs; SHA-256 of Buffer.from(sim.log.bytes()) and of JSON.stringify(sim.events); canonical run record without run_id, started_at, finished_at, build_hash, engine; the diagnosis cards projection), and the markers were removed. Old values: git show 3569413:fixtures/thresholds/legacy-pins.json. Cause: one arrival stream per dispatch group (interval_s = whole bank) and stair share 3+ floors 0 -> 0.05 (defaultConfig, hence every config.hash). Every other value in this file is unchanged."
 }
