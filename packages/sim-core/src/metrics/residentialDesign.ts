@@ -27,6 +27,7 @@ import { ceilingCapacity } from '../population/occupancy';
 import { createStreams } from '../rng';
 import type { WalkGrid } from '../spatial/grid';
 import { accessRank, type Router } from '../actor/route';
+import { groupMask, populationGroups } from '../plan/access';
 import { residentialActivities } from '../programmes/views';
 import { LIBRARY } from '../programmes/library';
 import type { RoomGraph } from '../spatial/graph';
@@ -59,7 +60,8 @@ export function residentialStatic(plan: Plan, config: RunConfig, sp: SpatialLike
     spaces.push({ id: z.id, kind: 'zone', tag: z.programme!, room: z.room, level: z.level, point: spacePoint(plan, 'zone', z.id, z.polygon), places: placesOf(plan, { kind: 'zone', id: z.id }).length, capacity: resolveZone(plan, z).capacity });
   const units = plan.rooms.filter((r) => r.tag === 'unit');
   const lvl = (id: string) => plan.levels.findIndex((l) => l.id === id);
-  const v = config.parameters.speed.free_mean_mps, opts = { access: accessRank('invited'), no_stair: false };
+  // A resident's walk (§1.4: class invited + the resident group, so the step-3 shared rooms are enterable).
+  const v = config.parameters.speed.free_mean_mps, opts = { access: accessRank('invited'), no_stair: false, groups: groupMask(populationGroups('resident')) };
   const doorOf = (u: Plan['rooms'][number]) => plan.doors.find((d) => isPassable(d) && d.rooms.includes(u.id) && d.rooms.some((x) => x !== u.id && x !== 'outside' && !units.some((w) => w.id === x)));
   const home = (u: Plan['rooms'][number]): Pt => { const d = doorOf(u); return d ? [(d.segment[0][0] + d.segment[1][0]) / 2, (d.segment[0][1] + d.segment[1][1]) / 2] : centroid(u.polygon); };
   const routeTo = (fromLevel: string, p: Pt, toLevel: string, q: Pt) => sp.router.route({ level: lvl(fromLevel), p }, { level: lvl(toLevel), p: q }, opts);
