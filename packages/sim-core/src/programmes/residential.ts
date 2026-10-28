@@ -81,7 +81,7 @@ const moves: MoveRecord[] = [
   mv('res-overfull-places', 'overfull', 'Add {n} places in the {name}', 'the peak fits the places (estimated)', 'add-places', { params: { N: asm(3, 'places') } }),
   mv('res-overfull-amenity', 'overfull', 'Add a second {label} near the homes that use it', 'splits the peak across two rooms (estimated)', 'add-amenity'),
   mv('res-overfull-suggest', 'overfull', 'Suggest layouts for the {name}', 'rule-generated layouts ranked by the simulation', 'suggest-layouts'),
-  mv('res-far-amenity', 'far', 'Add a {label} nearer the homes', 'shortens every trip to it (estimated)', 'add-amenity'),
+  mv('res-far-amenity', 'far', 'Add {label} nearer the homes', 'shortens every trip to it (estimated)', 'add-amenity'),
   mv('res-far-new', 'far', 'Move the {label} next to the lift lobby', 'shortens every trip to it (estimated)', 'new-plan'),
   mv('res-through-screen', 'through-dwell', 'Screen the {name} from the walk with 1.5 m screens', 'separates passing people from those who stay (estimated)', 'element',
     { params: { length: asm(3.2, 'm') } }),

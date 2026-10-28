@@ -101,7 +101,7 @@ export function residentialProblems(c: ResCtx): Problem[] {
       why: `Each trip to the ${name} is about **${fx(s)} s** each way (lift wait included)${other > 0 ? `; ${fx(100 * other)} % of the ${nouns} change floor for it` : ''}.`,
       people: rows.length, perPerson_s: per, score: per * rows.length, code: false,
       rankBasis: `${fx(visits, 2)} visits a day per ${nounOne} × the walk there and back (library rates, A)`,
-      bench: [`Walk each way: ${fx(s)} s`], moves: [planEdit(W('res-far-amenity', { label }), 'add-amenity', { programme: tag, level: lv, label: cap(label), id: newId, door_id: freshId(doorIds(), `${newId}-door`) }), newPlan(W('res-far-new', { label }))],
+      bench: [`Walk each way: ${fx(s)} s`], moves: [planEdit(W('res-far-amenity', { label: `${/^[aeiou]/.test(label) ? 'an' : 'a'} ${label}` }), 'add-amenity', { programme: tag, level: lv, label: cap(label), id: newId, door_id: freshId(doorIds(), `${newId}-door`) }), newPlan(W('res-far-new', { label }))],
       confidence: conf('geometry', [], 'walk routes on the drawing; trip rates from the library'), seeds: EXACT, level: sp.level, pin: sp.point,
       rooms: [{ id: sp.kind === 'zone' ? sp.room : sp.id, role: 'amenity' }], desks: rows.map((r) => ({ level: r.level, point: r.point })), rowKeys: [] }));
   }
