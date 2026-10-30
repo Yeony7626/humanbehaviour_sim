@@ -21,8 +21,13 @@ export const TEMPLATES: readonly TemplateName[] = ['grow-room', 'add-room', 'wid
   'add-opening', 'add-places', 'split-space', 'add-amenity'];
 /** The five generic placement rules (§11.2, step 3). */
 export const PLACEMENT_RULES: readonly TemplateName[] = ['add-opening', 'add-places', 'split-space', 'grow-room', 'add-amenity'];
-/** Optional context of a placement rule: edge traffic per room edge (base quick-look chords) and the rule's warnings. */
-export interface PlacementCtx { edgeTraffic?: number[]; warnings?: unknown[] }
+/**
+ * Optional context of a placement rule (§11.2): per room edge (polygon edge order), `edgeTraffic` = the count of base
+ * quick-look frame chords passing within 2 m on the non-room side, and `edgeCrossing` = the sum and count of those same
+ * chords' crossing points projected onto the edge, in metres along it from its first vertex (owner 2026-10-29,
+ * add-opening at the crossing points); plus the rule's warnings.
+ */
+export interface PlacementCtx { edgeTraffic?: number[]; edgeCrossing?: ({ sum: number; count: number } | null)[]; warnings?: unknown[] }
 
 export interface GrowRoomParams { room: string; N: number; /** Edge index; default = the edge shared longest with a non-circulation room (ties: lower index). */ edge?: number }
 export interface AddRoomParams {
@@ -249,9 +254,11 @@ const tagIn = (s: Stated, P: Plan | null, q: any): ProgrammeTag => (loadedRoom(P
 /**
  * add-opening (§11.2; was add-door): room R. Kind from the library space record: a door 0.9 m for `enclosed` programmes,
  * else an opening 1.2 m. Edge: the largest `ctx.edgeTraffic`, else the edge with the longest stretch shared with a
- * circulation room (ties: lower index). Centre: the stretch midpoint (the "mean crossing point" needs chord positions the
- * ctx does not carry: parked owner item). Clamp: the ends ≥ 0.5 m from the stretch ends and ≥ 1.0 m from any existing
- * threshold on that wall, at the smallest shift. No fit: no edit, W_PLACEMENT.
+ * circulation room (ties: lower index). Centre (owner 2026-10-29, add-opening at the crossing points): the mean
+ * `ctx.edgeCrossing[k].sum ÷ count` on the chosen edge k → limited to the stretch → Clamp; the stretch midpoint when
+ * `edgeCrossing` is absent, its entry k is missing or null, or count is 0. Nothing is rounded. Clamp: the ends ≥ 0.5 m
+ * from the stretch ends and ≥ 1.0 m from any existing threshold on that wall, at the smallest shift (ties: the lower
+ * position along the edge). No fit: no edit, W_PLACEMENT.
  */
 function addOpening(s: Stated, p: { room: string; id: string; polygon?: Pt[]; level?: string; tag?: ProgrammeTag }, ctx: PlacementCtx, warn: (w: string) => void): PlanEdit[] {
   const r = s.rooms.find((x) => x.id === p.room);
@@ -277,7 +284,8 @@ function addOpening(s: Stated, p: { room: string; id: string; polygon?: Pt[]; le
   if (k < 0) { warn(`W_PLACEMENT add-opening rooms/${p.room}: no edge shared with a circulation room`); return []; }
   const [a, b] = es[k], L = dist(a, b), u: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
   const [lo, hi] = stretches[k] ?? [0, L];
-  const want = (lo + hi) / 2;
+  const cross = Array.isArray(ctx.edgeCrossing) ? ctx.edgeCrossing[k] : undefined;
+  const want = cross && cross.count > 0 ? Math.min(Math.max(cross.sum / cross.count, lo), hi) : (lo + hi) / 2;
   // Feasible centres: inside the end clamps, outside 1.0 m of every threshold on this wall line.
   let feas: [number, number][] = [[lo + 0.5 + w / 2, hi - 0.5 - w / 2]];
   const along = (q: Pt) => (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1], off = (q: Pt) => Math.abs((q[0] - a[0]) * u[1] - (q[1] - a[1]) * u[0]);

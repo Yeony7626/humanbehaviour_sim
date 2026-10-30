@@ -68,6 +68,7 @@ import type { VariantComparison } from './diagnosis/variantCards';
 import { GazeMain, GazeRail, useGaze } from '../gaze/GazePanels';
 import { cancelRunningGaze, gazeRunFor } from '../gaze/store';
 import { WhatIfCtl } from '../whatif/run';
+import { placementCtxFor } from '../whatif/edgeCtx';
 import { WhatIfMain, WhatIfRail, useWhatIf } from '../whatif/WhatIf';
 import { hasPlanEdits } from '../whatif/model';
 import { compareDiagnoses } from './diagnosis/variantCards';
@@ -483,7 +484,9 @@ export function App() {
     if (mv.action.kind === 'plan-edit') {
       // §11.2 "Preloaded moves": the template's expansion on the open plan's stated file; parameters adjustable.
       try {
-        whatIf.preload({ problem_id: p?.id ?? '', title: mv.title, template: mv.action.template, params: mv.action.params });
+        // §11.2 ctx: edgeTraffic / edgeCrossing from the base quick-look seed's chords (the 1 s store), when in hand.
+        const ctx = placementCtxFor(mv.action.template, mv.action.params, whatIf.baseRaw, whatIf.base, set?.store);
+        whatIf.preload({ problem_id: p?.id ?? '', title: mv.title, template: mv.action.template, params: mv.action.params }, ctx);
         setWhatifNote(`From the Plan diagnosis: “${mv.title}”. Preloaded as ${whatIf.variant.edits.length} plan edit${whatIf.variant.edits.length === 1 ? '' : 's'} (template ${mv.action.template}); adjust the parameters under Plan tools, then Run variant. Its effect is estimated until the variant is simulated.`);
       } catch (e) {
         whatIf.setTool({ kind: 'room' });

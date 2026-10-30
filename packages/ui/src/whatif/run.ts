@@ -12,7 +12,7 @@ import type { SuggestOrigin } from './suggest/record';
 import { appliedFile, emptyVariant, evaluate, undoEdit, withEdit, type Evaluated } from './model';
 import { SeedSet } from '../app/design/seedSet';
 import { pairingLevel, tier2RunPlan, weakestPairing, type PairingLevel } from './pairing';
-import { expandTemplate } from './templates';
+import { expandTemplate, type PlacementCtx } from './templates';
 import { kvGet, kvPut } from '../runset/kv';
 import { jobs } from '../app/jobs';
 import { jobStageText } from '../fidelity/text';
@@ -81,6 +81,9 @@ export class WhatIfCtl {
   addRoom: AddRoomSpec = ADD_ROOM_SPECS[0];
   /** The diagnosis move the variant was preloaded from (its template and adjustable parameters). */
   origin: Origin | null = null;
+  /** The placement ctx the preloaded template was expanded with (§11.2 edgeTraffic / edgeCrossing from the base
+   *  quick-look chords); reused when its parameters are adjusted. Not part of the variant record (unhashed). */
+  private placementCtx: Pick<PlacementCtx, 'edgeTraffic' | 'edgeCrossing'> | null = null;
   /** "Use this layout" (spec 11.2 variant record origin.suggest; unhashed, saved beside the variant). */
   suggestOrigin: SuggestOrigin | null = null;
   /** Opens the Suggest layouts panel for a room (set by the App; the Plan tools' room panel calls it). */
@@ -150,8 +153,9 @@ export class WhatIfCtl {
     return this.statedCache.value;
   }
   /** "Test this →" on a plan-edit move: the template's expansion on the base's stated file replaces the edit list. */
-  preload(origin: Origin) {
-    const edits = expandTemplate(origin.template, this.baseRaw, structuredClone(origin.params)) as VariantEdit[];
+  preload(origin: Origin, ctx: Pick<PlacementCtx, 'edgeTraffic' | 'edgeCrossing'> | null = null) {
+    const edits = expandTemplate(origin.template, this.baseRaw, structuredClone(origin.params), ctx ? { ...ctx } : {}) as VariantEdit[];
+    this.placementCtx = ctx;
     this.setVariant({ ...this.variant, name: origin.title ?? this.variant.name, edits });
     this.origin = { ...origin, count: edits.length };
     this.selectedRoom = null; this.selectedDoor = null;
@@ -162,7 +166,7 @@ export class WhatIfCtl {
     if (!this.origin) return;
     const o = { ...this.origin, params };
     // The template's part is re-expanded; the edits made after it (Plan tools, elements) are kept and re-applied.
-    try { const edits = expandTemplate(o.template, this.baseRaw, structuredClone(params)) as VariantEdit[]; const rest = this.variant.edits.slice(this.origin.count ?? this.variant.edits.length); this.setVariant({ ...this.variant, edits: [...edits, ...rest] }); this.origin = { ...o, count: edits.length }; this.emit(); }
+    try { const edits = expandTemplate(o.template, this.baseRaw, structuredClone(params), this.placementCtx ? { ...this.placementCtx } : {}) as VariantEdit[]; const rest = this.variant.edits.slice(this.origin.count ?? this.variant.edits.length); this.setVariant({ ...this.variant, edits: [...edits, ...rest] }); this.origin = { ...o, count: edits.length }; this.emit(); }
     catch (e) { this.origin = o; this.ev = { ...this.ev, applied: null, cls: null, errors: [{ code: 'E_TEMPLATE', message: e instanceof Error ? e.message : String(e) }] }; this.emit(); }
   }
 
