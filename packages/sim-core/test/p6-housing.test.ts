@@ -544,15 +544,22 @@ describe('P6 housing (spec §13 P6 "Housing (R14 step 3)")', () => {
     const leRc: any = resolveConfig(legacyEquivalent(base));
     expect(leRc.residential.start_at_home, 'legacy-equivalent start_at_home').toBe(false);
     for (const id of ALL_IDS) expect(recOf(leRc, id).per_unit_day, `legacy-equivalent ${id} rate`).toBe(0);
-    const windowLen = 43200, units = plan.rooms.filter((r) => r.tag === 'unit');
+    const windowLen = base.scenario.window.end_s - base.scenario.window.start_s, units = plan.rooms.filter((r) => r.tag === 'unit');
+    // Owner 2026-10-29 amendment 1 (answers 2 and 5; spec §9 bike row, §13 bike clause): bike is checked like every other
+    // activity, with W_bike = window hours ÷ 24, capped at 1, and the indicator 1[a resident of u has a departure or return
+    // inside the window]. Read off a resident's presence intervals (clipped to the window): an interval that starts after
+    // t = 0 is a return (an arrival at arrive_s > 0 counts as one, gate-author reading), one that ends before the window end
+    // is a departure. r_a is still read from the resolved config.
+    const W_BIKE = Math.min(1, windowLen / 86400);
+    const homeTripInWindow = (a: any) => presence(a, windowLen).some(([s, e]) => s > 0 || e < windowLen);
     for (const id of ALL_IDS) {
       const cfgA = only(base, id), rec = recOf(rc0, id);
-      const W = windowShare(rec, 7, 19);
+      const W = id === 'bike' ? W_BIKE : windowShare(rec, 7, 19);
       if (id !== 'bike') expect(W, `${id}: weekday hour profile in the resolved config`).not.toBeNull();
       const span = id === 'laundry' ? 3 * rec.dwell_s + rec.washer_s + rec.dryer_s : rec.dwell_s;
       if (id === 'laundry') expect([rec.washer_s, rec.dryer_s].every((x: unknown) => typeof x === 'number'), 'laundry washer_s / dryer_s').toBe(true);
       let expected = 0, generated = 0, seed = 0;
-      while ((W === null ? seed < 400 : expected < 1000) && seed < 6000) {
+      while (expected < 1000 && seed < 6000) { // Owner 2026-10-29 amendment 1: every activity, bike included, to >= 1000
         seed++;
         const rc: any = resolveConfig({ ...structuredClone(cfgA), run: { seed } });
         const pop: any = generatePopulation(plan, rc, createStreams(seed));
@@ -568,15 +575,15 @@ describe('P6 housing (spec §13 P6 "Housing (R14 step 3)")', () => {
         for (const a of legacy) for (const g of tripGoals(a)) expect(g.activity, `${id} seed ${seed}: only ${id} generated`).toBe(id);
         expect(pop.events, `${id} seed ${seed}: events stay []`).toEqual([]);
         generated += gen;
-        if (W === null) continue;
         // Expected: Σ_u r_a x W_a x 1[u has a fitting home interval] (couriers need nobody home).
+        // Owner 2026-10-29 amendment 1: for bike the indicator is 1[a resident of u has a departure or return inside the window].
         const needsHome = groupOf(id) !== 'couriers';
         for (const u of units) {
-          const fits = !needsHome || legacy.some((a) => a.anchor === u.id && presence(a, windowLen).some(([s, e]) => e - s >= span));
-          if (fits) expected += rec.per_unit_day * W;
+          const mine = legacy.filter((a) => a.anchor === u.id);
+          const fits = id === 'bike' ? mine.some(homeTripInWindow) : !needsHome || mine.some((a) => presence(a, windowLen).some(([s, e]) => e - s >= span));
+          if (fits) expected += rec.per_unit_day * W!;
         }
       }
-      if (W === null) continue; // bike: chained to departures / returns, no hour profile (reported to the owner)
       expect(expected, `${id}: expected count over ${seed} seeds`).toBeGreaterThanOrEqual(1000);
       expect(Math.abs(generated / expected - 1), `${id}: generated ${generated} vs Σ r W 1[fits] ${expected.toFixed(1)} over ${seed} seeds`).toBeLessThanOrEqual(0.1);
     }
@@ -614,16 +621,79 @@ describe('P6 housing (spec §13 P6 "Housing (R14 step 3)")', () => {
       expect(dmin, `${who}: dwell at a placesOf point of ${space.kind} ${space.id}`).toBeLessThanOrEqual(0.05);
       return space;
     };
+    // Owner 2026-10-29 amendment 2 (answer 3, "every trip"; spec §13 "would start" clause, §7): the end − 1800 s cut is
+    // dropped. A trip must have exactly one dwell when start + its free-flow route time < the window end, with no margin.
+    // Route time = the §7 route of the core's own Router (A* + string pulling over the walk grid, the room graph with the
+    // §7 vertical link costs; `Router`, `buildSpatial`, `sim.graph` are public): Σ walk / threshold-crossing leg length_m ÷
+    // the actor's own free speed (`sim.actors[i].free_speed`) + Σ stair / elevator links at their room-graph edge cost_s
+    // (stair: length ÷ stair.free_mps; elevator: expected wait 0.55 × interval + door cycle + travel, §7). Gate-author
+    // readings, recorded in the report: (a) origin = where the trip starts: the preceding goal's target point, or the
+    // actor's entrance spawn point (its door midpoint, as fsm `spawnPlace`) for a first goal or a goal after an `exit`
+    // (re-entry); (b) "that destination" = the destination of the trip's tag admitting the actor whose places give the
+    // shortest route time (a goal that states its target / point uses exactly it); (c) the route takes the cheapest §7
+    // vertical link (no §7.1 stair/lift draw), so the time is the free-flow minimum.
+    const grids = (core as any).buildSpatial(plan, { walk_cell_m: rc.run.walk_cell_m, stair_free_mps: rc.parameters.stair.free_mps, walk_mps: rc.parameters.speed.free_mean_mps }).grids;
+    const router = new (core as any).Router({ plan, grids, graph: sim.graph }, rc.parameters.speed.free_mean_mps, rc.parameters.stair.free_mps);
+    const lvIdx = (id: string) => plan.levels.findIndex((l) => l.id === id);
+    const roomIdx = new Map(plan.rooms.map((r, k) => [r.id, k]));
+    const targetPlace = (id: string) => { const t = plan.targets.find((x) => x.id === id)!; return { level: lvIdx(roomById.get(t.room)!.level), p: t.point as P }; };
+    const entrancePlace = (act: any) => {
+      const e = act.entrance;
+      if (e.door) { const d = plan.doors.find((x) => x.id === e.door)!; const [[x1, y1], [x2, y2]] = d.segment as [P, P]; return { level: lvIdx(d.level), p: [(x1 + x2) / 2, (y1 + y2) / 2] as P }; }
+      const link = plan.vertical_links.find((v) => v.id === e.vertical_link)! as any, stop = link.stops.find((s: any) => s.level === e.level) ?? link.stops[0];
+      return { level: lvIdx(stop.level), p: stop.point as P };
+    };
+    const linkCost = (leg: any, who: string) => {
+      const ends = [`stop:${leg.link}:${plan.levels[leg.from_level].id}`, `stop:${leg.link}:${plan.levels[leg.to_level].id}`].sort().join('|');
+      const e = sim.graph.edges.find((x: any) => x.kind === leg.kind && x.via === leg.link && [x.a, x.b].sort().join('|') === ends);
+      expect(e && typeof e.cost_s === 'number', `${who}: §7 cost of the ${leg.kind} ${leg.link} (${ends})`).toBe(true);
+      return e!.cost_s as number;
+    };
+    /** Free-flow §7 route time [s] from `from` to the cheapest of `dests` ({level, p, room}); Infinity if none is reachable. */
+    const routeTime = (i: number, from: { level: number; p: P }, dests: { level: number; p: P; room: number }[], who: string) => {
+      const act: any = sim.actors[i];
+      expect(act.free_speed > 0, `${who}: the actor's own free speed is drawn (${act.free_speed})`).toBe(true);
+      let best = Infinity;
+      for (const d of dests) {
+        const r = router.route(from, { level: d.level, p: d.p }, { access: act.access, groups: act.groups, no_stair: !!act.script.impaired, dest: d.room });
+        if (!r) continue;
+        let t = 0;
+        for (const leg of r.legs) t += leg.kind === 'stair' || leg.kind === 'elevator' ? linkCost(leg, who) : leg.length_m / act.free_speed;
+        best = Math.min(best, t);
+      }
+      expect(Number.isFinite(best), `${who}: a §7 route to a destination exists`).toBe(true);
+      return best;
+    };
+    /** The places of every destination of `tag` that admits `groups` (rooms by tag, programme zones by programme). */
+    const destsOf = (tag: string, groups: object) => [
+      ...plan.rooms.filter((r) => r.tag === tag && admits(r, groups, [], plan)).map((r) => ({ kind: 'room', id: r.id, room: r.id, level: r.level })),
+      ...plan.zones.filter((z: any) => z.programme === tag && admits(z, groups, [], plan)).map((z: any) => ({ kind: 'zone', id: z.id, room: z.room, level: roomById.get(z.room)!.level })),
+    ].flatMap((s) => (placesOf(plan, { kind: s.kind, id: s.id }) as any[]).map((q) => ({ level: lvIdx(s.level), p: ptOf(q), room: roomIdx.get(s.room)! })));
+    const goalDests = (g: any, tag: string, groups: object) =>
+      g.target !== undefined ? [{ ...targetPlace(g.target), room: roomIdx.get(plan.targets.find((x) => x.id === g.target)!.room)! }]
+        : g.point !== undefined ? [{ level: lvIdx(g.level), p: g.point as P, room: router.roomOf(lvIdx(g.level), g.point) }]
+          : destsOf(tag, groups);
     sim.actors.forEach((x, i) => {
       const a: any = x.script;
       if (a.activity === undefined) {
         // A resident: its trip goals in agenda order ↔ its dwells away from home, in time order.
-        const trips = (a.agenda as any[]).map((g, k) => ({ g, start: k === 0 ? a.arrive_s : (a.agenda[k - 1].until_s ?? null) })).filter(({ g }) => g.activity !== undefined);
+        const trips = (a.agenda as any[]).map((g, k) => ({ g, k, start: k === 0 ? a.arrive_s : (a.agenda[k - 1].until_s ?? null) })).filter(({ g }) => g.activity !== undefined);
         if (!trips.length) return;
         const homeTarget = plan.targets.find((t) => t.id === (a.agenda.find((g: any) => g.target !== undefined) as any)?.target)!;
         const away = dwells.filter((d) => d.actor === i && !(d.room === homeTarget.room && d.zone === undefined)).sort((p, q) => p.t0 - q.t0);
-        const must = trips.filter((t) => t.start !== null && t.start <= end - 1800).length;
         const may = trips.filter((t) => t.start === null || t.start < end).length;
+        // Owner 2026-10-29 amendment 2: `must` = through the last trip whose would-start (start + free-flow route time) is
+        // before the window end (dwells follow agenda order, so trip j ↔ the j-th away dwell). Computed only when fewer
+        // dwells than `may` exist; otherwise every trip that can start has its dwell and the bound holds as is.
+        let must = 0;
+        if (away.length < may) trips.forEach((t, j) => {
+          if (t.start === null || t.start >= end) return;
+          const who = `resident ${i} trip ${j} (${t.g.activity}, starts ${t.start.toFixed(1)} s)`, prev = t.k === 0 ? null : a.agenda[t.k - 1];
+          const from = prev === null || prev.exit ? entrancePlace(x) : prev.target !== undefined ? targetPlace(prev.target) : null;
+          expect(from, `${who}: origin (the preceding goal ${JSON.stringify(prev)} states no target and is no exit)`).not.toBeNull();
+          const T = routeTime(i, from!, goalDests(t.g, DEST[t.g.activity], RES_GROUPS), who);
+          if (t.start + T < end) must = j + 1;
+        });
         expect(away.length >= must && away.length <= may, `resident ${i}: ${away.length} dwells away from home for ${trips.length} trips (${must} must complete)`).toBe(true);
         away.forEach((d, k) => {
           const act = trips[k].g.activity, who = `resident ${i} trip ${k} (${act})`;
@@ -637,7 +707,14 @@ describe('P6 housing (spec §13 P6 "Housing (R14 step 3)")', () => {
       } else {
         // A residential visitor or courier.
         const mine = dwells.filter((d) => d.actor === i), who = `${a.activity} actor ${i}`;
-        if (a.arrive_s <= end - 1800) expect(mine.length, `${who}: exactly one dwell`).toBe(1);
+        // Owner 2026-10-29 amendment 2: exactly one dwell when arrive_s + the free-flow route time from its entrance to its
+        // destination (its stated target / point, else the cheapest admitting place of its tag) < the window end; no margin.
+        let required = mine.length === 1; // one dwell meets either branch, so the route time is computed only otherwise
+        if (!required && a.arrive_s < end) {
+          const g = a.agenda[0], groups = a.activity === 'parcel-courier' ? COURIER_GROUPS : VISITOR_GROUPS;
+          required = a.arrive_s + routeTime(i, entrancePlace(x), goalDests(g, a.activity === 'parcel-courier' ? 'parcel-room' : 'unit', groups), who) < end;
+        }
+        if (required) expect(mine.length, `${who}: exactly one dwell (arrives ${a.arrive_s.toFixed(1)} s)`).toBe(1);
         else expect(mine.length, `${who}: at most one dwell`).toBeLessThanOrEqual(1);
         for (const d of mine) {
           if (a.activity === 'food-courier') {

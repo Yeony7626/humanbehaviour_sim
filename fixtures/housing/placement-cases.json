@@ -8,7 +8,8 @@
       "A door is written with no `kind` (a stated door), an opening with kind \"opening\"; width_m is not written (= segment length).",
       "split-space line = the chord of R (its two boundary crossings), directed so the new part lies on its left (§11.2 split op).",
       "add-places grid columns sit on the stretch midpoint +- 0.8 k; the fixtures make the stretch ends fall on the same columns.",
-      "add-amenity residential: w x d read as along x into; centred on the projection of the users centroid on the parent wall nearest it; door as add-room (0.9 m, centred on the edge facing the parent)."
+      "add-amenity residential: w x d read as along x into; centred on the projection of the users centroid on the parent wall nearest it; door as add-room (0.9 m, centred on the edge facing the parent).",
+      "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ctx = { edgeTraffic?: number[], edgeCrossing?: ({sum, count} | null)[], warnings: string[] }; edgeCrossing[k] is metres along edge k from its first vertex (polygon edge order), count = edgeTraffic[k] in every case. Centre = sum / count on the chosen edge -> limited to the stretch -> Clamp (smallest shift; ties: the lower position along the edge); the stretch midpoint when edgeCrossing is absent, entry k is missing or null, or count is 0. With every edgeTraffic 0 the edge is e0 under both readings (lower index of a tie, or the geometry fallback), so the count-0 case does not depend on that reading. A threshold on the same wall line outside R (ao-geom o-c1c2) is kept >= 1.6 m away by every hand value, so the result does not depend on whether it counts as \"on that wall\"."
     ]
   },
   "plans": {
@@ -1783,6 +1784,104 @@
           "arrival_share": 1
         }
       ]
+    },
+    "ao-cross": {
+      "schema_version": "1.0",
+      "id": "ao-cross",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 3,
+          "kind": "ground"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "C",
+          "level": "L00",
+          "label": "Corridor",
+          "tag": "corridor",
+          "polygon": [
+            [
+              0,
+              6
+            ],
+            [
+              10,
+              6
+            ],
+            [
+              10,
+              8
+            ],
+            [
+              0,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "K",
+          "level": "L00",
+          "label": "Kitchen",
+          "tag": "cafe-kitchen",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              6
+            ],
+            [
+              0,
+              6
+            ]
+          ]
+        }
+      ],
+      "zones": [],
+      "targets": [],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              6.5
+            ],
+            [
+              0,
+              7.5
+            ]
+          ]
+        }
+      ],
+      "service_points": [],
+      "vertical_links": [],
+      "entrances": [
+        {
+          "id": "e1",
+          "level": "L00",
+          "door": "d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ]
     }
   },
   "cases": [
@@ -1856,7 +1955,7 @@
         }
       ],
       "warnings": [],
-      "hand": "edgeTraffic per K edge [5, 40, 0, 0] -> e1 (x = 10, y 2..8), the stretch shared with C2, 6 m; ctx carries counts only (spec §11.2: \"for each room edge, the count of ... chords\"), so no chord crossing points reach the rule and the centre is the stretch midpoint y 5 (gate-author reading, A; the \"mean crossing point\" clause needs chord positions in ctx, sent back to the owner). Opening 1.2 m: y 4.4..5.6 on x = 10."
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). edgeTraffic per K edge [5, 40, 0, 0] -> e1 (x = 10, y 2..8), the stretch shared with C2, 6 m. ctx has no edgeCrossing, so the centre is the stretch midpoint y 5 (spec §11.2 Order: midpoint when edgeCrossing is absent). Opening 1.2 m: y 4.4..5.6 on x = 10."
     },
     {
       "name": "add-opening-laundry-door",
@@ -1965,6 +2064,434 @@
         "W_PLACEMENT"
       ],
       "hand": "T (wc, enclosed) -> door 0.9 m. Its only circulation stretch is e0 y = 2, x 0..1.6 (1.6 m); the end clamp needs 0.9 + 2 x 0.5 = 1.9 m. It cannot fit: no edit, W_PLACEMENT."
+    },
+    {
+      "name": "add-opening-crossing-mean",
+      "rule": "add-opening",
+      "plan_key": "ao-geom",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          5,
+          40,
+          0,
+          0
+        ],
+        "edgeCrossing": [
+          {
+            "sum": 25,
+            "count": 5
+          },
+          {
+            "sum": 148,
+            "count": 40
+          },
+          null,
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                10,
+                5.1
+              ],
+              [
+                10,
+                6.3
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-geom K, edgeTraffic [5, 40, 0, 0] -> e1 (first vertex (10,2) to (10,8); point at t = (10, 2 + t)), stretch with C2 t 0..6. Mean crossing = edgeCrossing[1].sum / count = 148 / 40 = 3.7 (entry 0, mean 5, is not the chosen edge). Inside the stretch; end clamp centre t in [1.1, 4.9]: 3.7 needs no shift. Centre (10, 5.7); opening 1.2 m: y 5.1..6.3 on x = 10. The stretch midpoint would give y 4.4..5.6."
+    },
+    {
+      "name": "add-opening-crossing-reversed-edge",
+      "rule": "add-opening",
+      "plan_key": "ao-cross",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "edgeCrossing": [
+          null,
+          null,
+          {
+            "sum": 135,
+            "count": 30
+          },
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                6.9,
+                6
+              ],
+              [
+                8.1,
+                6
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-cross: K (cafe-kitchen, not enclosed) -> an opening 1.2 m. K edges (CCW [[0,0],[12,0],[12,6],[0,6]]): e2 runs from its first vertex (12,6) to (0,6), so a point at t m along e2 is x = 12 - t on y = 6; e2 shares x 0..10 with C (corridor), i.e. the stretch t 2..12 (10 m; it does not start at the first vertex and runs against +x). edgeTraffic [0, 0, 30, 0] -> e2. Stretch midpoint t 7 (x 5). End clamp: centre t in [2 + 0.5 + 0.6, 12 - 0.5 - 0.6] = [3.1, 10.9]; no other threshold on y = 6. Mean = 135 / 30 = 4.5 from the first vertex -> x = 12 - 4.5 = 7.5; inside the stretch and the end clamp; opening x 6.9..8.1 on y = 6. (Measured from the stretch start it would be x 5.5; from the low x end x 4.5; the midpoint x 5.)"
+    },
+    {
+      "name": "add-opening-crossing-beyond-stretch-clamp",
+      "rule": "add-opening",
+      "plan_key": "ao-cross",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "edgeCrossing": [
+          null,
+          null,
+          {
+            "sum": 15,
+            "count": 30
+          },
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                8.3,
+                6
+              ],
+              [
+                9.5,
+                6
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-cross: K (cafe-kitchen, not enclosed) -> an opening 1.2 m. K edges (CCW [[0,0],[12,0],[12,6],[0,6]]): e2 runs from its first vertex (12,6) to (0,6), so a point at t m along e2 is x = 12 - t on y = 6; e2 shares x 0..10 with C (corridor), i.e. the stretch t 2..12 (10 m; it does not start at the first vertex and runs against +x). edgeTraffic [0, 0, 30, 0] -> e2. Stretch midpoint t 7 (x 5). End clamp: centre t in [2 + 0.5 + 0.6, 12 - 0.5 - 0.6] = [3.1, 10.9]; no other threshold on y = 6. Mean = 15 / 30 = 0.5 (x 11.5, past the stretch end at x 10) -> limited to the stretch t 2 -> end clamp to t 3.1 (shift 1.1) -> x = 12 - 3.1 = 8.9; opening x 8.3..9.5 on y = 6. The mean and the midpoint (t 7) differ by 6.5 m, more than the clamp shift: the midpoint path would give x 4.4..5.6."
+    },
+    {
+      "name": "add-opening-crossing-null-entry",
+      "rule": "add-opening",
+      "plan_key": "ao-cross",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "edgeCrossing": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                4.4,
+                6
+              ],
+              [
+                5.6,
+                6
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-cross: K (cafe-kitchen, not enclosed) -> an opening 1.2 m. K edges (CCW [[0,0],[12,0],[12,6],[0,6]]): e2 runs from its first vertex (12,6) to (0,6), so a point at t m along e2 is x = 12 - t on y = 6; e2 shares x 0..10 with C (corridor), i.e. the stretch t 2..12 (10 m; it does not start at the first vertex and runs against +x). edgeTraffic [0, 0, 30, 0] -> e2. Stretch midpoint t 7 (x 5). End clamp: centre t in [2 + 0.5 + 0.6, 12 - 0.5 - 0.6] = [3.1, 10.9]; no other threshold on y = 6. edgeCrossing[2] is null -> the stretch midpoint t 7 -> x 5; opening x 4.4..5.6 on y = 6."
+    },
+    {
+      "name": "add-opening-crossing-missing-entry",
+      "rule": "add-opening",
+      "plan_key": "ao-cross",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "edgeCrossing": [
+          null,
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                4.4,
+                6
+              ],
+              [
+                5.6,
+                6
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-cross: K (cafe-kitchen, not enclosed) -> an opening 1.2 m. K edges (CCW [[0,0],[12,0],[12,6],[0,6]]): e2 runs from its first vertex (12,6) to (0,6), so a point at t m along e2 is x = 12 - t on y = 6; e2 shares x 0..10 with C (corridor), i.e. the stretch t 2..12 (10 m; it does not start at the first vertex and runs against +x). edgeTraffic [0, 0, 30, 0] -> e2. Stretch midpoint t 7 (x 5). End clamp: centre t in [2 + 0.5 + 0.6, 12 - 0.5 - 0.6] = [3.1, 10.9]; no other threshold on y = 6. edgeCrossing has no entry 2 (length 2) -> the stretch midpoint t 7 -> x 5; opening x 4.4..5.6 on y = 6."
+    },
+    {
+      "name": "add-opening-crossing-absent",
+      "rule": "add-opening",
+      "plan_key": "ao-cross",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          0,
+          0,
+          30,
+          0
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                4.4,
+                6
+              ],
+              [
+                5.6,
+                6
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-cross: K (cafe-kitchen, not enclosed) -> an opening 1.2 m. K edges (CCW [[0,0],[12,0],[12,6],[0,6]]): e2 runs from its first vertex (12,6) to (0,6), so a point at t m along e2 is x = 12 - t on y = 6; e2 shares x 0..10 with C (corridor), i.e. the stretch t 2..12 (10 m; it does not start at the first vertex and runs against +x). edgeTraffic [0, 0, 30, 0] -> e2. Stretch midpoint t 7 (x 5). End clamp: centre t in [2 + 0.5 + 0.6, 12 - 0.5 - 0.6] = [3.1, 10.9]; no other threshold on y = 6. edgeTraffic without edgeCrossing -> the stretch midpoint t 7 -> x 5; opening x 4.4..5.6 on y = 6."
+    },
+    {
+      "name": "add-opening-crossing-count-zero",
+      "rule": "add-opening",
+      "plan_key": "ao-geom",
+      "params": {
+        "room": "K",
+        "id": "K-o1"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edgeCrossing": [
+          {
+            "sum": 0,
+            "count": 0
+          },
+          {
+            "sum": 0,
+            "count": 0
+          },
+          null,
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "K-o1",
+            "level": "L00",
+            "segment": [
+              [
+                5.9,
+                2
+              ],
+              [
+                7.1,
+                2
+              ]
+            ],
+            "kind": "opening"
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-geom K, every edgeTraffic 0 -> e0 (the lower index of the tie, and also the longest circulation stretch, 7 m vs 6 m). edgeCrossing[0].count = 0 -> the stretch midpoint x 6.5; opening x 5.9..7.1 on y = 2 (as add-opening-geometry)."
+    },
+    {
+      "name": "add-opening-crossing-far-side-threshold-clamp",
+      "rule": "add-opening",
+      "plan_key": "ao-clamp",
+      "params": {
+        "room": "M",
+        "id": "M-d2"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          20,
+          0,
+          0,
+          0
+        ],
+        "edgeCrossing": [
+          {
+            "sum": 40,
+            "count": 20
+          },
+          null,
+          null,
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "M-d2",
+            "level": "L00",
+            "segment": [
+              [
+                1.55,
+                2
+              ],
+              [
+                2.45,
+                2
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-clamp M (meeting, enclosed) -> door 0.9 m; edgeTraffic [20, 0, 0, 0] -> e0 (first vertex (0,2), t = x), stretch with C1 t 0..9. Feasible centres: end clamp [0.95, 8.05]; >= 1.0 m from dM (x 3.8..4.7) excludes (3.8 - 1.0 - 0.45, 4.7 + 1.0 + 0.45) = (2.35, 6.15) -> [0.95, 2.35] and [6.15, 8.05]. Mean = 40 / 20 = 2.0, feasible, no shift: door x 1.55..2.45 on y = 2. The midpoint path (4.5 -> 6.15) gives x 5.7..6.6 (add-opening-threshold-clamp): the mean and the midpoint differ by 2.5 m, more than either clamp shift, and land on opposite sides of dM."
+    },
+    {
+      "name": "add-opening-crossing-clamp-tie-lower",
+      "rule": "add-opening",
+      "plan_key": "ao-clamp",
+      "params": {
+        "room": "M",
+        "id": "M-d2"
+      },
+      "ctx": {
+        "edgeTraffic": [
+          20,
+          0,
+          0,
+          0
+        ],
+        "edgeCrossing": [
+          {
+            "sum": 85,
+            "count": 20
+          },
+          null,
+          null,
+          null
+        ]
+      },
+      "expected": [
+        {
+          "op": "add",
+          "kind": "door",
+          "entity": {
+            "id": "M-d2",
+            "level": "L00",
+            "segment": [
+              [
+                1.9,
+                2
+              ],
+              [
+                2.8,
+                2
+              ]
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "hand": "Owner 2026-10-29 amendment 3 (answer 4, add-opening at the crossing points; spec §11.2 ctx.edgeCrossing and add-opening Order). ao-clamp M as add-opening-crossing-far-side-threshold-clamp. Mean = 85 / 20 = 4.25 = the centre of dM, inside the excluded (2.35, 6.15). Shifts: down to 2.35 = 1.9, up to 6.15 = 1.9 (equal; in IEEE doubles 4.25 - (3.8 - 1.0 - 0.45) and (4.7 + 1.0 + 0.45) - 4.25 are both 1.9000000000000004). Tie -> the lower position along the edge: centre 2.35, door x 1.9..2.8 on y = 2."
     },
     {
       "name": "add-places-host-filter",

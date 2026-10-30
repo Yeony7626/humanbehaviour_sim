@@ -11,6 +11,9 @@
 //   expandTemplate(rule, stated, params, ctx?): Edit[] | null — rule ∈ add-opening, add-places, split-space, grow-room,
 //     add-amenity; ctx = { edgeTraffic?: number[], warnings: string[] }: the rule pushes W_PLACEMENT / W_TARGETS (a string
 //     starting with the code) into ctx.warnings. null (or []) = no edit list (add-amenity's new-plan fallback).
+//   Owner 2026-10-29 amendment 3 (answer 4; spec §11.2 `ctx.edgeCrossing`, add-opening Order): ctx also carries
+//     edgeCrossing?: ({sum, count} | null)[] per room edge, metres along the edge from its first vertex; add-opening centres
+//     at sum ÷ count on the chosen edge → limited to the stretch → Clamp (ties: lower), else at the stretch midpoint.
 //   Each case: the Edit[] deep-equals meta (multiset of edits; numbers <= 1e-9; polygons cyclic CCW; door segments either
 //   way: the comparison of fixtures/plan-edits/move-templates.json), applies with no error (applyEditsStated + loadPlan),
 //   and the same input twice gives equal bytes (canonical JSON).
@@ -92,6 +95,12 @@ describe('P6 housing: generic placement rules (spec §13 P6 "Housing (R14 step 3
     const ao = by('add-opening');
     expect(ao.some((c: any) => c.ctx?.edgeTraffic) && ao.some((c: any) => !c.ctx), 'add-opening with and without edgeTraffic').toBe(true);
     expect(ao.some((c: any) => c.warnings.includes('W_PLACEMENT')) && ao.some((c: any) => /clamp/.test(c.name)), 'add-opening: both clamps').toBe(true);
+    // Owner 2026-10-29 amendment 3: with and without edgeCrossing (the mean crossing point vs the stretch midpoint), incl. a
+    // null entry, a missing entry and count 0, and a mean that differs from the midpoint by more than the clamp.
+    const crossing = (c: any) => Array.isArray(c.ctx?.edgeCrossing);
+    expect(ao.some((c: any) => crossing(c) && c.ctx.edgeCrossing.some((e: any) => e && e.count > 0)), 'add-opening with edgeCrossing (mean crossing point)').toBe(true);
+    expect(ao.some((c: any) => c.ctx?.edgeTraffic && !crossing(c)), 'add-opening with edgeTraffic and without edgeCrossing').toBe(true);
+    expect(['null-entry', 'missing-entry', 'count-zero', 'beyond-stretch-clamp', 'clamp-tie-lower'].every((k) => ao.some((c: any) => crossing(c) && c.name.endsWith(k))), 'add-opening edgeCrossing fallbacks, clamp and tie cases').toBe(true);
     const kinds = ao.flatMap((c: any) => (c.expected ?? []).map((e: any) => e.entity.kind ?? 'door'));
     expect(new Set(kinds), 'add-opening: door and opening by programme').toEqual(new Set(['door', 'opening']));
     expect(by('add-places').some((c: any) => c.warnings.includes('W_TARGETS')), 'add-places: W_TARGETS').toBe(true);

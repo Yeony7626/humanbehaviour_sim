@@ -2,7 +2,7 @@
  "meta": {
   "gate": "spec §13 P6 \"Housing (R14 step 3)\" pins (test agent, gate-author), computed on HEAD f97eb00 (branch phase-1) in a git-archive copy, Node v24.19.0, before any step-3 source change.",
   "office_pins": "housing.office_unchanged reads the existing pins (spec §13: the baselines recorded on decisions.md line 4): fixtures/thresholds/legacy-pins.json (plans, runs, gaze) and fixtures/programmes/pins.json (presets.office, runs, diagnosis, thresholds, robustness, add_room) as re-pinned by amendment B f97eb00; nothing is copied here.",
-  "manual_moves": "The diagnosis pins hold exactly two moves with manual (Move.manual retired, §11.2): office-floor rooms-over move 0 \"Add 2–3 touch-down places next to each room\" -> add-places (title_templates row) and ab:B-vs-A amenity-meeting move 1 \"Split the largest meeting room …\" -> split-space (§11.2 rule \"split-space (split-largest-meeting)\"). Their actions must be {kind: plan-edit, template, params} with params.room one of rooms and, when stated, params N / capacity as listed. Which room is not settled by the spec: the touch-down card names two rooms (L01-office, L01-work) and the two largest ARCH540 B meeting rooms tie at capacity 22 (L02-conf-n 71.55 m2, L02-conf-s 78.20 m2): sent back to the owner.",
+  "manual_moves": "The diagnosis pins hold exactly two moves with manual (Move.manual retired, §11.2): office-floor rooms-over move 0 \"Add 2–3 touch-down places next to each room\" -> add-places (title_templates row) and ab:B-vs-A amenity-meeting move 1 \"Split the largest meeting room …\" -> split-space (§11.2 rule \"split-space (split-largest-meeting)\"). Their actions must be {kind: plan-edit, template, params} with params.room one of rooms and, when stated, params N / capacity as listed. The touch-down card names two rooms (L01-office, L01-work), which the spec does not settle. Owner 2026-10-29 amendment 4 (spec §11.2 split row: \"largest\" ranks by capacity, no minimum-size filter, owner answer 6; ties: plan order, the lower index in rooms, decisions row 229 (3)): the two largest ARCH540 B meeting rooms tie at capacity 22 (L02-conf-n rooms[20], L02-conf-s rooms[21]; their seat counts also tie, so this pin does not depend on capacity vs seats), so the split move is pinned to L02-conf-n.",
   "layout_rooms": "layout.residential_kits_clearances clause 2: SHA-256 of canonicalJson(generateLayouts(fixtures/layout/rooms.json, {kind: room, id}, meta.rooms[id].opts)) per room on HEAD (the lounge kit sofa-group still in the office entry); the bytes must be unchanged after the kit moves to the residential entry."
  },
  "manual_moves": [
@@ -27,8 +27,7 @@
    "title": "Split the largest meeting room and move half toward the south side of the east wing",
    "template": "split-space",
    "rooms": [
-    "L02-conf-n",
-    "L02-conf-s"
+    "L02-conf-n"
    ],
    "params": {
     "capacity": 22

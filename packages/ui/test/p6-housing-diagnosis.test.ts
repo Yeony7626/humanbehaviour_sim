@@ -49,6 +49,8 @@ function checkCards(d: Diagnosis, pin: any, key: string) {
     const a = gm?.action;
     expect(a?.kind, `${key} ${pp.id}: "${pm.title}" is a plan-edit move`).toBe('plan-edit');
     expect(a?.template, `${key} ${pp.id}: "${pm.title}" template`).toBe(m.template);
+    // Owner 2026-10-29 amendment 4: the split move's rooms list is pinned to ["L02-conf-n"] in fixtures/housing/pins.json
+    // (§11.2 split row: rank by capacity, no minimum filter; ties: the lower index in `rooms`, row 229 (3)).
     expect(m.rooms, `${key} ${pp.id}: "${pm.title}" params.room`).toContain(a?.params?.room);
     for (const [k, v] of Object.entries<any>(m.params ?? {})) if (a?.params?.[k] !== undefined) expect(a.params[k], `${key} ${pp.id}: params.${k}`).toEqual(v);
     if (gm) { gm.action = pm.action; gm.manual = pm.manual; }
