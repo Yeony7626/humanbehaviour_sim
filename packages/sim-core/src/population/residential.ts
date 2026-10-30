@@ -127,12 +127,32 @@ function insertAfterReturn(a: ScriptedActor, ret: number, goals: Goal[]): boolea
   a.agenda.splice(i + 1, 0, ...goals);
   return true;
 }
-/** Insert trip goals right before the exit goal that follows the home goal ending at `dep` (a stop on the way out). */
-function insertBeforeDeparture(a: ScriptedActor, dep: number, goals: Goal[]): boolean {
-  const i = a.agenda.findIndex((g, k) => g.exit && k > 0 && a.agenda[k - 1].until_s === dep);
-  if (i < 0) return false;
-  a.agenda.splice(i, 0, ...goals);
-  return true;
+/**
+ * Departures and returns of a resident strictly inside the window (0 < t < windowLen), in agenda order, each with the agenda
+ * index where a stop is inserted (§9 bike: "chained to a departure or return"):
+ * - a first arrival at arrive_s > 0 is a return (a stop on the way in, before the first goal);
+ * - an `exit` goal is a departure at the end of the home goal before it (trip goals skipped; the stop goes right before the
+ *   `exit`) and a return at its `until_s` (the stop goes right after it);
+ * - the last home goal's `until_s` of an actor with `depart` is its final departure (the stop is appended).
+ */
+function homeTrips(a: ScriptedActor, windowLen: number): { t: number; at: number }[] {
+  const out: { t: number; at: number }[] = [];
+  const inside = (t: number | undefined): t is number => t !== undefined && t > 0 && t < windowLen;
+  if (!a.agenda.length || a.arrive_s >= windowLen) return out;
+  if (inside(a.arrive_s)) out.push({ t: a.arrive_s, at: 0 });
+  let homeUntil: number | undefined;
+  a.agenda.forEach((g, i) => {
+    if (g.activity !== undefined) return;
+    if (g.exit) {
+      if (inside(homeUntil)) out.push({ t: homeUntil, at: i });
+      if (inside(g.until_s)) out.push({ t: g.until_s, at: i + 1 });
+      homeUntil = undefined;
+      return;
+    }
+    homeUntil = g.until_s;
+  });
+  if (a.depart && inside(homeUntil)) out.push({ t: homeUntil, at: a.agenda.length });
+  return out;
 }
 
 /** The point 0.6 m outside a unit's entry door, on the non-unit side (§9 food courier), or null. */
@@ -213,18 +233,12 @@ export function generateResidential(plan: Plan, config: RunConfig, legacy: Scrip
       for (let k = 0; k < K; k++) {
         if (group === 'activities' && chainOf(id) === 'departure-or-return') {
           // Bike: one of the unit residents' departures or returns inside the window, chosen uniformly.
-          const evs: { r: Resident; t: number; dir: 'out' | 'in' }[] = [];
-          for (const r of rs) r.a.agenda.forEach((g, gi) => {
-            if (!g.exit || g.until_s === undefined) return;
-            const dep = r.a.agenda[gi - 1]?.until_s;
-            if (gi > 0 && dep !== undefined && dep >= 0 && dep < windowLen) evs.push({ r, t: dep, dir: 'out' });
-            if (g.until_s >= 0 && g.until_s < windowLen) evs.push({ r, t: g.until_s, dir: 'in' });
-          });
-          if (!evs.length) { drop(id, u.id); continue; }
+          // Residents in id order, each one's trips in agenda order; recomputed per draw (earlier stops shift the indices).
+          const evs: { r: Resident; t: number; at: number }[] = [];
+          for (const r of rs) for (const e of homeTrips(r.a, windowLen)) evs.push({ r, ...e });
+          if (!evs.length) { warnings.push(`W_TRIP_DROPPED {activity: ${id}, unit: ${u.id}}: no departure or return of the unit's residents inside the window`); continue; }
           const e = evs[Math.floor(rng.float() * evs.length)];
-          const goal: Goal = { activity: id, dwell_s: dwell };
-          const ok = e.dir === 'out' ? insertBeforeDeparture(e.r.a, e.t, [goal]) : insertAfterReturn(e.r.a, e.t, [goal]);
-          if (!ok) { drop(id, u.id); continue; }
+          e.r.a.agenda.splice(e.at, 0, { activity: id, dwell_s: dwell });
           e.r.busy.push([e.t, e.t + dwell]);
           continue;
         }
