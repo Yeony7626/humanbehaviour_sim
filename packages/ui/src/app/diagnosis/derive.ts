@@ -470,8 +470,10 @@ export function diagnose(input: DiagInput): Diagnosis {
       : `These ${noun} walk about **${fx(g)} s** each way to a ${label}, against **${fx(a.s.mean)} s** for the floor on average — on every trip, every day.${seatLine}`;
     const wAdd = W('amenity-meeting-add', { zone, label, noun, s: fx(oa ? oa.s.mean : a.s.mean) }), wSplit = W('amenity-meeting-split', { label, side });
     const wCafe = W('amenity-cafe-add', { side, noun }), wWc = W('amenity-wc-add', { label, side, n: group.length, noun }), wOther = W('amenity-other-add', { label, side, n: group.length, noun });
-    // Split: the largest meeting room by seats (ties: plan order, A) → split-space with its capacity (§11.2, step 3).
-    const big = a.rooms.filter((id) => seatsOf(plan, id) >= moveParam(wSplit.rec, 'min_seats')).sort((x, y) => seatsOf(plan, y) - seatsOf(plan, x) || plan.rooms.findIndex((r) => r.id === x) - plan.rooms.findIndex((r) => r.id === y))[0];
+    // Split: the largest meeting room by `capacity`, not seat count, with no minimum-size filter (owner 2026-10-29,
+    // answer 6); ties: plan order, the lower index in `rooms` → split-space with its capacity (§11.2, step 3).
+    const capOf = (id: string) => roomById(plan, id)?.capacity ?? 0, idx = (id: string) => plan.rooms.findIndex((r) => r.id === id);
+    const big = [...a.rooms].sort((x, y) => capOf(y) - capOf(x) || idx(x) - idx(y))[0];
     const moves: Move[] = a.tag === 'meeting'
       ? [planEdit(wAdd.title, wAdd.effect, 'add-room', addRoomParams(plan, 'meeting', lv, pin)),
         ...(big ? [planEdit(wSplit.title, wSplit.effect, 'split-space', { room: big, capacity: roomById(plan, big)!.capacity, door_id: freshId(plan.doors.map((x) => x.id), `${big}-b-door`) })] : [])]

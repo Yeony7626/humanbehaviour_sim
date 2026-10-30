@@ -51,8 +51,8 @@ const moves: MoveRecord[] = [
   mv('core-shallower', 'core', 'Make the plate shallower on that side', 'shorter routes to the core (estimated)', 'new-plan'),
   mv('amenity-meeting-add', 'amenity', 'Turn part of {zone} into 4–6 seat {label}s', 'brings most shaded {noun} back to about {s} s; costs some {noun} (estimated)', 'add-room',
     { add_room: { tag: 'meeting', key: 'meet', label: 'Meeting Room' }, params: { w: asm(3.6, 'm'), d: asm(3.0, 'm'), capacity: asm(6, 'seats') } }),
-  mv('amenity-meeting-split', 'amenity', 'Split the largest {label} and move half toward {side}', 'same seats, shorter average walk (estimated)', 'split-space',
-    { params: { min_seats: asm(10, 'seats', undefined, { note: 'offered for a meeting room with at least this many seats' }) } }),
+  // "Largest" by capacity, with no minimum-size filter (owner 2026-10-29, answer 6: `min_seats` retired).
+  mv('amenity-meeting-split', 'amenity', 'Split the largest {label} and move half toward {side}', 'same seats, shorter average walk (estimated)', 'split-space'),
   mv('amenity-cafe-add', 'amenity', 'Add a second coffee point near {side}', 'the shaded {noun} walk about the floor average (estimated)', 'add-room',
     { add_room: { tag: 'cafe-kitchen', key: 'coffee', label: 'Kitchenette' }, params: { w: asm(2.4, 'm'), d: asm(3.0, 'm'), capacity: asm(4, 'seats') } }),
   mv('amenity-wc-add', 'amenity', 'Add a {label} near {side}', 'the {n} {noun} drop to about the floor average (estimated)', 'add-room',
