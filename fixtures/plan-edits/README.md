@@ -13,6 +13,7 @@ against them and must not edit them. Gate files: `packages/sim-core/test/p6-plan
 | `paired-runs.json` | 6 base + 5 variant run records (seed 6 base only), hand Δ̄ / s_Δ / CI per summary metric | `runset.paired_difference_ci` |
 | `move-templates.json` | template cases (template, params, expected edit list, hand), the new-plan titles and note, the title → template table | `diagnosis.move_templates_and_variant_cards` |
 | `diagnosis-cards.json` | base / variant / quick-look card sets (per-seed scores) and the expected status of each card | `diagnosis.move_templates_and_variant_cards` |
+| `split-room-cases.json` | three single-level plans (owner 2026-10-29 amendment 6): meeting-room capacity vs seats disagree, the largest-capacity room has the fewest seats (< 10), an equal-capacity tie; each case names the expected split-space room with its hand text | `diagnosis.move_templates_and_variant_cards` (split-room clause) |
 
 Hand calculations sit next to each value (`hand`, `meta.hand_calc`). Key numbers:
 

@@ -277,6 +277,30 @@ describe('P6 tier-2 what-if, UI (spec §13 P6 Tier-2 what-if)', () => {
     const pairs = (r: { id: string; status: string }[]) => r.map((x) => [x.id, x.status]);
     expect(pairs(compareCards(C.base, C.variant)), 'full run set (5 seeds)').toEqual(C.expect.full);
     expect(pairs(compareCards(C.base, C.quick)), 'quick look (1 seed)').toEqual(C.expect.quick);
+
+    // (5) Owner 2026-10-29 amendment 6 (answer 8; spec §13 split-room clause at d3f9f08, §11.2 split row): the
+    // split-space move's room is the meeting room with the largest `capacity` — not the most seats, no minimum-size
+    // filter — and on equal capacities the lower index in `rooms`. Fixture fixtures/plan-edits/split-room-cases.json
+    // (hand values in its `meta` / `hand`); synthetic straight-line walks as (3), scaled so amenity-far-meeting fires.
+    const S = fx('plan-edits/split-room-cases.json');
+    const SPLIT_SPEC: Spec = { arrived: 4, cafePeak: 0, held: {}, lift: 0, door: 0, doorWaits: 1 };
+    for (const c of S.cases) {
+      const raw = S.plans[c.plan_key], loaded = loadPlan(structuredClone(raw));
+      expect(isErrors(loaded), `${c.name}: loads with no error (${errText(loaded)})`).toBe(false);
+      const plan = loaded as Plan, seats = (id: string) => plan.targets.filter((t) => t.room === id && t.type === 'seat').length;
+      // Self-check: the loaded meeting rooms keep the stated capacity and the drawn seat count the hand text uses.
+      for (const r of raw.rooms.filter((x: any) => x.tag === 'meeting')) {
+        expect(plan.rooms.find((x) => x.id === r.id)!.capacity, `${c.name}: ${r.id} capacity as stated`).toBe(r.capacity);
+        expect(seats(r.id), `${c.name}: ${r.id} seats as drawn`).toBe(raw.targets.filter((t: any) => t.type === 'seat' && t.id.startsWith(`${r.id}-s`)).length);
+      }
+      const d = diagnose({ model: synthModel(plan, synthStatic(plan, { meeting: 2 }), SPLIT_SPEC), name: c.name });
+      const card = d.problems.find((p) => p.id === 'amenity-meeting');
+      expect(card, `${c.name}: the amenity-meeting card is raised (cards: ${d.problems.map((p) => p.id).join(', ')})`).toBeTruthy();
+      const split = card!.moves.filter((mv) => (mv.action as any)?.template === 'split-space');
+      const desc = plan.rooms.filter((r) => r.tag === 'meeting').map((r) => `${r.id} cap ${r.capacity} seats ${seats(r.id)}`).join('; ');
+      expect(split.length, `${c.name}: exactly one split-space move (${desc})`).toBe(1);
+      expect((split[0].action as any).params.room, `${c.name}: split room (${desc}; ${c.hand})`).toBe(c.expect_room);
+    }
   });
 });
 

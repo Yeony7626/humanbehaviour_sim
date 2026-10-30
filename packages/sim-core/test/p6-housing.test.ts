@@ -622,7 +622,10 @@ describe('P6 housing (spec §13 P6 "Housing (R14 step 3)")', () => {
       return space;
     };
     // Owner 2026-10-29 amendment 2 (answer 3, "every trip"; spec §13 "would start" clause, §7): the end − 1800 s cut is
-    // dropped. A trip must have exactly one dwell when start + its free-flow route time < the window end, with no margin.
+    // dropped. A trip must have exactly one dwell when its would-start < the window end, with no margin.
+    // Owner 2026-10-29 amendment 5 (answer 7, spec §13 at d3f9f08): would-start = start + its free-flow route time, or, for
+    // a goal with a booked time `at_s` (laundry visits, §9), max(start + route time, at_s). A trip booked at or after the
+    // window end is therefore exempt even when the actor leaves home before the end. The test reads each goal's `at_s`.
     // Route time = the §7 route of the core's own Router (A* + string pulling over the walk grid, the room graph with the
     // §7 vertical link costs; `Router`, `buildSpatial`, `sim.graph` are public): Σ walk / threshold-crossing leg length_m ÷
     // the actor's own free speed (`sim.actors[i].free_speed`) + Σ stair / elevator links at their room-graph edge cost_s
@@ -682,17 +685,21 @@ describe('P6 housing (spec §13 P6 "Housing (R14 step 3)")', () => {
         const homeTarget = plan.targets.find((t) => t.id === (a.agenda.find((g: any) => g.target !== undefined) as any)?.target)!;
         const away = dwells.filter((d) => d.actor === i && !(d.room === homeTarget.room && d.zone === undefined)).sort((p, q) => p.t0 - q.t0);
         const may = trips.filter((t) => t.start === null || t.start < end).length;
-        // Owner 2026-10-29 amendment 2: `must` = through the last trip whose would-start (start + free-flow route time) is
-        // before the window end (dwells follow agenda order, so trip j ↔ the j-th away dwell). Computed only when fewer
-        // dwells than `may` exist; otherwise every trip that can start has its dwell and the bound holds as is.
+        // Owner 2026-10-29 amendments 2 and 5: `must` = through the last trip whose would-start (start + free-flow route
+        // time; for a booked goal max(that, at_s)) is before the window end (dwells follow agenda order, so trip j ↔ the
+        // j-th away dwell). Computed only when fewer dwells than `may` exist; otherwise every trip that can start has its
+        // dwell and the bound holds as is.
         let must = 0;
         if (away.length < may) trips.forEach((t, j) => {
           if (t.start === null || t.start >= end) return;
-          const who = `resident ${i} trip ${j} (${t.g.activity}, starts ${t.start.toFixed(1)} s)`, prev = t.k === 0 ? null : a.agenda[t.k - 1];
+          const booked: number | undefined = t.g.at_s;
+          const who = `resident ${i} trip ${j} (${t.g.activity}, starts ${t.start.toFixed(1)} s${booked !== undefined ? `, at_s ${booked}` : ''})`, prev = t.k === 0 ? null : a.agenda[t.k - 1];
+          // Amendment 5: booked at or after the window end → exempt (max(start + T, at_s) ≥ end), no route needed.
+          if (booked !== undefined && booked >= end) return;
           const from = prev === null || prev.exit ? entrancePlace(x) : prev.target !== undefined ? targetPlace(prev.target) : null;
           expect(from, `${who}: origin (the preceding goal ${JSON.stringify(prev)} states no target and is no exit)`).not.toBeNull();
           const T = routeTime(i, from!, goalDests(t.g, DEST[t.g.activity], RES_GROUPS), who);
-          if (t.start + T < end) must = j + 1;
+          if (Math.max(t.start + T, booked ?? -Infinity) < end) must = j + 1;
         });
         expect(away.length >= must && away.length <= may, `resident ${i}: ${away.length} dwells away from home for ${trips.length} trips (${must} must complete)`).toBe(true);
         away.forEach((d, k) => {
@@ -710,9 +717,10 @@ describe('P6 housing (spec §13 P6 "Housing (R14 step 3)")', () => {
         // Owner 2026-10-29 amendment 2: exactly one dwell when arrive_s + the free-flow route time from its entrance to its
         // destination (its stated target / point, else the cheapest admitting place of its tag) < the window end; no margin.
         let required = mine.length === 1; // one dwell meets either branch, so the route time is computed only otherwise
-        if (!required && a.arrive_s < end) {
+        // Owner 2026-10-29 amendment 5: a booked goal (`at_s`) would start at max(arrive_s + route time, at_s).
+        if (!required && a.arrive_s < end && !(a.agenda[0].at_s !== undefined && a.agenda[0].at_s >= end)) {
           const g = a.agenda[0], groups = a.activity === 'parcel-courier' ? COURIER_GROUPS : VISITOR_GROUPS;
-          required = a.arrive_s + routeTime(i, entrancePlace(x), goalDests(g, a.activity === 'parcel-courier' ? 'parcel-room' : 'unit', groups), who) < end;
+          required = Math.max(a.arrive_s + routeTime(i, entrancePlace(x), goalDests(g, a.activity === 'parcel-courier' ? 'parcel-room' : 'unit', groups), who), g.at_s ?? -Infinity) < end;
         }
         if (required) expect(mine.length, `${who}: exactly one dwell (arrives ${a.arrive_s.toFixed(1)} s)`).toBe(1);
         else expect(mine.length, `${who}: at most one dwell`).toBeLessThanOrEqual(1);
