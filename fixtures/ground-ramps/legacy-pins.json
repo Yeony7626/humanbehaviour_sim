@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "captured_before_implementation": true,
+    "build_hash": "ground-ramp-prebuild-control",
+    "note": "Compact two-level stair plus lift control; all input config and plan committed beside pins."
+  },
+  "config": {
+    "run": {
+      "seed": 42,
+      "dt_s": 0.05,
+      "duration_s": 35,
+      "record_every_steps": 1,
+      "snapshot_every_s": 1,
+      "snapshot_offset_s": 0
+    },
+    "population": {
+      "actors": [
+        {
+          "arrive_s": 0,
+          "entrance": "e-L0",
+          "speed_mps": 1.34,
+          "agenda": [
+            {
+              "level": "L1",
+              "point": [
+                3,
+                5
+              ],
+              "dwell_s": 100
+            }
+          ],
+          "depart": false
+        }
+      ]
+    },
+    "parameters": {
+      "speed": {
+        "free_sd_mps": 0
+      },
+      "stair": {
+        "free_sd_mps": 0
+      },
+      "vertical": {
+        "stair_share": {
+          "up": {
+            "1": 0.5,
+            "2": 0.5,
+            "3+": 0.5
+          },
+          "down": {
+            "1": 0.5,
+            "2": 0.5,
+            "3+": 0.5
+          }
+        }
+      }
+    }
+  },
+  "config_hash": "324dd95ed976b58e3334a38dc5c1fc049ec104fecbbb1d239a291d4ec651d8a7",
+  "walk_hash": "cc02a7b592c21226cea3e9a69b96a285abbf92f30ff0ca9a6ce52143402d4027",
+  "frames": "bd2d4d64413d1f26e4937b9f054b88ffba5e25df2c321d3e905799a1a8973e73",
+  "events": "ce9843dde54762788e8396699248193a6e5a667a3292548276df0ca3d4e1ae80",
+  "record": "12d2dd715ab4950f1adfe244d75f457537c1288a70011c238e3deef4f7d49a7d",
+  "plan_hash": "1512aefd43bb5c7ed3259ee6c52dd55642cb06645e20a2bc09036028b83c9ce0"
+}

@@ -1,0 +1,100 @@
+
+> @behavior-sim/sim-core@0.1.0 test
+> vitest run test/p6-ground-ramps.test.ts
+
+
+ RUN  v5.0.5 C:/Users/yeoni/Projects/behavior-sim/packages/sim-core
+
+ ❯ test/p6-ground-ramps.test.ts (5 tests | 5 failed) 81ms
+   ❯ P6 whole-ground cross-level ramps (5)
+     × ground_ramps.validated_native_geometry 16ms
+     × ground_ramps.route_cost_and_access 2ms
+     × ground_ramps.native_path_time_distance_and_identity 2ms
+     × ground_ramps.choice_and_legacy_determinism 57ms
+     × ground_ramps.resume_and_record_compatibility 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/p6-ground-ramps.test.ts > P6 whole-ground cross-level ramps > ground_ramps.validated_native_geometry
+Error: [{"code":"E_SCHEMA","message":"vertical_links/native-ramp: type must be stair|elevator"}]
+ ❯ load test/p6-ground-ramps.test.ts:16:89
+     14| const DT = .05, LENGTH = Math.hypot(3,.4) + Math.hypot(4,.35);
+     15| const ENV = { run_id:'ramp-gate', build_hash:'ground-ramp-prebuild-con…
+     16| const load = (raw: unknown): Plan => { const p=loadPlan(raw); if(Array…
+       |                                                                                         ^
+     17| const errors = (raw: unknown) => { const p=loadPlan(raw);return Array.…
+     18| const run = (s:Sim) => { while(!s.done)s.step();return s; };
+ ❯ test/p6-ground-ramps.test.ts:43:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  test/p6-ground-ramps.test.ts > P6 whole-ground cross-level ramps > ground_ramps.route_cost_and_access
+Error: [{"code":"E_SCHEMA","message":"vertical_links/native-ramp: type must be stair|elevator"}]
+ ❯ load test/p6-ground-ramps.test.ts:16:89
+     14| const DT = .05, LENGTH = Math.hypot(3,.4) + Math.hypot(4,.35);
+     15| const ENV = { run_id:'ramp-gate', build_hash:'ground-ramp-prebuild-con…
+     16| const load = (raw: unknown): Plan => { const p=loadPlan(raw); if(Array…
+       |                                                                                         ^
+     17| const errors = (raw: unknown) => { const p=loadPlan(raw);return Array.…
+     18| const run = (s:Sim) => { while(!s.done)s.step();return s; };
+ ❯ test/p6-ground-ramps.test.ts:79:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  test/p6-ground-ramps.test.ts > P6 whole-ground cross-level ramps > ground_ramps.native_path_time_distance_and_identity
+Error: [{"code":"E_SCHEMA","message":"vertical_links/native-ramp: type must be stair|elevator"}]
+ ❯ load test/p6-ground-ramps.test.ts:16:89
+     14| const DT = .05, LENGTH = Math.hypot(3,.4) + Math.hypot(4,.35);
+     15| const ENV = { run_id:'ramp-gate', build_hash:'ground-ramp-prebuild-con…
+     16| const load = (raw: unknown): Plan => { const p=loadPlan(raw); if(Array…
+       |                                                                                         ^
+     17| const errors = (raw: unknown) => { const p=loadPlan(raw);return Array.…
+     18| const run = (s:Sim) => { while(!s.done)s.step();return s; };
+ ❯ make test/p6-ground-ramps.test.ts:31:51
+ ❯ test/p6-ground-ramps.test.ts:102:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  test/p6-ground-ramps.test.ts > P6 whole-ground cross-level ramps > ground_ramps.choice_and_legacy_determinism
+Error: [{"code":"E_SCHEMA","message":"vertical_links/native-ramp: type must be stair|elevator"}]
+ ❯ load test/p6-ground-ramps.test.ts:16:89
+     14| const DT = .05, LENGTH = Math.hypot(3,.4) + Math.hypot(4,.35);
+     15| const ENV = { run_id:'ramp-gate', build_hash:'ground-ramp-prebuild-con…
+     16| const load = (raw: unknown): Plan => { const p=loadPlan(raw); if(Array…
+       |                                                                                         ^
+     17| const errors = (raw: unknown) => { const p=loadPlan(raw);return Array.…
+     18| const run = (s:Sim) => { while(!s.done)s.step();return s; };
+ ❯ make test/p6-ground-ramps.test.ts:31:51
+ ❯ test/p6-ground-ramps.test.ts:152:93
+ ❯ test/p6-ground-ramps.test.ts:152:78
+ ❯ test/p6-ground-ramps.test.ts:152:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  test/p6-ground-ramps.test.ts > P6 whole-ground cross-level ramps > ground_ramps.resume_and_record_compatibility
+Error: [{"code":"E_SCHEMA","message":"vertical_links/native-ramp: type must be stair|elevator"}]
+ ❯ load test/p6-ground-ramps.test.ts:16:89
+     14| const DT = .05, LENGTH = Math.hypot(3,.4) + Math.hypot(4,.35);
+     15| const ENV = { run_id:'ramp-gate', build_hash:'ground-ramp-prebuild-con…
+     16| const load = (raw: unknown): Plan => { const p=loadPlan(raw); if(Array…
+       |                                                                                         ^
+     17| const errors = (raw: unknown) => { const p=loadPlan(raw);return Array.…
+     18| const run = (s:Sim) => { while(!s.done)s.step();return s; };
+ ❯ make test/p6-ground-ramps.test.ts:31:51
+ ❯ test/p6-ground-ramps.test.ts:170:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  15:55:17
+   Duration  2.12s (transform 65%, import 29%, tests 5%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path C:\Users\yeoni\Projects\behavior-sim\packages\sim-core
+npm error workspace @behavior-sim/sim-core@0.1.0
+npm error location C:\Users\yeoni\Projects\behavior-sim\packages\sim-core
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c vitest run test/p6-ground-ramps.test.ts

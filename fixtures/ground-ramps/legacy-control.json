@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.0",
+  "id": "ground-ramps-legacy-control",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "epsilon_m": 0.01,
+  "levels": [
+    {
+      "id": "L0",
+      "elevation_m": 0,
+      "kind": "ground",
+      "floor_to_floor_m": 3
+    },
+    {
+      "id": "L1",
+      "elevation_m": 3,
+      "kind": "typical",
+      "grade": true,
+      "floor_to_floor_m": 3
+    }
+  ],
+  "rooms": [
+    {
+      "id": "L0-main",
+      "level": "L0",
+      "tag": "lobby",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "L1-main",
+      "level": "L1",
+      "tag": "lobby",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "service_points": [],
+  "doors": [
+    {
+      "id": "door-L0",
+      "level": "L0",
+      "segment": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "door-L1",
+      "level": "L1",
+      "segment": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          4
+        ]
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "e-L0",
+      "level": "L0",
+      "door": "door-L0",
+      "kind": "street",
+      "arrival_share": 0.5
+    },
+    {
+      "id": "e-L1",
+      "level": "L1",
+      "door": "door-L1",
+      "kind": "street",
+      "arrival_share": 0.5
+    }
+  ],
+  "vertical_links": [
+    {
+      "id": "A",
+      "level": "L0",
+      "type": "elevator",
+      "stops": [
+        {
+          "level": "L0",
+          "point": [
+            2,
+            3
+          ]
+        },
+        {
+          "level": "L1",
+          "point": [
+            2,
+            3
+          ]
+        }
+      ],
+      "elevator": {
+        "car_capacity": 1,
+        "interval_s": 10,
+        "door_open_s": 0,
+        "door_close_s": 0,
+        "board_s": 0,
+        "alight_s": 0,
+        "travel_s_per_level": 4
+      }
+    },
+    {
+      "id": "stair-01",
+      "level": "L0",
+      "type": "stair",
+      "stops": [
+        {
+          "level": "L0",
+          "point": [
+            3,
+            4
+          ]
+        },
+        {
+          "level": "L1",
+          "point": [
+            3,
+            4
+          ]
+        }
+      ],
+      "stair": {
+        "width_m": 2
+      }
+    }
+  ]
+}

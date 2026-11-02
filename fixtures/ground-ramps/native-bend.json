@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "id": "ground-native-ramp",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "epsilon_m": 0.01,
+  "meta": {
+    "segment_lengths_m": [
+      3.026549190084311,
+      4.0152833025827706
+    ],
+    "length_m": 7.041832492667082,
+    "rise_m": 0.75,
+    "width_m": 1.2,
+    "speed_factor": 0.9,
+    "dt_s": 0.05,
+    "nominal_speed_mps": 1.34,
+    "nominal_duration_s": 5.838998750138541,
+    "note": "Independent hand calculation: segment vectors (3,0,0.4), (0,4,0.35); square-root sums, not XY chord. Return follows second segment first. No ramp capacity model."
+  },
+  "levels": [
+    {
+      "id": "G0",
+      "elevation_m": 0,
+      "kind": "ground",
+      "floor_to_floor_m": 3
+    },
+    {
+      "id": "G1",
+      "elevation_m": 0.75,
+      "kind": "typical",
+      "floor_to_floor_m": 3
+    }
+  ],
+  "rooms": [
+    {
+      "id": "lower",
+      "level": "G0",
+      "tag": "lobby",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "upper",
+      "level": "G1",
+      "tag": "lobby",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "targets": [],
+  "obstacles": [],
+  "service_points": [],
+  "doors": [
+    {
+      "id": "street-door",
+      "level": "G0",
+      "segment": [
+        [
+          0,
+          0.5
+        ],
+        [
+          0,
+          1.5
+        ]
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "street",
+      "level": "G0",
+      "door": "street-door",
+      "kind": "street",
+      "arrival_share": 1
+    }
+  ],
+  "vertical_links": [
+    {
+      "id": "native-ramp",
+      "level": "G0",
+      "type": "ramp",
+      "stops": [
+        {
+          "level": "G0",
+          "point": [
+            1,
+            1
+          ],
+          "room": "lower"
+        },
+        {
+          "level": "G1",
+          "point": [
+            4,
+            5
+          ],
+          "room": "upper"
+        }
+      ],
+      "ramp": {
+        "rise_m": 0.75,
+        "length_m": 7.041832492667082,
+        "width_m": 1.2,
+        "speed_factor": 0.9,
+        "path": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            4,
+            1,
+            0.4
+          ],
+          [
+            4,
+            5,
+            0.75
+          ]
+        ]
+      }
+    }
+  ]
+}
