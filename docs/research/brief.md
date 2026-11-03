@@ -201,6 +201,192 @@ Trigger: owner ruled out NBC/VBBL occupant-load tables (egress maxima) and asked
 
 **Sources (T).** T1–T4 climatestudiodocs.com (thermal_zone, thermalZoneSettings, scheduleEditor, manageLibrary) · T5 ASHRAE 62.1-2022 Addendum ab Table 6-1 · T7 DOE Medium Office reference building Appx 4A · T8 Seattle Energy Code 2021 Appx B · T9 NREL/NRCan openstudio-standards NECB2020 space_types.json and NECB2015 schedules.json · T10 City of Vancouver Energy Modelling Guidelines §2.2.1 https://guidelines.vancouver.ca/guidelines-energy-modelling.pdf · T13 MSU/ATUS residential profiles · T14 Duarte et al. 2013 INL https://inldigitallibrary.inl.gov/sites/sti/sti/5806447.pdf · T15 Hong et al., LBNL Occupancy Simulator · T17 Gwynne et al. 2019, bathroom dwell time.
 
+## 2c. Researcher B — scoped pass 3: washroom and kitchen (2026-11-03)
+
+Trigger: owner request 2026-11-03. The tool must answer "is the washroom the right size?" and "does the kitchen / coffee point serve people well?" for office plans (Vancouver; residential and mixed-use secondary), with each WC stall, urinal and kitchen appliance modelled as a server with a queue. Already in the repo and **not re-researched**: WC 2.8 visits/person/day (S20 Table 9.5), WC use 155 s without queue, female +22 % (T17), drink trips 3.8/day at 166 s (S20 Table 9.6), lunch p = 0.90, 27:42 ± 10:04, Tabak window 11:00–14:00 (spec §2 `lunch`), presence curve and 41 / 68 % utilisation (S15), NECB densities (§2b).
+
+Conventions: **[v]** = read on the fetched page or PDF (some via the public r.jina.ai text proxy, as in the 2026-10-22 hand-over); **[s]** = seen only in a search-engine summary; under the 2026-10-22 decisions.md rule an [s] value is at most an assumption (**A**) until verified on the source. **[v-abs]** = read on the source, but only its abstract or press release. New source ids **WK1–WK20**; S20 is the Tabak 2008 thesis of §2.
+
+### Answers
+
+**W1 Time-of-day profile of office WC use.**
+- No measured hourly profile of office WC visits found. Tabak's thesis models toilet visits as *probabilistic*: start times are spread at random over the working day with a minimum interval between visits, and the daily count is drawn from mean and sd. It reports no peak hours (S20 §5.4.2, Table 5.1 [v]).
+- The only design peak found is the Japanese standard SHASE-S 206-2019 (office row of Table 1, via Kose 2024 [v, WK6]). Office arrival rates in people / (min × 100 people): men WC 0.600, men urinal 0.800, women WC 1.000. The page text is garbled, so the row mapping is tentative. The paper does not say whether these are "standard" or "upper-limit" loads.
+- Derived, **A**: per hour these rates are 0.84 visits per man (WC + urinal) and 0.60 per woman. Tabak's daily mean, 2.78 visits over about 8 h present, is ≈ 0.35 per hour. That gives a design peak / mean of ≈ 2.4 for men and ≈ 1.7 for women.
+- Clustering after meetings, after lunch or at the start of the day: no source found.
+
+**W2 Service time split.**
+- SHASE-S206 office occupancy times (tentative mapping, [v, WK6]): men WC 360 s · urinal 45 s · women WC 180 s. A Japanese survey of about 1965 reported men 5 min and women 90 s per visit [s, WK20], which agrees with men's WC use there being mostly for defecation.
+- Korean office study (Moon et al. 2012 [v-abs, WK7]): 3–5 visits per day (women more often than men); urination 1–3 min; defecation 3–5 min. Apart from frequency, use did not differ by sex or age.
+- Rawls 1988 (US public buildings: airport, rest area, arena, conference centre; 224 F / 230 M) [v-abs, WK8]: total time in the restroom was 152.5–180.6 s for women and 83.6–112.5 s for men, a ratio of ≈ 1.6–1.8. This is larger than the +22 % in T17.
+- Handwashing (Borchgrevink, Cha, Kim 2013; 3,749 observed, US college town) [v-abs, WK9]:
+  - scrubbing time ≈ 6 s on average;
+  - 10 % do not wash at all (men 15 %, women 7 %);
+  - of those who wash, 50 % of men and 78 % of women use soap.
+  - By sex, 6.27 s for men and 7.07 s for women [s]. Scrubbing is not the time a person occupies the sink (wetting, rinsing and drying are extra): no source found for that.
+- Washbasin occupancy times appear in SHASE Table 1 but were not legible.
+
+**W3 Code minimum fixtures (Vancouver).**
+- **Edition.** The current edition is **VBBL 2025**: in force 2025-09-15, adopting BCBC 2024 (NBC 2020-based) with Vancouver changes [s, WK3]. Its text was **not read**: the City PDFs return 404 through the proxy, and BCBC 2024 on bcpublications returned 422. The values below are **VBBL 2019** [v, WK1]. The NBC 2020 text quoted by NRC [v, WK2] gives the same business table. Assumption **A**: VBBL 2025 carries these unchanged.
+- **3.7.2.2.(1).** WCs are provided for each sex "assuming that the occupant load is equally divided between males and females, unless the proportion of each sex expected in the building can be determined with reasonable accuracy" [v, WK1, WK2].
+- **3.7.2.2.(5)** (NBC: (3)). Urinals may be substituted for ⅔ of the WCs required for males. If only 2 are required for males, 1 urinal may replace 1 WC.
+- **3.7.2.2.(12) and Table 3.7.2.2.-B** (business and personal services, i.e. offices). Persons of each sex 1–25 → 1 WC per sex · 26–50 → 2 · over 50 → 3, plus 1 for each further increment of 50 persons of each sex over 50 [v, WK1, WK2].
+- **3.7.2.2.(17).** Two unisex toilet rooms may serve a business occupancy if:
+  - the suite is ≤ 200 m²;
+  - the total occupant load is ≤ 60;
+  - each room has 1 WC and 1 lavatory;
+  - at least one room complies with 3.8.3.12 [v, WK1] (3.8.3.12 = universal toilet room [s]).
+- **NBC (2).** One WC may serve both sexes if the occupant load is ≤ 10 [v, WK2].
+- **3.7.2.3.(1) Lavatories.** At least 1 lavatory in a room with 1 or 2 WCs or urinals, plus 1 for each further 2 WCs or urinals. **(2)** A circular wash fountain counts as 1 lavatory per 500 mm of circumference. **(4)** Faucets are automatic or do not need continuous force; metered faucets run ≥ 10 s [v, WK1].
+- **Accessibility.** In VBBL 2019, accessible washrooms must conform to Subsection 3.8.3 (3.7.2.10), and 3.7.2.11 sets gender-neutral washroom requirements [v, WK1, headings only]. NRC states that NBC 2020 "introduced new requirements on … universal washrooms wherever washrooms are provided on barrier-free storeys" [v, WK2]. The exact 3.8.2.x sentence (count per storey) was **not read**: no source found on an official page.
+- **Occupant count basis.** The code's occupant load comes from Table 3.1.17.1, where offices are 9.30 m²/person [s, WK4, via an Ontario-based page; NBC equivalence recalled, **A**]. This is the **egress-type** occupant load that §2b excluded for *expected* occupancy. Using it here is for *code-minimum fixture counts* only, which is a different purpose and does not reopen §2b.
+- UK comparison (HSE Workplace ACOP, Table 1, mixed or women-only) [v, WK5]: 1–5 people → 1 WC + 1 basin · 6–25 → 2 · 26–50 → 3 · 51–75 → 4 · 76–100 → 5. People = "maximum number likely to be in the workplace at any one time". Men-only Table 2 runs from 1–15 people (1 WC + 1 urinal) to 91–100 people (4 WCs + 4 urinals).
+
+**W4 Occupant sex split when unknown.**
+50 / 50, from VBBL 2019 / NBC 3.7.2.2.(1) [v, WK1, WK2]. No office-specific Vancouver sex split was looked for or found.
+
+**W5 Acceptable washroom wait.**
+- SHASE-S206 sets three service levels by acceptable wait: 1 sufficient, 2 standard, 3 minimum. Office criteria take the form P(wait > t) < p [v, WK6, tentative mapping]:
+
+| Fixture | Level 1 | Level 2 | Level 3 |
+|---|---|---|---|
+| Men WC | P(>10 s) < 0.05 | P(>60 s) < 0.05 | P(>120 s) < 0.05 |
+| Urinal | P(>0 s) < 0.01 | P(>10 s) < 0.01 | P(>45 s) < 0.01 |
+| Women WC | P(>10 s) < 0.01 | P(>60 s) < 0.01 | P(>120 s) < 0.01 |
+
+- SHASE computes these with queuing theory plus Monte Carlo [v, WK6]. A Hong Kong shopping-mall study sized WCs by acceptable waiting time with a queue + Monte Carlo model [s, CIB DC27611; not read].
+- No North American or UK design wait target found. BS 6465-1 is paywalled; its wait basis is not found.
+
+**K1 Kitchen appliance service times.**
+- **Bean-to-cup (WMF 1500 F).** Recommended daily output and maximum output per hour are both 220 cups, i.e. a machine cycle of ≥ ≈ 16 s per cup. The brochure also claims "a cup in just 7 seconds when the storage container is full" [v, WK10]. BUNN VITRO X1: up to 60 drinks/h, ≈ 60 s per drink [s, WK12]. Daily ratings, no times: Jura W8 50 cups/day, Franke A400 100/day, Franke A800 250/day [s].
+- **Boiling-water tap (Zip HydroTap, 2012 brochure)** [v, WK11]:
+  - boiling: 120 / 160 / 200 cups/h for small / medium / large offices;
+  - chilled: 60 / 125 / 175 glasses/h;
+  - no headcount given.
+  - Current G5 listings tie 100 cups/h to 1–20 people, 160 to 21–40, 240 to 61–100 [s, WK11].
+- **Microwave.** ≈ 2.5 min per person [s, WK13, student-union submission, not a study]. A modelling poster on shared microwaves uses exponential inter-arrival times and Gamma-distributed use time, with no parameters published [v, WK14].
+- **Kettle, drip brewer, espresso (manual), sink, fridge:** no source found.
+- The machine cycle is not the user's occupancy time (choosing, cup placement, milk). Only the whole drink visit is sourced (166 s, S20).
+
+**K2 Lunch heating / preparation share; lunch arrival profile.**
+- Share **heating** lunch in an office kitchen: **no source found**.
+- Related figures, Talker Research 2025 (n = 2,000 employed Americans, includes remote / hybrid) [v, WK15]:
+  - 62 % usually bring lunch from home, 33 % buy, 5 % employer-provided;
+  - 33 % eat at a desk (in-person 28 %, hybrid 38 %, remote 41 %);
+  - mean lunch at 12:48, about 35 min.
+- A UK poll of > 300 office workers found 5 % bring a packed lunch [s].
+- Arrival profile at the kitchen: no source beyond the lunch-start rule already in the spec (Tabak window; USDA peak 12:00–12:59).
+
+**K3 Time-of-day of drink trips.**
+- Tabak models "get a drink" as an S-curve on *time since the previous drink*, resetting after each one, with separate parameters for the first drink of the day. There is no clock-time profile [v, S20 §5.4.1, Tables 9.13–9.14, 9.18–9.19].
+- One-office telemetry anecdote: two spikes, ≈ 09:00 and ≈ 12:30 [s, WK16].
+- Post-lunch peak: no source found.
+
+**K4 Appliance counts per occupant.**
+- **Macquarie University design guidelines, tea room / lunchroom** [v, WK17]:
+  - one per floor or department over 500 m²;
+  - ≤ 60 m from any workpoint;
+  - 0.5 m² per occupant, minimum 10 m²;
+  - tables and chairs for 50 % of staff, lounge seats for 25 %;
+  - microwave(s), fridge(s), sink, boiling / chilled water unit and dishwasher, with no counts.
+  - Tea point 4–10 m², one per floor / department over 500 m² [s, WK17].
+- **Microwaves:** 1 per 25 staff (food-service vendor) and 1 per 8–12 (kitchen blog) [s, WK18]. Both are informal.
+- **BCO Guide to Specification:** paywalled, not read. No GSA or Canadian guidance found.
+
+**U1 "Good" utilisation by room type.**
+- **VergeSense 2025 index** (2024 data; > 190,000 spaces, > 200 customers, 156 M ft²) [v, WK19]:
+  - active-time use: conference rooms 21.55 %, collaboration rooms 21.05 %, enclosed offices 20 %, desks 15.6 %;
+  - 44 % of meeting rooms are set up for 5+ people.
+  - Ghosting (booked, no-show) 12–15 % in rooms for 3–11 people [s, WK19].
+- Phone booths and lounges: no source found. No published threshold that defines "underused": these are observed averages, not targets.
+
+### Parameter table
+
+| Parameter | Value / band | Unit | Source | Read | Transfer note |
+|---|---|---|---|---|---|
+| WC design arrival rate, men WC | 0.600 | per min per 100 people | WK6 | v (row mapping tentative) | Japanese office design standard; peak vs standard load not stated |
+| Urinal design arrival rate | 0.800 | per min per 100 people | WK6 | v (tentative) | as above |
+| WC design arrival rate, women | 1.000 | per min per 100 people | WK6 | v (tentative) | as above |
+| WC peak / mean ratio | ≈ 2.4 men · ≈ 1.7 women | – | derived WK6 ÷ S20 | **A** | derivation mixes Japan design rates with Dutch survey mean |
+| Men WC occupancy | 360 | s | WK6 | v (tentative) | Japan; men use the WC mostly for defecation; long against the 155 s in T17 |
+| Urinal occupancy | 45 | s | WK6 | v (tentative) | consistent with Rawls men's total 84–113 s including washing |
+| Women WC occupancy | 180 | s | WK6 | v (tentative) | close to T17 female 155 × 1.22 ≈ 189 s |
+| Urination / defecation visit | 1–3 / 3–5 | min | WK7 | v-abs | Korean offices, self-report |
+| Visits per day | 3–5 | per person | WK7 | v-abs | above the 2.8 in S20; Korea |
+| Restroom total time F / M | 152.5–180.6 / 83.6–112.5 | s | WK8 | v-abs | US public buildings 1988, not offices; F/M ≈ 1.6–1.8 |
+| Hand scrub time | ≈ 6 (M 6.27, F 7.07) | s | WK9 | v-abs (sex split s) | US; scrub only, not sink occupancy |
+| Skip washing | 10 % (M 15, F 7) | % | WK9 | v-abs | US |
+| Sex split | 50 / 50 | – | WK1, WK2 | v | code default unless known |
+| Office WCs per sex | 1–25: 1 · 26–50: 2 · > 50: 3 + 1 per 50 | WC | WK1, WK2 | v | VBBL 2019 / NBC 2020; VBBL 2025 assumed same (**A**) |
+| Urinal substitution | ≤ ⅔ of male WCs (1 of 2) | – | WK1 | v | VBBL 2019 |
+| Lavatories | 1 per 1–2 WC/urinals + 1 per further 2 | – | WK1 | v | VBBL 2019 |
+| Unisex option | 2 rooms if ≤ 200 m² and ≤ 60 persons | – | WK1 | v | VBBL 2019 |
+| Code occupant load, office | 9.30 | m²/person | WK4 | s | about 2.15× the NECB expected 20 m²/p (§2b) |
+| UK WC + basin minimum | 1–5:1 · 6–25:2 · 26–50:3 · 51–75:4 · 76–100:5 | each | WK5 | v | UK comparator only |
+| Wait criteria (SHASE level 2) | men WC P(>60 s) < 0.05 · urinal P(>10 s) < 0.01 · women WC P(>60 s) < 0.01 | – | WK6 | v (tentative) | only explicit design wait target found |
+| Bean-to-cup throughput | ≤ 220 cups/h (≥ 16 s/cup); 7 s from storage | cups/h | WK10 | v | high-end commercial; office units lower |
+| Brewer throughput | 60 | drinks/h | WK12 | s | – |
+| Boiling-water tap | 120 / 160 / 200 | cups/h | WK11 | v | small / medium / large office; G5 tiers (s) 100 / 160 / 240 for 1–20 / 21–40 / 61–100 people |
+| Microwave use | ≈ 2.5 | min/person | WK13 | s | informal |
+| Bring lunch from home | 62 | % | WK15 | v | US 2025, includes remote workers |
+| Eat at desk | 28 (in-person) | % | WK15 | v | US 2025 |
+| Lunch time / length | 12:48 / ≈ 35 | clock / min | WK15 | v | US; spec already uses S20 |
+| Drink spikes | ≈ 09:00, ≈ 12:30 | clock | WK16 | s | single office |
+| Tea room provision | 1 per floor or department > 500 m²; ≤ 60 m; 0.5 m²/occupant (min 10 m²) | – | WK17 | v | Australian university guideline |
+| Microwaves per staff | 1 : 25 or 1 : 8–12 | – | WK18 | s | vendor / blog |
+| Meeting-room active use | 21.55 (conference) · 21.05 (collaboration) | % | WK19 | v | global 2024, sensor-measured |
+
+### Gaps
+- **Not read:**
+  - VBBL 2025 / BCBC 2024 text of 3.7.2 and 3.8.2.x;
+  - the 3.8.2.x universal-washroom count rule;
+  - NBC Table 3.1.17.1 on the official page;
+  - WorkSafeBC OHS Regulation 4.85;
+  - BS 6465-1 and the BCO Guide (both paywalled).
+- **No source found:**
+  - a measured hourly profile of office WC visits;
+  - post-meeting or post-lunch clustering;
+  - washbasin occupancy time (scrub time only);
+  - kettle, drip, sink and fridge service times;
+  - the share of office workers heating lunch;
+  - kitchen arrival curve at lunch;
+  - a post-lunch drink peak;
+  - phone booth and lounge utilisation;
+  - any normative "underused" threshold;
+  - an office-specific sex split for Vancouver.
+- **Only legible as garbled text:** SHASE Table 1 (row mapping tentative). Someone should read Kose 2024 Table 1 as a rendered PDF; the poppler renderer is not installed here.
+- Korean 2012 and 2015 office toilet papers (JAIK) are full text in Korean only. They likely hold time-of-day data.
+
+### To record in decisions.md (Researcher B, pass 3)
+- Assumption: VBBL 2025 (in force 2025-09-15) keeps the VBBL 2019 / NBC 2020 values of 3.7.2.2 Table B, urinal ⅔ and lavatories 1 per 2. Owner or someone with the City PDF to confirm.
+- Code occupant load (9.30 m²/p, [s]) is used only for the code-minimum fixture check, never for expected occupancy (§2b ruling stands).
+- SHASE-S206 office rates, occupancy times and P(wait > t) criteria are the only design-grade queue inputs found. They are [v] on the page with a tentative row mapping, so they stay **A** until the table is read rendered.
+- WC peak/mean ≈ 2.4 (men) and ≈ 1.7 (women) is a derivation (**A**), not a sourced value.
+- Every [s] row (microwave 2.5 min and ratios, G5 tap tiers, drink spikes, ghosting, 9.30 m²/p) is assumption-grade under the 2026-10-22 rule.
+
+### Sources (WK)
+- **WK1** City of Vancouver Building By-law 2019, Div. B §3.7 Health Requirements — https://free.bcpublications.ca/civix/document/id/public/vbbl2019/2082748897 (read via r.jina.ai)
+- **WK2** NRC, 2022 public review, proposed change to NBC 2020 Div. B 3.7.2.2 (quotes the current text and Tables A–C) — https://nrc.canada.ca/en/certifications-evaluations-standards/codes-canada/codes-development-process/public-review/2022/pcfs/nbc20_divb_03.07.02.02._001750.html
+- **WK3** VBBL 2025 in force 2025-09-15, adopting BCBC 2024 (search summaries of vancouver.ca and council.vancouver.ca/20250416/documents/cfsc3.pdf)
+- **WK4** City of Ottawa, Calculating occupant load — https://ottawa.ca/en/health-and-public-safety/ottawa-fire-services/fire-prevention-inspection-enforcement/calculating-occupant-load
+- **WK5** HSE, How many toilets should a workplace have? — https://www.hse.gov.uk/contact/faqs/toilets.htm
+- **WK6** Kose H. 2024, Current status and issues regarding the number of sanitary fixtures installed in Japan, CIB W062 Symposium — https://www.irbnet.de/daten/iconda/CIB_DC40669.pdf
+- **WK7** Moon K.-H., Chung K.-S., Kim Y.-I., Jang M.-K. 2012, A case study on the usage pattern and the optimum number of sanitary fixtures at toilets in office buildings, JAIK Planning & Design 28(3) 3–10, doi:10.5659/JAIK_PD.2012.28.3.3 — https://koreascience.kr/article/JAKO201223451901713.page
+- **WK8** Rawls S.K. 1988, Restroom usage in selected public buildings and facilities: a comparison of females and males, Virginia Tech — https://vtechworks.lib.vt.edu/handle/10919/53598
+- **WK9** Borchgrevink C.P., Cha J., Kim S. 2013, Hand washing practices in a college town environment, J Environ Health 75(9) 18–24 (PubMed 23621052). Press release: https://www.eurekalert.org/news-releases/739300
+- **WK10** WMF 1500 F brochure 09/2023 — https://a.storyblok.com/f/267357/x/6132a38737/wmf-coffee-machines-1500f-brochure-en.pdf
+- **WK11** Zip HydroTap brochure 2012 — https://www.tlc-direct.co.uk/Technical/DataSheets/Zip/Zip_Hydro_Tap_Brochure_2012.pdf (G5 tiers from retailer listings, [s])
+- **WK12** BUNN VITRO X1 rating (search summary)
+- **WK13** Southampton SU, "Install more microwaves" submission — https://www.susu.org/you-make-change/1255
+- **WK14** Giménez-Romero A. et al., IFISC poster on shared microwaves — https://ifisc.uib-csic.es/documents/1401/poster_microw.pdf
+- **WK15** Talker Research, 11 Aug 2025 (n = 2,000, fielded 15–18 July 2025) — https://talkerresearch.com/workers-forget-to-eat-lunch-this-many-times-a-week/
+- **WK16** Office coffee-telemetry anecdote, "Coffee and productivity" infographic (search summary; listed result https://www.einpresswire.com/article/530813211/infographic-coffee-and-productivity-a-complicated-affair, not opened, so which page carried the figure is not verified)
+- **WK17** Macquarie University property design guidelines, Tea room / lunchroom — https://www.property.mq.edu.au/space_types/staff_spaces/tea_room_lunchroom (Tea point page [s])
+- **WK18** Microwave ratios: gofoodservice.com breakroom guidance; wilprepkitchen.com office-kitchen blog (search summaries)
+- **WK19** VergeSense 2025 Workplace Occupancy & Utilization Index, press release via officeinsight.com — https://officeinsight.com/officenewswire/vergesense-reveals-findings-from-the-2025-workplace-occupancy-utilization-index/
+- **WK20** Japanese c. 1965 restroom-time survey cited in a 2023 World Journal report (search summary; listed result https://www.worldjournal.com/wj/amp/story/121261/8688274, not opened, so which page carried the figure is not verified)
+- **S20** Tabak 2008 thesis (§2), re-read for timing: §5.4, Tables 9.5–9.19.
+
 ## 3. Decision maker — scoring (revised after Critic, 2026-10-16)
 
 Owner's rulings applied before scoring: Researcher A's three criteria revisions **accepted**; Researcher B's encounter thresholds r = 1.5 m facing, T = 20 s **accepted** as defaults. Scores 0–2; citations to §1 (Researcher A), §2 (Researcher B, source Sn). Column (iv) added at the Critic's request.
