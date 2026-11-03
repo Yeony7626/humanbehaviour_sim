@@ -11,7 +11,7 @@ import {PublicStudyEvidence} from '../import/native/PublicStudyEvidence';
 // P6 visual review round 3: a "results current" chip and a Re-run button instead of a disabled Run (R3-FIX1a); inactive
 // controls say why on screen (R3-FIX1b); a finding click lands on its evidence with a way back (R3-FIX2); captions that
 // describe what is drawn (R3-FIX5); one trail length on Replay and Flow (R3-FIX6a).
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AbView } from '../ab/AbView';
 import { ActivityChart } from '../charts/ActivityChart';
 import { DwellChart } from '../charts/DwellChart';
@@ -139,7 +139,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const [session, setSession] = useState<RunSession | null>(null);
   const [set, setSet] = useState<SeedSet | null>(null);
   const [, setTick] = useState(0);
-  const [view, setView] = useState<Tab>(() => new URLSearchParams(window.location.search).get('panel') === 'replay' ? 'replay' : 'diagnosis');
+  const [view, setView] = useState<Tab>(() => { const p = new URLSearchParams(window.location.search).get('panel'); return p === 'replay' || p === 'flow' || p === 'gaze' ? p : 'diagnosis'; });
   const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
   const [showPeople, setShowPeople] = useState(false);
   const [showPins, setShowPins] = useState(false);
@@ -555,7 +555,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     }
     setView(k);
   };
-  const navigate = (target: GuideTarget) => {
+  const navigate = (target: GuideTarget | 'flow' | 'gaze' | 'whatif') => {
     setTab(target === 'ab' ? 'ab' : 'review');
     if (target !== 'ab') goTab(target);
     const url = new URL(window.location.href);
@@ -690,19 +690,17 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     exportSummaryPng(`${plan?.id ?? 'plan'}-${q ? `q${q}` : view}-summary.png`, title, parts, visibleCanvases(left?.querySelector('.planwrap') ?? left, view === 'whatif' ? 2 : 3));
   };
   const chipText = spotLabel && view === 'flow' ? spotLabel : focusOn !== null && sel ? `zoomed to finding ${pinLabel(sel, true)}` : 'not at whole-plan view';
-  // View tabs (owner 2026-10-22): "Plan diagnosis" first, in place of the four question tabs; the question tables stay
-  // reachable as "Details: metric tables" (a second row while one is open).
-  const viewTabs = (
-    <>
-      <div className="seg" role="tablist" aria-label="view">
-        <button role="tab" aria-selected={isDiag || q !== null} className={isDiag || q !== null ? 'on' : ''} title={VIEW_ANSWERS.diagnosis} onClick={() => goTab('diagnosis')} data-testid="tab-diagnosis">Plan diagnosis</button>
-                <button role="tab" aria-selected={view === 'flow'} className={view === 'flow' ? 'on' : ''} title="Where and which way people walk: flow lines, door counts, walker trails, destination ribbons, day time-lapse" onClick={() => goTab('flow')}>Flow</button>
-                <button role="tab" aria-selected={view === 'replay'} className={view === 'replay' ? 'on' : ''} title={VIEW_ANSWERS.replay} onClick={() => goTab('replay')}>Replay</button>
-                <button role="tab" aria-selected={view === 'gaze'} className={view === 'gaze' ? 'on' : ''} title="Where eyes land (G: floor and walls with heights) and who is seen (E: desks, offices, meeting rooms); computed on demand for the quick-look seed" onClick={() => goTab('gaze')}>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</button>
-                <button role="tab" aria-selected={view === 'whatif'} className={view === 'whatif' ? 'on' : ''} disabled={!whatIf} title="What if: add or change a wall, half wall, partition, screen or furniture and see its tier and its effect on gaze" onClick={() => goTab('whatif')}>What-if</button>
-      </div>
-    </>
-  );
+  // Top-bar views (owner 2026-11-03, "make it more easy to navigate"): every view one click away, in place of the
+  // folded "Explore more tools"; the question tables stay reachable as "Details: metric tables" from Design review.
+  const onReview = tab === 'review';
+  const navTabs: { key: GuideTarget | 'flow' | 'gaze' | 'whatif'; label: ReactNode; on: boolean; title: string; disabled?: boolean; testid?: string }[] = [
+    { key: 'diagnosis', label: 'Design review', on: onReview && (isDiag || q !== null), title: VIEW_ANSWERS.diagnosis, testid: 'tab-diagnosis' },
+    { key: 'flow', label: 'Movement', on: onReview && view === 'flow', title: 'Where and which way people walk: flow lines, door counts, presence heat, walker trails, day time-lapse' },
+    { key: 'gaze', label: <>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, on: onReview && view === 'gaze', title: 'Where eyes land (floor and walls with heights) and who is seen by passers' },
+    { key: 'replay', label: 'Replay', on: onReview && view === 'replay', title: VIEW_ANSWERS.replay },
+    { key: 'ab', label: <>Compare{abRunning && <span className="badge">running</span>}</>, on: tab === 'ab', title: 'Compare this plan with another option on the same people and day' },
+    { key: 'whatif', label: 'What-if', on: onReview && view === 'whatif', title: 'Add or change a wall, partition, screen or furniture and see its effect', disabled: !whatIf },
+  ];
   const detailsTabs = q !== null && (
     <div className="layerbar detailsbar">
       <button className="ghost" onClick={() => goTab('diagnosis')} data-testid="back-diagnosis">← Plan diagnosis</button>
@@ -720,8 +718,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       <header className="top">
         <button className="studio-brand" onClick={onHome} aria-label="behavior-sim home"><span className="brand-pixel" aria-hidden="true" />behavior-sim<span className="brand-period">.</span></button>
         <nav className="studio-nav" role="tablist" aria-label="mode">
-          <button role="tab" aria-selected={tab === 'review' && view !== 'replay'} className={tab === 'review' && view !== 'replay' ? 'on' : ''} onClick={() => navigate('diagnosis')}>Design review</button>
-          <button role="tab" aria-selected={tab === 'review' && view === 'replay'} className={tab === 'review' && view === 'replay' ? 'on' : ''} onClick={() => navigate('replay')}>Replay</button>
+          {navTabs.map((t) => <button key={t.key} role="tab" aria-selected={t.on} className={t.on ? 'on' : ''} title={t.title} disabled={t.disabled} data-testid={t.testid} onClick={() => navigate(t.key)}>{t.label}</button>)}
         </nav>
         <span className="headtools">{onConnect && <button className="settings-button" onClick={onConnect}>{nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}</button>}{onImport && <button className="settings-button" onClick={onImport}>Open your plan</button>}{tab === 'review' && <button className="settings-button" aria-expanded={settingsOpen} aria-controls="studio-settings" onClick={() => setSettingsOpen(!settingsOpen)}>Run settings</button>}<GlossaryButton /><JobsPanel /></span>
       </header>
@@ -769,7 +766,6 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       {tab === 'review' && session && plan && isDiag && !publicStudyScenario && (
         <main className="run diag">
           <div className="diagcol" ref={leftCol}>
-            <details className="studio-tools"><summary>Explore more tools</summary><div className="layerbar"><button onClick={() => navigate('ab')}>Compare with another plan{abRunning && <span className="badge">running</span>}</button>{viewTabs}</div></details>
             {model && set && <TierStrip set={set} tier={tier} text={tierText} />}
             {diagData && diagSide ? (
               <DiagnosisPage
@@ -800,7 +796,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                 } : undefined}
                 partner={pair && !diagData.other ? <p className="dpartner" data-testid="diag-partner">{partner && partner.model.n !== model?.n ? `The comparison with ${otherName} appears when all ${set?.seeds.length ?? nSeeds} simulated days of ${selfName} are in.` : <>The recommendation compares {selfName} with {otherName} once both are simulated with the same days: <button className="ghost inline" onClick={() => setTab('ab')}>Compare with {otherName} (A/B, reuses this run) →</button></>}</p> : undefined}
                 start_s={start_s} duration_s={duration || 43200} stage={shownN && set ? { k: shownN, target: set.seeds.length } : undefined}
-                foot={`Simulated: ${diagSide.diag.simulated ? `${shownN} simulated day${shownN > 1 ? 's' : ''} per option (seeds ${set?.seeds.slice(0, Math.max(1, shownN)).join(', ') ?? ''})` : 'not yet — plan geometry only'}; geometry numbers are exact. Robustness: ${robust ? 'comparison check of the assumption variants' : 'not checked yet (Explore more tools → Compare with another plan → Check robustness)'}. “Estimated” effects are not yet simulated — Test this opens them in the What-if.`}
+                foot={`Simulated: ${diagSide.diag.simulated ? `${shownN} simulated day${shownN > 1 ? 's' : ''} per option (seeds ${set?.seeds.slice(0, Math.max(1, shownN)).join(', ') ?? ''})` : 'not yet — plan geometry only'}; geometry numbers are exact. Robustness: ${robust ? 'comparison check of the assumption variants' : 'not checked yet (Compare → Check robustness)'}. “Estimated” effects are not yet simulated — Test this opens them in the What-if.`}
               />
             ) : <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan diagnosis appears in a few seconds with the plan geometry (walks, exits); the simulated days follow (${waiting}).`}</p>}
             {needCard && (set || session) && (
@@ -826,7 +822,6 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
         <main className={`run${view === 'replay' ? ' replay-studio' : ''}`}>
           <div className="left" ref={leftCol}>
             {view === 'replay' && <header className="replay-heading"><h1>Follow the day.</h1><p>Pause, look closer, see where people meet.</p></header>}
-            <details className="studio-tools"><summary>Explore more tools</summary><div className="layerbar">{viewTabs}</div></details>
             <div className="layerbar">
               <div className="seg small" role="tablist" aria-label="2D or 3D">
                 <button role="tab" aria-selected={dim === '2d'} className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')} title={VIEW_ANSWERS['2d']}>2D plan</button>

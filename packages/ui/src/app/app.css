@@ -20,9 +20,6 @@
 .context-separator { padding: 0 12px; color: #8a9481; }
 .app .run-settings[hidden] { display: none; }
 .app .run-settings { background: #fff; border: 1px solid var(--ring); border-radius: 6px; margin: 16px 34px; padding: 18px; }
-.app .studio-tools { font-size: 12px; margin-bottom: 12px; }
-.app .studio-tools > summary { cursor: pointer; color: #52604c; width: max-content; }
-.app .studio-tools[open] > summary { margin-bottom: 12px; }
 .app .run { padding: 18px 34px 28px; gap: 32px; }
 .app .panel { background: white; }
 .app h1, .app h2, .app h3 { font-family: var(--font-display); text-wrap: balance; }
