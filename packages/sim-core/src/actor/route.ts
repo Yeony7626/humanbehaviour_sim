@@ -15,7 +15,8 @@ export interface LinkLeg { kind: 'stair' | 'elevator'; link: string; from_level:
  * (steps: the actor's stair speed × LOS factor; ramp: free speed × `speed_factor`). `duration_s` is the nominal time.
  */
 export interface CrossLeg { kind: 'steps' | 'ramp'; threshold: string; level: number; at: Pt; length_m: number; speed_factor: number; duration_s: number }
-export type Leg = WalkLeg | LinkLeg | CrossLeg;
+export interface RampLeg { kind: 'ramp-link'; link: string; from_level: number; to_level: number; from: Pt; to: Pt; duration_s: number; length_m: number; speed_factor: number }
+export type Leg = WalkLeg | LinkLeg | CrossLeg | RampLeg;
 export const isCrossLeg = (l: Leg): l is CrossLeg => l.kind === 'steps' || l.kind === 'ramp';
 interface Held { id: string; seg: Seg; mode: 'steps' | 'ramp'; length_m: number; speed_factor: number }
 export interface Route { legs: Leg[]; walk_m: number }
@@ -191,7 +192,7 @@ export class Router {
     const legs: Leg[] = [];
     let cur: Place = from;
     for (const e of path) {
-      if (e.kind !== 'stair' && e.kind !== 'elevator') continue;
+      if (e.kind !== 'stair' && e.kind !== 'elevator' && e.kind !== 'ramp') continue;
       const link = this.sp.plan.vertical_links.find((v) => v.id === e.via)!;
       const stopOf = (node: string) => link.stops.find((s) => node === `stop:${link.id}:${s.level}`)!;
       // Walk to the stop on the current level, ride/climb, continue from the far stop.
@@ -204,7 +205,10 @@ export class Router {
       const length_m = link.type === 'stair' ? link.stair!.length_m : 0;
       // Stair: nominal climb (the sim moves by distance at the actor's stair speed). Elevator: door cycle + travel; the wait is measured at the stop (P4).
       const duration_s = link.type === 'stair' ? length_m / this.stairMps : e.cost_s! - (e.wait_s ?? 0);
-      legs.push({ kind: link.type, link: link.id, from_level: cur.level, to_level, from: sa.point, to: sb.point, duration_s, length_m });
+      if (link.type === 'ramp') {
+        const r = link.ramp!;
+        legs.push({ kind: 'ramp-link', link: link.id, from_level: cur.level, to_level, from: sa.point, to: sb.point, duration_s: r.length_m / (this.walkMps*r.speed_factor), length_m: r.length_m, speed_factor: r.speed_factor });
+      } else legs.push({ kind: link.type, link: link.id, from_level: cur.level, to_level, from: sa.point, to: sb.point, duration_s, length_m });
       cur = { level: to_level, p: sb.point };
     }
     const last = this.walk(cur.level, cur.p, to.p, opts);

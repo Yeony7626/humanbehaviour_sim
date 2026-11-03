@@ -1,8 +1,9 @@
 // Imported plans (spec §11.3 "Import entry"; owner 2026-10-22, D1–D10, step 1): kept in IndexedDB keyed by `plan.hash`
 // (A), so an opened plan is in the picker after a reload. Browser only; a missing IndexedDB (Node tests) keeps nothing.
+import type {PartialRunConfig} from '@behavior-sim/sim-core';
 const DB_NAME = 'behavior-sim-imports', DB_VERSION = 1, STORE = 'plans';
 
-export interface ImportedPlan { hash: string; name: string; file: string; rawPlan: unknown; imported_at: string }
+export interface ImportedPlan { hash: string; name: string; file: string; rawPlan: unknown; imported_at: string;runConfig?:PartialRunConfig;runLabel?:string }
 
 const req = <T>(r: IDBRequest<T>) => new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 

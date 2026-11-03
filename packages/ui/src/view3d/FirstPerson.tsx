@@ -2,12 +2,12 @@
 // standing / walking, 1.20 m seated), level (head pitch 0), along the frame heading (the azimuth centre the replay
 // frame carries; the route lead point is not in frames, A), horizontal FOV 90° (mockup). Walls shaded by height bin
 // (G, all viewers, look-s per m² per 100 person-h), the floor tinted by the floor heat, ceilings by theirs, furniture
-// and structure from the 3D view model, other people at the Replay clock as cylinders, the person's own gaze-kernel
+// and structure from the 3D view model, full-body people at the Replay clock, the person's own gaze-kernel
 // outline (± cut, μ_v ± 2σ_v in its current mode) and a small plan inset. Pick a person from the list or click the inset.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AmbientLight, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute,
-  Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Scene, Shape, ShapeGeometry, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer,
+  AmbientLight, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Float32BufferAttribute,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Scene, Shape, ShapeGeometry, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer,
 } from 'three';
 import { exposureRows, signWalls } from '../gaze/derive';
 import { labelAnchor } from '../layers/plan';
@@ -23,6 +23,7 @@ import { GAZE_REF, INK, PLAN, RAMPS, rampAt, STATE_NAME } from '../view/theme';
 import { fitView, levelBox, toScreen } from '../view/transform';
 import { buildLevelModel } from './model';
 import { buildLevelMeshes, floorGeometry } from './geometry';
+import { People } from './people';
 
 const HFOV = 90;
 const K = defaultGaze();
@@ -67,7 +68,7 @@ export default function FirstPerson({ session, plan, levels, height }: { session
   useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(([e]) => setW(Math.max(320, Math.floor(e.contentRect.width)))); ro.observe(el); return () => ro.disconnect(); }, []);
 
   // Static scene of the level (walls shaded by height bin, floor and ceiling tints, furniture); rebuilt per level / output.
-  const sceneRef = useRef<{ scene: Scene; people: Group; dispose: () => void } | null>(null);
+  const sceneRef = useRef<{ scene: Scene; people: People; dispose: () => void } | null>(null);
   useEffect(() => {
     if (!level || li < 0) return;
     const scene = new Scene();
@@ -145,8 +146,9 @@ export default function FirstPerson({ session, plan, levels, height }: { session
       const bg = new BufferGeometry(); bg.setAttribute('position', new Float32BufferAttribute([ax, ay, zl, bx, by, zl, bx, by, zh, ax, ay, zl, bx, by, zh, ax, ay, zh], 3));
       scene.add(new Mesh(bg, bandMat)); disposables.push(bg);
     }
-    const ppl = new Group(); scene.add(ppl);
-    sceneRef.current = { scene, people: ppl, dispose: () => { for (const d of disposables) d.dispose(); } };
+    const ppl = new People(session.ready?.max_actors ?? 1); scene.add(ppl.mesh);
+    const state = { scene, people: ppl, dispose: () => { state.people.dispose(); for (const d of disposables) d.dispose(); } };
+    sceneRef.current = state;
     return () => { sceneRef.current?.dispose(); sceneRef.current = null; };
   }, [plan, level, li, session]);
 
@@ -162,13 +164,16 @@ export default function FirstPerson({ session, plan, levels, height }: { session
     rendererRef.current = r;
     r.setPixelRatio(window.devicePixelRatio || 1); r.setSize(w, H, true);
     const z0 = buildLevelModel(plan, session.rawPlan, li).z;
-    for (const ch of [...s.people.children]) { s.people.remove(ch); (ch as Mesh).geometry.dispose(); }
-    const pm = new MeshLambertMaterial({ color: 0x5b5a56 });
-    for (const p of people) {
-      if (me.personId !== undefined && p.id === me.personId) continue;
-      const hgt = p.state === 6 ? 1.3 : 1.7, g = new CylinderGeometry(0.22, 0.22, hgt, 16);
-      const m = new Mesh(g, pm); m.rotation.x = Math.PI / 2; m.position.set(p.x, p.y, z0 + hgt / 2); s.people.add(m);
+    const frame = Float32Array.from(session.replay.frame()), count = Math.max(1, Math.floor((frame.length - 2) / 6));
+    if (s.people.mesh.instanceMatrix.count < count) {
+      s.scene.remove(s.people.mesh); s.people.dispose(); s.people = new People(count); s.scene.add(s.people.mesh);
     }
+    // Preserve the first-person view's exclusions without changing the stored replay frame.
+    for (let id = 0, o = 2; o + 5 < frame.length; id++, o += 6) {
+      if (id === me.personId || frame[o + 5] === 4 || frame[o + 5] === 5 || !Number.isFinite(frame[o])) frame[o + 5] = 0;
+    }
+    const elevations: (number | undefined)[] = []; elevations[li] = z0;
+    s.people.update(frame, elevations);
     const eye = me.state === 6 ? 1.2 : 1.6, aspect = w / H;
     const vfov = (2 * Math.atan(Math.tan((HFOV / 2) * (Math.PI / 180)) / aspect) * 180) / Math.PI;
     const cam = new PerspectiveCamera(vfov, aspect, 0.05, 200);

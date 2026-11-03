@@ -22,7 +22,7 @@ interface Pair {
 
 const stationary = (s: number) => s === 6 || s === 7;
 const moving = (s: number) => s === 1 || s === 2;
-const excluded = (s: number) => s === 0 || s === 3 || s === 4 || s === 5;
+const excluded = (s: number) => s === 0 || s === 3 || s === 4 || s === 5 || s === 8;
 const posture = (s: number): Posture => (s === 6 ? 'sitting' : 'standing');
 
 /** |angle between heading h and the direction p → q| ≤ limit [rad]. */

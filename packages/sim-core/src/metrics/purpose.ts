@@ -50,7 +50,7 @@ export function purposeOfEvent(kind: EventKind | undefined): number {
 export function purposeOf(plan: Plan, a: Actor, eventKind?: EventKind): number {
   if (a.state === STATE.inactive) return PURPOSE.none;
   if ((a.script.role ?? 'occupant') === 'visitor') return PURPOSE.visitor;
-  if (a.state === STATE.riding || a.state === STATE.stair || (a.state === STATE.queued && (a.q_kind === Q.elevator || a.q_kind === Q.stair))) return PURPOSE.core;
+  if (a.state === STATE.ramp || a.state === STATE.riding || a.state === STATE.stair || (a.state === STATE.queued && (a.q_kind === Q.elevator || a.q_kind === Q.stair))) return PURPOSE.core;
   const ev = a.event >= 0 ? purposeOfEvent(eventKind) : PURPOSE.none;
   if (ev !== PURPOSE.none) return ev;
   if (a.route_dest < 0) return PURPOSE.out;

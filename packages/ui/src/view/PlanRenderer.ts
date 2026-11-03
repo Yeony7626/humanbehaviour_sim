@@ -94,6 +94,7 @@ export class PlanRenderer {
   view: View = { scale: 24, ox: 0, oy: 0 };
   layers: LayerState = { ...DEFAULT_LAYERS };
   level = 0;
+  compositeLevels: number[] | null = null;
   session: RunSession | null = null;
   plan: Plan | null = null;
   vga = new Map<string, VgaResult>();
@@ -118,6 +119,8 @@ export class PlanRenderer {
   fitScale = 0;
   /** Q tab people as small dark ticks offset from the desk dots (R4-FIX1d). */
   peopleTicks = false;
+  /** Top-down bodies in the production view. Default discs preserve the render harness contract. */
+  pixelPeople = false;
   /** Room labels after the people and overlays (R3-FIX6c). Off on the render-gate page and the 3D drape (their pixels
    *  stay as before); the plan views set it. */
   labelsLast = false;
@@ -150,7 +153,7 @@ export class PlanRenderer {
     const plan = this.plan ?? this.session?.plan, lvl = plan?.levels[this.level];
     if (!plan || !lvl) return undefined;
     const [wx, wy] = toWorld(this.view, x, y);
-    return plan.rooms.find((r) => r.level === lvl.id && inPoly(r.polygon, wx, wy));
+    return plan.rooms.find((r) => (this.compositeLevels?.includes(plan.levels.findIndex(l=>l.id===r.level)) ?? (r.level === lvl.id)) && inPoly(r.polygon, wx, wy));
   }
 
   /** Popover of the room under a canvas point (R2F1): display name, area, peak occupancy over the run set and capacity. */
@@ -189,11 +192,19 @@ export class PlanRenderer {
 
   private dwellCache: { key: string; f: DwellField } | null = null;
 
-  render() {
+  render(overlay = false) {
+    if (this.compositeLevels?.length && !overlay) {
+      const levels = this.compositeLevels, original = this.level;
+      const hits: Hit[] = [], keys: typeof this.roomKey = [];
+      this.compositeLevels = null;
+      for (let i=0;i<levels.length;i++) { this.level=levels[i]; this.render(i>0); hits.push(...this.hits); keys.push(...this.roomKey); }
+      this.level=original; this.compositeLevels=levels; this.hits=hits; this.roomKey=keys;
+      return;
+    }
     const ctx = this.canvas.getContext('2d')!;
     const dpr = this.canvas.width / this.width;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, this.width, this.height);
+    if (!overlay) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, this.width, this.height); }
     const plan = this.plan ?? this.session?.plan;
     if (!plan) return;
     const lvl = plan.levels[this.level];
@@ -293,7 +304,7 @@ export class PlanRenderer {
     if (s?.trajectories && frame.length && L.trails && !this.movement.on) drawTrailsLayer(ctx, v, s.trajectories, this.level, t, L.trailsS, plan);
     // Heading ticks only with the people they belong to (R2F5).
     if (frame.length && L.headings && L.actors && !L.plainPeople) drawHeadings(ctx, v, frame, this.level);
-    if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight, L.plainPeople ? (this.peopleTicks ? { ticks: true } : { plain: true }) : L.field !== 'none' ? { alpha: 0.4 } : {});
+    if (frame.length && L.actors) drawActors(ctx, v, frame, this.level, this.highlight, L.plainPeople ? (this.peopleTicks ? { ticks: true } : { plain: true }) : { pixel: this.pixelPeople, alpha: L.field !== 'none' ? 0.4 : 1 });
     // Labels last (R3-FIX6c): over people, trails and overlays, on a plate-colour halo; pins and callouts stay on top.
     if (L.labels && this.labelsLast) labels();
     this.hits = this.movement.on ? [...movementHits] : [];
@@ -319,10 +330,19 @@ export const TITLE_H = 18;
  *  option · level · scenario · window · seeds · build · date — so the canvas, every PNG and the video say what they are. */
 export function drawTitleStrip(ctx: CanvasRenderingContext2D, w: number, h: number, parts: readonly string[]) {
   ctx.save();
-  ctx.fillStyle = 'rgba(252,252,251,0.96)'; ctx.fillRect(0, h - TITLE_H, w, TITLE_H);
+  ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.fillRect(0, h - TITLE_H, w, TITLE_H);
   ctx.strokeStyle = INK.axis; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h - TITLE_H + 0.5); ctx.lineTo(w, h - TITLE_H + 0.5); ctx.stroke();
   ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.fillStyle = INK.primary;
   const [head, ...rest] = parts;
+  if (w < 600) {
+    // Keep the type readable on narrow drawings. The complete title remains in
+    // the adjacent disclosure and exported PNG footer; never squash its glyphs.
+    const full = parts.filter(Boolean).join(' · ');
+    let concise = full;
+    while (concise.length > 0 && ctx.measureText(`${concise}…`).width > w - 16) concise = concise.slice(0, -1);
+    ctx.fillText(concise.length < full.length ? `${concise.trimEnd()}…` : full, 8, h - 5);
+    ctx.restore(); return;
+  }
   ctx.fillText(head ?? '', 8, h - 5, w * 0.4);
   const hw = Math.min(ctx.measureText(head ?? '').width, w * 0.4);
   ctx.font = '11px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.fillStyle = INK.secondary;

@@ -1,0 +1,1729 @@
+{
+  "schemaVersion": 1,
+  "page": 4,
+  "referenceWidth": 1800,
+  "source": "36472-1._architectural_final.pdf",
+  "status": "provisional-manual-reference",
+  "split": "development",
+  "crop": {
+    "x": 170,
+    "y": 220,
+    "width": 625,
+    "height": 620
+  },
+  "metresPerPixel": 0.02334501,
+  "calibration": {
+    "lengthM": 13.33,
+    "a": [
+      193.0,
+      824.0
+    ],
+    "b": [
+      764.0,
+      824.0
+    ],
+    "description": "Printed overall grid A\u2013D dimension, not paper width; anchors read manually from original drawing."
+  },
+  "rooms": [
+    {
+      "id": "toilet",
+      "name": "Toilet",
+      "points": [
+        [
+          264.5,
+          249.0
+        ],
+        [
+          407.5,
+          249.0
+        ],
+        [
+          407.5,
+          398.0
+        ],
+        [
+          264.5,
+          398.0
+        ]
+      ],
+      "certainty": "clear",
+      "nameSource": "inferred from WC fixtures; no standalone room-name text"
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "points": [
+        [
+          407.5,
+          249.0
+        ],
+        [
+          547.5,
+          249.0
+        ],
+        [
+          547.5,
+          398.0
+        ],
+        [
+          407.5,
+          398.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-north",
+      "name": "Pool Office",
+      "points": [
+        [
+          547.5,
+          249.0
+        ],
+        [
+          768.0,
+          249.0
+        ],
+        [
+          768.0,
+          465.0
+        ],
+        [
+          547.5,
+          465.0
+        ]
+      ],
+      "certainty": "uncertain",
+      "inferredFunctionalBoundary": true,
+      "reason": "West end of south divider is open to secretary; printed name identifies a functional zone, not a closed enclosure."
+    },
+    {
+      "id": "secretary",
+      "name": "Secretary",
+      "points": [
+        [
+          547.5,
+          465.0
+        ],
+        [
+          768.0,
+          465.0
+        ],
+        [
+          768.0,
+          597.0
+        ],
+        [
+          547.5,
+          597.0
+        ]
+      ],
+      "certainty": "uncertain",
+      "inferredFunctionalBoundary": true,
+      "reason": "No continuous wall at southwest boundary to lower pool office; drawn label establishes function but not enclosure."
+    },
+    {
+      "id": "pool-south",
+      "name": "Pool Office",
+      "points": [
+        [
+          189.0,
+          597.0
+        ],
+        [
+          768.0,
+          597.0
+        ],
+        [
+          768.0,
+          811.0
+        ],
+        [
+          189.0,
+          811.0
+        ]
+      ],
+      "certainty": "uncertain",
+      "inferredFunctionalBoundary": true,
+      "reason": "Functional extent is visible, but secretary connection is open; union-space is the closed enclosure."
+    },
+    {
+      "id": "circulation",
+      "name": "Emergency Exit / Corridor / stair landing",
+      "points": [
+        [
+          189.0,
+          249.0
+        ],
+        [
+          264.5,
+          249.0
+        ],
+        [
+          264.5,
+          398.0
+        ],
+        [
+          547.5,
+          398.0
+        ],
+        [
+          547.5,
+          597.0
+        ],
+        [
+          239.5,
+          597.0
+        ],
+        [
+          239.5,
+          463.0
+        ],
+        [
+          189.0,
+          463.0
+        ]
+      ],
+      "certainty": "clear",
+      "includes": "Stair flight and landing; elevator shaft excluded. The room labels describe connected zones, not independent enclosed rooms."
+    },
+    {
+      "id": "office-suite-union",
+      "name": "Both Pool Offices + Secretary (connected enclosure)",
+      "points": [
+        [
+          547.5,
+          249.0
+        ],
+        [
+          768.0,
+          249.0
+        ],
+        [
+          768.0,
+          811.0
+        ],
+        [
+          189.0,
+          811.0
+        ],
+        [
+          189.0,
+          597.0
+        ],
+        [
+          547.5,
+          597.0
+        ]
+      ],
+      "certainty": "clear",
+      "evaluationOnly": true,
+      "replaces": [
+        "pool-north",
+        "secretary",
+        "pool-south"
+      ],
+      "reason": "Both horizontal dividers stop short of the west wall, connecting all three functional labels. Use this union for strict enclosure recall; do not double-count the three uncertain functional subzones."
+    }
+  ],
+  "walls": [
+    {
+      "id": "wall-01",
+      "a": [
+        189.0,
+        249.0
+      ],
+      "b": [
+        203.5,
+        249.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-02",
+      "a": [
+        259.5,
+        249.0
+      ],
+      "b": [
+        768.0,
+        249.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-03",
+      "a": [
+        189.0,
+        249.0
+      ],
+      "b": [
+        189.0,
+        811.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-04",
+      "a": [
+        768.0,
+        249.0
+      ],
+      "b": [
+        768.0,
+        811.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-05",
+      "a": [
+        189.0,
+        811.0
+      ],
+      "b": [
+        768.0,
+        811.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-06",
+      "a": [
+        264.5,
+        249.0
+      ],
+      "b": [
+        264.5,
+        398.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-07",
+      "a": [
+        407.5,
+        249.0
+      ],
+      "b": [
+        407.5,
+        398.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-08",
+      "a": [
+        264.5,
+        398.0
+      ],
+      "b": [
+        371.5,
+        398.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-09",
+      "a": [
+        407.5,
+        398.0
+      ],
+      "b": [
+        511.5,
+        398.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-10",
+      "a": [
+        547.5,
+        249.0
+      ],
+      "b": [
+        547.5,
+        490.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-11",
+      "a": [
+        547.5,
+        554.5
+      ],
+      "b": [
+        547.5,
+        597.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-12",
+      "a": [
+        621.5,
+        465.0
+      ],
+      "b": [
+        768.0,
+        465.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-13",
+      "a": [
+        239.5,
+        463.0
+      ],
+      "b": [
+        407.5,
+        463.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-14",
+      "a": [
+        189.0,
+        463.0
+      ],
+      "b": [
+        202.5,
+        463.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-15",
+      "a": [
+        239.5,
+        463.0
+      ],
+      "b": [
+        239.5,
+        597.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-16",
+      "a": [
+        189.0,
+        597.0
+      ],
+      "b": [
+        547.5,
+        597.0
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "wall-17",
+      "a": [
+        621.5,
+        597.0
+      ],
+      "b": [
+        768.0,
+        597.0
+      ],
+      "certainty": "clear"
+    }
+  ],
+  "furniture": [
+    {
+      "id": "office-desk",
+      "kind": "desk",
+      "points": [
+        [
+          455.5,
+          285.5
+        ],
+        [
+          475.0,
+          285.5
+        ],
+        [
+          475.0,
+          297.0
+        ],
+        [
+          520.0,
+          297.0
+        ],
+        [
+          520.0,
+          254.0
+        ],
+        [
+          545.0,
+          254.0
+        ],
+        [
+          545.0,
+          327.0
+        ],
+        [
+          455.5,
+          327.0
+        ]
+      ],
+      "stationCount": 1,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-north-west",
+      "kind": "desk-group",
+      "points": [
+        [
+          551.0,
+          253.5
+        ],
+        [
+          576.5,
+          253.5
+        ],
+        [
+          576.5,
+          296.5
+        ],
+        [
+          606.5,
+          296.5
+        ],
+        [
+          606.5,
+          339.0
+        ],
+        [
+          576.5,
+          339.0
+        ],
+        [
+          576.5,
+          382.5
+        ],
+        [
+          551.0,
+          382.5
+        ]
+      ],
+      "stationCount": 2,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-north-east",
+      "kind": "desk-group",
+      "points": [
+        [
+          738.0,
+          253.5
+        ],
+        [
+          764.0,
+          253.5
+        ],
+        [
+          764.0,
+          382.0
+        ],
+        [
+          738.0,
+          382.0
+        ],
+        [
+          738.0,
+          339.0
+        ],
+        [
+          708.0,
+          339.0
+        ],
+        [
+          708.0,
+          296.5
+        ],
+        [
+          738.0,
+          296.5
+        ]
+      ],
+      "stationCount": 2,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-north-south",
+      "kind": "desk-group",
+      "points": [
+        [
+          669.5,
+          407.0
+        ],
+        [
+          712.5,
+          407.0
+        ],
+        [
+          712.5,
+          437.0
+        ],
+        [
+          756.0,
+          437.0
+        ],
+        [
+          756.0,
+          462.0
+        ],
+        [
+          627.0,
+          462.0
+        ],
+        [
+          627.0,
+          437.0
+        ],
+        [
+          669.5,
+          437.0
+        ]
+      ],
+      "stationCount": 2,
+      "certainty": "clear"
+    },
+    {
+      "id": "secretary-desk",
+      "kind": "desk",
+      "points": [
+        [
+          656.5,
+          494.0
+        ],
+        [
+          697.5,
+          494.0
+        ],
+        [
+          697.5,
+          512.5
+        ],
+        [
+          686.5,
+          512.5
+        ],
+        [
+          686.5,
+          567.0
+        ],
+        [
+          730.5,
+          567.0
+        ],
+        [
+          730.5,
+          592.0
+        ],
+        [
+          656.5,
+          592.0
+        ]
+      ],
+      "stationCount": 1,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-south-nw",
+      "kind": "desk-group",
+      "points": [
+        [
+          202.0,
+          602.0
+        ],
+        [
+          331.0,
+          602.0
+        ],
+        [
+          331.0,
+          627.5
+        ],
+        [
+          287.5,
+          627.5
+        ],
+        [
+          287.5,
+          657.0
+        ],
+        [
+          244.5,
+          657.0
+        ],
+        [
+          244.5,
+          627.5
+        ],
+        [
+          202.0,
+          627.5
+        ]
+      ],
+      "stationCount": 2,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-south-ne",
+      "kind": "desk-group",
+      "points": [
+        [
+          627.0,
+          602.0
+        ],
+        [
+          756.0,
+          602.0
+        ],
+        [
+          756.0,
+          627.0
+        ],
+        [
+          712.5,
+          627.0
+        ],
+        [
+          712.5,
+          653.5
+        ],
+        [
+          669.5,
+          653.5
+        ],
+        [
+          669.5,
+          627.0
+        ],
+        [
+          627.0,
+          627.0
+        ]
+      ],
+      "stationCount": 2,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-south-west",
+      "kind": "desk-group",
+      "points": [
+        [
+          194.0,
+          678.0
+        ],
+        [
+          219.0,
+          678.0
+        ],
+        [
+          219.0,
+          721.0
+        ],
+        [
+          249.0,
+          721.0
+        ],
+        [
+          249.0,
+          764.0
+        ],
+        [
+          219.0,
+          764.0
+        ],
+        [
+          219.0,
+          807.0
+        ],
+        [
+          194.0,
+          807.0
+        ]
+      ],
+      "stationCount": 2,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-south-middle-west",
+      "kind": "desk-group",
+      "points": [
+        [
+          369.0,
+          687.5
+        ],
+        [
+          411.5,
+          687.5
+        ],
+        [
+          411.5,
+          717.0
+        ],
+        [
+          455.0,
+          717.0
+        ],
+        [
+          455.0,
+          768.0
+        ],
+        [
+          411.5,
+          768.0
+        ],
+        [
+          411.5,
+          799.0
+        ],
+        [
+          369.0,
+          799.0
+        ],
+        [
+          369.0,
+          768.0
+        ],
+        [
+          326.0,
+          768.0
+        ],
+        [
+          326.0,
+          717.0
+        ],
+        [
+          369.0,
+          717.0
+        ]
+      ],
+      "stationCount": 4,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-south-middle-east",
+      "kind": "desk-group",
+      "points": [
+        [
+          540.5,
+          687.5
+        ],
+        [
+          583.0,
+          687.5
+        ],
+        [
+          583.0,
+          717.0
+        ],
+        [
+          626.5,
+          717.0
+        ],
+        [
+          626.5,
+          768.0
+        ],
+        [
+          583.0,
+          768.0
+        ],
+        [
+          583.0,
+          799.0
+        ],
+        [
+          540.5,
+          799.0
+        ],
+        [
+          540.5,
+          768.0
+        ],
+        [
+          497.5,
+          768.0
+        ],
+        [
+          497.5,
+          717.0
+        ],
+        [
+          540.5,
+          717.0
+        ]
+      ],
+      "stationCount": 4,
+      "certainty": "clear"
+    },
+    {
+      "id": "pool-south-east",
+      "kind": "desk-group",
+      "points": [
+        [
+          738.0,
+          678.0
+        ],
+        [
+          764.0,
+          678.0
+        ],
+        [
+          764.0,
+          807.0
+        ],
+        [
+          738.0,
+          807.0
+        ],
+        [
+          738.0,
+          764.0
+        ],
+        [
+          708.5,
+          764.0
+        ],
+        [
+          708.5,
+          721.0
+        ],
+        [
+          738.0,
+          721.0
+        ]
+      ],
+      "stationCount": 2,
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-01",
+      "kind": "chair",
+      "points": [
+        [
+          481.0,
+          257.5
+        ],
+        [
+          513.0,
+          257.5
+        ],
+        [
+          513.0,
+          291.5
+        ],
+        [
+          481.0,
+          291.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-02",
+      "kind": "chair",
+      "points": [
+        [
+          522.5,
+          332.0
+        ],
+        [
+          546.5,
+          332.0
+        ],
+        [
+          546.5,
+          356.0
+        ],
+        [
+          522.5,
+          356.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-03",
+      "kind": "chair",
+      "points": [
+        [
+          581.5,
+          255.5
+        ],
+        [
+          613.5,
+          255.5
+        ],
+        [
+          613.5,
+          288.5
+        ],
+        [
+          581.5,
+          288.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-04",
+      "kind": "chair",
+      "points": [
+        [
+          701.0,
+          255.5
+        ],
+        [
+          733.0,
+          255.5
+        ],
+        [
+          733.0,
+          288.5
+        ],
+        [
+          701.0,
+          288.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-05",
+      "kind": "chair",
+      "points": [
+        [
+          581.5,
+          347.0
+        ],
+        [
+          613.5,
+          347.0
+        ],
+        [
+          613.5,
+          380.0
+        ],
+        [
+          581.5,
+          380.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-06",
+      "kind": "chair",
+      "points": [
+        [
+          701.0,
+          347.0
+        ],
+        [
+          733.0,
+          347.0
+        ],
+        [
+          733.0,
+          380.0
+        ],
+        [
+          701.0,
+          380.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-07",
+      "kind": "chair",
+      "points": [
+        [
+          628.0,
+          397.0
+        ],
+        [
+          662.0,
+          397.0
+        ],
+        [
+          662.0,
+          431.0
+        ],
+        [
+          628.0,
+          431.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-08",
+      "kind": "chair",
+      "points": [
+        [
+          720.5,
+          397.0
+        ],
+        [
+          754.5,
+          397.0
+        ],
+        [
+          754.5,
+          431.0
+        ],
+        [
+          720.5,
+          431.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-09",
+      "kind": "chair",
+      "points": [
+        [
+          692.0,
+          527.5
+        ],
+        [
+          727.0,
+          527.5
+        ],
+        [
+          727.0,
+          559.5
+        ],
+        [
+          692.0,
+          559.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-10",
+      "kind": "chair",
+      "points": [
+        [
+          622.5,
+          547.0
+        ],
+        [
+          652.5,
+          547.0
+        ],
+        [
+          652.5,
+          579.0
+        ],
+        [
+          622.5,
+          579.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-11",
+      "kind": "chair",
+      "points": [
+        [
+          202.0,
+          633.0
+        ],
+        [
+          236.0,
+          633.0
+        ],
+        [
+          236.0,
+          667.0
+        ],
+        [
+          202.0,
+          667.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-12",
+      "kind": "chair",
+      "points": [
+        [
+          296.0,
+          633.0
+        ],
+        [
+          330.0,
+          633.0
+        ],
+        [
+          330.0,
+          667.0
+        ],
+        [
+          296.0,
+          667.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-13",
+      "kind": "chair",
+      "points": [
+        [
+          627.5,
+          627.5
+        ],
+        [
+          661.5,
+          627.5
+        ],
+        [
+          661.5,
+          661.5
+        ],
+        [
+          627.5,
+          661.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-14",
+      "kind": "chair",
+      "points": [
+        [
+          721.0,
+          627.5
+        ],
+        [
+          755.0,
+          627.5
+        ],
+        [
+          755.0,
+          661.5
+        ],
+        [
+          721.0,
+          661.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-15",
+      "kind": "chair",
+      "points": [
+        [
+          223.0,
+          679.5
+        ],
+        [
+          257.0,
+          679.5
+        ],
+        [
+          257.0,
+          713.5
+        ],
+        [
+          223.0,
+          713.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-16",
+      "kind": "chair",
+      "points": [
+        [
+          330.0,
+          683.0
+        ],
+        [
+          364.0,
+          683.0
+        ],
+        [
+          364.0,
+          717.0
+        ],
+        [
+          330.0,
+          717.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-17",
+      "kind": "chair",
+      "points": [
+        [
+          418.0,
+          683.0
+        ],
+        [
+          452.0,
+          683.0
+        ],
+        [
+          452.0,
+          717.0
+        ],
+        [
+          418.0,
+          717.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-18",
+      "kind": "chair",
+      "points": [
+        [
+          502.5,
+          683.0
+        ],
+        [
+          536.5,
+          683.0
+        ],
+        [
+          536.5,
+          717.0
+        ],
+        [
+          502.5,
+          717.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-19",
+      "kind": "chair",
+      "points": [
+        [
+          590.0,
+          683.0
+        ],
+        [
+          624.0,
+          683.0
+        ],
+        [
+          624.0,
+          717.0
+        ],
+        [
+          590.0,
+          717.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-20",
+      "kind": "chair",
+      "points": [
+        [
+          700.5,
+          679.5
+        ],
+        [
+          734.5,
+          679.5
+        ],
+        [
+          734.5,
+          713.5
+        ],
+        [
+          700.5,
+          713.5
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-21",
+      "kind": "chair",
+      "points": [
+        [
+          223.0,
+          771.0
+        ],
+        [
+          257.0,
+          771.0
+        ],
+        [
+          257.0,
+          805.0
+        ],
+        [
+          223.0,
+          805.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-22",
+      "kind": "chair",
+      "points": [
+        [
+          330.0,
+          767.0
+        ],
+        [
+          364.0,
+          767.0
+        ],
+        [
+          364.0,
+          801.0
+        ],
+        [
+          330.0,
+          801.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-23",
+      "kind": "chair",
+      "points": [
+        [
+          418.0,
+          767.0
+        ],
+        [
+          452.0,
+          767.0
+        ],
+        [
+          452.0,
+          801.0
+        ],
+        [
+          418.0,
+          801.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-24",
+      "kind": "chair",
+      "points": [
+        [
+          502.5,
+          767.0
+        ],
+        [
+          536.5,
+          767.0
+        ],
+        [
+          536.5,
+          801.0
+        ],
+        [
+          502.5,
+          801.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-25",
+      "kind": "chair",
+      "points": [
+        [
+          590.0,
+          767.0
+        ],
+        [
+          624.0,
+          767.0
+        ],
+        [
+          624.0,
+          801.0
+        ],
+        [
+          590.0,
+          801.0
+        ]
+      ],
+      "certainty": "clear"
+    },
+    {
+      "id": "seat-26",
+      "kind": "chair",
+      "points": [
+        [
+          700.5,
+          771.0
+        ],
+        [
+          734.5,
+          771.0
+        ],
+        [
+          734.5,
+          805.0
+        ],
+        [
+          700.5,
+          805.0
+        ]
+      ],
+      "certainty": "clear"
+    }
+  ],
+  "negativeRegions": [
+    {
+      "id": "negative-01",
+      "kind": "room-description-table",
+      "points": [
+        [
+          210.0,
+          296.5
+        ],
+        [
+          245.0,
+          296.5
+        ],
+        [
+          245.0,
+          314.5
+        ],
+        [
+          210.0,
+          314.5
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-02",
+      "kind": "room-description-table",
+      "points": [
+        [
+          332.0,
+          327.0
+        ],
+        [
+          367.0,
+          327.0
+        ],
+        [
+          367.0,
+          345.0
+        ],
+        [
+          332.0,
+          345.0
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-03",
+      "kind": "room-description-table",
+      "points": [
+        [
+          443.0,
+          358.5
+        ],
+        [
+          478.0,
+          358.5
+        ],
+        [
+          478.0,
+          377.0
+        ],
+        [
+          443.0,
+          377.0
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-04",
+      "kind": "room-description-table",
+      "points": [
+        [
+          636.0,
+          349.0
+        ],
+        [
+          671.0,
+          349.0
+        ],
+        [
+          671.0,
+          367.5
+        ],
+        [
+          636.0,
+          367.5
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-05",
+      "kind": "room-description-table",
+      "points": [
+        [
+          607.5,
+          499.5
+        ],
+        [
+          642.5,
+          499.5
+        ],
+        [
+          642.5,
+          517.5
+        ],
+        [
+          607.5,
+          517.5
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-06",
+      "kind": "room-description-table",
+      "points": [
+        [
+          255.0,
+          529.0
+        ],
+        [
+          290.0,
+          529.0
+        ],
+        [
+          290.0,
+          547.5
+        ],
+        [
+          255.0,
+          547.5
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-07",
+      "kind": "room-description-table",
+      "points": [
+        [
+          489.0,
+          563.0
+        ],
+        [
+          524.0,
+          563.0
+        ],
+        [
+          524.0,
+          581.5
+        ],
+        [
+          489.0,
+          581.5
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-08",
+      "kind": "room-description-table",
+      "points": [
+        [
+          415.5,
+          653.5
+        ],
+        [
+          450.5,
+          653.5
+        ],
+        [
+          450.5,
+          672.0
+        ],
+        [
+          415.5,
+          672.0
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    },
+    {
+      "id": "negative-09",
+      "kind": "elevator-shaft",
+      "points": [
+        [
+          192.5,
+          464.0
+        ],
+        [
+          236.5,
+          464.0
+        ],
+        [
+          236.5,
+          593.0
+        ],
+        [
+          192.5,
+          593.0
+        ]
+      ],
+      "expectation": "not-room-not-furniture"
+    }
+  ],
+  "evaluation": {
+    "wallToleranceM": 0.12,
+    "furnitureScope": "Exhaustive recognizable occupied-desk groups and seat footprints; cabinets, bathroom fixtures and small loose objects are unscored. Desk groups are one footprint each with stationCount.",
+    "roomScope": "Named functional spaces, with visible door openings closed across their thresholds for polygon extent. Connected exit/corridor/stair landing is one circulation space; stair and lift are not separate rooms.",
+    "uncertaintyPolicy": "Do not score certainty=uncertain or inferredFunctionalBoundary=true room boundaries. Furniture boundary tolerance is approximate; use overlap, not vertex equality."
+  },
+  "notes": [
+    "Independently annotated by an agent from original 3600px-wide PDF raster. Detector outputs were not consulted. This is a provisional evaluation reference, not an owner-approved annotation or phase gate.",
+    "All coordinates are global page pixels at referenceWidth 1800. Polygon points are boundary centreline approximations; furniture polygons approximate actual drawn footprints.",
+    "Windows are non-passable boundaries and are included in major wall segments. Exterior spiral stair, dimension strings, room-description tables, hatches and title sheet content are outside room/furniture scope.",
+    "Room names are transcribed from printed labels. Office 10 m\u00b2 and other printed areas are not used as exact geometry areas.",
+    "Page 6 is another floor of the same building and is not evidence of generalization to unrelated projects or scanned PDFs."
+  ]
+}

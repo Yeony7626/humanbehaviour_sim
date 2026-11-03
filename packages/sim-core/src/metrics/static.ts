@@ -29,7 +29,7 @@ export function staticMetrics(plan: Plan, spatial: { grids: WalkGrid[] }): Stati
     return ds.length ? Math.min(...ds) : null;
   };
   const stops = (level: string, type?: 'stair' | 'elevator') =>
-    plan.vertical_links.filter((v) => !type || v.type === type).flatMap((v) => v.stops.filter((s) => s.level === level));
+    plan.vertical_links.filter((v) => v.type !== 'ramp' && (!type || v.type === type)).flatMap((v) => v.stops.filter((s) => s.level === level));
 
   const area_schedule: StaticMetrics['area_schedule'] = {};
   for (const r of plan.rooms) {

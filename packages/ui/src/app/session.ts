@@ -42,6 +42,8 @@ export class RunSession {
   acc: AccSample[] = [];
   series: StatePoint[] = [];
   record: RunRecord | null = null;
+  /** Restore verifies evidence before any local archive can be replaced. */
+  persistReplayEvidence = true;
   /** P6 animated flow: directional flow grid + trips, and the 1 s trajectory store of this (replay) run. */
   movement: MovementRecord | null = null;
   trajectories: TrajectoryStore | null = null;
@@ -77,7 +79,7 @@ export class RunSession {
           const o = i * stride, t = m.buffer[o];
           if (t - this.lastSeries < SERIES_EVERY_S - 1e-6) continue;
           this.lastSeries = t;
-          const byState = new Array(8).fill(0);
+          const byState = new Array(9).fill(0);
           for (let k = o + 2; k < o + stride; k += 6) byState[m.buffer[k + 5]]++;
           byState[0] = 0;
           this.series.push({ t_s: t, byState });
@@ -129,6 +131,10 @@ export class RunSession {
       this.replay.follow(false);
       this.record = { ...(record as RunRecord), started_at: started, finished_at: new Date().toISOString() };
       this.set({ phase: 'done', message: 'done' });
+      if(this.persistReplayEvidence&&this.plan.vertical_links.some(link=>link.type==='ramp')&&typeof indexedDB!=='undefined') {
+        try { const {captureReplayArtifact,saveReplayArtifact}=await import('../export/replayArtifact');await saveReplayArtifact(captureReplayArtifact(this)); }
+        catch(error) { this.record.warnings.push('Replay evidence could not be saved locally: '+String(error)); }
+      }
       return this.record;
     } catch (e) {
       this.analysing = false;

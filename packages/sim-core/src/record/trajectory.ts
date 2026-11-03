@@ -16,7 +16,7 @@ export interface TrajectoryStore {
   dwell: { n: number; id: Uint16Array; x: Float32Array; y: Float32Array; lv: Uint8Array; st: Uint8Array; pur: Uint8Array; t0: Float32Array; t1: Float32Array };
 }
 
-const TRANSIT = (s: number) => s >= 1 && s <= 5;
+const TRANSIT = (s: number) => (s >= 1 && s <= 5) || s === 8;
 const DWELL = (s: number) => s === 6 || s === 7;
 
 class Grow<T extends Float32Array | Uint32Array | Uint16Array | Uint8Array> {

@@ -2,6 +2,7 @@
 export type Posture = 'sitting' | 'standing';
 
 export type EventRecord =
+  | { kind: 'ramp_traversal'; link: string; actor: number; from_level: string; to_level: string; t0: number; t1: number; length_m: number }
   | { kind: 'door_crossing'; door: string; actor: number; t: number; dir: 'ab' | 'ba' }
   | { kind: 'dwell'; actor: number; room: string; target?: string; /** step 3 (§9): a programme-zone dwell */ zone?: string; t0: number; t1: number; posture: Posture }
   | { kind: 'occupancy'; room: string; t: number; n: number }

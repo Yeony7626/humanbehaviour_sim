@@ -5,7 +5,7 @@ import { stopNode, type LinkEdge } from './vertical';
 
 export interface GraphNode { id: string; kind: 'room' | 'outside' | 'stop'; level: string }
 /** `hold_s`: a steps / ramp threshold's traversal time at the nominal speed, added to the edge cost (§1.2; absent otherwise). */
-export interface GraphEdge { a: string; b: string; kind: 'door' | 'stop' | 'stair' | 'elevator'; via: string; cost_s?: number; wait_s?: number; hold_s?: number }
+export interface GraphEdge { a: string; b: string; kind: 'door' | 'stop' | 'stair' | 'elevator' | 'ramp'; via: string; cost_s?: number; wait_s?: number; hold_s?: number }
 export interface RoomGraph { nodes: GraphNode[]; edges: GraphEdge[] }
 
 export const outsideNode = (entranceId: string) => `outside:${entranceId}`;

@@ -170,7 +170,7 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
   if (o.conventions && o.targets) {
     // Furniture (desks) as 0.5 px light outlines, 1.2 × 0.7 m (A: no desk orientation in contract 1, drawn along x).
     ctx.strokeStyle = PLAN.furniture; ctx.lineWidth = WALL_PX.furniture;
-    for (const t of plan.targets.filter((x) => x.level === levelId && x.type === 'desk')) { const [x, y] = S(t.point[0] - 0.6, t.point[1] + 0.35); ctx.strokeRect(x, y, 1.2 * v.scale, 0.7 * v.scale); }
+    for (const t of plan.targets.filter((x) => x.level === levelId && x.type === 'desk' && !/^(?:(pdf|native)-estimated-|revit-approach-)/.test(x.id))) { const [x, y] = S(t.point[0] - 0.6, t.point[1] + 0.35); ctx.strokeRect(x, y, 1.2 * v.scale, 0.7 * v.scale); }
   }
   ctx.font = `11px ${FONT}`;
   const placed: Rect[] = [];

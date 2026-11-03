@@ -1,6 +1,6 @@
 // Contract 4 — run record (spec §4). `started_at` / `finished_at` are UI-clock fields the adapter fills in.
 export interface RunRecord {
-  record_version: '1.0';
+  record_version: '1.0' | '1.1';
   run_id: string;
   plan: { id: string; hash: string };
   config: { id?: string; hash: string };

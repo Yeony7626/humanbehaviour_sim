@@ -1,0 +1,4 @@
+addin/bin/
+addin/obj/
+__pycache__/
+bridge/__pycache__/

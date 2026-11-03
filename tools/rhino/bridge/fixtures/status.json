@@ -1,0 +1,21 @@
+{
+  "protocol": "behavior-sim-rhino/1",
+  "application": "Rhino",
+  "applicationVersion": "8.test",
+  "document": {
+    "id": "rhino-document-42",
+    "name": "Bridge test.3dm",
+    "unitSystem": "Millimeters"
+  },
+  "floors": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "L00",
+      "elevationM": 0.0,
+      "roomCount": 2,
+      "furnitureCount": 2
+    }
+  ],
+  "ready": true,
+  "diagnostics": []
+}

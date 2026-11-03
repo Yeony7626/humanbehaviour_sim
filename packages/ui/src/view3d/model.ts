@@ -172,7 +172,7 @@ export function coreBlocks(plan: Plan, levelId: string, ftf: number): Prism[] {
   const out: Prism[] = [];
   const seenRooms = new Set<string>();
   for (const l of plan.vertical_links) for (const s of l.stops) {
-    if (s.level !== levelId) continue;
+    if (s.level !== levelId || (l.type as string) === 'ramp') continue;
     const room = plan.rooms.find((r) => r.id === s.room);
     if (l.type === 'stair') {
       if (room && room.tag === 'stair') {
@@ -233,7 +233,8 @@ export function buildLevelModel(plan: Plan, raw: unknown, index: number): LevelM
     const { h, kind } = obstacleHeight({ ...o, kind: o.kind ?? o.category }, ftf);
     furniture.push({ id: o.id ?? '', polygon: poly, z0: Math.max(0, Math.min(o.bottom_m ?? 0, h)), z1: h, kind: glazed ? 'glass' : kind });
   }
-  const chairs = plan.targets.filter((t) => t.level === lv.id && (t.type === 'desk' || t.type === 'seat')).map((t) => t.point);
+  // Imported programme estimates locate actors; source footprints provide the furniture.
+  const chairs = plan.targets.filter((t) => t.level === lv.id && (t.type === 'desk' || t.type === 'seat') && !/^(?:(pdf|native)-estimated-|revit-approach-)/.test(t.id)).map((t) => t.point);
   const cores = coreBlocks(plan, lv.id, ftf);
   const pts = rooms.flatMap((r) => r.polygon).concat(cores.flatMap((c) => c.polygon));
   const bbox = pts.length

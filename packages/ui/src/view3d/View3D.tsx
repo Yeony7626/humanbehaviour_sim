@@ -1,10 +1,11 @@
+import {nativeGroundTriangles} from './nativeGround';
 // 3D view of the current plan (P6 scope addition "3D browser view"; decisions rows "Real plan supplied" (3D "Both") and
 // "ARCH540 3D model"): levels stacked at their elevations, walls to the 2.75 m ceiling with door openings, glass,
 // furniture blocks, chairs, full-height cores, people at the replay playhead, and the 2D evidence draped on the floor.
 // Orbit / pan / zoom; plan and axon presets; parallel or perspective projection; the App's level selector isolates a
 // level. Renders on demand (camera change, playhead change, layer change), so an idle view costs nothing.
 import { holdVisible } from '../app/flow/clock';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Color, OrthographicCamera, PerspectiveCamera, Vector3, WebGLRenderer, type Sprite } from 'three';
 import { frameAt, purposeAt, type Plan } from '@behavior-sim/sim-core';
 import { referenceCores } from '../drawing/referenceCores';
@@ -59,6 +60,7 @@ interface Ctx {
 }
 
 export default function View3D(props: View3DProps) {
+  const hasNativeGround=useMemo(()=>nativeGroundTriangles(props.plan??props.session.rawPlan).length>0,[props.plan,props.session.rawPlan]);
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const ctx = useRef<Ctx | null>(null);
   const propsRef = useRef(props); propsRef.current = props;
@@ -336,7 +338,7 @@ export default function View3D(props: View3DProps) {
         <button onClick={png}>3D PNG</button>
           <label><input type="checkbox" checked={wallCut} onChange={e=>setWallCut(e.target.checked)} /> Cutaway walls</label>
         <span className="muted">{info} · drag = orbit · right-drag = pan · wheel = zoom</span>
-        <span className="caption3d">{referenceCores(props.plan ?? session.plan, (props.plan ?? session.plan).levels[0]?.id ?? '') ? 'Core locations traced from the source plan; stair treads schematic.' : 'Core footprints without source geometry are schematic.'}{(props.plan ?? session.plan).levels.length>1 ? ' Stair preference counts the represented levels only.' : ''}</span>
+        <span className="caption3d">{hasNativeGround ? 'Green translucent native surfaces retain actual source Z within the ground review band; room drapes are datum references, not proof of walkability. ' : ''}{referenceCores(props.plan ?? session.plan, (props.plan ?? session.plan).levels[0]?.id ?? '') ? 'Core locations traced from the source plan; stair treads schematic.' : 'Core footprints without source geometry are schematic.'}{(props.plan ?? session.plan).levels.length>1 ? ' Stair preference counts the represented levels only.' : ''}</span>
       </div>
       <div ref={box} className={`view3d-box${flash ? ' flash' : ''}`} onAnimationEnd={() => setFlash(0)}><canvas ref={cv} />{props.overlay}</div>
     </div>

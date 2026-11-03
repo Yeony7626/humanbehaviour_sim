@@ -45,17 +45,17 @@ export function ChartFrame(props: {
           {props.subtitle && <p className="sub">{props.subtitle}</p>}
         </div>
         <div className="chart-actions">
-          <button className="ghost" onClick={() => setShowTable(!showTable)}>{showTable ? 'chart' : 'table'}</button>
+          <button className="ghost" aria-label={`Table view of the ${props.title} chart`} aria-pressed={showTable} onClick={() => setShowTable(!showTable)}>{showTable ? 'chart' : 'table'}</button>
           {showTable
-            ? <button className="ghost" onClick={() => downloadText(`${props.fileName}.csv`, toCsv(props.table.head, props.table.rows))} title="Download this table as CSV">CSV</button>
-            : <button className="ghost" onClick={download} title="Download this chart as SVG">SVG</button>}
+            ? <button className="ghost" aria-label={`Download ${props.title} as CSV`} onClick={() => downloadText(`${props.fileName}.csv`, toCsv(props.table.head, props.table.rows))} title="Download this table as CSV">CSV</button>
+            : <button className="ghost" aria-label={`Download ${props.title} as SVG`} onClick={download} title="Download this chart as SVG">SVG</button>}
         </div>
       </header>
       {props.legend && props.legend.length > 1 && (
         <div className="legend">{props.legend.map((l, i) => <span key={`${l.name}-${i}`}><i style={{ background: l.colour }} />{l.name}</span>)}</div>
       )}
       {showTable ? (
-        <div className="table-wrap"><table><thead><tr>{props.table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <div className="table-wrap"><table aria-label={props.title}><thead><tr>{props.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>{props.table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{typeof c === 'number' ? fmt(c) : c}</td>)}</tr>)}</tbody></table></div>
       ) : props.children(svgRef)}
     </section>
@@ -67,7 +67,7 @@ export { fmt };
 
 export function YAxis({ ticks, y, x0, x1, label }: { ticks: number[]; y: (v: number) => number; x0: number; x1: number; label?: (v: number) => string }) {
   return (
-    <g fontFamily={FONT} fontSize={10} fill={INK.muted}>
+    <g fontFamily={FONT} fontSize={10} fill={INK.secondary}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x0} x2={x1} y1={y(t)} y2={y(t)} stroke={t === 0 ? INK.axis : INK.grid} strokeWidth={1} />
@@ -83,7 +83,7 @@ export function TimeAxis({ t0, t1, x, y, start }: { t0: number; t1: number; x: (
   const ticks: number[] = [];
   for (let s = Math.ceil((start + t0) / step) * step; s <= start + t1; s += step) ticks.push(s - start);
   return (
-    <g fontFamily={FONT} fontSize={10} fill={INK.muted}>
+    <g fontFamily={FONT} fontSize={10} fill={INK.secondary}>
       {ticks.map((t) => <text key={t} x={x(t)} y={y + 14} textAnchor="middle">{hhmm(start + t)}</text>)}
     </g>
   );

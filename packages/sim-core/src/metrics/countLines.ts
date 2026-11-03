@@ -60,7 +60,7 @@ export function createCountLines(plan: Plan): CountLines {
       if (!px || px.length !== M) { px = new Float64Array(M).fill(NaN); py = new Float64Array(M); pl = new Float64Array(M); }
       const bin = Math.floor(t_s / COUNT_BIN_S + 1e-9);
       for (let i = 0; i < M; i++) {
-        const o = 2 + 6 * i, x = frame[o], y = frame[o + 1], lv = frame[o + 2];
+        const o = 2 + 6 * i, x = frame[o + 5] === 8 ? NaN : frame[o], y = frame[o + 1], lv = frame[o + 2];
         const x0 = px[i], y0 = py![i], l0 = pl![i];
         if (!Number.isNaN(x) && !Number.isNaN(x0) && lv === l0 && drawn.length) {
           for (const a of drawn) {

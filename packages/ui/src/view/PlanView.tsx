@@ -34,6 +34,7 @@ export function focusView(points: readonly (readonly [number, number])[], w: num
 export function PlanView(props: {
   session: RunSession; level: number; layers: LayerState; highlightRoom: string | null; vga: Map<string, VgaResult>;
   version: number; onLegend?: (l: Legend) => void; register?: (level: number, r: PlanRenderer | null) => void; height: number;
+  compositeLevels?: number[];
   design?: DesignOverlay; focus?: Focus | null;
   /** Animated flow layers (drawn while `flowOn`). */
   flow?: FlowController; flowOn?: boolean;
@@ -64,6 +65,7 @@ export function PlanView(props: {
   const { session, level } = props;
   const planRef = useRef(props.plan); planRef.current = props.plan;
   const planNow = (): RunSession['plan'] => planRef.current ?? session.plan;
+  const showsLevel=(id:string)=>props.compositeLevels ? props.compositeLevels.some(i=>planNow().levels[i]?.id===id) : planNow().levels[level]?.id===id;
   const tips = usePlanTips();
   const tipsRef = useRef(tips); tipsRef.current = tips;
   const pickRef = useRef(props.onPick); pickRef.current = props.onPick;
@@ -72,11 +74,11 @@ export function PlanView(props: {
   const gutterRef = useRef(props.gutter ?? 0); gutterRef.current = props.gutter ?? 0;
   const viewRef = useRef(props.onViewChange); viewRef.current = props.onViewChange;
   // The title strip and the scale bar sit under the plan: fit above them (R4-FIX8c).
-  const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(planNow(), id), Math.max(200, ren.width - gutterRef.current), Math.max(120, ren.height - (ren.title.length ? 22 : 0)), 1);
+  const fitBox = (ren: PlanRenderer, id: string) => fitView(levelBox(planNow(), props.compositeLevels?.map(i=>planNow().levels[i].id) ?? id), Math.max(200, ren.width - gutterRef.current), Math.max(120, ren.height - (ren.title.length ? 22 : 0)), 1);
   const [w, setW] = useState(800);
   // Numbered room key (R5-FIX7): rooms whose name did not fit get a number on the plan, listed here under the plan.
-  const [roomKey, setRoomKey] = useState('');
-  const syncKey = () => { const k = r.current?.roomKey ?? []; const t = k.map((x) => `${x.n} ${x.name}`).join(' · '); setRoomKey((o) => (o === t ? o : t)); };
+  const [roomKey, setRoomKey] = useState({ text: '', count: 0 });
+  const syncKey = () => { const k = r.current?.roomKey ?? []; const text = k.map((x) => `${x.n} ${x.name}`).join(' · '); setRoomKey((o) => (o.text === text && o.count === k.length ? o : { text, count: k.length })); };
   const atFit = useRef(true);
   /** Report whether the view is at fit (R4-FIX1b), only on a change. */
   const report = () => {
@@ -97,15 +99,15 @@ export function PlanView(props: {
   const pfRef = useRef(pf); pfRef.current = pf; const pulseRef = useRef(pulse); pulseRef.current = pulse;
   const ringNow = () => {
     const ren = r.current, lv = planNow()?.levels[level], f = pfRef.current;
-    if (!ren || !lv || !f || f.level !== lv.id) return;
+    if (!ren || !lv || !f || !showsLevel(f.level)) return;
     const ctx = ren.canvas.getContext('2d'); if (!ctx) return;
     const dpr = ren.canvas.width / Math.max(1, ren.width);
-    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawFocusRing(ctx, ren.view, lv.id, f, pulseRef.current); ctx.restore();
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawFocusRing(ctx, ren.view, f.level, f, pulseRef.current); ctx.restore();
   };
   useEffect(() => { if (pf) paint(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [pf?.key, pulse]);
   useEffect(() => {
     const ren = r.current, lv = planNow()?.levels[level], fv = fitScale();
-    if (!ren || !pf || !lv || !fv || pf.level !== lv.id) return;
+    if (!ren || !pf || !lv || !fv || !showsLevel(pf.level)) return;
     animateTo(focusView([pf.point], ren.width, ren.height, fv.scale));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pf?.key]);
@@ -134,6 +136,7 @@ export function PlanView(props: {
     const ren = new PlanRenderer(cv.current!);
     ren.labelsLast = true; // room labels over people and overlays (R3-FIX6c)
     ren.conventions = true; // wall weights, poché, door swings (R4-FIX8a); never on the render-gate page
+    ren.pixelPeople = true;
     r.current = ren; props.register?.(level, ren);
     let alive = true, fitRaf = 0;
     // Guarded: the ResizeObserver can fire after unmount or while a scene with fewer levels is loading (the old
@@ -158,7 +161,7 @@ export function PlanView(props: {
   useEffect(() => {
     const ren = r.current;
     if (!ren) return;
-    ren.session = session; ren.plan = props.plan ?? null; ren.level = level; ren.layers = props.layers; ren.highlightRoom = props.highlightRoom; ren.vga = props.vga;
+    ren.session = session; ren.plan = props.plan ?? null; ren.level = level; ren.compositeLevels = props.compositeLevels ?? null; ren.layers = props.layers; ren.highlightRoom = props.highlightRoom; ren.vga = props.vga;
     if (props.design) ren.design = props.design;
     ren.peopleTicks = !!props.peopleTicks;
     const had = ren.title.length > 0;
@@ -167,7 +170,7 @@ export function PlanView(props: {
     if (had !== ren.title.length > 0 && atFit.current && fitted.current) { const lv = planNow()?.levels[level]; if (lv) ren.view = fitBox(ren, lv.id); }
     paint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level, props.title?.join('|'), props.peopleTicks, props.plan]);
+  }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level, props.title?.join('|'), props.peopleTicks, props.plan, props.compositeLevels?.join(',')]);
 
   // Animated flow: hold the clock and repaint on every tick while on.
   useEffect(() => {
@@ -184,7 +187,7 @@ export function PlanView(props: {
   // Frame a finding on this level: its pin and members + FOCUS_PAD_M, ≤ FOCUS_MAX_K × fit, animated (R2F7a).
   useEffect(() => {
     const ren = r.current, f = props.focus, fv = fitScale();
-    if (!ren || !f || !fv || planNow()?.levels[level]?.id !== f.level) return;
+    if (!ren || !f || !fv || !showsLevel(f.level)) return;
     animateTo(focusView([f.point, ...(f.extent ?? [])], ren.width, ren.height, fv.scale));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus?.key]);
@@ -261,7 +264,11 @@ export function PlanView(props: {
         <PlanTips t={tips} width={w} />
       </div>
       {/* The numbered room key under the title block (R5-FIX7): rooms whose name did not fit carry a number on the plan. */}
-      {roomKey && <div className="roomkey" aria-label="rooms key"><b>Rooms:</b> {roomKey}</div>}
+      {roomKey.count > 0 && <details className="roomkey" aria-label="rooms key">
+        <summary>Room key · {roomKey.count} {roomKey.count === 1 ? 'space' : 'spaces'}</summary>
+        <div>{roomKey.text}</div>
+      </details>}
+      {!!props.title?.length && <details className="drawing-details"><summary>Drawing details</summary><p>{props.title.join(' · ')}</p></details>}
     </div>
   );
 }

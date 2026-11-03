@@ -76,7 +76,7 @@ export function copresence(plan: Plan, snapshots: readonly { t_s: number; codes:
     const { actors } = decodeFrame(frames, k, max_actors);
     rows.push(...copresenceAt(plan, s.t_s, s.codes, (id) => {
       const a = actors[id];
-      return a && a.state !== 0 ? roomAt(plan, a.level, a.x, a.y) : -1;
+      return a && a.state !== 0 && a.state !== 8 ? roomAt(plan, a.level, a.x, a.y) : -1;
     }));
   }
   return rows;

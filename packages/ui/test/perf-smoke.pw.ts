@@ -6,7 +6,8 @@ import { expect, test } from '@playwright/test';
 test('perf.ab_to_review_switch_is_fast_and_light', async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem('behavior-sim.welcome.dismissed.v1', '1'); } catch { /* none */ } });
   await page.goto('/?scene=office-morning&seeds=1');
-  await page.getByRole('tab', { name: /A\/B compare/ }).click();
+  await page.locator('details.studio-tools > summary').click();
+  await page.getByRole('button', { name: /^Compare with another plan/ }).click();
   await expect(page.getByTestId('ab-empty')).toBeVisible();
   await page.getByRole('button', { name: /^Run A\/B/ }).click();
   await expect(page.getByTestId('ab-summary')).toBeVisible({ timeout: 480_000 });
@@ -31,6 +32,7 @@ test('perf.ab_to_review_switch_is_fast_and_light', async ({ page }) => {
   expect(ms).toBeLessThan(2000);
   expect(alive).toBeLessThan(10);
   // And back: the comparison survived the tab switch (it lives in the A/B store).
-  await page.getByRole('tab', { name: /A\/B compare/ }).click();
+  await page.locator('details.studio-tools > summary').click();
+  await page.getByRole('button', { name: /^Compare with another plan/ }).click();
   await expect(page.getByTestId('ab-summary')).toBeVisible();
 });

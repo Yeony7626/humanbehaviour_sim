@@ -63,7 +63,7 @@ export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: {
   return (
     <div className={`timeline${disabled ? ' off' : ''}`}>
       <div className="tl-controls">
-        <button className="primary" disabled={disabled} onClick={() => setPlaying(!playing)} aria-label={playing ? 'pause' : 'play'}>{playing ? '❚❚ pause' : '▶ play'}</button>
+        <button className="primary replay-play" disabled={disabled} onClick={() => setPlaying(!playing)} aria-label={playing ? 'pause' : 'play'}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={playing ? 'M7 5v10M13 5v10' : 'm7 4 8 6-8 6z'} /></svg>{playing ? 'Pause' : 'Play'}</button>
         <button disabled={disabled || playing} onClick={() => replay.advance(1)} title="one frame (0.5 s) forward">+1 frame</button>
         <label>speed <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}</select></label>
         <span className="clock">{Number.isFinite(t) ? hhmmss(start_s + t) : '--:--'}</span>

@@ -10,9 +10,40 @@ import { toScreen, type View } from '../view/transform';
 /** Disc radius in CSS px: ≈ 0.25 m body radius at the view scale, clamped to 3–8 px (< 21 px, the gate's window). */
 export const actorRadius = (v: View) => Math.max(3, Math.min(8, 0.25 * v.scale));
 
-export interface ActorStyle { /** Opacity of the discs (1 = opaque, the gate's style). */ alpha?: number; /** 5 px white discs, black outline. */ plain?: boolean; /** Small dark ticks offset from the desk dots (question tabs, R4-FIX1d). */ ticks?: boolean }
+export interface ActorStyle { /** Opacity of the discs (1 = opaque, the gate's style). */ alpha?: number; /** 5 px white discs, black outline. */ plain?: boolean; /** Small dark ticks offset from the desk dots (question tabs, R4-FIX1d). */ ticks?: boolean; /** Top-down pixel bodies for the production view; never enabled by the render harness. */ pixel?: boolean }
+
+const SKIN = ['#d7ac83', '#a87050', '#edc8a3', '#83513b'];
+
+/** The shirt retains the state key. The small face points along the recorded heading; feet move only while walking. */
+function drawPixelActors(ctx: CanvasRenderingContext2D, v: View, frame: ArrayLike<number>, levelIndex: number, highlight: number, alpha: number) {
+  const n = Math.floor((frame.length - 2) / 6), size = Math.max(0.65, Math.min(1.5, v.scale / 18));
+  ctx.save(); ctx.globalAlpha = alpha;
+  for (let id = 0; id < n; id++) {
+    const o = 2 + 6 * id, state = frame[o + 5];
+    if (!(state > 0) || frame[o + 2] !== levelIndex) continue;
+    const [x, y] = toScreen(v, frame[o], frame[o + 1]);
+    const moving = frame[o + 3] > 0.05 && (state === 1 || state === 2 || state === 5 || state === 8);
+    const step = moving ? (Math.floor(frame[0] * 4 + id) % 2 ? 1 : -1) : 0;
+    if (id === highlight) {
+      ctx.beginPath(); ctx.arc(x, y, 7 * size + 3, 0, Math.PI * 2);
+      ctx.strokeStyle = PLAN.outline; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-frame[o + 4]); ctx.scale(size, size);
+    ctx.fillStyle = PLAN.outline;
+    ctx.fillRect(-4, -2 + step, 3, 2); ctx.fillRect(-4, 1 - step, 3, 2);
+    ctx.fillStyle = STATE_COLOUR[state] ?? PLAN.outline;
+    ctx.fillRect(-2, -4, 4, 8);
+    ctx.fillStyle = SKIN[id % SKIN.length];
+    ctx.fillRect(0, -5, 2, 2); ctx.fillRect(0, 3, 2, 2);
+    ctx.fillStyle = PLAN.outline; ctx.fillRect(0, -2, 4, 4);
+    ctx.fillStyle = SKIN[id % SKIN.length]; ctx.fillRect(3, -1, 2, 2);
+    ctx.restore();
+  }
+  ctx.restore();
+}
 
 export function drawActors(ctx: CanvasRenderingContext2D, v: View, frame: ArrayLike<number>, levelIndex: number, highlight = -1, style: ActorStyle = {}) {
+  if (style.pixel) { drawPixelActors(ctx, v, frame, levelIndex, highlight, style.alpha ?? 1); return; }
   const r = style.plain ? 5 : actorRadius(v), n = (frame.length - 2) / 6;
   const alpha = style.alpha ?? 1;
   if (style.ticks) {

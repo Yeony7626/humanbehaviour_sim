@@ -1,0 +1,20 @@
+.pixel-guide { color:#232624; background:#fff; max-width:340px; font-family:var(--font-body, 'DM Sans', sans-serif); }
+.pixel-guide .pixel-guide-heading { display:flex; align-items:center; gap:10px; }
+.pixel-guide .pixel-guide-heading canvas { width:48px; height:40px; image-rendering:pixelated; transition:transform .25s ease-out; }
+.pixel-guide .pixel-guide-heading strong { display:block; font-size:13px; font-weight:600; }
+.pixel-guide .pixel-guide-heading p { font-size:12px; color:#636a60; margin:3px 0 0; line-height:1.4; }
+.pixel-guide .pixel-guide-options { display:flex; gap:8px; margin-top:15px; }
+.pixel-guide .pixel-guide-options button { font:inherit; font-size:12px; min-height:36px; padding:7px 13px; border:1px solid #d4dbce; border-radius:5px; color:#4f5a49; background:#fff; cursor:pointer; }
+.pixel-guide .pixel-guide-options button[aria-pressed=true] { border-color:#465b3d; color:#263f1c; background:#fff; }
+.pixel-guide .pixel-guide-options button:hover { border-color:#465b3d; background:#f7f9f5; }
+.pixel-guide .pixel-guide-answer { border-top:1px solid #e2e5df; margin-top:13px; padding-top:12px; }
+.pixel-guide .pixel-guide-answer p { color:#596451; font-size:12px; line-height:1.6; margin:0; min-height:56px; }
+.pixel-guide .pixel-guide-answer button { display:flex; align-items:center; gap:20px; border:0; border-radius:0; padding:10px 0 0; min-height:36px; color:#2d4425; background:transparent; font:inherit; font-size:12px; cursor:pointer; }
+.pixel-guide .pixel-guide-answer button:hover { color:#a33723; background:transparent; }
+.pixel-guide .pixel-guide-answer svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; }
+.pixel-guide button:focus-visible { outline:3px solid #bf462d; outline-offset:4px; }
+.pixel-guide[data-task=compare] .pixel-guide-heading canvas { transform:translateX(5px) rotate(4deg); }
+.pixel-guide[data-task=replay] .pixel-guide-heading canvas { transform:translateX(-3px); }
+.pixel-guide ::selection { background:#dbe2b4; color:#232624; }
+@media (max-width:760px) { .pixel-guide { max-width:100%; } .pixel-guide .pixel-guide-answer p { min-height:0; } }
+@media (prefers-reduced-motion:reduce) { .pixel-guide .pixel-guide-heading canvas { transition:none; transform:none; } }

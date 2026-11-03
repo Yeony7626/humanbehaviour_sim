@@ -1,6 +1,7 @@
 // Ready-made runs for the app (fixture plans, spec §13 fixtures). The realistic scenes use the Phase 3 generator for a
 // full office day; snapshots every 15 min (offset 7:30, spec §2.6) give the charts more rounds than the hourly default (A).
 import type { PartialRunConfig } from '@behavior-sim/sim-core';
+import { hashOf } from '@behavior-sim/sim-core';
 import officeJson from '../../../../fixtures/plans/office-floor.json';
 import cafeMovedJson from '../../../../fixtures/plans/office-floor-cafe-moved.json';
 import residentialJson from '../../../../fixtures/plans/residential-floor.json';
@@ -71,10 +72,10 @@ export const SCENES: Scene[] = [
  * its preset (residential when it has `unit` rooms, else office; default occupancy, A), keyed by its `plan.hash`. Added to
  * SCENES / PLANS at run time (after an import, or from IndexedDB on load); the id is stable across reloads.
  */
-export function addImportedScene(hash: string, name: string, rawPlan: unknown, residential: boolean): string {
-  const id = `import-${hash.slice(0, 12)}`;
+export function addImportedScene(hash: string, name: string, rawPlan: unknown, residential: boolean,runConfig?:PartialRunConfig,runLabel?:string): string {
+  const id = `import-${(runConfig?hashOf({hash,runConfig}):hash).slice(0, 12)}`;
   if (!SCENES.some((s) => s.id === id)) {
-    SCENES.push({ id, name: `Imported · ${name} · ${residential ? 'residential day' : 'office day'}`, plan: rawPlan, config: { preset: residential ? 'residential' : 'office', run: { ...DAY } } });
+    SCENES.push({ id, name: `Imported · ${name} · ${runLabel??(residential ? 'residential day' : 'office day')}`, plan: rawPlan, config: runConfig??{ preset: residential ? 'residential' : 'office', run: { ...DAY } } });
     PLANS[id] = { name: `Imported · ${name}`, json: rawPlan };
   }
   return id;

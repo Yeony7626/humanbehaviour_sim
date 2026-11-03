@@ -2,7 +2,7 @@
 // furniture, structure, core blocks and chairs; one people layer for all levels; a true-scale scale bar, the plan "+y"
 // arrow and level labels. Plan frame kept as is: metres, x / y in plan, z up (no axis swap anywhere).
 import {
-  AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, EdgesGeometry, Group,
+  AmbientLight, BoxGeometry, BufferGeometry, Float32BufferAttribute, CanvasTexture, Color, DirectionalLight, DoubleSide, EdgesGeometry, Group,
   HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, Material, Matrix4, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, Object3D, Scene, SRGBColorSpace, Sprite, SpriteMaterial, Box3, Vector3,
 } from 'three';
@@ -13,6 +13,8 @@ import { CEILING_M, CHAIR_M, buildLevelModel, type LevelModel } from './model';
 import { buildLevelMeshes, floorGeometry, type MeshKey } from './geometry';
 import { FloorDrape } from './floorTexture';
 import { People } from './people';
+import { rampReplayPoint } from './rampReplay';
+import {nativeGroundTriangles} from './nativeGround';
 import { FlowPlane } from './flowOverlay';
 import { INK, PLAN } from '../view/theme';
 
@@ -71,6 +73,8 @@ export class Plan3D {
     this.scene.add(new HemisphereLight(0xffffff, 0xd8d4ca, 1.9), new AmbientLight(0xffffff, 0.6));
     const sun = new DirectionalLight(0xffffff, 1.3); sun.position.set(-0.6, -1, 1.6); this.scene.add(sun);
     const plan = drawingPlan ?? session.plan;
+    const nativePoints=nativeGroundTriangles(drawingPlan??session.rawPlan);
+    if(nativePoints.length){const geometry=new BufferGeometry();geometry.setAttribute('position',new Float32BufferAttribute(nativePoints,3));geometry.computeVertexNormals();const material=new MeshLambertMaterial({color:0x8e9a86,transparent:true,opacity:.35,side:DoubleSide,depthWrite:false});const nativeSurface=new Mesh(geometry,material);nativeSurface.name='native-ground-source-surfaces-not-navigation';this.scene.add(nativeSurface);this.disposables.push(geometry,material);}
     const edgeMat = new LineBasicMaterial({ color: PLAN.wall });
     const chairParts = [
       new BoxGeometry(CHAIR_M, CHAIR_M, .06).translate(0,0,.45),
@@ -80,6 +84,14 @@ export class Plan3D {
     const chairGeom = mergeGeometries(chairParts); chairParts.forEach(g => g.dispose());
     const chairMat = this.chairMat;
     this.disposables.push(edgeMat, chairGeom, chairMat, this.furnEdge, ...Object.values(this.mats));
+    for (const link of plan.vertical_links) {
+      const ramp=link as unknown as {type:string;ramp?:{path:number[][];width_m:number}};
+      if(ramp.type!=='ramp'||!ramp.ramp)continue;
+      const points=ramp.ramp.path.map(p=>new Vector3(p[0],p[1],p[2]+.03));
+      const pairs=points.slice(1).flatMap((p,i)=>[points[i],p]);
+      const geometry=new BufferGeometry().setFromPoints(pairs),material=new LineBasicMaterial({color:0x397968});
+      const path=new LineSegments(geometry,material);path.name=link.id+':native-ramp-path';this.scene.add(path);this.disposables.push(geometry,material);
+    }
     plan.levels.forEach((_, i) => {
       const model = buildLevelModel(plan, drawingPlan ?? session.rawPlan, i);
       const group = new Group(); group.position.z = model.z; group.name = model.id;
@@ -113,7 +125,7 @@ export class Plan3D {
         chairs.name = `${model.id}:chairs`;
         group.add(chairs); this.disposables.push(chairs);
       }
-      const label = textSprite([`${model.id}${model.name !== model.id ? ` · ${model.name}` : ''}`, `floor +${model.z.toFixed(2)} m · ${model.ftf.toFixed(2)} m floor to floor`], Math.min(1.5, Math.max(0.5, Math.max(model.bbox.x1 - model.bbox.x0, model.bbox.y1 - model.bbox.y0) / 45)), INK.primary, true); // hidden behind upper floors like the plan it names
+      const label = textSprite([`${model.name?.replaceAll('::',' · ')||'Ground block'}`, `floor ${model.z.toFixed(3)} m · ${model.ftf.toFixed(2)} m floor to floor`], Math.min(1.5, Math.max(0.5, Math.max(model.bbox.x1 - model.bbox.x0, model.bbox.y1 - model.bbox.y0) / 45)), INK.primary, true); // hidden behind upper floors like the plan it names
       // Anchored outside the plate's bounding box (R4-FIX9e): right-aligned left of the plate, at its north edge.
       label.center.set(1, 1); label.position.set(model.bbox.x0 - 1, model.bbox.y1, CEILING_M + 0.3); // above this level's walls, under the next slab
       // The title block is kept 16 px inside the canvas by the 3D view (R5-FIX10): its home position, in the group frame.
@@ -163,7 +175,7 @@ export class Plan3D {
       this.scene.add(this.people.mesh);
     }
     this.people.mesh.visible = visible;
-    if (visible) this.people.update(frame, this.shownZ(), colourOf);
+    if (visible) this.people.update(frame, this.shownZ(), colourOf, id=>rampReplayPoint(this.session.plan.vertical_links,this.session.events,id,frame[0],this.session.plan.levels));
   }
 
   /** Scale bar (round length ≈ 1/5 of the plate width, alternating 1/5 ticks) and the plan "+y" arrow south of the plate. */

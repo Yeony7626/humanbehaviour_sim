@@ -8,13 +8,17 @@
     "build": "vite build",
     "test": "vitest run",
     "test:render": "playwright test",
+    "test:pdf": "playwright test -c playwright.pdf.config.ts",
     "test:perf": "playwright test -c playwright.perf.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@behavior-sim/sim-core": "0.1.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "pdfjs-dist": "6.4.299",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "tesseract.js": "7.0.0",
     "three": "0.186.1"
   },
   "devDependencies": {

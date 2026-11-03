@@ -307,7 +307,7 @@ export function elementOf(plan: Plan, id: string): Pick<ElementDelay, 'kind' | '
     return { kind: 'service', label: `service point ${sp.id}`, at: t ? [{ level: t.level, point: t.point }] : [] };
   }
   const v = plan.vertical_links.find((x) => x.id === id);
-  if (v) return { kind: 'stair', label: `${v.type} ${v.id}`, at: v.stops.map((s) => ({ level: s.level, point: s.point })), width_m: v.stair?.width_m };
+  if (v && v.type !== 'ramp') return { kind: 'stair', label: `${v.type} ${v.id}`, at: v.stops.map((s) => ({ level: s.level, point: s.point })), width_m: v.stair?.width_m };
   const k = id.lastIndexOf(':');
   if (k > 0) {
     const lv = plan.vertical_links.find((x) => x.id === id.slice(0, k) && x.type === 'elevator'), level = id.slice(k + 1);
@@ -341,24 +341,35 @@ export interface VerticalUse { lift_trips: number; stair_trips: number; stair_sh
 /**
  * Vertical trips (**A**, derived from the log): an actor's trip changes level where two of its consecutive
  * `door_crossing` records are on different levels; it is a lift trip when that actor has a lift-stop `queue` record
- * (every boarding writes one) joined between the two crossings, otherwise a stair trip. Lift wait from those records.
+ * (every boarding writes one) joined between the two crossings, otherwise a stair trip. Ramp entry/exit records split
+ * this inference at their real landing levels and explicitly exclude the ramp itself. Lift wait from queue records.
  */
 export function verticalUse(plan: Plan, events: readonly EventRecord[]): VerticalUse {
   const doorLevel = new Map(plan.doors.map((d) => [d.id, d.level]));
   const liftKeys = new Set(plan.vertical_links.filter((v) => v.type === 'elevator').flatMap((v) => v.stops.map((s) => `${v.id}:${s.level}`)));
-  const crossings = new Map<number, { t: number; level: string }[]>(), boards = new Map<number, number[]>();
+  const crossings = new Map<number, { t: number; order: number; level: string; ramp_from?: string }[]>(), boards = new Map<number, {t:number;order:number}[]>();
+  const rampActors = new Set<number>();
   const waits: number[] = [];
-  for (const e of events) {
-    if (e.kind === 'door_crossing') (crossings.get(e.actor) ?? crossings.set(e.actor, []).get(e.actor)!).push({ t: e.t, level: doorLevel.get(e.door) ?? '' });
-    if (e.kind === 'queue' && liftKeys.has(e.queue)) { (boards.get(e.actor) ?? boards.set(e.actor, []).get(e.actor)!).push(e.t_join); waits.push(e.t_served - e.t_join); }
+  for (const [order,e] of events.entries()) {
+    if (e.kind === 'door_crossing') (crossings.get(e.actor) ?? crossings.set(e.actor, []).get(e.actor)!).push({ t: e.t, order, level: doorLevel.get(e.door) ?? '' });
+    if (e.kind === 'ramp_traversal') {
+      rampActors.add(e.actor);
+      const cs = crossings.get(e.actor) ?? crossings.set(e.actor, []).get(e.actor)!;
+      cs.push({t:e.t0,order,level:e.from_level},{t:e.t1,order,level:e.to_level,ramp_from:e.from_level});
+    }
+    if (e.kind === 'queue' && liftKeys.has(e.queue)) { (boards.get(e.actor) ?? boards.set(e.actor, []).get(e.actor)!).push({t:e.t_join,order}); waits.push(e.t_served - e.t_join); }
   }
   let lift = 0, stair = 0;
   for (const [actor, cs] of crossings) {
-    cs.sort((a, b) => a.t - b.t);
+    // Ramp times are physical; door times mark a step's end. Their emission order preserves level order even
+    // when the entire ramp and both door crossings occur in one step. Legacy actors keep timestamp inference.
+    const ramp = rampActors.has(actor);
+    if (!ramp) cs.sort((a, b) => a.t - b.t);
     const bs = boards.get(actor) ?? [];
     for (let i = 1; i < cs.length; i++) {
       if (cs[i].level === cs[i - 1].level) continue;
-      if (bs.some((t) => t >= cs[i - 1].t && t <= cs[i].t)) lift++; else stair++;
+      if (cs[i].ramp_from === cs[i - 1].level) continue;
+      if (bs.some((b) => ramp ? b.order >= cs[i - 1].order && b.order <= cs[i].order : b.t >= cs[i - 1].t && b.t <= cs[i].t)) lift++; else stair++;
     }
   }
   const d = distOf(waits), s = [...waits].sort((a, b) => a - b);

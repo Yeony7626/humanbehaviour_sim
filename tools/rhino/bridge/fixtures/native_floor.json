@@ -1,0 +1,25 @@
+{
+  "applicationVersion": "8.test",
+  "document": { "id": "rhino-document-42", "name": "Bridge test.3dm", "unitSystem": "Millimeters" },
+  "scaleToMetres": 0.001,
+  "diagnostics": [],
+  "floors": [{
+    "id": "00000000-0000-0000-0000-000000000001", "name": "L00", "elevation": 0, "userText": {"kind": "ground"},
+    "layers": {
+      "Rooms": [
+        {"id": "00000000-0000-0000-0000-000000000011", "name": "Corridor", "userText": {"tag": "corridor"}, "polygon": [[0,0,0],[4000,0,0],[4000,6000,0],[0,6000,0]]},
+        {"id": "00000000-0000-0000-0000-000000000012", "name": "Office", "userText": {"tag": "open-plan", "capacity": "2"}, "polygon": [[4000,0,0],[10000,0,0],[10000,6000,0],[4000,6000,0]]}
+      ],
+      "Doors": [{"id": "00000000-0000-0000-0000-000000000021", "line": [[4000,2500,0],[4000,3500,0]], "userText": {}}],
+      "Entrances": [{"id": "00000000-0000-0000-0000-000000000022", "line": [[0,2500,0],[0,3500,0]], "userText": {}}],
+      "Furniture": [
+        {"id": "00000000-0000-0000-0000-000000000031", "name": "Desk north", "userText": {"height_m": "0.75", "category": "desk"}, "polygon": [[7000,1000,0],[9000,1000,0],[9000,2000,0],[7000,2000,0]]},
+        {"id": "00000000-0000-0000-0000-000000000032", "name": "Desk south", "userText": {"height_m": "0.75", "category": "desk"}, "polygon": [[7000,4000,0],[9000,4000,0],[9000,5000,0],[7000,5000,0]]}
+      ],
+      "Targets": [
+        {"id": "00000000-0000-0000-0000-000000000041", "point": [6500,1500,0], "userText": {"type": "desk", "assignment": "assigned"}},
+        {"id": "00000000-0000-0000-0000-000000000042", "point": [6500,4500,0], "userText": {"type": "desk", "assignment": "assigned"}}
+      ]
+    }
+  }]
+}

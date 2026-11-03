@@ -111,7 +111,7 @@ export function gazeSamples(sim: Sim): GazeSample[] {
   const leadS = sim.config.gaze.walk.lead_s;
   const out: GazeSample[] = [];
   for (const a of sim.actors) {
-    if (a.state === 0) continue;
+    if (a.state === 0 || a.state === 8) continue;
     const level = plan.levels[a.level].id;
     if (inRun.size && !inRun.has(level)) continue;
     const s: GazeSample = {
@@ -878,7 +878,7 @@ export function createGaze(plan: Plan, config: RunConfig, env: { build_hash?: st
             ls.bodies.push({ x: s.x, y: s.y, H: s.state === 6 ? gc.body.h_seat_m : gc.body.h_stand_m, id: s.id });
             (ls.bodyCells.get(key) ?? ls.bodyCells.set(key, []).get(key)!).push(k);
           }
-          if (ls.density && ls.dcount && s.state !== 4 && s.state !== 5) {
+          if (ls.density && ls.dcount && s.state !== 4 && s.state !== 5 && s.state !== 8) {
             const d = ls.density, ix = Math.floor((s.x - d.x0) / d.cell), iy = Math.floor((s.y - d.y0) / d.cell);
             if (ix >= 0 && iy >= 0 && ix < d.nx && iy < d.ny) { ls.dcount[iy * d.nx + ix]++; ls.dtouched.push(iy * d.nx + ix); }
           }

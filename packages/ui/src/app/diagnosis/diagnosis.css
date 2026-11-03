@@ -1,108 +1,140 @@
-/* Plan diagnosis page (owner 2026-10-22; approved mockup diagnosis.html). Colours are the theme's neutral / selection
-   values (view/theme.ts); no data hue beyond the selection pink, the over-capacity red and the confidence words. */
+/* Live plan review: the selected finding and its next move surround the drawing.
+   Data colours retain their existing meanings; the workspace itself is white. */
 .run.diag { display: block; }
-.diagcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 1640px; margin: 0 auto; }
-.diagnosis { --d-ink: #0b0b0b; --d-ink2: #52514e; --d-muted: #898781; --d-grid: #e1e0d9; --d-axis: #c3c2b7; --d-paper: #fcfcfb; --d-room: #f3f2ee; --d-sel: #c2185b; --d-over: #b3261e; --d-ok: #2e6b3a; --d-mid: #8a560f;
-  color: var(--d-ink); font-size: 14px; line-height: 1.45; }
-.diagnosis .dtop { display: flex; align-items: center; gap: 18px; padding: 6px 0 12px; border-bottom: 1px solid var(--d-grid); flex-wrap: wrap; }
-.diagnosis .dtop h2 { font-size: 15px; font-weight: 600; margin: 0; }
-.diagnosis .dtop .sub { color: var(--d-ink2); }
-.diagnosis .dseg { display: inline-flex; border: 1px solid var(--d-axis); border-radius: 7px; overflow: hidden; margin-left: auto; background: var(--d-paper); }
-.diagnosis .dseg button { border: 0; border-radius: 0; background: none; padding: 7px 14px; font: inherit; color: var(--d-ink2); cursor: pointer; }
-.diagnosis .dseg button[aria-pressed=true] { background: var(--d-ink); color: #fff; }
-.diagnosis .dlinks { display: inline-flex; gap: 16px; }
-.diagnosis .dtop .dseg + .dlinks { margin-left: 0; }
-.diagnosis .dtop > .dlinks:only-of-type { margin-left: auto; }
-.diagnosis .linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--d-ink2); border-bottom: 1px solid var(--d-axis); border-radius: 0; cursor: pointer; }
-.diagnosis .linkish.strong { color: var(--d-ink); font-weight: 500; }
-.diagnosis .linkish:focus-visible, .diagnosis .dcard:focus-visible, .diagnosis .test:focus-visible { outline: 2px solid var(--d-sel); outline-offset: 2px; }
-.diagnosis .drec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 28px; padding: 18px 0 16px; border-bottom: 1px solid var(--d-grid); }
-.diagnosis .drec.single { grid-template-columns: minmax(0, 1fr); }
-.diagnosis .drec .eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--d-muted); margin-bottom: 6px; }
-.diagnosis .drec p.big { font-size: 22px; line-height: 1.3; margin: 0 0 10px; font-weight: 600; letter-spacing: -.01em; color: var(--d-ink); }
-.diagnosis .drec p { margin: 0 0 6px; color: var(--d-ink2); }
-.diagnosis ul.confw { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--d-grid); color: var(--d-ink2); font-size: 13px; }
-.diagnosis ul.confw li { margin: 3px 0; display: grid; grid-template-columns: 70px 1fr; }
-.diagnosis .cw { display: inline-block; min-width: 64px; font-weight: 600; }
-.diagnosis .cw.High { color: var(--d-ok); } .diagnosis .cw.Medium { color: var(--d-mid); } .diagnosis .cw.Low { color: var(--d-over); }
-.diagnosis table.trade { width: 100%; border-collapse: collapse; }
-.diagnosis table.trade th { font-size: 12px; font-weight: 500; color: var(--d-muted); text-align: left; padding: 0 10px 6px 0; border-bottom: 1px solid var(--d-grid); }
-.diagnosis table.trade td { vertical-align: top; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--d-grid); }
-.diagnosis table.trade td:first-child { font-weight: 600; white-space: nowrap; }
-.diagnosis table.trade td.l { color: var(--d-ink2); }
-.diagnosis table.trade td.c .dchip, .diagnosis table.trade td.c .drob { display: inline-block; margin: 0 0 4px; }
-.diagnosis .dpartner { margin-top: 10px; padding: 8px 10px; background: var(--d-room); border-radius: 6px; color: var(--d-ink2); }
-.diagnosis .dmain { display: grid; grid-template-columns: minmax(520px, 760px) minmax(0, 1fr); gap: 28px; padding-top: 18px; }
-@media (max-width: 1250px) { .diagnosis .dmain { grid-template-columns: 1fr; } .diagnosis .drec { grid-template-columns: 1fr; } }
-.diagnosis .planpane { position: sticky; top: 12px; align-self: start; min-width: 0; }
-.diagnosis .planhead { display: flex; gap: 12px; align-items: baseline; margin-bottom: 8px; }
-.diagnosis .planhead span { color: var(--d-ink2); }
-.diagnosis .dlegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; color: var(--d-ink2); font-size: 12px; }
-.diagnosis .dlegend i { display: inline-block; vertical-align: -2px; margin-right: 6px; }
-.diagnosis .pinx { width: 13px; height: 13px; border-radius: 50%; background: var(--d-ink); }
+.diagcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 1700px; margin: 0 auto; }
+.diagnosis { --d-ink: #222b1e; --d-ink2: #526149; --d-muted: #66705e; --d-grid: #dfe4d8; --d-axis: #b7c1af; --d-paper: #fff; --d-room: #f6f7f3; --d-sel: #a52957; --d-over: #b3261e; --d-ok: #2e6b3a; --d-mid: #8a560f; color: var(--d-ink); background: var(--d-paper); font-size: 14px; line-height: 1.5; }
+.diagnosis *, .diagnosis *::before, .diagnosis *::after { box-sizing: border-box; }
+.diagnosis .dtop { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 4px 0 20px; }
+.diagnosis .review-context { color: var(--d-muted); font-size: 12px; }
+.diagnosis .dseg { display: flex; flex-wrap: wrap; gap: 6px; }
+.diagnosis .dseg button { padding: 7px 12px; background: white; color: var(--d-ink2); border: 1px solid var(--d-grid); border-radius: 5px; }
+.diagnosis .dseg button[aria-pressed=true] { border-color: var(--d-ink); color: var(--d-ink); font-weight: 600; }
+.diagnosis .review-title { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-bottom: 24px; }
+.diagnosis .review-title h2 { max-width: 45ch; font-size: 30px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 10px; text-wrap: balance; }
+.diagnosis .review-title p { margin: 0; color: var(--d-muted); }
+.diagnosis .finding-count { flex-shrink: 0; font-size: 12px; color: var(--d-muted); font-variant-numeric: tabular-nums; }
+.diagnosis .review-stage { font-size: 13px; margin: -10px 0 16px; color: var(--d-mid); }
+.diagnosis .dmain { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; align-items: start; }
+.diagnosis .planpane { min-width: 0; }
+.diagnosis .issue-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.diagnosis .issue-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; min-height: 36px; font-size: 12px; text-align: left; border: 1px solid var(--d-grid); border-radius: 5px; color: var(--d-ink2); background: white; }
+.diagnosis .issue-tabs button[aria-pressed=true] { color: var(--d-sel); border-color: var(--d-sel); background: #fff7fa; }
+.diagnosis .issue-tabs .issue-rank { font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.diagnosis .review-drawing > .seg { margin-bottom: 10px; }
+.diagnosis .review-drawing .planview, .diagnosis .review-drawing .view3d { max-height: 68vh; }
+.diagnosis .review-drawing .planview { border-radius: 5px; background: white; }
+.diagnosis .review-drawing > .muted { font-size: 11px; }
+.diagnosis .dlegend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--d-ink2); font-size: 11px; }
+.diagnosis .dlegend > span { display: inline-flex; align-items: center; gap: 6px; }
+.diagnosis .pinx { width: 7px; height: 7px; border-radius: 50%; background: var(--d-ink); }
 .diagnosis .pinx.sel { background: var(--d-sel); }
-.diagnosis .cardshead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
-.diagnosis .cardshead h3 { font-size: 16px; margin: 0; }
-.diagnosis .cardshead span { color: var(--d-muted); font-size: 12px; }
-.diagnosis .dcard { background: var(--d-paper); border: 1px solid var(--d-grid); border-radius: 6px; padding: 14px 16px 12px; margin-bottom: 12px; cursor: pointer; }
-.diagnosis .dcard.sel { border-color: var(--d-sel); box-shadow: inset 3px 0 0 var(--d-sel); }
-.diagnosis .dcard header { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
-.diagnosis .dcard h3 { font-size: 16px; margin: 0; letter-spacing: -.005em; }
-.diagnosis .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--d-ink); color: #fff; font-weight: 600; font-size: 13px; display: grid; place-items: center; }
-.diagnosis .dcard.sel .num { background: var(--d-sel); }
-.diagnosis .dcard p { margin: 0 0 7px; }
-.diagnosis .lbl { display: inline-block; min-width: 118px; color: var(--d-muted); font-size: 12px; }
-.diagnosis .dcard p .lbl { float: left; }
-.diagnosis .dcard p.why, .diagnosis .dcard p.where { padding-left: 118px; text-indent: -118px; }
-.diagnosis .bench { display: flex; margin: 2px 0 8px; }
-.diagnosis .bench ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 8px; }
-.diagnosis .bench li { background: var(--d-room); border-radius: 4px; padding: 1px 8px; font-size: 13px; }
-.diagnosis .moves { display: flex; }
-.diagnosis .moves ol { margin: 0; padding: 0; list-style: none; flex: 1; min-width: 0; }
-.diagnosis .moves li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px dashed var(--d-grid); }
-.diagnosis .moves li:first-child { border-top: 0; padding-top: 0; }
-.diagnosis .moves .eff { display: block; color: var(--d-ink2); font-size: 13px; }
-.diagnosis .test { flex: none; border: 1px solid var(--d-ink); background: var(--d-paper); color: var(--d-ink); border-radius: 5px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
-.diagnosis .test:hover { background: var(--d-ink); color: #fff; }
-.diagnosis .dcard footer { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--d-grid); font-size: 12px; }
-.diagnosis .dchip { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; border: 1px solid var(--d-ink); }
-.diagnosis .dchip.geo { background: var(--d-ink); color: #fff; }
-.diagnosis .dchip.src { background: var(--d-paper); color: var(--d-ink); }
-.diagnosis .dchip.asm { background: var(--d-paper); color: var(--d-ink); border-style: dashed; }
-.diagnosis .dchip.art { background: var(--d-room); color: var(--d-muted); border-color: var(--d-axis); }
-.diagnosis .asm-t { color: var(--d-ink2); }
-.diagnosis .drob { font-size: 12px; }
-.diagnosis .drob.ok { color: var(--d-ok); } .diagnosis .drob.dep { color: var(--d-mid); } .diagnosis .drob.nt { color: var(--d-muted); }
-.diagnosis .dcard footer .seeds { margin-left: auto; color: var(--d-muted); }
-.diagnosis .dcard p.basis { margin: 6px 0 0; font-size: 12px; color: var(--d-muted); }
-.diagnosis .cf { margin: 4px 0 8px 118px; }
-.diagnosis .cf figcaption { font-size: 11.5px; color: var(--d-muted); }
+.diagnosis .planhead { margin: 7px 0 0; font-size: 11px; color: var(--d-muted); font-variant-numeric: tabular-nums; }
+.diagnosis .next-move { min-width: 0; padding-top: 48px; }
+.diagnosis .dcard { border: 0; padding: 0; margin: 0; background: white; }
+.diagnosis .finding-location { display: flex; align-items: center; gap: 7px; margin: 0 0 15px; font-size: 12px; color: var(--d-muted); }
+.diagnosis .location-mark { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--d-sel); }
+.diagnosis .move-title { font-size: 26px; font-weight: 600; letter-spacing: -.025em; line-height: 1.22; margin: 0 0 16px; text-wrap: balance; }
+.diagnosis .move-effect { color: var(--d-ink2); line-height: 1.6; margin: 0 0 22px; }
+.diagnosis button.study { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 12px 15px; border: 1px solid #2c3427; border-radius: 5px; color: white; background: #2c3427; font-size: 13px; }
+.diagnosis button.study:hover { background: #43573a; border-color: #43573a; }
+.diagnosis button.test { border: 1px solid var(--d-axis); border-radius: 5px; color: var(--d-ink2); background: white; padding: 9px 12px; font-size: 13px; }
+.diagnosis button.primary-move { width: 100%; min-height: 44px; margin-top: 8px; text-align: left; }
+.diagnosis button.test:hover { border-color: var(--d-ink2); background: var(--d-room); }
+.diagnosis .finding-certainty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 11px; color: var(--d-muted); margin: 16px 0; }
+.diagnosis .dchip { display: inline-block; padding: 2px 6px; font-size: 11px; border: 1px solid var(--d-axis); border-radius: 4px; color: var(--d-ink2); }
+.diagnosis .dchip.geo { color: var(--d-ink); }
+.diagnosis .dchip.asm { border-style: dashed; }
+.diagnosis .dchip.art { color: var(--d-over); border-color: var(--d-over); }
+.diagnosis .drob { font-size: 11px; }
+.diagnosis .drob.ok { color: var(--d-ok); }
+.diagnosis .drob.dep, .diagnosis .layout-caution { color: var(--d-mid); }
+.diagnosis .layout-caution, .diagnosis .newplan { font-size: 12px; margin: 10px 0; }
+.diagnosis .newplan { color: var(--d-muted); }
+.diagnosis :is(.evidence, .other-moves, .variant-drawing, .variant-evidence, .review-overview) { border-top: 1px solid var(--d-grid); margin-top: 20px; }
+.diagnosis :is(.evidence, .other-moves, .variant-drawing, .variant-evidence, .review-overview) > summary { cursor: pointer; padding: 14px 0; color: var(--d-ink2); font-size: 13px; }
+.diagnosis summary::marker { color: var(--d-muted); }
+.diagnosis summary > span { margin-left: 10px; color: var(--d-muted); font-size: 12px; font-weight: 400; }
+.diagnosis :is(button, summary, [tabindex]):focus-visible { outline: 2px solid var(--d-sel); outline-offset: 3px; }
+.diagnosis .evidence { font-size: 13px; color: var(--d-ink2); }
+.diagnosis .evidence p { margin: 0 0 14px; }
+.diagnosis .lbl { display: block; font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+.diagnosis .bench { margin: 18px 0; }
+.diagnosis .bench ul, .diagnosis .evidence-source ul { padding-left: 18px; margin: 8px 0; }
+.diagnosis .bench li, .diagnosis .evidence-source li { margin: 6px 0; }
+.diagnosis .basis { color: var(--d-muted); font-size: 12px; }
+.diagnosis .evidence-source { font-size: 12px; border-top: 1px solid var(--d-grid); padding: 14px 0; }
+.diagnosis .evidence-source .meter { margin: 8px 0; }
+.diagnosis .cf { margin: 14px 0; }
+.diagnosis .cf figcaption { font-size: 11px; color: var(--d-muted); }
+.diagnosis svg.dchart { max-width: 100%; height: auto; }
 .diagnosis svg.dchart text { font: 10px system-ui, sans-serif; fill: var(--d-ink2); }
 .diagnosis svg.dchart .bar { fill: #9e9b93; }
 .diagnosis svg.dchart .over { fill: var(--d-over); }
 .diagnosis svg.dchart .seatline { stroke: var(--d-ink); stroke-dasharray: 3 3; stroke-width: 1; }
 .diagnosis svg.dchart .axis { stroke: var(--d-ink2); stroke-width: .8; }
-.diagnosis details.works { margin-top: 16px; background: var(--d-paper); border: 1px solid var(--d-grid); border-radius: 6px; padding: 10px 14px; }
-.diagnosis details.works summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; list-style: none; }
-.diagnosis details.works summary::-webkit-details-marker { display: none; }
-.diagnosis details.works summary b::after { content: " ▸"; color: var(--d-muted); }
-.diagnosis details.works[open] summary b::after { content: " ▾"; }
-.diagnosis details.works .ok { color: var(--d-ok); }
-.diagnosis details.works ul { margin: 8px 0 0; padding-left: 18px; }
-.diagnosis .dfoot { display: flex; gap: 18px; justify-content: space-between; margin-top: 14px; color: var(--d-muted); font-size: 12px; }
+.diagnosis .moves ol { list-style: none; padding: 0; margin: 0; }
+.diagnosis .moves li { padding: 14px 0; border-top: 1px solid var(--d-grid); }
+.diagnosis .moves li:first-child { border-top: 0; }
+.diagnosis .moves .eff { display: block; margin: 5px 0 10px; font-size: 13px; color: var(--d-ink2); }
+.diagnosis .other-moves { margin-top: 0; }
+.diagnosis .next-move > :last-child:not(.dcard) { margin-top: 26px; }
+.diagnosis .review-empty h3 { font-size: 24px; font-weight: 600; }
+.diagnosis .review-empty p { color: var(--d-muted); }
+.diagnosis .review-overview { margin-top: 28px; }
+.diagnosis .review-overview > summary { font-weight: 600; }
+.diagnosis .drec { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.8fr); gap: 28px; padding: 12px 0 24px; }
+.diagnosis .drec.single { grid-template-columns: 1fr; }
+.diagnosis .drec h3 { font-size: 15px; margin: 0 0 8px; }
+.diagnosis .drec p { margin: 6px 0; }
+.diagnosis .drec p.big { font-size: 20px; font-weight: 600; }
+.diagnosis .confw { list-style: none; padding: 12px 0 0; margin: 14px 0 0; border-top: 1px solid var(--d-grid); }
+.diagnosis .confw li { display: flex; gap: 10px; margin: 5px 0; font-size: 13px; }
+.diagnosis .cw { min-width: 64px; font-weight: 600; }
+.diagnosis .cw.High { color: var(--d-ok); }
+.diagnosis .cw.Medium { color: var(--d-mid); }
+.diagnosis .cw.Low { color: var(--d-over); }
+.diagnosis .trade-wrap { overflow-x: auto; min-width: 0; }
+.diagnosis table.trade { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.diagnosis table.trade :is(th,td) { padding: 10px 12px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--d-grid); }
+.diagnosis table.trade th { font-size: 12px; font-weight: 600; color: var(--d-ink2); }
+.diagnosis table.trade td:first-child { font-weight: 600; }
+.diagnosis .dpartner { color: var(--d-ink2); padding-top: 12px; }
+.diagnosis details.works { padding: 14px 0; border-top: 1px solid var(--d-grid); }
+.diagnosis details.works summary { cursor: pointer; font-size: 13px; color: var(--d-ink2); }
+.diagnosis details.works li { padding: 5px 0; }
+.diagnosis .dfoot { font-size: 12px; color: var(--d-muted); max-width: 100ch; }
+.diagnosis .review-links { display: flex; gap: 20px; flex-wrap: wrap; padding: 14px 0; border-top: 1px solid var(--d-grid); }
+.diagnosis button.linkish { border: 0; background: none; padding: 0; color: var(--d-ink2); font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
+.diagnosis .vstatus { padding: 10px; border: 1px solid var(--d-grid); border-radius: 4px; font-size: 12px; }
+.diagnosis .vstatus .lbl { color: var(--d-ink); }
+.diagnosis .vstatus.smaller, .diagnosis .vstatus.gone { background: #edf6ef; }
+.diagnosis .vstatus.larger { background: #fff0ef; }
+.diagnosis .vhead { padding: 10px 0; font-size: 13px; }
+.diagnosis .vhead .linkish { display: block; margin-top: 10px; }
+.diagnosis .variant-statuses { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 20px; }
+.diagnosis .vnew { margin: 18px 0; padding: 14px; border: 1px solid #d9a3a0; border-radius: 4px; font-size: 13px; }
+.diagnosis .vnew h4 { margin: 0 0 8px; }
+.diagnosis .vplan { margin: 0 0 12px; }
+.diagnosis .vplan figcaption { margin-bottom: 8px; font-size: 12px; color: var(--d-muted); }
+.diagnosis .vplan canvas { max-width: 100%; height: auto; }
 .detailsbar { align-items: center; gap: 10px; }
 .banner.whatifnote { display: block; }
-
-/* Tier 2 (owner 2026-10-22): a variant's status on each base card, its head line, its new cards, its plan. */
-.diagnosis .vhead { margin: 6px 0 10px; padding: 8px 10px; border-left: 3px solid #1f6fb2; background: #f2f6fa; font-size: 13px; line-height: 1.45; }
-.diagnosis .vhead .linkish { margin-left: 8px; }
-.diagnosis .vstatus { margin: 4px 0 6px; font-size: 13px; padding: 4px 8px; border-radius: 3px; background: #f4f4f1; }
-.diagnosis .vstatus .lbl { margin-right: 6px; font-weight: 600; color: #555; }
-.diagnosis .vstatus.smaller, .diagnosis .vstatus.gone { background: #e7f3ea; }
-.diagnosis .vstatus.larger { background: #fbeaea; }
-.diagnosis .vstatus.within-noise, .diagnosis .vstatus.seed-direction-only { background: #f4f4f1; }
-.diagnosis .vnew { margin: 10px 0; padding: 8px 10px; border: 1px dashed #b55; background: #fff7f5; font-size: 13px; }
-.diagnosis .vnew h4 { margin: 0 0 4px; font-size: 13px; }
-.diagnosis .vplan { margin: 10px 0 0; }
-.diagnosis .vplan figcaption { font-size: 12px; margin-bottom: 4px; }
-.diagnosis .newplan { font-size: 12px; color: #666; font-style: italic; white-space: nowrap; }
+@media (min-width: 1100px) { .diagnosis .review-drawing .plans.n2 .planview { max-height: 34vh; } }
+@media (max-width: 1100px) {
+  .diagnosis .dmain { grid-template-columns: minmax(0,1fr) 270px; gap: 24px; }
+  .diagnosis .review-title h2 { font-size: 26px; }
+  .diagnosis .move-title { font-size: 24px; }
+  .diagnosis .drec { grid-template-columns: 1fr; }
+}
+@media (max-width: 780px) {
+  .diagnosis .dmain { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .diagnosis .next-move { padding-top: 0; }
+  .diagnosis .review-title { align-items: start; gap: 12px; }
+  .diagnosis .review-title h2 { font-size: 25px; }
+  .diagnosis .finding-count { font-size: 11px; white-space: nowrap; }
+  .diagnosis .review-drawing .planview, .diagnosis .review-drawing .view3d { max-height: 60vh; }
+  .diagnosis .review-overview > summary > span { display: block; margin: 4px 0 0 16px; }
+  .diagnosis table.trade { min-width: 620px; }
+  .diagnosis .next-move > :last-child:not(.dcard) { max-width: none; }
+}
+@media (pointer: coarse) { .diagnosis .issue-tabs button, .diagnosis .dseg button, .diagnosis summary { min-height: 44px; } }

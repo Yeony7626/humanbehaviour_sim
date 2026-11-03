@@ -56,7 +56,7 @@ export interface MovementRecord {
   trips: TripLog;
 }
 
-const TRANSIT = (s: number) => s >= 1 && s <= 5;
+const TRANSIT = (s: number) => (s >= 1 && s <= 5) || s === 8;
 const DWELL = (s: number) => s === 6 || s === 7;
 const WALKS = (s: number) => s === 1 || s === 2 || s === 3 || s === 5; // riding a lift car is not walking
 
@@ -137,7 +137,7 @@ export class MovementRecorder {
       }
       const L = this.levels[lv];
       // Flow: a walking move on one level since the previous observation.
-      if (L && this.lastLv[id] === lv && WALKS(s) && ps !== 0) this.traverse(L, id, this.lastX[id], this.lastY[id], a.x, a.y, bin);
+      if (L && this.lastLv[id] === lv && WALKS(s) && ps !== 0 && ps !== 8) this.traverse(L, id, this.lastX[id], this.lastY[id], a.x, a.y, bin);
       else if (L) this.lastCell[id] = this.cellOf(L, a.x, a.y);
       // Trips.
       if (TRANSIT(s)) {
@@ -149,7 +149,7 @@ export class MovementRecorder {
         }
         const p = purposes[id];
         if (p !== PURPOSE.none && p !== PURPOSE.core) this.oP[id] = p;
-        if (lv === this.oLv[id]) { this.oVX[id] = a.x; this.oVY[id] = a.y; }
+        if (s !== 8 && lv === this.oLv[id]) { this.oVX[id] = a.x; this.oVY[id] = a.y; }
       } else if (DWELL(s) && this.open[id]) this.closeTrip(id, t, lv, a.x, a.y, 0);
       this.lastS[id] = s; this.lastLv[id] = lv; this.lastX[id] = a.x; this.lastY[id] = a.y;
     }

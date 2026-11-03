@@ -1,0 +1,3 @@
+import {expect,it} from 'vitest';
+import {groupNativeDiagnostics} from '../src/import/native/NativeDiagnostics';
+it('groups identical source failures while preserving every affected native object ID and count',()=>{const groups=groupNativeDiagnostics([{severity:'warning',code:'LIMIT',message:'Bounded furniture solid triangle limit reached',objectIds:['a']},{severity:'warning',code:'LIMIT',message:'Bounded furniture solid triangle limit reached',objectIds:['b','a']},{severity:'error',code:'LIMIT',message:'Missing solid',objectIds:['c']}]);expect(groups).toHaveLength(2);expect(groups[0]).toMatchObject({count:2,objectIds:['a','b']});expect(groups[1]).toMatchObject({severity:'error',message:'Missing solid',objectIds:['c']});});

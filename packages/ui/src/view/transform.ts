@@ -10,8 +10,8 @@ export const toWorld = (v: View, px: number, py: number): [number, number] => [p
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 
 /** Bounding box of one level's rooms (metres). */
-export function levelBox(plan: Plan, levelId: string): Box {
-  const pts = plan.rooms.filter((r) => r.level === levelId).flatMap((r) => r.polygon);
+export function levelBox(plan: Plan, levelId: string | readonly string[]): Box {
+  const pts = plan.rooms.filter((r) => typeof levelId === 'string' ? r.level === levelId : levelId.includes(r.level)).flatMap((r) => r.polygon);
   if (!pts.length) return { x0: 0, y0: 0, x1: 1, y1: 1 };
   return { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) };
 }

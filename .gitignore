@@ -14,3 +14,9 @@ docs/research/papers/*.pdf
 # run data
 runs/
 *.runs.json
+
+# Local native-model sessions, browser evidence and generated caches
+.playwright-mcp/
+**/__pycache__/
+*.py[cod]
+packages/ui/.vitest/

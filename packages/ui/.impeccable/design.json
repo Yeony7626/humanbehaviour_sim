@@ -1,0 +1,429 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-30T04:20:36.990Z",
+  "title": "Design System: behavior-sim",
+  "extensions": {
+    "colorMeta": {
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "tonalRamp": [
+          "oklch(15.00% 0.00000 89.88)",
+          "oklch(26.43% 0.00000 89.88)",
+          "oklch(37.86% 0.00000 89.88)",
+          "oklch(49.29% 0.00000 89.88)",
+          "oklch(60.71% 0.00000 89.88)",
+          "oklch(72.14% 0.00000 89.88)",
+          "oklch(83.57% 0.00000 89.88)",
+          "oklch(95.00% 0.00000 89.88)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.02327 139.97)",
+          "oklch(26.43% 0.02327 139.97)",
+          "oklch(37.86% 0.02327 139.97)",
+          "oklch(49.29% 0.02327 139.97)",
+          "oklch(60.71% 0.02327 139.97)",
+          "oklch(72.14% 0.02327 139.97)",
+          "oklch(83.57% 0.02327 139.97)",
+          "oklch(95.00% 0.02327 139.97)"
+        ]
+      },
+      "secondary-ink": {
+        "role": "neutral",
+        "displayName": "secondary ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.03593 136.32)",
+          "oklch(26.43% 0.03593 136.32)",
+          "oklch(37.86% 0.03593 136.32)",
+          "oklch(49.29% 0.03593 136.32)",
+          "oklch(60.71% 0.03593 136.32)",
+          "oklch(72.14% 0.03593 136.32)",
+          "oklch(83.57% 0.03593 136.32)",
+          "oklch(95.00% 0.03593 136.32)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "muted",
+        "tonalRamp": [
+          "oklch(15.00% 0.02802 135.81)",
+          "oklch(26.43% 0.02802 135.81)",
+          "oklch(37.86% 0.02802 135.81)",
+          "oklch(49.29% 0.02802 135.81)",
+          "oklch(60.71% 0.02802 135.81)",
+          "oklch(72.14% 0.02802 135.81)",
+          "oklch(83.57% 0.02802 135.81)",
+          "oklch(95.00% 0.02802 135.81)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "rule",
+        "tonalRamp": [
+          "oklch(15.00% 0.01445 128.64)",
+          "oklch(26.43% 0.01445 128.64)",
+          "oklch(37.86% 0.01445 128.64)",
+          "oklch(49.29% 0.01445 128.64)",
+          "oklch(60.71% 0.01445 128.64)",
+          "oklch(72.14% 0.01445 128.64)",
+          "oklch(83.57% 0.01445 128.64)",
+          "oklch(95.00% 0.01445 128.64)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "primary",
+        "tonalRamp": [
+          "oklch(15.00% 0.02510 133.53)",
+          "oklch(26.43% 0.02510 133.53)",
+          "oklch(37.86% 0.02510 133.53)",
+          "oklch(49.29% 0.02510 133.53)",
+          "oklch(60.71% 0.02510 133.53)",
+          "oklch(72.14% 0.02510 133.53)",
+          "oklch(83.57% 0.02510 133.53)",
+          "oklch(95.00% 0.02510 133.53)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "primary hover",
+        "tonalRamp": [
+          "oklch(15.00% 0.05241 136.22)",
+          "oklch(26.43% 0.05241 136.22)",
+          "oklch(37.86% 0.05241 136.22)",
+          "oklch(49.29% 0.05241 136.22)",
+          "oklch(60.71% 0.05241 136.22)",
+          "oklch(72.14% 0.05241 136.22)",
+          "oklch(83.57% 0.05241 136.22)",
+          "oklch(95.00% 0.05241 136.22)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "hover",
+        "tonalRamp": [
+          "oklch(15.00% 0.00976 125.68)",
+          "oklch(26.43% 0.00976 125.68)",
+          "oklch(37.86% 0.00976 125.68)",
+          "oklch(49.29% 0.00976 125.68)",
+          "oklch(60.71% 0.00976 125.68)",
+          "oklch(72.14% 0.00976 125.68)",
+          "oklch(83.57% 0.00976 125.68)",
+          "oklch(95.00% 0.00976 125.68)"
+        ]
+      },
+      "landing-ink": {
+        "role": "primary",
+        "displayName": "landing ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.00569 156.82)",
+          "oklch(26.43% 0.00569 156.82)",
+          "oklch(37.86% 0.00569 156.82)",
+          "oklch(49.29% 0.00569 156.82)",
+          "oklch(60.71% 0.00569 156.82)",
+          "oklch(72.14% 0.00569 156.82)",
+          "oklch(83.57% 0.00569 156.82)",
+          "oklch(95.00% 0.00569 156.82)"
+        ]
+      },
+      "landing-rust": {
+        "role": "primary",
+        "displayName": "landing rust",
+        "tonalRamp": [
+          "oklch(15.00% 0.16063 33.45)",
+          "oklch(26.43% 0.16063 33.45)",
+          "oklch(37.86% 0.16063 33.45)",
+          "oklch(49.29% 0.16063 33.45)",
+          "oklch(60.71% 0.16063 33.45)",
+          "oklch(72.14% 0.16063 33.45)",
+          "oklch(83.57% 0.16063 33.45)",
+          "oklch(95.00% 0.16063 33.45)"
+        ]
+      },
+      "nav-rust": {
+        "role": "primary",
+        "displayName": "nav rust",
+        "tonalRamp": [
+          "oklch(15.00% 0.14598 34.43)",
+          "oklch(26.43% 0.14598 34.43)",
+          "oklch(37.86% 0.14598 34.43)",
+          "oklch(49.29% 0.14598 34.43)",
+          "oklch(60.71% 0.14598 34.43)",
+          "oklch(72.14% 0.14598 34.43)",
+          "oklch(83.57% 0.14598 34.43)",
+          "oklch(95.00% 0.14598 34.43)"
+        ]
+      },
+      "selection": {
+        "role": "secondary",
+        "displayName": "selection",
+        "tonalRamp": [
+          "oklch(15.00% 0.16291 3.17)",
+          "oklch(26.43% 0.16291 3.17)",
+          "oklch(37.86% 0.16291 3.17)",
+          "oklch(49.29% 0.16291 3.17)",
+          "oklch(60.71% 0.16291 3.17)",
+          "oklch(72.14% 0.16291 3.17)",
+          "oklch(83.57% 0.16291 3.17)",
+          "oklch(95.00% 0.16291 3.17)"
+        ]
+      },
+      "selection-wash": {
+        "role": "secondary",
+        "displayName": "selection wash",
+        "tonalRamp": [
+          "oklch(15.00% 0.00938 352.35)",
+          "oklch(26.43% 0.00938 352.35)",
+          "oklch(37.86% 0.00938 352.35)",
+          "oklch(49.29% 0.00938 352.35)",
+          "oklch(60.71% 0.00938 352.35)",
+          "oklch(72.14% 0.00938 352.35)",
+          "oklch(83.57% 0.00938 352.35)",
+          "oklch(95.00% 0.00938 352.35)"
+        ]
+      },
+      "difference-better": {
+        "role": "secondary",
+        "displayName": "difference better",
+        "tonalRamp": [
+          "oklch(15.00% 0.08835 249.10)",
+          "oklch(26.43% 0.08835 249.10)",
+          "oklch(37.86% 0.08835 249.10)",
+          "oklch(49.29% 0.08835 249.10)",
+          "oklch(60.71% 0.08835 249.10)",
+          "oklch(72.14% 0.08835 249.10)",
+          "oklch(83.57% 0.08835 249.10)",
+          "oklch(95.00% 0.08835 249.10)"
+        ]
+      },
+      "difference-worse": {
+        "role": "secondary",
+        "displayName": "difference worse",
+        "tonalRamp": [
+          "oklch(15.00% 0.09176 68.01)",
+          "oklch(26.43% 0.09176 68.01)",
+          "oklch(37.86% 0.09176 68.01)",
+          "oklch(49.29% 0.09176 68.01)",
+          "oklch(60.71% 0.09176 68.01)",
+          "oklch(72.14% 0.09176 68.01)",
+          "oklch(83.57% 0.09176 68.01)",
+          "oklch(95.00% 0.09176 68.01)"
+        ]
+      },
+      "evidence-over": {
+        "role": "secondary",
+        "displayName": "evidence over",
+        "tonalRamp": [
+          "oklch(15.00% 0.17832 28.70)",
+          "oklch(26.43% 0.17832 28.70)",
+          "oklch(37.86% 0.17832 28.70)",
+          "oklch(49.29% 0.17832 28.70)",
+          "oklch(60.71% 0.17832 28.70)",
+          "oklch(72.14% 0.17832 28.70)",
+          "oklch(83.57% 0.17832 28.70)",
+          "oklch(95.00% 0.17832 28.70)"
+        ]
+      },
+      "evidence-ok": {
+        "role": "secondary",
+        "displayName": "evidence ok",
+        "tonalRamp": [
+          "oklch(15.00% 0.10033 147.99)",
+          "oklch(26.43% 0.10033 147.99)",
+          "oklch(37.86% 0.10033 147.99)",
+          "oklch(49.29% 0.10033 147.99)",
+          "oklch(60.71% 0.10033 147.99)",
+          "oklch(72.14% 0.10033 147.99)",
+          "oklch(83.57% 0.10033 147.99)",
+          "oklch(95.00% 0.10033 147.99)"
+        ]
+      },
+      "evidence-caution": {
+        "role": "secondary",
+        "displayName": "evidence caution",
+        "tonalRamp": [
+          "oklch(15.00% 0.10430 67.48)",
+          "oklch(26.43% 0.10430 67.48)",
+          "oklch(37.86% 0.10430 67.48)",
+          "oklch(49.29% 0.10430 67.48)",
+          "oklch(60.71% 0.10430 67.48)",
+          "oklch(72.14% 0.10430 67.48)",
+          "oklch(83.57% 0.10430 67.48)",
+          "oklch(95.00% 0.10430 67.48)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Comparison heading; review has its documented variant."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Next suggested move."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Studio reading."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Controls and supporting context."
+      }
+    },
+    "shadows": [
+      {
+        "name": "chart-tooltip",
+        "value": "0 2px 8px rgba(0, 0, 0, 0.08)",
+        "purpose": "Existing floating chart tooltip only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "guide-task-nudge",
+        "value": "transform .25s ease-out",
+        "purpose": "Contextual mascot change; removed under reduced motion."
+      },
+      {
+        "name": "studio-reduced-motion",
+        "value": ".01ms",
+        "purpose": "Animation and transition override for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "small-landing",
+        "value": "370px"
+      },
+      {
+        "name": "studio-mobile",
+        "value": "720px"
+      },
+      {
+        "name": "landing-mobile",
+        "value": "760px"
+      },
+      {
+        "name": "review-stack",
+        "value": "780px"
+      },
+      {
+        "name": "shell-flow",
+        "value": "900px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1100px"
+      },
+      {
+        "name": "two-level-stack",
+        "value": "1500px"
+      },
+      {
+        "name": "wide-landing",
+        "value": "1550px"
+      }
+    ],
+    "rampNote": "Synthesized OKLCH ramps are preview metadata, not implementation tokens. Normative primitives live in DESIGN.md."
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled studio action.",
+      "html": "<button class=\"ds-primary\">Run analysis</button>",
+      "css": ".ds-primary{font-family:var(--font-body,\"DM Sans\",sans-serif);font-size:14px;cursor:pointer;min-height:32px;color:#fff;background:#2c3427;border:1px solid #2c3427;border-radius:6px;padding:6px 12px;font-weight:600}.ds-primary:hover{background:#43573a}.ds-primary:focus-visible{outline:2px solid #8a412e;outline-offset:3px}.ds-primary:disabled{opacity:.45;cursor:default}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet bordered action.",
+      "html": "<button class=\"ds-secondary\">Run settings</button>",
+      "css": ".ds-secondary{font-family:var(--font-body,\"DM Sans\",sans-serif);font-size:14px;cursor:pointer;min-height:32px;color:#252e23;background:#fff;border:1px solid #dce1d7;border-radius:6px;padding:6px 12px}.ds-secondary:hover{background:#f3f6ef}.ds-secondary:focus-visible{outline:2px solid #8a412e;outline-offset:3px}"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low emphasis auxiliary action.",
+      "html": "<button class=\"ds-ghost\">Details</button>",
+      "css": ".ds-ghost{font-family:var(--font-body,\"DM Sans\",sans-serif);font-size:14px;cursor:pointer;min-height:32px;color:#52604c;background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 6px}.ds-ghost:hover{background:#f3f6ef}.ds-ghost:focus-visible{outline:2px solid #8a412e;outline-offset:3px}"
+    },
+    {
+      "name": "Number field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Compact labelled number field.",
+      "html": "<label class=\"ds-label\">Seeds <input class=\"ds-input\" type=\"number\" value=\"3\"></label>",
+      "css": ".ds-label{font-family:var(--font-body,\"DM Sans\",sans-serif);color:#52604c;font-size:14px}.ds-input{font:inherit;color:#252e23;background:#fff;border:1px solid #dce1d7;border-radius:6px;padding:4px 6px;width:56px}.ds-input:focus-visible{outline:2px solid #8a412e;outline-offset:4px}"
+    },
+    {
+      "name": "Selected finding",
+      "kind": "chip",
+      "refersTo": "finding-selected",
+      "description": "Selected evidence location tab.",
+      "html": "<button class=\"ds-finding\" aria-pressed=\"true\">Selected finding</button>",
+      "css": ".ds-finding{font-family:var(--font-body,\"DM Sans\",sans-serif);font-size:14px;cursor:pointer;min-height:32px;font-size:12px;min-height:36px;padding:8px 11px;border:1px solid #a52957;border-radius:5px;color:#a52957;background:#fff7fa}.ds-finding:focus-visible{outline:2px solid #a52957;outline-offset:3px}@media(pointer:coarse){.ds-finding{min-height:44px}}"
+    },
+    {
+      "name": "Auxiliary panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Bordered supporting content; selected review remains unboxed.",
+      "html": "<section class=\"ds-panel\"><h3>Run details</h3><p>Evidence from the loaded model.</p></section>",
+      "css": ".ds-panel{font:14px/1.5 var(--font-body,\"DM Sans\",sans-serif);color:#252e23;background:#fff;border:1px solid #dce1d7;border-radius:8px;padding:10px 12px}.ds-panel h3{font-family:var(--font-display,\"Manrope\",sans-serif);font-size:14px;margin:0}.ds-panel p{font-size:13px;color:#626d5d;margin:2px 0 6px}"
+    },
+    {
+      "name": "Studio navigation",
+      "kind": "nav",
+      "refersTo": "button-secondary",
+      "description": "Three primary routes with an active bottom rule.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Studio\"><button aria-current=\"page\">Design review</button><button>A/B compare</button><button>Replay</button></nav>",
+      "css": ".ds-nav{display:flex;gap:8px}.ds-nav button{font-family:var(--font-body,\"DM Sans\",sans-serif);font-size:14px;cursor:pointer;min-height:32px;border:0;border-bottom:2px solid transparent;border-radius:0;padding:22px 15px;color:#606c58;background:#fff}.ds-nav button[aria-current]{border-bottom-color:#b64a31;color:#252e23;font-weight:700}.ds-nav button:hover{background:#f3f6ef}.ds-nav button:focus-visible{outline:2px solid #8a412e;outline-offset:3px}@media(max-width:720px){.ds-nav{gap:0}.ds-nav button{flex:1;padding:12px 8px;font-size:13px}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "White architectural workspace",
+    "overview": "The actual floor plan is the subject. White surfaces, green-black controls and concise typography leave room for movement, routes and findings. Small pixel people add playfulness while spatial evidence leads.\n\nThis records the approved code-led transfer from interactive HTML prototypes. Landing uses a labelled frozen ARCH540 Option A recording; Design review, A/B compare and Replay use the existing live application pipeline. The earlier generated architectural hero was rejected. This document records presentation and confers no phase-gate approval.",
+    "keyCharacteristics": [
+      "Pure white page and drawing surfaces.",
+      "Self-hosted Manrope headings and DM Sans interface.",
+      "Semantic evidence colors remain distinct from navigation accents.",
+      "One selected finding, its location and next move; secondary evidence remains accessible.",
+      "Top-down pixel people in plan, full-body blocks in 3D."
+    ],
+    "rules": [
+      {
+        "name": "Evidence Color",
+        "body": "Keep pink selection and blue/brown comparison semantics separate from green-black actions and rust navigation accents.",
+        "section": "colors"
+      },
+      {
+        "name": "Drawing First",
+        "body": "Keep the actual plan dominant; disclose secondary evidence, alternative moves and detailed tables without discarding them.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** preserve provisional, confidence and trade-off labels beside their evidence.",
+      "**Do** retain labelled controls, visible keyboard focus and reduced-motion behavior.",
+      "**Do** label the recorded landing example and tie live review data to loaded models.",
+      "**Do** keep guide prompts authored and contextual, with explicit navigation or focus actions."
+    ],
+    "donts": [
+      "**Don't** replace semantic evidence colors with interface accents.",
+      "**Don't** restore the rejected generated hero or substitute invented metrics.",
+      "**Don't** turn every finding or secondary explanation into a raised card."
+    ]
+  }
+}

@@ -62,8 +62,8 @@ export const HALO = N.paper;
 export const WHITE = N.white;
 
 /** Actor state (spec §3.1 codes 1–7) → colour: the purpose set (R4-FIX3: Replay people take the same set). */
-export const STATE_NAME = ['inactive', 'routing', 'moving', 'queued', 'riding', 'stair', 'sitting', 'standing'] as const;
-export const STATE_COLOUR = [P.other, P.desk, P.desk, P.out, P.core, P.core, P.meeting, P.cafe];
+export const STATE_NAME = ['inactive', 'routing', 'moving', 'queued', 'riding', 'stair', 'sitting', 'standing', 'ramp'] as const;
+export const STATE_COLOUR = [P.other, P.desk, P.desk, P.out, P.core, P.core, P.meeting, P.cafe, P.core];
 /** Legend groups (routing and moving read as one "walking" group; riding and stair as "on a lift / stair"). */
 export const STATE_GROUPS: { name: string; states: number[]; colour: string }[] = [
   { name: 'walking', states: [1, 2], colour: P.desk },
@@ -71,6 +71,7 @@ export const STATE_GROUPS: { name: string; states: number[]; colour: string }[] 
   { name: 'lift / stair', states: [4, 5], colour: P.core },
   { name: 'sitting', states: [6], colour: P.meeting },
   { name: 'standing', states: [7], colour: P.cafe },
+  { name: 'ramp', states: [8], colour: P.core },
 ];
 
 /** Observer codes (spec §10: 1 sitting · 2 standing · 3 walking · 4 interacting): the people set. */

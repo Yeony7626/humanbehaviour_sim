@@ -23,7 +23,8 @@ import { toCsv } from '../export/csv';
 import { exportSummaryPng, textsOf, visibleCanvases } from '../export/summary';
 import { DEFAULT_SEEDS, SeedSet, seedsFrom } from '../app/design/seedSet';
 import { PER_PERSON_HOUR_HOW, PER_PH, QUESTIONS, type DesignModel, type Question } from '../app/design/model';
-import { deltaUnit, questionSentence, questionTally, rowVerdict, sameMark, scorecardRows, showRel, shownVerdict, summaryLines, type Row } from './scorecard';
+import { deltaUnit, questionSentence, questionTally, rowVerdict, sameMark, scorecardRows, showRel, shownVerdict, summaryLines, summaryPicks, type Row } from './scorecard';
+import { ComparisonPlans } from './ComparisonPlans';
 // Re-exported for callers and tests that import them from the view (moved to scorecard.ts, owner decisions 2026-10-20).
 export { deltaUnit, hasPerPerson, perPersonUnit, perSeed, questionSentence, questionTally, rowPhrase, rowVerdict, scorecardRows, showRel, summaryLines, type Row, type RowVerdict } from './scorecard';
 import { fmtStat, statOf, type Stat } from '../app/design/stats';
@@ -98,7 +99,7 @@ function useStore(st: AbStore) {
 
 /** A/B view. Mounted only while its tab shows (R1b); the comparison lives in the A/B store (abStore.ts), so a running or
  *  finished comparison survives a tab switch (R2F8b); plans and scenario start from the review scene and its partner. */
-export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }: { env: { build_hash: string; engine: string }; reviewScene?: string; /** Desk policy set beside the review's Run ; both sides run with it. */ deskPolicy?: DeskPolicy; /** The Design review's run set, reused for a side with the same plan, config, days and build (R3e). */ reviewSet?: SeedSet | null }) {
+export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet, guide }: { env: { build_hash: string; engine: string }; reviewScene?: string; /** Desk policy set beside the review's Run ; both sides run with it. */ deskPolicy?: DeskPolicy; /** The Design review's run set, reused for a side with the same plan, config, days and build (R3e). */ reviewSet?: SeedSet | null; guide?: ReactNode }) {
   const st = abStore(env);
   useStore(st);
   useEffect(() => { if (reviewScene) st.followReview(reviewScene, deskPolicy); }, [st, reviewScene, deskPolicy]);
@@ -117,6 +118,7 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }:
   const qa = tierAB === 'full' ? ma : sets?.[0].stageResults.get(abK)?.model, qb = tierAB === 'full' ? mb : sets?.[1].stageResults.get(abK)?.model;
   const abStage = useMemo<ScoreStage | undefined>(() => (sets && qa && qb && abK ? { k: abK, target: abN, history: commonStages(sets[0], sets[1], abK).filter((j) => j < abK).map((j) => ({ k: j, a: sets[0].stageResults.get(j)!.model, b: sets[1].stageResults.get(j)!.model })) } : undefined), [sets, qa, qb, abK, abN]);
   const res = tierAB === 'full' ? result : quickRes?.r ?? null;
+  const [editSettings, setEditSettings] = useState(false);
   const flowsIn = !!sets && (tierAB === 'full' ? !!(sets[0].flow && sets[1].flow) : tierAB === 'quick' ? !!(sets[0].quick?.flow && sets[1].quick?.flow) : false);
   const restPct = sets ? Math.round(100 * (sets[0].state.progress + sets[1].state.progress) / 2) : 0;
   const est = st.estimateMin(f);
@@ -130,8 +132,8 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }:
   const lastAt = st.last ? new Date(st.last.at) : null;
   return (
     <div className="ab">
-      <p className="viewanswers" data-testid="view-answers"><b>This view answers:</b> {VIEW_ANSWERS.ab}</p>
-      <div className="ab-form">
+      <header className="comparison-heading"><div><h1>Which plan works better?</h1><p>Same people. Same days. Two different plans.</p></div></header>
+      <details className="comparison-settings" open={!res || editSettings} onToggle={(e) => { if (res) setEditSettings(e.currentTarget.open); }}><summary>Edit comparison settings <span>{shortPlan(f.planA)} / {shortPlan(f.planB)} · {days} paired day{days === 1 ? '' : 's'}</span></summary><div className="ab-form">
         <label>Plan A <select value={f.planA} onChange={(e) => st.setForm({ planA: e.target.value })}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
         <label>Plan B <select value={f.planB} onChange={(e) => st.setForm({ planB: e.target.value })}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
         <label>Scenario &amp; population <select value={f.sceneId} onChange={(e) => st.setForm({ sceneId: e.target.value })}>{scenarioOptions().map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
@@ -142,7 +144,7 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }:
           <label>simulated days <input type="number" min={1} max={20} value={f.nSeeds} onChange={(e) => st.setForm({ nSeeds: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })} style={{ width: 60 }} /></label>
           <span className="muted"> Both plans see the same {days} days (same people, same arrivals), so differences come from the plan alone.</span>
         </details>
-      </div>
+      </div></details>
       {st.queued && (
         <div className="queuebar" role="status">
           <b>{shortPlan(st.queued.planA)} vs {shortPlan(st.queued.planB)} queued:</b> starts when the current comparison finishes ({minText((jobs.jobs.find((j) => j.id === 'ab')?.eta ?? NaN) / 60)}).{' '}
@@ -152,9 +154,8 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }:
       )}
       {!sets && !error && (
         <div className="emptystate" data-testid="ab-empty">
-          <h3>Compare two plans</h3>
-          <p>The same scenario is simulated on both plans over {days} paired days: the same people arrive at the same times, so any difference comes from the plan. Out comes a recommendation, a scorecard per design question and both plans side by side (flows, walk-time and presence differences{f.includeGaze ? ', where people look' : ''}).</p>
-          <p>Estimated time: <b>{minText(est)}</b> on this computer. The first simulated day of both plans gives a provisional answer sooner. Design review stays usable while it runs, and a plan already simulated there is reused.</p>
+          <h3>Choose your two options above.</h3>
+          <p>Run the comparison to see where each plan helps—and what it gives up. {days} paired day{days === 1 ? '' : 's'} · about {minText(est)}. The first day gives a provisional result.</p>
           {st.last && lastAt && <p>Last comparison: {lastAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {shortPlan(st.last.form.planA)} vs {shortPlan(st.last.form.planB)} · <button onClick={() => void st.run(st.last!.form)}>open</button> <span className="muted">(restored from the saved results when nothing changed; otherwise simulated again)</span></p>}
         </div>
       )}
@@ -165,7 +166,8 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet }:
       {tierAB === 'quick' && sets && <div className="quickbanner" data-tier="quick" role="status"><b>Provisional answer · {abK} simulated day{abK > 1 ? 's' : ''} of each plan · {stageLabel(abK) ?? 'refining'}</b> — {abK === 1 ? 'verdicts that need the range are marked provisional' : 'no “clearly” before 5 days'}. The {sets[0].seeds.length} days replace these numbers when they finish: {restPct} %{running ? '' : ' · analysing'}.</div>}
       {tierAB === 'full' && sets && <p className="sub tierline t-full" data-tier="full">{abN >= 5 ? `${sets[0].seeds.length} simulated days per plan · average and range` : stageTierText(abN, abN)}</p>}
       {sets?.[0].stress && <p className="sub stresschip" data-testid="stress-chip">{stressChip(stressById(sets[0].stress)!)} · both plans</p>}
-      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={abK === 1} stage={abStage} robust={tierAB === 'full' ? robust ?? undefined : undefined} fold />}
+      {res && qa && qb && <Scorecard r={res} a={qa} b={qb} provisional={abK === 1} stage={abStage} robust={tierAB === 'full' ? robust ?? undefined : undefined} guide={guide} fold />}
+      {guide && !(res && qa && qb) && <div className="comparison-guide">{guide}</div>}
       {tierAB === 'full' && ma && mb && <Fold summary={<b>Robustness of the verdicts{check ? ` · ${robustSummary(check)}` : ''}</b>} testId="fold-robust">{() => <RobustnessPanel check={check} rows={baseRows ?? []} a={ma} b={mb} onStart={() => st.startCheck()} disabled={running} />}</Fold>}
       {res && sets && flowsIn && <Fold summary={<b>Flow · plans A and B side by side</b>} testId="fold-flow">{() => <AbFlow key={tierAB ?? ''} a={sets[0]} b={sets[1]} start_s={res.scenario.window.start_s} arrived={[qa?.people.arrived_distinct ?? [], qb?.people.arrived_distinct ?? []]} />}</Fold>}
       {res && qa && qb && sets && <Fold summary={<b>Difference maps · walk to core, presence, encounters (B − A)</b>} testId="fold-delta">{() => <DeltaMaps key={tierAB ?? ''} a={qa} b={qb} runsA={sets[0].runs} runsB={sets[1].runs} />}</Fold>}
@@ -190,7 +192,7 @@ const BETTER_GLYPH = { lower: ['↓', 'lower is better'], higher: ['↑', 'highe
  *  (ascending, below k) that the unstable flag reads. */
 export interface ScoreStage { k: number; target: number; history: { k: number; a: DesignModel; b: DesignModel }[] }
 
-export function Scorecard({ r, a, b, provisional = false, robust, fold = false, stage }: { r: AbResult; a: DesignModel; b: DesignModel; /** Each question's table in a closed fold that mounts on open (UX loop 1, R1a). */ fold?: boolean;
+export function Scorecard({ r, a, b, provisional = false, robust, fold = false, stage, guide }: { r: AbResult; a: DesignModel; b: DesignModel; guide?: ReactNode; /** Each question's table in a closed fold that mounts on open (UX loop 1, R1a). */ fold?: boolean;
   /** Stage reached and earlier stages: "clearly", Draft labels, the unstable flag and the meter (§11.6). */ stage?: ScoreStage;
   /** Quick look (owner decision 2026-10-20): one paired day; a row without a CI shows its direction as provisional. */ provisional?: boolean;
   /** Robustness check result per row key (owner decision 2026-10-20): a "robust?" badge in the verdict cell. */ robust?: Map<string, RowRobustness> }) {
@@ -236,17 +238,17 @@ export function Scorecard({ r, a, b, provisional = false, robust, fold = false, 
   const nameA = planShort(a.plan.id), nameB = planShort(b.plan.id);
   const totals = ([1, 2, 3, 4] as Question[]).reduce((t, q) => { const x = questionTally(rows, q, provisional); return { better: t.better + x.better, worse: t.worse + x.worse, same: t.same + x.same }; }, { better: 0, worse: 0, same: 0 });
   return (
-    <section className="panel">
+    <section className="panel scorecard">
       <header className="row">
         <div>
-          <h3>Scorecard · A: {nameA} vs B: {nameB}</h3>
+          <h3>{provisional ? 'A first look at the trade-offs' : 'The trade-offs, side by side'}</h3>
           {/* A plain intro (R4-FIX6d); the statistics in "how computed". */}
-          <p className="sub">Same people, same day, only the plan differs; {provisional ? <b className="provisional">provisional: one simulated day of each plan, so better / worse may change when the other days finish;</b> : <>better / worse only where the {r.seeds.length} simulated days agree;</>} A seats {a.people.desks}, B {b.people.desks}, so compare the per-person rows. ↓ lower is better, ↑ higher is better (no arrow: descriptive).</p>
+          <p className="sub">{provisional ? <b className="provisional">Provisional · one paired day; findings can change.</b> : <>{r.seeds.length} paired days · average and range.</>} A: {a.people.desks} places · B: {b.people.desks} places.</p>
         </div>
         <span className="row gap">
-          <button className="ghost" onClick={csv}>CSV</button>
+          <button className="ghost" aria-label="Download A/B scorecard as CSV" onClick={csv}>CSV</button>
           {/* Export summary (R10b): the recommendation card and the plans open below, as one image. */}
-          <button className="ghost" title="the recommendation, the bottom line and the plans currently open below, as one image" onClick={() => {
+          <button className="ghost" aria-label="Export summary of A/B comparison as an image" title="the recommendation, the bottom line and the plans currently open below, as one image" onClick={() => {
             const root = document.querySelector('.ab');
             exportSummaryPng(`ab-${a.plan.id}-vs-${b.plan.id}-summary.png`, `Plan A: ${nameA} vs plan B: ${nameB}${provisional ? ' · provisional, 1 simulated day' : ` · ${r.seeds.length} simulated days each`}`,
               [{ heading: 'Recommendation', lines: summary.length ? summary : ['No per-person difference between A and B is large enough to act on.'] },
@@ -256,8 +258,12 @@ export function Scorecard({ r, a, b, provisional = false, robust, fold = false, 
           }}>Export summary</button>
         </span>
       </header>
+      <ComparisonPlans a={a.plan} b={b.plan} nameA={nameA} nameB={nameB} />
+      {summaryPicks(rows, 3, provisional).length > 0 && <div className="table-wrap comparison-highlights"><table><caption>Largest actionable differences{provisional ? ' · provisional' : ''}</caption><thead><tr><th>What changes</th><th>A</th><th>B</th><th>B − A</th><th>Reading</th></tr></thead><tbody>{summaryPicks(rows, 3, provisional).map((x) => <tr key={x.key}><th scope="row">{x.label}<small>{x.unit}</small></th><td data-label="Plan A">{cell(x, x.sa)}</td><td data-label="Plan B">{cell(x, x.sb)}</td><td data-label="B − A">{delta(x)}</td><td data-label="Reading" className={`v-${shownVerdict(x, provisional)}`}>{verdictText(x)}</td></tr>)}</tbody></table></div>}
       {/* The plain summary: the three largest per-person differences with a verdict. */}
-      <div className="absummary" data-testid="ab-summary">
+      <p className="comparison-first-reading" data-testid="ab-summary">{summary[0] ?? 'No per-person difference is large enough to act on.'}</p>
+      {guide && <div className="comparison-guide">{guide}</div>}
+      <details className="comparison-reading"><summary>Read all findings</summary><div className="absummary">
         {summary.length ? summary.map((l) => <p key={l}>{l}</p>) : <p>No per-person difference between A and B is large enough to act on (all under 1 s or 5 %, or within the run-to-run spread).</p>}
       </div>
       {/* The bottom line (R5-FIX8): two lines built from the question sentences, on the per-person basis. */}
@@ -265,17 +271,18 @@ export function Scorecard({ r, a, b, provisional = false, robust, fold = false, 
         <p><b>Bottom line (per person who arrived{provisional ? ', provisional — 1 day' : ''}):</b> B is better on {totals.better} of {totals.better + totals.worse + totals.same} rows with a verdict, worse on {totals.worse}, the same on {totals.same}.</p>
         <p>{([1, 2, 3, 4] as Question[]).map((q) => questionSentence(rows, q, provisional)).filter((x) => /better|worse/.test(x)).join(' ') || 'No question shows a clear difference between A and B.'}</p>
       </div>
+      </details>
       {fold ? <Fold summary={<b>Who was simulated: desks, people and floor area of A and B</b>} className="table-wrap score people-fold">{() => <PeopleHeader a={a} b={b} r={r} />}</Fold> : <PeopleHeader a={a} b={b} r={r} />}
       {([1, 2, 3, 4] as Question[]).map((q) => {
         const t = questionTally(rows, q, provisional);
         {/* Per-question sentence and strip (R4-FIX6e, R5-FIX8): the same predicate as the cells. */}
         const head = <>
-            <p className="qsentence">{questionSentence(rows, q, provisional)}</p>
-            <p className="tally"><b>Q{q}:</b> <span style={{ color: DELTA_BETTER }}>▲ B better on {t.better}</span>, <span style={{ color: DELTA_WORSE }}>▼ worse on {t.worse}</span>, = same on {t.same} <span className="muted">(per-person rows; grey rows are descriptive)</span>{fold && <span className="muted"> · open for the {rows.filter((x) => x.def.q === q).length} rows</span>}</p>
+            <p className="qsentence">{fold ? QUESTIONS[q].title : questionSentence(rows, q, provisional)}</p>
+            <p className="tally">{fold ? <><span style={{ color: DELTA_BETTER }}>{t.better} better</span> · <span style={{ color: DELTA_WORSE }}>{t.worse} worse</span> · {t.same} same{provisional && ' · provisional'}</> : <><b>Q{q}:</b> <span style={{ color: DELTA_BETTER }}>▲ B better on {t.better}</span>, <span style={{ color: DELTA_WORSE }}>▼ worse on {t.worse}</span>, = same on {t.same} <span className="muted">(per-person rows; grey rows are descriptive)</span></>}</p>
           </>;
         const table = () => (
-            <table>
-              <thead><tr><th>Q{q} · {QUESTIONS[q].title}</th><th>A</th><th>B</th><th>Δ (B − A)</th><th>verdict</th><th>Δ %</th></tr></thead>
+            <table aria-label={`Q${q} · ${QUESTIONS[q].title}: plan A and B comparison`}>
+              <thead><tr><th scope="col">Q{q} · {QUESTIONS[q].title}</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Δ (B − A)</th><th scope="col">verdict</th><th scope="col">Δ %</th></tr></thead>
               <tbody>{rows.filter((x) => x.def.q === q).map((x) => {
                 const { def, d, better } = x;
                 const flag = !x.perPerson && (overUtilised(def.key, a.metrics[def.key]?.mean ?? 0) || overUtilised(def.key, b.metrics[def.key]?.mean ?? 0));
@@ -320,8 +327,8 @@ function PeopleHeader({ a, b }: { a: DesignModel; b: DesignModel; r: AbResult })
   const row = (label: string, title: string, fa: string, fb: string) => <tr title={title}><td>{label}</td><td>{fa}</td><td>{fb}</td></tr>;
   return (
     <div className="table-wrap score people">
-      <table>
-        <thead><tr><th>Denominators</th><th>A: {planShort(a.plan.id)}</th><th>B: {planShort(b.plan.id)}</th></tr></thead>
+      <table aria-label="A/B comparison denominators">
+        <thead><tr><th scope="col">Denominators</th><th scope="col">A: {planShort(a.plan.id)}</th><th scope="col">B: {planShort(b.plan.id)}</th></tr></thead>
         <tbody>
           {row('desks', 'anchors (desks) in the plan', String(a.people.desks), String(b.people.desks))}
           {row('people who arrived (distinct, per day)', 'distinct people per simulated day (a lunch re-entry counts once, a no-show not at all), average and range over the days: the denominator of every "per person who arrived" row', fmtS(st(a.people.arrived_distinct)), fmtS(st(b.people.arrived_distinct)))}

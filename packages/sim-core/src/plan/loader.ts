@@ -60,8 +60,12 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
       if (k !== 'levels' && !levelIds.has(e?.level)) err('E_LEVEL', `${k}/${e?.id}: level "${e?.level}" not in levels[]`);
     }
   }
-  for (const vl of j.vertical_links)
+  for (const vl of j.vertical_links) {
+    if (vl.type === 'ramp' && (!Array.isArray(vl.stops) || vl.stops.some((s: any) => !s || typeof s !== 'object'))) {
+      err('E_LINK', `vertical_links/${vl.id}: ramp stops must be an array of stop objects`); continue;
+    }
     for (const s of vl.stops ?? []) if (!levelIds.has(s.level)) err('E_LEVEL', `vertical_links/${vl.id}: stop level "${s.level}" not in levels[]`);
+  }
   if (j.levels.filter((l: any) => l.kind === 'ground').length > 1) err('E_SCHEMA', 'at most one level may be "ground"');
   for (const l of j.levels) {
     if (l.grade !== undefined && typeof l.grade !== 'boolean') err('E_GRADE', `levels/${l.id}.grade: must be true or false`);
@@ -145,12 +149,34 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
   const elev = new Map<string, number>(levels.map((l) => [l.id, l.elevation_m]));
   const links: VerticalLink[] = [];
   for (const v of j.vertical_links) {
-    if (v.type !== 'stair' && v.type !== 'elevator') { err('E_SCHEMA', `vertical_links/${v.id}: type must be stair|elevator`); continue; }
+    if (v.type !== 'stair' && v.type !== 'elevator' && v.type !== 'ramp') { err('E_SCHEMA', `vertical_links/${v.id}: type must be stair|elevator|ramp`); continue; }
+    if (v.type === 'ramp') {
+      const ss = v.stops, r = v.ramp;
+      const positive = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x > 0;
+      const pathOK = r && Array.isArray(r.path) && r.path.length >= 2 && r.path.every((p: any) => Array.isArray(p) && p.length === 3 && p.every((x: any) => typeof x === 'number' && Number.isFinite(x)));
+      if (!Array.isArray(ss) || ss.length !== 2 || ss[0].level === ss[1].level || v.level !== ss[0].level || v.exit === true || v.stair !== undefined || v.elevator !== undefined
+        || !r || !['rise_m', 'length_m', 'width_m', 'speed_factor'].every(k => positive(r[k])) || r.speed_factor > 1 || !pathOK) {
+        err('E_LINK', 'vertical_links/'+v.id+': invalid ramp geometry, stops or payload'); continue;
+      }
+      const dz = Math.abs(elev.get(ss[0].level)! - elev.get(ss[1].level)!);
+      const lengths = r.path.slice(1).map((p: number[], i: number) => Math.hypot(...p.map((x, axis) => x - r.path[i][axis])));
+      const endpoint = (i: number, p: number[]) => isPt(ss[i].point) && Math.hypot(p[0]-ss[i].point[0], p[1]-ss[i].point[1], p[2]-elev.get(ss[i].level)!) <= eps;
+      if (!(dz > 0) || Math.abs(r.rise_m-dz) > eps || lengths.some((x: number) => !(x > 0)) || Math.abs(lengths.reduce((a: number,b: number)=>a+b,0)-r.length_m) > eps
+        || !endpoint(0,r.path[0]) || !endpoint(1,r.path.at(-1))) {
+        err('E_LINK', 'vertical_links/'+v.id+': ramp measurements disagree with native path'); continue;
+      }
+      if (ss.some((s: any) => !isPt(s.point) || !roomAt(s.level,s.point))) {
+        err('E_LINK_STOP', 'vertical_links/'+v.id+': ramp landing is not inside a room'); continue;
+      }
+      if (ss.some((s: any) => s.room !== undefined && s.room !== roomAt(s.level,s.point))) {
+        err('E_LINK', 'vertical_links/'+v.id+': stated ramp room disagrees with landing'); continue;
+      }
+    }
     const stops = (v.stops ?? []).map((s: any) => ({ level: s.level, point: s.point, zone: s.zone, room: isPt(s.point) ? roomAt(s.level, s.point) : undefined }));
     // A single-floor typical plan (no ground level) may give a core link one stop: it continues to floors outside the plan
     // (owner, 2026-10-17: one upper-floor plan must run on its own). Otherwise stair = 2 stops, elevator ≥ 2 (§1.2).
-    const open = stops.length === 1 && !anyGrade;
-    if (!open && (v.type === 'stair' ? stops.length !== 2 : stops.length < 2)) { err('E_LINK', `vertical_links/${v.id}: ${v.type} has ${stops.length} stops`); continue; }
+    const open = v.type !== 'ramp' && stops.length === 1 && !anyGrade;
+    if (!open && (v.type !== 'elevator' ? stops.length !== 2 : stops.length < 2)) { err('E_LINK', `vertical_links/${v.id}: ${v.type} has ${stops.length} stops`); continue; }
     const bad = stops.filter((s: any) => !s.room);
     if (bad.length) { err('E_LINK_STOP', `vertical_links/${v.id}: stop on ${bad.map((s: any) => s.level).join(',')} is not inside a room`); continue; }
     const link: VerticalLink = { id: v.id, level: v.level, type: v.type, stops, exit: v.type === 'stair' ? v.exit ?? true : false };
@@ -159,6 +185,8 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
       const rise = v.stair.rise_m ?? (open ? levels.find((l) => l.id === stops[0].level)?.floor_to_floor_m : Math.abs(elev.get(stops[0].level)! - elev.get(stops[1].level)!));
       if (!(rise > 0)) { err('E_LINK', `vertical_links/${v.id}: one-stop stair needs stair.rise_m or the level's floor_to_floor_m`); continue; }
       link.stair = { rise_m: rise, length_m: v.stair.length_m ?? 1.6 * rise, width_m: v.stair.width_m };
+    } else if (v.type === 'ramp') {
+      link.ramp = structuredClone(v.ramp);
     } else {
       if (!Number.isInteger(v.elevator?.car_capacity)) { err('E_LINK', `vertical_links/${v.id}: elevator.car_capacity required`); continue; }
       link.elevator = { ...v.elevator } as ElevatorSpec; // omitted timings resolve from the run config (preset interval, boarding)
@@ -187,6 +215,7 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
       err('E_EXIT', `entrances/${e.id}.exit: only legal on an entrance whose door is a passable threshold to outside on a grade level`);
     if (e.vertical_link !== undefined && !links.some((l) => l.id === e.vertical_link && l.stops.some((s) => s.level === e.level)))
       err('E_REF', `entrances/${e.id}: vertical_link ${e.vertical_link} not found or has no stop on ${e.level}`);
+    if (e.vertical_link !== undefined && links.some(l => l.id === e.vertical_link && l.type === 'ramp')) err('E_ENTRANCE_KIND', 'entrances/'+e.id+': an internal ramp cannot be an entrance');
     if ((e.kind === 'elevator' || e.kind === 'stair') && anyGrade) err('E_ENTRANCE_KIND', `entrances/${e.id}: kind ${e.kind} only legal on a plan with no grade level`);
     if (typeof e.arrival_share !== 'number') err('E_SCHEMA', `entrances/${e.id}: arrival_share required`);
     entrances.push({ id: e.id, level: e.level, door: e.door, vertical_link: e.vertical_link, kind: e.kind, arrival_share: e.arrival_share, ...(e.exit !== undefined ? { exit: e.exit } : {}) });
@@ -197,9 +226,10 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
   } else if (!anyGrade) {
     // Rule 4: one entrance per elevator and per exit stair; shares = preset stair-vs-lift split (§2.3); the run config re-splits (scenario.ts).
     const promoted = links.filter((l) => l.type === 'elevator' || l.exit);
-    const shares = splitPromotedShares(promoted.map((l) => l.type), options.stair_share ?? STAIR_SHARE_PLUS_ONE);
+    if (!promoted.length && links.some(l => l.type === 'ramp')) err('E_NO_ENTRANCE', 'internal ramps cannot supply an arrival entrance');
+    const shares = splitPromotedShares(promoted.map((l) => l.type as 'stair' | 'elevator'), options.stair_share ?? STAIR_SHARE_PLUS_ONE);
     promoted.forEach((l, i) =>
-      entrances.push({ id: `auto-${l.id}`, level: l.level, vertical_link: l.id, kind: l.type, arrival_share: shares[i], auto_generated: true }));
+      entrances.push({ id: `auto-${l.id}`, level: l.level, vertical_link: l.id, kind: l.type as 'stair' | 'elevator', arrival_share: shares[i], auto_generated: true }));
     warnings.push('W_TYPICAL_FLOOR: no ground level — elevators and exit stairs promoted to entrances; lobby scenes skipped');
   } else {
     // Rule 3 with a ground level: links are only promoted on a typical floor (rule 4), so the plan needs an entrance.

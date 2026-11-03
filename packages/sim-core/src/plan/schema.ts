@@ -145,9 +145,10 @@ export interface ElevatorSpec {
 }
 
 export interface VerticalLink {
-  id: string; level: string; type: 'stair' | 'elevator'; stops: Stop[];
+  id: string; level: string; type: 'stair' | 'elevator' | 'ramp'; stops: Stop[];
   stair?: { rise_m: number; length_m: number; width_m: number };
   elevator?: ElevatorSpec; exit: boolean;
+  ramp?: { rise_m: number; length_m: number; width_m: number; speed_factor: number; path: [number, number, number][] };
 }
 
 export interface Plan {

@@ -1,3 +1,6 @@
+import {isPublicStudyScenario} from '../import/native/publicStudy';
+import {captureReplayArtifact,exportReplayArtifact} from '../export/replayArtifact';
+import {PublicStudyEvidence} from '../import/native/PublicStudyEvidence';
 // behavior-sim app (Phase 6, architecture Layer F "UI"; P6 rework for design-decision communication, owner 2026-10-18).
 // A design review of one plan: four design questions, each answered on the plan at true scale with numbers over N seeds
 // and its design lever; ranked findings pinned on the plan; detailed charts in an evidence drawer; a replay of one seed;
@@ -31,8 +34,9 @@ import { PLANS, SCENES, addImportedScene, sceneNameParts } from './scenes';
 import { OpenPlanButton, type OpenedPlan } from '../import/OpenPlan';
 import { LabelChoices } from './LabelChoices';
 import { LibraryPanel } from './LibraryPanel';
-import { LayoutBanner } from '../import/LayoutBanner';
-import { listImported, saveImported } from '../import/db';
+import { LayoutBanner, layoutNotDrawn } from '../import/LayoutBanner';
+import { listImported } from '../import/db';
+import {registerImportedPlan} from '../import/registerPlan';
 import { browserSession, clock, type RunSession } from './session';
 import { DesignLegend, FindingCard, FindingsPanel, QControls, QuestionPanel } from './DesignPanels';
 import type { Finding } from './design/findings';
@@ -80,10 +84,11 @@ import { jobs, minText, workOf } from './jobs';
 import { abStore, deskCount, planPair, shortPlan } from '../ab/abStore';
 import { trackGaze } from '../gaze/store';
 import { VIEW_ANSWERS, viewAnswer } from './viewAnswers';
-import { WelcomeCard, WorkflowStrip } from './Workflow';
+import { PixelGuide, type GuideTarget } from './PixelGuide';
 import { GlossaryButton } from './Glossary';
 import { abHeader, diagnose, highlightOf, occupancyCurve, problemPins, singleHeader, fx, type Diagnosis, type Move, type Problem, type CurvePoint } from './diagnosis/derive';
 import { DiagnosisPage, type DiagSide } from './diagnosis/DiagnosisPage';
+import { nativeSession } from '../import/native/session';
 import './diagnosis/diagnosis.css';
 import { scorecardRows } from '../ab/scorecard';
 import { findings as deriveFindings } from './design/findings';
@@ -119,8 +124,9 @@ const sceneShort = (id: string) => { const n = SCENES.find((s) => s.id === id)?.
 type Tab = Question | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whatif';
 const NO_FINDINGS: Finding[] = [];
 
-export function App() {
-  const [tab, setTab] = useState<'review' | 'ab'>('review');
+export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onImport?: () => void; onConnect?: () => void } = {}) {
+  const [tab, setTab] = useState<'review' | 'ab'>(() => new URLSearchParams(window.location.search).get('panel') === 'ab' ? 'ab' : 'review');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [sceneId, setSceneId] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); return SCENES.some((s) => s.id === q) ? q! : SCENES[0].id; }); // ?scene=<id>
   // Fidelity dial (spec §2.8, owner 2026-10-23): the level sets the simulated days (Standard = 5 = today); `?seeds=N`
   // and the days box still set a custom N. The stress overlay (§2.4) is a named change of existing config fields.
@@ -133,7 +139,7 @@ export function App() {
   const [session, setSession] = useState<RunSession | null>(null);
   const [set, setSet] = useState<SeedSet | null>(null);
   const [, setTick] = useState(0);
-  const [view, setView] = useState<Tab>('diagnosis');
+  const [view, setView] = useState<Tab>(() => new URLSearchParams(window.location.search).get('panel') === 'replay' ? 'replay' : 'diagnosis');
   const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
   const [showPeople, setShowPeople] = useState(false);
   const [showPins, setShowPins] = useState(false);
@@ -177,6 +183,7 @@ export function App() {
   const [seeking, setSeeking] = useState(false);
   const drawer = useRef<HTMLDetailsElement>(null), rail = useRef<HTMLDivElement>(null), sticky = useRef<HTMLDivElement>(null);
   const renderers = useRef(new Map<number, PlanRenderer>());
+  const activeRun = useRef<{ session: RunSession; set: SeedSet } | null>(null);
   (window as unknown as { __renderers?: Map<number, PlanRenderer> }).__renderers = renderers.current; // console inspection
 
   const start = (id: string) => {
@@ -186,6 +193,7 @@ export function App() {
     const sc = SCENES.find((s) => s.id === id)!, stress = fidelity.stress, scene = { ...sc, config: applyStress(withDeskPolicy(sc.config, deskPolicy), stress) }; // run, set and cache key
     const s = browserSession(`app-${id}-${Date.now()}`, ENV);
     const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
+    activeRun.current = { session: s, set: ss };
     ss.stress = stress?.id ?? null;
     ss.trajectoriesFirst = true; // the time-lapse of day 1, so an A/B that reuses this set (R3e) keeps its time-lapse and trails
     // A new run starts with the people off (R4-FIX1d): only the "show people" box turns them on.
@@ -203,6 +211,7 @@ export function App() {
     // A finished run set of this plan, config, seeds and build is restored from the cache (R2F8e); else simulated.
     const key = cacheKey(scene.plan, scene.config, ss.seeds, ENV.build_hash);
     void loadCached(key).then((c) => {
+      if (activeRun.current?.set !== ss && !ab.uses(ss)) return;
       if (c) { ss.restore(c); toast('✓ Restored from cache: the same plan, settings and build were simulated before'); return; }
       jobs.add({ id: 'review', kind: 'review', name: `Simulating ${ss.seeds.length} day${ss.seeds.length > 1 ? 's' : ''} of ${name}${ss.seeds.length > 1 ? ' in parallel' : ''}`, work: workOf(people, dur, ss.seeds.length), parallel: ss.seeds.length, stage: () => jobStageText(ss.stageK, ss.seeds.length),
         progress: () => ss.state.progress, phase: () => (ss.state.phase === 'done' ? 'done' : ss.state.phase === 'error' ? 'error' : 'running'),
@@ -210,20 +219,31 @@ export function App() {
       void ss.run();
     });
   };
-  useEffect(() => { start(sceneId); return () => { session?.dispose(); set?.cancel(); }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // Restore saved plans before resolving the URL; otherwise an imported scene reloads as a demo.
+  useEffect(() => {
+    let cancelled = false;
+    void listImported().catch(() => []).then(ps => {
+      if (cancelled) return;
+      for (const p of ps) {
+        const loaded = loadPlan(p.rawPlan);
+        if (!Array.isArray(loaded)) addImportedScene(p.hash, p.name, p.rawPlan, loaded.rooms.some(r => r.tag === 'unit'),p.runConfig,p.runLabel);
+      }
+      const requested = new URLSearchParams(window.location.search).get('scene');
+      const chosen = SCENES.some(s => s.id === requested) ? requested! : sceneId;
+      setSceneId(chosen); start(chosen);
+    });
+    return () => {
+    cancelled = true;
+    const active = activeRun.current; activeRun.current = null;
+    active?.session.dispose();
+    if (active && !ab.uses(active.set)) active.set.cancel();
+    jobs.remove('review'); jobs.remove('replay'); cancelRunningGaze();
+  }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   // Own plans (spec §11.3 "Import entry"; owner 2026-10-22, D1–D10, step 1): every plan opened before is back in the
   // picker (IndexedDB, keyed by plan.hash); a newly opened one is stored and run as any plan (geometry answers, quick look).
-  const [, setImportedN] = useState(0);
-  useEffect(() => {
-    void listImported().then((ps) => {
-      for (const p of ps) { const l = loadPlan(p.rawPlan); addImportedScene(p.hash, p.name, p.rawPlan, !Array.isArray(l) && l.rooms.some((r) => r.tag === 'unit')); }
-      if (ps.length) setImportedN(ps.length);
-    }).catch(() => { /* no IndexedDB: nothing kept */ });
-  }, []);
-  const openImported = (p: OpenedPlan) => {
+  const openImported = async (p: OpenedPlan) => {
     const name = p.plan.name ?? p.plan.id;
-    const id = addImportedScene(p.hash, name, p.rawPlan, p.plan.rooms.some((r) => r.tag === 'unit'));
-    void saveImported({ hash: p.hash, name, file: p.file, rawPlan: p.rawPlan, imported_at: new Date().toISOString() }).catch(() => { /* kept for this session only */ });
+    const id=await registerImportedPlan(p);
     setSceneId(id); start(id);
     toast(`Opened ${p.file}: ${name}${p.warnings.length ? ` · ${p.warnings.length} loader warning${p.warnings.length > 1 ? 's' : ''}` : ''}`, 5000);
   };
@@ -317,6 +337,7 @@ export function App() {
     const kindOf = (id: string) => (plan.doors.some((d) => d.id === id) ? "door" : plan.service_points.some((p) => p.id === id) ? "service" : id.includes(":") ? "lift" : "stair");
     return { queues: named(queueSeries(ev, duration, 300), kindOf), doors: named(doorSeries(ev, duration, 1800), () => "door"), enc: encountersPerHour(ev, duration, ['planned', 'chance', 'copresence']), dwell: dwellByTag(ev, plan) };
   }, [session, done, plan, duration]);
+  const publicStudyScenario=isPublicStudyScenario(plan,session?.config);
   const isDiag = view === 'diagnosis';
   const q = view === 'replay' || view === 'flow' || view === 'gaze' || view === 'whatif' || view === 'diagnosis' ? null : view;
   // Opening Gaze or What-if no longer starts a computation (R3c): the "Compute where people look (≈ N min)" button does.
@@ -381,6 +402,7 @@ export function App() {
   // ---- Plan diagnosis (owner 2026-10-22): one page instead of tabs 1–4; the metric tables stay behind "Details". ----
   const [diagShown, setDiagShown] = useState<'self' | 'other'>('self');
   const [diagDrawing, setDiagDrawing] = useState<'plan' | 'axon'>('plan');
+  const [diagLevel, setDiagLevel] = useState<number | null>(null);
   const [diagSel, setDiagSel] = useState<string | null>(null);
   const [whatifNote, setWhatifNote] = useState<string | null>(null);
   const [abTick, setAbTick] = useState(0);
@@ -467,6 +489,8 @@ export function App() {
   const diagProblems = useMemo(() => diagSide?.diag.problems ?? [], [diagSide]);
   const diagSelId = diagSel && diagProblems.some((x) => x.id === diagSel) ? diagSel : diagProblems[0]?.id ?? null;
   const diagPins = useMemo(() => problemPins(diagProblems), [diagProblems]);
+  const findingLevel = diagSide?.model.plan.levels.findIndex(l => l.id === diagProblems.find(x => x.id === diagSelId)?.level) ?? 0;
+  const shownDiagLevel = Math.min(diagSide ? diagSide.model.plan.levels.length - 1 : 0, diagLevel ?? Math.max(0, findingLevel));
   const diagHi = useMemo(() => highlightOf(diagProblems.find((x) => x.id === diagSelId)), [diagProblems, diagSelId]);
   // "Test this →" (owner 2026-10-22): an element move is placed in the What-if variant; any other move opens the What-if
   // with the tier-2 note. A move of the partner plan first opens that plan in Design review (cache restore), then applies.
@@ -530,6 +554,18 @@ export function App() {
       if (drawer.current?.open && drawerUserTab.current !== k) { drawerProgrammatic.current = true; drawer.current.open = false; }
     }
     setView(k);
+  };
+  const navigate = (target: GuideTarget) => {
+    setTab(target === 'ab' ? 'ab' : 'review');
+    if (target !== 'ab') goTab(target);
+    const url = new URL(window.location.href);
+    url.searchParams.set('panel', target);
+    window.history.replaceState({}, '', url);
+  };
+  const focusProblem = (id: string) => {
+    setDiagSel(id); setDiagLevel(null);
+    const p = diagPins.find((x) => x.id === id);
+    if (p?.pin) setFocus({ level: p.pin.level, point: p.pin.point, extent: p.extent, key: Date.now() });
   };
   const scrollRailTo = (el: HTMLElement | null) => {
     const col = rail.current;
@@ -638,7 +674,7 @@ export function App() {
   // The title strip (canvas, PNG, video) says which tier the numbers are: geometry, quick look (1 day) or N seeds.
   const seedsText = soFar ? `seed ${flowCtl?.clockFlow?.seed ?? 1} of ${nS}, cumulative ${hhmm(start_s)}–${hhmm(start_s + (flowCtl?.clock.t ?? 0))}`
     : tier === 'geometry' ? 'plan geometry (no simulation)' : tier === 'quick' ? 'provisional · 1 simulated day · no range yet' : `${nS} simulated day${nS > 1 ? 's' : ''}`;
-  const titleFor = (li: number) => [sceneParts.project, sceneParts.option, plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, ENV.build_hash === 'dev' ? '' : `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
+  const titleFor = (li: number) => [sceneParts.project, sceneParts.option, plan?.levels[li]?.name?.replaceAll('::',' · ') ?? plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, ENV.build_hash === 'dev' ? '' : `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
   /** Export summary (R10b): the current view as one PNG — title, what it answers, the headline text, the drawings, findings. */
   const leftCol = useRef<HTMLDivElement>(null);
   const exportSummary = () => {
@@ -682,13 +718,16 @@ export function App() {
   return (
     <div className="app">
       <header className="top">
-        <h1>behavior-sim</h1>
-        <nav className="seg" role="tablist" aria-label="mode">
-          <button role="tab" aria-selected={tab === 'review'} className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>Design review</button>
-          <button role="tab" aria-selected={tab === 'ab'} className={tab === 'ab' ? 'on' : ''} onClick={() => setTab('ab')}>A/B compare{abRunning && <span className="badge">running</span>}</button>
+        <button className="studio-brand" onClick={onHome} aria-label="behavior-sim home"><span className="brand-pixel" aria-hidden="true" />behavior-sim<span className="brand-period">.</span></button>
+        <nav className="studio-nav" role="tablist" aria-label="mode">
+          <button role="tab" aria-selected={tab === 'review' && view !== 'replay'} className={tab === 'review' && view !== 'replay' ? 'on' : ''} onClick={() => navigate('diagnosis')}>Design review</button>
+          <button role="tab" aria-selected={tab === 'review' && view === 'replay'} className={tab === 'review' && view === 'replay' ? 'on' : ''} onClick={() => navigate('replay')}>Replay</button>
         </nav>
+        <span className="headtools">{onConnect && <button className="settings-button" onClick={onConnect}>{nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}</button>}{onImport && <button className="settings-button" onClick={onImport}>Open your plan</button>}{tab === 'review' && <button className="settings-button" aria-expanded={settingsOpen} aria-controls="studio-settings" onClick={() => setSettingsOpen(!settingsOpen)}>Run settings</button>}<GlossaryButton /><JobsPanel /></span>
+      </header>
+      <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>
         {tab === 'review' && (
-          <div className="runbar">
+          <div id="studio-settings" className="runbar run-settings" role="region" aria-label="Plan and simulation settings" hidden={!settingsOpen}>
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <OpenPlanButton onOpen={openImported} current={set ? { rawPlan: set.rawPlan, id: plan?.id ?? 'plan' } : undefined} />
             {set && <LabelChoices rawPlan={set.rawPlan} onChoose={chooseLabel} />}
@@ -716,44 +755,40 @@ export function App() {
             </span>}
           </div>
         )}
-        <span className="headtools"><GlossaryButton /><JobsPanel /></span>
-      </header>
-      <WorkflowStrip tab={tab} view={view} setTab={setTab} goTab={goTab} model={!!model} simulated={simulated} done={setDone} restored={!!set?.restored} busy={busy} abDone={!!ab.result} />
-      {tab === 'review' && plan && <LayoutBanner plan={plan} />}
-      {tab === 'review' && plan && plan.levels.length > 1 && <p className="muted pad">Stair preference counts the levels represented in this plan. Omitted floors are not inferred.</p>}
+      {tab === 'review' && plan && (layoutNotDrawn(plan) || plan.levels.length > 1) && <details className="plan-caveats"><summary>{layoutNotDrawn(plan) ? 'Layout not drawn · fit-out results have low confidence' : 'Modelled floors and drawing notes'}</summary>{layoutNotDrawn(plan) && <LayoutBanner plan={plan} />}{plan.levels.length > 1 && <p>Stair preference counts the levels represented in this plan. Omitted floors are not inferred.</p>}</details>}
       {suggestSpace && set?.plan && (
         <SuggestPanel space={suggestSpace} plan={set.plan} rawPlan={set.rawPlan} config={set.config} env={ENV} config_hash={suggestConfigHash}
           quick_seed={set.seeds[0]} seeds={set.seeds} baseScores={suggestBase} quick_wall_s={set.timings.quick_seed_s ?? set.timings.quick_s ?? null}
           onClose={() => setSuggestSpace(null)}
           onUse={(v, origin, note) => { setSuggestSpace(null); if (!whatIf) return; whatIf.origin = null; whatIf.setVariant(v); whatIf.suggestOrigin = origin; setWhatifNote(note); goTab('whatif'); }} />
       )}
-      {tab === 'review' && <WelcomeCard restored={!!set?.restored} minutes={est} days={set?.seeds.length ?? nSeeds} />}
 
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
-      {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} />}
-      {tab === 'review' && session && plan && isDiag && (
+      {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} guide={<PixelGuide context="compare" onNavigate={navigate} />} />}
+      {tab === 'review'&&session&&publicStudyScenario&&isDiag&&<section className="pad" aria-label="Public study assessment"><h2>Customer and staff study</h2><p>Office desk and household recommendations do not assess this public plan. Review the recorded role journeys, venue dwell, door counts, crowding and encounters. Unsupported destinations and cross-grade connections remain source limitations; an independently reachable shop does not establish a connected whole-floor journey.</p><PublicStudyEvidence session={session}/><button onClick={()=>goTab('replay')}>View recorded journeys</button><button onClick={()=>goTab('flow')}>View circulation evidence</button></section>}
+      {tab === 'review' && session && plan && isDiag && !publicStudyScenario && (
         <main className="run diag">
           <div className="diagcol" ref={leftCol}>
-            <div className="layerbar">{viewTabs}</div>
-            <p className="viewanswers" data-testid="view-answers"><b>This view answers:</b> {viewAnswer(view)}</p>
+            <details className="studio-tools"><summary>Explore more tools</summary><div className="layerbar"><button onClick={() => navigate('ab')}>Compare with another plan{abRunning && <span className="badge">running</span>}</button>{viewTabs}</div></details>
             {model && set && <TierStrip set={set} tier={tier} text={tierText} />}
             {diagData && diagSide ? (
               <DiagnosisPage
                 title="Plan diagnosis"
                 subtitle={[sceneOf(ran?.sceneId ?? sceneId).project, `${fx(diagSide.diag.capacity.nia_m2)} m² net`, `${sceneOf(ran?.sceneId ?? sceneId).scenario || 'scenario'} ${cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : ''}`].filter(Boolean).join(' · ')}
-                sides={{ self: diagData.self, other: diagData.other }} shown={diagShown} setShown={(k) => { setDiagShown(k); setDiagSel(null); }}
-                selected={diagSelId} onSelect={setDiagSel}
+                sides={{ self: diagData.self, other: diagData.other }} shown={diagShown} setShown={(k) => { setDiagShown(k); setDiagSel(null); setDiagLevel(null); setFocus(null); }}
+                selected={diagSelId} onSelect={(id) => { setDiagSel(id); setDiagLevel(null); setFocus(null); setFitKey((k) => k + 1); }} onFocusProblem={focusProblem}
+                guide={<PixelGuide context="review" onNavigate={navigate} onFollow={diagSelId ? () => focusProblem(diagSelId) : undefined} />}
                 planHead={`${diagSide.diag.capacity.desks} ${diagSide.diag.capacity.noun} · ${fx(diagSide.diag.capacity.m2PerDesk, 1)} m² per ${anchorOne(diagSide.diag.capacity.noun)} · ${fx(diagSide.diag.capacity.nia_m2)} m² net`}
-                plan={<><div className="seg small" role="group" aria-label="Diagnosis drawing">
+                plan={<><div className="diagnosis-drawing-tools"><div className="seg small" role="group" aria-label="Diagnosis drawing">
                   <button aria-pressed={diagDrawing==='plan'} className={diagDrawing==='plan'?'on':''} onClick={()=>setDiagDrawing('plan')}>Plan</button>
                   <button aria-pressed={diagDrawing==='axon'} className={diagDrawing==='axon'?'on':''} onClick={()=>setDiagDrawing('axon')}>Axonometric</button>
-                </div>{diagDrawing==='axon' ? <Suspense fallback={<p>Preparing axonometric drawing…</p>}>
+                </div>{diagDrawing === 'plan' && diagSide.model.plan.levels.length > 1 && <div className="seg small" role="group" aria-label="Review floor">{diagSide.model.plan.levels.map((l, i) => <button key={l.id} aria-pressed={shownDiagLevel === i} className={shownDiagLevel === i ? 'on' : ''} onClick={() => { setDiagLevel(i); setFocus(null); }}>{l.name?.replaceAll('::',' · ') || `Level ${i+1}`} · {l.elevation_m.toFixed(3)} m</button>)}</div>}</div>{diagDrawing==='axon' ? <Suspense fallback={<p>Preparing axonometric drawing…</p>}>
                   <View3D session={session} plan={diagSide.model.plan} levels={diagSide.model.plan.levels.map((_,i)=>i)}
                     layers={{...effLayers,field:'none',actors:false,queues:false,livePairs:false,doorCounts:false,encounters:false,trails:false}} design={overlay} vga={vga} version={vga.size}
-                    height={720} cutaway={true} />
-                </Suspense> : <div className={`plans n${diagSide.model.plan.levels.length}`}>{diagSide.model.plan.levels.map((_, i) => (
+                    height={570} cutaway={true} focus={focus} />
+                </Suspense> : <div className="plans n1">{[shownDiagLevel].map((i) => (
                   <PlanView key={`diag-${diagShown}-${session.client.runId}-${i}`} session={session} plan={diagShown === 'other' ? diagSide.model.plan : undefined} level={i} layers={{ ...effLayers, actors: false }} highlightRoom={null} vga={vga} version={vga.size}
-                    height={diagSide.model.plan.levels.length > 1 ? 420 : 720} design={overlay} focus={null} fitKey={fitKey} onPick={(id) => setDiagSel(id)}
+                    height={570} design={overlay} focus={focus} fitKey={fitKey} onPick={(id) => { setDiagSel(id); setDiagLevel(null); }}
                     title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
                 ))}</div>}<p className="muted small">Core locations follow the supplied plan. Stair treads are schematic; stair rise is not reconstructed.</p></>}
                 diagPlan={diagSide.model.plan}
@@ -765,7 +800,7 @@ export function App() {
                 } : undefined}
                 partner={pair && !diagData.other ? <p className="dpartner" data-testid="diag-partner">{partner && partner.model.n !== model?.n ? `The comparison with ${otherName} appears when all ${set?.seeds.length ?? nSeeds} simulated days of ${selfName} are in.` : <>The recommendation compares {selfName} with {otherName} once both are simulated with the same days: <button className="ghost inline" onClick={() => setTab('ab')}>Compare with {otherName} (A/B, reuses this run) →</button></>}</p> : undefined}
                 start_s={start_s} duration_s={duration || 43200} stage={shownN && set ? { k: shownN, target: set.seeds.length } : undefined}
-                foot={`Simulated: ${diagSide.diag.simulated ? `${shownN} simulated day${shownN > 1 ? 's' : ''} per option (seeds ${set?.seeds.slice(0, Math.max(1, shownN)).join(', ') ?? ''})` : 'not yet — plan geometry only'}; geometry numbers are exact. Robustness: ${robust ? 'A/B check of the assumption variants (A/B tab)' : 'not checked yet (A/B tab → Check robustness)'}. “Estimated” effects are not yet simulated — Test this opens them in the What-if.`}
+                foot={`Simulated: ${diagSide.diag.simulated ? `${shownN} simulated day${shownN > 1 ? 's' : ''} per option (seeds ${set?.seeds.slice(0, Math.max(1, shownN)).join(', ') ?? ''})` : 'not yet — plan geometry only'}; geometry numbers are exact. Robustness: ${robust ? 'comparison check of the assumption variants' : 'not checked yet (Explore more tools → Compare with another plan → Check robustness)'}. “Estimated” effects are not yet simulated — Test this opens them in the What-if.`}
               />
             ) : <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan diagnosis appears in a few seconds with the plan geometry (walks, exits); the simulated days follow (${waiting}).`}</p>}
             {needCard && (set || session) && (
@@ -788,10 +823,11 @@ export function App() {
         </main>
       )}
       {tab === 'review' && session && plan && !isDiag && (
-        <main className="run">
+        <main className={`run${view === 'replay' ? ' replay-studio' : ''}`}>
           <div className="left" ref={leftCol}>
+            {view === 'replay' && <header className="replay-heading"><h1>Follow the day.</h1><p>Pause, look closer, see where people meet.</p></header>}
+            <details className="studio-tools"><summary>Explore more tools</summary><div className="layerbar">{viewTabs}</div></details>
             <div className="layerbar">
-              {viewTabs}
               <div className="seg small" role="tablist" aria-label="2D or 3D">
                 <button role="tab" aria-selected={dim === '2d'} className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')} title={VIEW_ANSWERS['2d']}>2D plan</button>
                 <button role="tab" aria-selected={dim === '3d'} className={dim === '3d' ? 'on' : ''} onClick={() => switchDim('3d')} title="Levels stacked at true scale; the same evidence draped on the floor">3D</button>
@@ -806,12 +842,12 @@ export function App() {
               {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />show people at {Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (Replay clock)</label>}
             </div>
             {detailsTabs}
-            <p className="viewanswers" data-testid="view-answers"><b>This view answers:</b> {viewAnswer(view)}{dim === '3d' ? <span className="muted"> · 3D: {VIEW_ANSWERS['3d']}</span> : null}</p>
+            {view !== 'replay' && <p className="viewanswers" data-testid="view-answers"><b>This view answers:</b> {viewAnswer(view)}{dim === '3d' ? <span className="muted"> · 3D: {VIEW_ANSWERS['3d']}</span> : null}</p>}
             {view === 'whatif' && whatifNote && <div className="banner whatifnote" role="status" data-testid="whatif-note">{whatifNote} <button className="ghost inline" onClick={() => setWhatifNote(null)}>Dismiss</button> <button className="ghost inline" onClick={() => goTab('diagnosis')}>← Plan diagnosis</button></div>}
             {view === 'flow' && flowCtl && <FlowBar c={flowCtl} start_s={start_s} dim3d={dim === '3d'} onNeed2d={() => switchDim('2d')} title={titleFor(levels[0] ?? 0).slice(0, 4).join(' · ')} />}
             {view === 'flow' && flowCtl && <FlowStrip c={flowCtl} start_s={start_s} dim3d={dim === '3d'} />}
             {view === 'replay' && (
-              <div className="layerbar">
+              <details className="replay-layers"><summary>Drawing layers · {layers.field === 'none' ? 'people and movement' : layers.field}</summary><div className="layerbar">
                 <div className="seg small" role="radiogroup" aria-label="field layer">
                   {FIELDS.map((f) => <button key={f.id} title={f.hint} aria-pressed={layers.field === f.id} className={layers.field === f.id ? 'on' : ''} onClick={() => setL({ field: f.id })}>{f.label}</button>)}
                 </div>
@@ -834,12 +870,13 @@ export function App() {
                   <WakeLabel off={dim === '3d' || !model} why={dim === '3d' ? ' (2D only)' : ' (after the simulation)'} title={dim === '3d' ? 'shown in 2D only: click to switch to 2D' : !model ? READY_RUNSET : 'ranked design findings as pins on the plan'} checked={showPins} onChange={setShowPins}
                     onWake={dim === '3d' && model ? () => { switchDim('2d'); setShowPins(true); toast('Switched to the 2D plan: finding pins are drawn in 2D only'); } : undefined}>finding pins</WakeLabel>
                 </div>
-              </div>
+              </div></details>
             )}
             {/* Tier strip (owner decision 2026-10-20): where the numbers come from and how far the simulation is. */}
             {model && set && view !== 'replay' && view !== 'gaze' && view !== 'whatif' && <TierStrip set={set} tier={tier} text={tierText} />}
-            {q !== null ? <AnswerShows answer={answer} confidence={answerConf} dim3d={dim === '3d'} caption={`${caption}${seeking ? ' · seeking…' : ''}`} tierNote={tierNote} pending={geoOnly && behaviourQ ? `Q${q} ${QUESTIONS[q].title.toLowerCase()} needs the simulated day — ${waiting}.` : undefined} />
+            {q !== null && publicStudyScenario ? <p className="caption">Public study: office and household recommendations are unavailable. Use Replay and Flow for recorded customer/staff evidence.</p> : q !== null ? <AnswerShows answer={answer} confidence={answerConf} dim3d={dim === '3d'} caption={`${caption}${seeking ? ' · seeking…' : ''}`} tierNote={tierNote} pending={geoOnly && behaviourQ ? `Q${q} ${QUESTIONS[q].title.toLowerCase()} needs the simulated day — ${waiting}.` : undefined} />
               : <p className="caption">{caption}{seeking && <span className="muted"> · seeking…</span>}</p>}
+            {(view==='replay'||view==='flow')&&<PublicStudyEvidence session={session}/>}
             <div className="planwrap">
             {geoOnly && behaviourQ && <div className="planhint static waitingsim" role="status">{q === 2 ? 'Queues and crowds' : 'Encounters'}: {waiting}. Walk to core, egress and amenity walks are on tabs 1 and 3 already.</div>}
             {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
@@ -853,10 +890,10 @@ export function App() {
                   tabKey={String(view)} cutaway={view !== 'replay'}
                   overlay={view === 'flow' && flowCtl ? <FlowClock c={flowCtl} start_s={start_s} /> : undefined} />
               </Suspense>
-            ) : <div className={`plans n${levels.length}`}>
+            ) : <div className={`plans n${plan.levels.length>1&&plan.levels.every(l=>l.kind==='ground'||l.grade)?1:levels.length}`}>
               {levels.map((i) => (
-                <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
-                  height={levels.length > 1 ? 380 : 620} onLegend={i === levels[0] ? setLegend : undefined} design={overlay} focus={focus} fitKey={fitKey} onPick={pickId}
+                <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} compositeLevels={plan.levels.length>1&&plan.levels.every(l=>l.kind==='ground'||l.grade)?levels:undefined} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
+                  height={plan.levels.every(l=>l.kind==='ground'||l.grade)?620:levels.length > 1 ? 380 : 620} onLegend={i === levels[0] ? setLegend : undefined} design={overlay} focus={focus} fitKey={fitKey} onPick={pickId}
                   onCore={(k) => setHiCore((h) => (h === k ? null : k))} onFit={() => { setFocusOn(null); setSpotLabel(null); }} onViewChange={setAtFit} title={titleFor(i)} peopleTicks={q !== null}
                   gutter={levels.length === 1 && ((view === 'flow' && (flowCtl?.show.doors || flowCtl?.show.ribbons)) || q === 2) ? CALLOUT_GUTTER_PX : 0}
                   register={(lv, r) => { if (r) renderers.current.set(lv, r); else renderers.current.delete(lv); }} flow={flowCtl ?? undefined} flowOn={view === 'flow'} />
@@ -891,18 +928,20 @@ export function App() {
               <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-space.csv`, () => perSpaceCsv(rec))}>per-space CSV</button>
               <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-role.csv`, () => perRoleCsv(rec))}>per-role CSV</button>
               <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-run-record.json`, () => JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
+              <button disabled={!session.record||session.state.phase!=='done'} title="Plan, settings, native connector geometry and original events; restore requires this exact build and identical regenerated evidence" onClick={()=>saveText(`${session.record!.run_id}-replay-evidence.json`,()=>exportReplayArtifact(captureReplayArtifact(session)),'application/json')}>replay evidence JSON</button>
               </details>
               {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
             </div>
           </div>
           <div className="right" ref={rail}>
+            {view === 'replay' && <PixelGuide context="replay" onNavigate={navigate} />}
             {sel && q !== null && <div className="sticky-sel" ref={sticky}><button className="ghost back" onClick={wholePlan} title="fit the whole plan (Esc)">← whole plan</button><ol><FindingCard f={sel} selected={selected} onSelect={pick} byQuestion total={findings.length} model={model ?? undefined} /></ol></div>}
             {view === 'flow' && flowCtl && cfg && <FlowShows c={flowCtl} plan={plan} cfg={cfg} onShow={showSpot} start_s={start_s} />}
             {view === 'replay' && <ReplayShows session={session} start_s={start_s} />}
             {view === 'gaze' && gazeRun && <GazeRail run={gazeRun} out={gazeOut} plan={plan} levels={levels} runSetSeeds={set?.seeds ?? []} />}
             {view === 'whatif' && whatIf && <WhatIfRail ctl={whatIf} runSetSeeds={set?.seeds ?? []} onComputeBase={computeGaze} estimate={gazeEst}
               baseSet={set?.seeds.length ? { seeds: set.seeds, quick_seed: set.seeds[0] } : null} onDiagnosis={() => goTab('diagnosis')} baseRecords={set?.model?.records ?? []} />}
-            {model && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
+            {model && !publicStudyScenario && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
             {model && q !== null && <QuestionPanel model={model} q={q} tier={tier} waiting={waiting} />}
             {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds} simulated days follow.`}</p>}
             <details className="drawer" ref={drawer} onToggle={(e) => {

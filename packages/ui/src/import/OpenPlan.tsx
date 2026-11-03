@@ -4,9 +4,9 @@
 // in docs/plan-format.md.
 import { useRef, useState } from 'react';
 import { errorLine, exportPlanJson, importPlanText, type ImportError } from './importPlan';
-import type { Plan } from '@behavior-sim/sim-core';
+import type { Plan,PartialRunConfig } from '@behavior-sim/sim-core';
 
-export interface OpenedPlan { plan: Plan; rawPlan: unknown; hash: string; file: string; warnings: string[] }
+export interface OpenedPlan { plan: Plan; rawPlan: unknown; hash: string; file: string; warnings: string[]; runConfig?:PartialRunConfig; runLabel?:string }
 
 export function OpenPlanButton(props: { onOpen: (p: OpenedPlan) => void; current?: { rawPlan: unknown; id: string } }) {
   const input = useRef<HTMLInputElement>(null);

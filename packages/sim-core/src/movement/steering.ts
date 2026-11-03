@@ -27,7 +27,7 @@ export interface Mover {
 }
 
 /** Counted in the density grid: present on the floor (not inactive, riding, on a stair, or waiting at an elevator stop — A: lobby waiting area). */
-export const counted = (a: Mover) => a.state !== 0 && a.state !== 4 && a.state !== 5 && a.q_kind !== Q.elevator;
+export const counted = (a: Mover) => a.state !== 0 && a.state !== 4 && a.state !== 5 && a.state !== 8 && a.q_kind !== Q.elevator;
 
 /** Gridlock escape (A): an actor held by a full cell for this long may enter it (warning W_GRIDLOCK). */
 export const GRIDLOCK_S = 30;

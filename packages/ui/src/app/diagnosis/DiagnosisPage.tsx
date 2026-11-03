@@ -1,6 +1,6 @@
-// Plan diagnosis page (owner decisions 2026-10-21 / 2026-10-22; approved mockup "diagnosis.html"): recommendation first,
-// ranked problem cards with benchmarks and design moves, "Test this →" into the What-if, what already works, details
-// behind a link. Presentation only: every number comes from diagnosis/derive.ts.
+// Live plan review: one selected finding, its drawing and one suggested move.
+// Ranking, evidence, confidence and all alternate moves remain available through
+// the finding selector and disclosures. Every result comes from diagnosis/derive.ts.
 import type { ReactNode } from 'react';
 import type { Diagnosis, Header, Move, Problem, CurvePoint, ConfWord } from './derive';
 import { fx, layoutNotDrawnOf } from './derive';
@@ -14,11 +14,12 @@ import { VariantPlan } from './VariantPlan';
 import { cardWording, stageLabel, type Instability } from '../../fidelity/wording';
 import { meterOf } from '../../fidelity/meter';
 import { MeterChip, StageLabel, UnstableFlag } from '../../fidelity/FidelityChips';
+import { hasEmptyPopulation } from './population';
 
 /** Stage of the numbers shown (fidelity dial, §11.6): k simulated days of the level's target. */
 export interface DiagStage { k: number; target: number }
 
-export interface DiagSide { key: 'self' | 'other'; /** "B · open-plan benching". */ name: string; diag: Diagnosis; header: Header }
+export interface DiagSide { key: 'self' | 'other'; /** "B · open-plan benching". */ name: string; diag: Diagnosis; header: Header; model?: { records: readonly { population?: { generated?: number } }[] } }
 
 /** "**29 people**" → <b>29 people</b>. */
 export function Rich({ text }: { text: string }) {
@@ -70,36 +71,52 @@ function VariantLine({ name, c, k, u }: { name: string; c: CardCompare; /** Pair
   return <p className={`vstatus ${c.status.replace(/[^a-z]+/g, '-')}`} data-testid="card-variant-status" data-status={c.status} data-clearly={w.clearly || undefined}><span className="lbl">{name}</span>{pm(c.base)} → {pm(c.variant)} person-min a day · <b>{w.clearly ? 'clearly ' : ''}{STATUS_TEXT[c.status]}</b>{ci}<StageLabel label={w.label} /><UnstableFlag u={u} /></p>;
 }
 
-export function ProblemCard({ p, selected, onSelect, onTest, start_s, duration_s, vs, plan, stage }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number; vs?: { name: string; c: CardCompare; k: number; u?: Instability }; /** The card's plan (layout-not-drawn lines, spec 11.4.1). */ plan?: Plan; stage?: DiagStage }) {
+export function ProblemCard({ p, selected, onSelect, onFocus, onTest, start_s, duration_s, vs, plan, stage }: { p: Problem; selected: boolean; onSelect: (id: string) => void; onFocus?: (id: string) => void; onTest: (p: Problem, m: Move) => void; start_s: number; duration_s: number; vs?: { name: string; c: CardCompare; k: number; u?: Instability }; /** The card's plan (layout-not-drawn lines, spec 11.4.1). */ plan?: Plan; stage?: DiagStage }) {
   const lnd = plan ? layoutNotDrawnOf(plan, p) : [];
   // Fidelity dial (§11.6): geometry cards are exact (High, no stage); simulated cards carry the Draft label below 5 days.
   const exact = /^exact/.test(p.seeds), label = !exact && stage ? stageLabel(stage.k) : null;
   const meter = stage ? meterOf({ k: stage.k, target: stage.target, unstable: false, cls: exact ? 'geometry' : p.confidence.cls, robust: p.robust?.status }) : null;
+  const [move, ...otherMoves] = p.moves;
   return (
-    <article className={`dcard${selected ? ' sel' : ''}`} data-rank={p.rank} data-testid={`diag-card-${p.rank}`} tabIndex={0} aria-label={`Problem ${p.rank}: ${p.title}`}
-      onClick={() => onSelect(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(p.id); } }}>
-      <header><span className="num">{p.rank}</span><h3>{p.title}</h3></header>
+    <article className={`dcard${selected ? ' sel' : ''}`} data-rank={p.rank} data-testid={`diag-card-${p.rank}`} aria-label={`Problem ${p.rank}: ${p.title}`}>
+      <p className="finding-location"><span className="location-mark" aria-hidden="true" />{p.tag} · {p.level}</p>
+      <h3 className="move-title">{move?.title ?? 'Inspect this part of the plan'}</h3>
+      {move?.effect && <p className="move-effect">{move.effect}</p>}
+      <button className="study" onClick={() => (onFocus ?? onSelect)(p.id)}>Show me the area <span aria-hidden="true">→</span></button>
+      {move?.action && (move.action.kind === 'new-plan'
+        ? <p className="newplan" data-testid="move-new-plan">{move.action.note}</p>
+        : <button className="test primary-move" onClick={() => onTest(p, move)}>{move.action.kind === 'suggest-layouts' ? 'Suggest layouts →' : 'Test this →'}</button>)}
+      <div className="finding-certainty" aria-label="Evidence status">
+        <Chip c={p.confidence} />
+        <StageLabel label={label} />
+        {!exact && <span>{p.seeds}</span>}
+        {p.robust?.status === 'depends' && <span className="drob dep">Depends on assumptions</span>}
+        {!exact && (!p.robust || p.robust.status === 'not tested' || p.robust.status === 'pending') && <span>Robustness unchecked</span>}
+        <UnstableFlag u={vs?.u} />
+      </div>
+      {lnd.length > 0 && <p className="layout-caution">Layout not drawn in {lnd.length} {lnd.length === 1 ? 'room' : 'rooms'} — see evidence.</p>}
       {vs && <VariantLine name={vs.name} c={vs.c} k={vs.k} u={vs.u} />}
-      <p className="where"><span className="lbl">Where</span><Rich text={p.where} /></p>
-      <p className="why"><span className="lbl">Why it matters</span><Rich text={p.why} /></p>
-      {lnd.map((l) => <p key={l.room} className="lnd" data-testid="card-layout-not-drawn">{l.line}</p>)}
-      {p.chart && (
-        <figure className="cf">
+      <details className="evidence" key={`evidence-${p.id}`}>
+        <summary>Why this matters</summary>
+        <p className="where"><span className="lbl">Where</span><Rich text={p.where} /></p>
+        <p className="why"><Rich text={p.why} /></p>
+        {lnd.map((l) => <p key={l.room} className="lnd" data-testid="card-layout-not-drawn">{l.line}</p>)}
+        {p.chart && <figure className="cf">
           <OccupancyChart curve={p.chart.curve} seats={p.chart.seats} start_s={start_s} duration_s={duration_s} />
           <figcaption>People in the room through the day, {p.chart.seeds > 1 ? `${p.chart.seeds}-seed mean` : '1 simulated day'} · red = more people than seats</figcaption>
-        </figure>
-      )}
-      <div className="bench"><span className="lbl">Compared with</span><ul>{p.bench.map((b) => <li key={b}>{b}</li>)}</ul></div>
-      <div className="moves"><span className="lbl">Design moves</span><ol>{p.moves.map((m) => <MoveRow key={m.title} mv={m} onTest={(mv) => onTest(p, mv)} />)}{lnd.map((l) => <MoveRow key={'lnd-' + l.room} mv={l.move} onTest={(mv) => onTest(p, mv)} />)}</ol></div>
-      <footer>
-        <Chip c={p.confidence} />
-        {p.confidence.assumptions.length > 0 && <span className="asm-t">assumes {p.confidence.assumptions.map((a) => a.replace(/\s*\(.*$/, '').replace(/:.*/, '')).join('; ')}</span>}
-        <Robust r={p.robust} />
-        <span className="seeds">{p.seeds}</span>
-        <StageLabel label={label} />
-        <MeterChip m={meter} />
-      </footer>
-      <p className="basis">{p.code ? 'Ranked first: a building-code failure.' : p.score !== null ? `Ranked on ${fx(p.score / 60)} person-minutes a day (${fx(p.people)} ${p.people === 1 ? 'person' : 'people'} × ${fx(p.perPerson_s ?? 0, 1)} s) — ${p.rankBasis}.` : `Ranked after the quantified problems: ${p.rankBasis}.`}</p>
+        </figure>}
+        <div className="bench"><span className="lbl">Compared with</span><ul>{p.bench.map((b) => <li key={b}>{b}</li>)}</ul></div>
+        <p className="basis">{p.code ? 'Ranked first: a building-code failure.' : p.score !== null ? `Ranked on ${fx(p.score / 60)} person-minutes a day (${fx(p.people)} ${p.people === 1 ? 'person' : 'people'} × ${fx(p.perPerson_s ?? 0, 1)} s) — ${p.rankBasis}.` : `Ranked after the quantified problems: ${p.rankBasis}.`}</p>
+        <div className="evidence-source">
+          <p>{p.confidence.tip}</p>
+          {p.confidence.assumptions.length > 0 && <ul>{p.confidence.assumptions.map(a => <li key={a}>{a}</li>)}</ul>}
+          <Robust r={p.robust} /><MeterChip m={meter} />
+        </div>
+      </details>
+      {(otherMoves.length > 0 || lnd.length > 0) && <details className="other-moves" key={`moves-${p.id}`}>
+        <summary>Other design moves <span>{otherMoves.length + lnd.length}</span></summary>
+        <div className="moves"><ol>{otherMoves.map((m) => <MoveRow key={m.title} mv={m} onTest={(mv) => onTest(p, mv)} />)}{lnd.map((l) => <MoveRow key={'lnd-' + l.room} mv={l.move} onTest={(mv) => onTest(p, mv)} />)}</ol></div>
+      </details>}
     </article>
   );
 }
@@ -109,6 +126,10 @@ export interface DiagnosisPageProps {
   sides: { self: DiagSide; other: DiagSide | null };
   shown: 'self' | 'other'; setShown: (s: 'self' | 'other') => void;
   selected: string | null; onSelect: (id: string) => void;
+  /** Frame the selected problem on the drawing, independently of choosing it. */
+  onFocusProblem?: (id: string) => void;
+  /** Shared studio guide, supplied by the app shell. */
+  guide?: ReactNode;
   plan: ReactNode; planHead: string;
   onTest: (p: Problem, m: Move) => void;
   /** The plan shown (layout-not-drawn lines and the suggest-layouts move on the cards). */
@@ -128,57 +149,80 @@ export interface DiagnosisPageProps {
 export function DiagnosisPage(props: DiagnosisPageProps) {
   const { sides, shown } = props, side = shown === 'other' && sides.other ? sides.other : sides.self, d = side.diag, h = side.header, two = !!sides.other;
   const opt = (k: 'self' | 'other') => (k === 'self' ? sides.self : sides.other!);
-  const sel = props.selected ?? d.problems[0]?.id ?? null;
+  const selected = d.problems.find(p => p.id === props.selected) ?? d.problems[0];
+  const v = props.variant, pairing = v ? weakestPairing(v.pairing) : null;
+  const comparison = selected && v?.cmp.statuses.get(selected.id);
+  const emptyPopulation = d.simulated && hasEmptyPopulation(side.model?.records ?? []);
   return (
-    <div className="diagnosis" data-testid="diagnosis">
+    <div className="diagnosis studio-review" data-testid="diagnosis">
       <div className="dtop">
-        <h2>{props.title}</h2><span className="sub">{props.subtitle}</span>
+        <span className="review-context">{props.subtitle}</span>
         {two && <div className="dseg" role="group" aria-label="Plan shown">{(['self', 'other'] as const).map((k) => <button key={k} aria-pressed={shown === k} onClick={() => props.setShown(k)}>{opt(k).name}</button>)}</div>}
-        <span className="dlinks"><button className="linkish" onClick={props.onWhatIf}>What-if</button><button className="linkish" onClick={props.onDetails} data-testid="diag-details">Details: metric tables →</button></span>
       </div>
-      <section className={`drec${two ? '' : ' single'}`} aria-label="recommendation">
-        <div className="head">
-          <div className="eyebrow">{two ? `${sides.self.name.split(' · ')[0]} vs ${sides.other!.name.split(' · ')[0]} · recommendation` : 'This plan'}</div>
-          <p className="big">{h.capacity}</p>
-          <p>{h.recommendation}</p>
-          {h.levels.length > 0 && <ul className="confw">{h.levels.map((l) => <li key={l.text}><Word w={l.word} /><span>{l.text}</span></li>)}</ul>}
-          {props.partner}
-        </div>
-        {two && h.trades.length > 0 && (
-          <table className="trade">
-            <thead><tr><th>Trade-off</th><th>What {side.name.split(' · ')[0]} gives or costs</th><th>Lever</th><th>Confidence · robustness</th></tr></thead>
-            <tbody>{h.trades.map((t) => <tr key={t.key}><td>{t.topic}</td><td>{t.costs}</td><td className="l">{t.lever}</td><td className="c"><Word w={t.word} /> <Chip c={t.confidence} /><br /><Robust r={t.robust} /></td></tr>)}</tbody>
-          </table>
-        )}
-        {two && !h.trades.length && <p className="muted">No material difference between the two options carries a verdict yet.</p>}
-      </section>
+      <header className="review-title">
+        <div><h2>{selected?.title ?? (emptyPopulation ? 'No people were simulated' : d.simulated ? 'No ranked problem on this plan' : 'Start with the plan geometry')}</h2><p>{side.name}</p></div>
+        {selected && <span className="finding-count">Finding {d.problems.indexOf(selected) + 1} of {d.problems.length}</span>}
+      </header>
+      {!d.simulated && <p className="review-stage" role="status">Geometry only so far. Movement findings appear as simulated days finish.</p>}
+      {emptyPopulation && <p className="review-stage" role="status">This run generated no people. Check room uses, capacity and arrival settings, then run again. Geometry checks remain available; movement, queues and interactions have not been tested.</p>}
       <div className="dmain">
-        <div className="planpane">
-          <div className="planhead"><b>{side.name}</b><span>{props.planHead}</span></div>
-          {props.plan}
-          {props.variant && <figure className="vplan"><figcaption><b>{props.variant.name}</b> · the edited plan, the base dashed under it</figcaption>
-            {props.variant.plan.levels.map((l) => <VariantPlan key={l.id} plan={props.variant!.plan} base={props.variant!.basePlan} levelId={l.id} width={560} height={props.variant!.plan.levels.length > 1 ? 300 : 420} label={`${props.variant!.name}, level ${l.id}: edited plan with the base outline dashed`} />)}</figure>}
-          <div className="dlegend"><span><i className="pinx sel" />selected problem: its rooms and {d.capacity.noun} are coloured</span><span><i className="pinx" />other problems by rank — click a card or a pin</span><span>drawn to true scale</span></div>
-        </div>
-        <div className="dcards">
-          <div className="cardshead"><h3>{d.problems.length ? `${d.problems.length} problem${d.problems.length > 1 ? 's' : ''} on ${side.name.split(' · ')[0]}, worst first` : `No ranked problem on ${side.name.split(' · ')[0]}`}</h3><span>ranked by people affected × time lost a day, then by how sure we are</span></div>
-          {!d.simulated && <p className="muted pad">Showing the plan geometry (walks, exits) now; queues, crowding and the café appear when the simulated days are in.</p>}
-          {props.variant && (() => {
-            const v = props.variant, pr = weakestPairing(v.pairing);
-            return <div className="vhead" data-testid="diag-variant-head"><b>What-if “{v.name}”</b> vs this plan · {v.full ? `${v.seeds.length} simulated days paired by seed (${v.seeds.join(', ')})` : (v.k ?? 1) > 1 ? `${v.k} of ${v.target ?? v.seeds.length} simulated days paired by seed (${v.seeds.slice(0, v.k).join(', ')}) — refining` : `quick look, 1 simulated day (seed ${v.seeds[0]}) — direction only, no ± yet`}{pr ? <> · pairing <b>{pr}</b> <span className="muted">({PAIRING_TEXT[pr]})</span></> : null}
-              <button className="linkish" onClick={v.onExport} data-testid="diag-export-applied">Export applied plan.json</button></div>;
-          })()}
-          {d.problems.map((p) => <ProblemCard key={p.id} p={p} plan={props.diagPlan} selected={p.id === sel} onSelect={props.onSelect} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s}
-            stage={props.stage} vs={props.variant?.cmp.statuses.get(p.id) ? { name: props.variant.name, c: props.variant.cmp.statuses.get(p.id)!, k: props.variant.k ?? (props.variant.full ? props.variant.seeds.length : 1), u: props.variant.unstable?.get(p.id) } : undefined} />)}
-          {props.variant && props.variant.cmp.added.length > 0 && <div className="vnew" data-testid="diag-variant-new"><h4>New with “{props.variant.name}” — a cost of the move</h4>
-            <ul>{props.variant.cmp.added.map((p) => <li key={p.id} data-status="new"><b>{p.title}</b> · {p.score !== null ? `${fx(p.score / 60)} person-min a day` : 'not quantified'} · <span className="muted">{p.seeds}</span></li>)}</ul></div>}
-        </div>
+        <section className="planpane" aria-label="Plan and findings">
+          {d.problems.length > 0 && <div className="issue-tabs" role="group" aria-label="Review findings">
+            {d.problems.map(p => <button key={p.id} aria-pressed={p.id === selected?.id} onClick={() => props.onSelect(p.id)} title={p.title} aria-label={`Finding ${p.rank}: ${p.tag}. ${p.title}`}>
+              <span className="issue-rank">{p.rank}</span>{p.tag}
+            </button>)}
+          </div>}
+          <div className="review-drawing">{props.plan}</div>
+          <div className="dlegend"><span><i className="pinx sel" aria-hidden="true" />selected finding</span><span><i className="pinx" aria-hidden="true" />other findings by rank</span><span>drawn to true scale</span></div>
+          <p className="planhead">{props.planHead}</p>
+          {v && <details className="variant-drawing">
+            <summary>Edited plan · {v.name}</summary>
+            <figure className="vplan"><figcaption>The edited plan, with the base dashed beneath it</figcaption>
+              {v.plan.levels.map(l => <VariantPlan key={l.id} plan={v.plan} base={v.basePlan} levelId={l.id} width={560} height={v.plan.levels.length > 1 ? 300 : 420} label={`${v.name}, level ${l.id}: edited plan with the base outline dashed`} />)}
+            </figure>
+          </details>}
+        </section>
+        <aside className="next-move" aria-label="Suggested design move">
+          {selected ? <ProblemCard key={selected.id} p={selected} plan={props.diagPlan} selected onSelect={props.onSelect} onFocus={props.onFocusProblem} onTest={props.onTest} start_s={props.start_s} duration_s={props.duration_s}
+            stage={props.stage} vs={comparison && v ? { name: v.name, c: comparison, k: v.k ?? (v.full ? v.seeds.length : 1), u: v.unstable?.get(selected.id) } : undefined} />
+            : emptyPopulation ? <div className="review-empty"><h3>Check who uses this floor.</h3><p>An empty run cannot show how this plan works with people.</p><button onClick={props.onDetails}>Open run details →</button></div>
+            : <div className="review-empty"><h3>{d.simulated ? 'Keep exploring the plan.' : 'The simulation is adding evidence.'}</h3><p>{d.simulated ? 'Open the overview to see what already works, or test a change.' : 'Walk distances and exits are available first. Queues, crowding and interactions follow.'}</p><button onClick={props.onWhatIf}>Explore a change →</button></div>}
+          {props.guide}
+        </aside>
       </div>
-      <details className="works" data-testid="diag-works">
-        <summary><b>What already works on {side.name.split(' · ')[0]}</b>{d.works.map((w) => <span key={w.head} className="ok">✓ {w.head}</span>)}</summary>
-        <ul>{d.works.map((w) => <li key={w.head}>✓ <b>{w.head}</b> — {w.detail}</li>)}</ul>
+      {v && <details className="variant-evidence">
+        <summary>What-if comparison · {v.name}{v.cmp.added.length > 0 && <span>{v.cmp.added.length} new {v.cmp.added.length === 1 ? 'problem' : 'problems'}</span>}</summary>
+        <div className="vhead" data-testid="diag-variant-head"><b>What-if “{v.name}”</b> vs this plan · {v.full ? `${v.seeds.length} simulated days paired by seed (${v.seeds.join(', ')})` : (v.k ?? 1) > 1 ? `${v.k} of ${v.target ?? v.seeds.length} simulated days paired by seed (${v.seeds.slice(0, v.k).join(', ')}) — refining` : `quick look, 1 simulated day (seed ${v.seeds[0]}) — direction only, no ± yet`}{pairing ? <> · pairing <b>{pairing}</b> <span className="muted">({PAIRING_TEXT[pairing]})</span></> : null}
+          <button className="linkish" onClick={v.onExport} data-testid="diag-export-applied">Export applied plan.json</button>
+        </div>
+        <div className="variant-statuses">{d.problems.map(p => { const c = v.cmp.statuses.get(p.id); return c ? <div key={p.id}><button className="linkish" onClick={() => props.onSelect(p.id)}>{p.title}</button><VariantLine name={v.name} c={c} k={v.k ?? (v.full ? v.seeds.length : 1)} u={v.unstable?.get(p.id)} /></div> : null; })}</div>
+        {v.cmp.added.length > 0 && <div className="vnew" data-testid="diag-variant-new"><h4>New with “{v.name}” — a cost of the move</h4>
+          <ul>{v.cmp.added.map(p => <li key={p.id} data-status="new"><b>{p.title}</b> · {p.score !== null ? `${fx(p.score / 60)} person-min a day` : 'not quantified'} · <span className="muted">{p.seeds}</span></li>)}</ul>
+        </div>}
+      </details>}
+      <details className="review-overview">
+        <summary>Plan overview <span>{h.capacity}</span></summary>
+        <section className={`drec${two ? '' : ' single'}`} aria-label="recommendation">
+          <div className="head">
+            <h3>{props.title}</h3><p className="big">{h.capacity}</p><p>{emptyPopulation ? 'No movement verdict: this run generated no people. Review the population assumptions before judging the plan.' : h.recommendation}</p>
+            {h.levels.length > 0 && <ul className="confw">{h.levels.map(l => <li key={l.text}><Word w={l.word} /><span>{l.text}</span></li>)}</ul>}
+            {props.partner}
+          </div>
+          {two && h.trades.length > 0 && <div className="trade-wrap" role="region" aria-label="Plan trade-offs" tabIndex={0}>
+            <table className="trade" aria-label={`Trade-offs for ${side.name}`}>
+              <thead><tr><th scope="col">Trade-off</th><th scope="col">What {side.name.split(' · ')[0]} gives or costs</th><th scope="col">Lever</th><th scope="col">Confidence · robustness</th></tr></thead>
+              <tbody>{h.trades.map(t => <tr key={t.key}><td>{t.topic}</td><td>{t.costs}</td><td className="l">{t.lever}</td><td className="c"><Word w={t.word} /> <Chip c={t.confidence} /><br /><Robust r={t.robust} /></td></tr>)}</tbody>
+            </table>
+          </div>}
+          {two && !h.trades.length && <p className="muted">No material difference between the two options carries a verdict yet.</p>}
+        </section>
+        <details className="works" data-testid="diag-works">
+          <summary><b>What already works on {side.name.split(' · ')[0]}</b><span>{d.works.length} strengths</span></summary>
+          <ul>{d.works.map(w => <li key={w.head}><b>{w.head}</b> — {w.detail}</li>)}</ul>
+        </details>
+        <p className="dfoot">{props.foot}</p>
       </details>
-      <div className="dfoot"><span>{props.foot}</span><button className="linkish strong" onClick={props.onDetails}>Details: all metric tables →</button></div>
+      <div className="review-links"><button className="linkish" onClick={props.onDetails} data-testid="diag-details">All metric tables →</button><button className="linkish" onClick={props.onWhatIf}>Explore a change →</button></div>
     </div>
   );
 }

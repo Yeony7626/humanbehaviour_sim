@@ -165,7 +165,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     enc.step(n, actors, events);
     occ.now.fill(0);
     for (const a of actors) {
-      if (a.state === STATE.inactive) continue;
+      if (a.state === STATE.inactive || a.state === STATE.ramp) continue;
       const r = roomOf(a);
       if (r >= 0) occ.now[r]++;
       const cell = cellOf(grids[a.level], [a.x, a.y]);
@@ -188,7 +188,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
       (id) => actors[id].dwell_target >= 0 && plan.targets[actors[id].dwell_target].type === 'desk', config.parameters.encounter.r_m);
     const per_space: Record<string, number> = {};
     for (const a of actors) {
-      if (a.state === STATE.inactive) continue;
+      if (a.state === STATE.inactive || a.state === STATE.ramp) continue;
       const r = roomOf(a);
       if (r >= 0) per_space[plan.rooms[r].id] = (per_space[plan.rooms[r].id] ?? 0) + 1;
     }
@@ -210,7 +210,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     if (n >= snapOffset && (n - snapOffset) % snapEvery === 0) {
       const s = snapshot();
       snapshots.push(s);
-      snapRooms.push(Int32Array.from(actors, (a) => (a.state === STATE.inactive ? -1 : roomOf(a))));
+      snapRooms.push(Int32Array.from(actors, (a) => (a.state === STATE.inactive || a.state === STATE.ramp ? -1 : roomOf(a))));
       for (const r of plan.rooms) events.push({ kind: 'occupancy', room: r.id, t: s.t_s, n: s.per_space[r.id] ?? 0 });
     }
   }
@@ -240,6 +240,12 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
     let personSteps = 0;
     for (let r = 0; r < nRooms; r++) personSteps += occ.sum[r];
     if (personSteps > 0) m.chance_encounters_per_person_hour = events.filter((e) => e.kind === 'encounter' && e.encounter === 'chance').length / ((personSteps * dt) / 3600);
+    if (plan.vertical_links.some(l => l.type === 'ramp')) {
+      const ramps = events.filter(e => e.kind === 'ramp_traversal' && e.t1 <= config.run.duration_s!);
+      m.ramp_traversals = ramps.length;
+      m.ramp_travel_s = ramps.reduce((sum,e) => sum + (e.kind === 'ramp_traversal' ? e.t1-e.t0 : 0),0);
+      m.ramp_distance_m = ramps.reduce((sum,e) => sum + (e.kind === 'ramp_traversal' ? e.length_m : 0),0);
+    }
     return m;
   }
 
@@ -289,7 +295,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
         if (as.length) per_role[role] = { travel_time_s_mean: as.reduce((s, a) => s + a.travel_steps * dt, 0) / as.length, distance_m_mean: as.reduce((s, a) => s + a.distance_m, 0) / as.length };
       }
       return {
-        record_version: '1.0', run_id: runId, plan: { id: plan.id, hash: planHash }, config: { id: config.id, hash: cfgHash },
+        record_version: plan.vertical_links.some(l => l.type === 'ramp') ? '1.1' : '1.0', run_id: runId, plan: { id: plan.id, hash: planHash }, config: { id: config.id, hash: cfgHash },
         seed: config.run.seed, build_hash: env.build_hash ?? 'dev', engine: env.engine ?? 'unknown',
         duration_s: config.run.duration_s!, steps, headless: config.run.headless, event_manager: config.run.event_manager,
         levels_in_run: config.scenario.levels_in_run.length ? config.scenario.levels_in_run : plan.levels.map((l) => l.id),

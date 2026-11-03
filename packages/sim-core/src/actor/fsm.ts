@@ -17,8 +17,8 @@ import { groupMask, populationGroups } from '../plan/access';
 import { zoneAt, type Destination } from '../events/destination';
 
 /** Frame state codes (spec §3.1). */
-export const STATE = { inactive: 0, routing: 1, moving: 2, queued: 3, riding: 4, stair: 5, sitting: 6, standing: 7 } as const;
-export const isTransit = (s: number) => s >= STATE.routing && s <= STATE.stair;
+export const STATE = { inactive: 0, routing: 1, moving: 2, queued: 3, riding: 4, stair: 5, sitting: 6, standing: 7, ramp: 8 } as const;
+export const isTransit = (s: number) => (s >= STATE.routing && s <= STATE.stair) || s === STATE.ramp;
 export const isDwelling = (s: number) => s === STATE.sitting || s === STATE.standing;
 
 export interface Actor {
@@ -230,7 +230,7 @@ export function stepActor(w: World, a: Actor, step: number) {
       if (a.goal_key !== goalKey(a) && a.q_kind !== Q.served) { leaveQueue(w, a); if (startRoute(w, a, step)) advance(w, a, step); }
       else if (a.q_kind !== Q.elevator) advance(w, a, step); // service waiters creep up to their queue place
       break;
-    case STATE.stair: case STATE.riding:
+    case STATE.stair: case STATE.riding: case STATE.ramp:
       advance(w, a, step);
       break;
     case STATE.sitting: case STATE.standing:
@@ -289,8 +289,11 @@ function startRoute(w: World, a: Actor, step: number): boolean {
   if (goal.wait) { a.state = STATE.routing; a.speed = 0; return false; } // §9: every destination space is full; retry next step
   a.svc_goal = serviceGoal(w, a, goal.target);
   const from: Place = { level: a.level, p: [a.x, a.y] };
-  chooseVertical(w,a,from.level,goal.place.level);
-  let route = w.router.route(from, goal.place, journeyOpts(w, a, goal.room));
+  a.route_mode = 0;
+  const least = w.plan.vertical_links.some(l => l.type === 'ramp') ? w.router.route(from, goal.place, routeOpts(w,a,goal.room)) : null;
+  const rampJourney = least?.legs.some(l => l.kind === 'ramp-link');
+  if (!rampJourney) chooseVertical(w,a,from.level,goal.place.level);
+  let route = rampJourney ? least : w.router.route(from, goal.place, journeyOpts(w, a, goal.room));
   if(!route && a.route_mode && !routeOpts(w,a).no_stair){
     a.route_mode=0;
     route=w.router.route(from,goal.place,journeyOpts(w,a,goal.room));
@@ -442,6 +445,35 @@ function advance(w: World, a: Actor, step: number) {
       budget = (a.s - leg.length_m) / v;
       a.leg_i++; a.seg_i = 0; a.s = 0;
       a.state = STATE.moving;
+      mv.relocate(a);
+    } else if (leg.kind === 'ramp-link') {
+      const v = a.free_speed * leg.speed_factor;
+      if (a.state !== STATE.ramp) {
+        release(w, a, step);
+        a.state = STATE.ramp; a.s = 0;
+        // A movement step ends at its recorded time; its unspent budget starts at physical entry.
+        const t0 = timeAt(step, w.dt) - budget;
+        w.events.push({kind: 'ramp_traversal', link: leg.link, actor: a.id, from_level: w.plan.levels[leg.from_level].id, to_level: w.plan.levels[leg.to_level].id, t0, t1: t0 + leg.length_m/v, length_m: leg.length_m});
+        mv.relocate(a);
+      }
+      const used = Math.min(v*budget, leg.length_m-a.s);
+      a.s += used; a.distance_m += used; a.speed = v;
+      const link = w.plan.vertical_links[mv.linkIndex.get(leg.link)!];
+      const path = link.ramp!.path;
+      const forward = link.stops[0].level === w.plan.levels[leg.from_level].id;
+      const lengths = path.slice(1).map((p,i) => Math.hypot(p[0]-path[i][0],p[1]-path[i][1],p[2]-path[i][2]));
+      const total = lengths.reduce((sum,x)=>sum+x,0);
+      // Normalise to measured path arclength even when the stated length differs within epsilon.
+      let d = (forward ? a.s/leg.length_m : 1-a.s/leg.length_m)*total;
+      let seg = 0;
+      while (seg < lengths.length-1 && d > lengths[seg]) d -= lengths[seg++];
+      const p=path[seg], q=path[seg+1], f=Math.max(0,Math.min(1,d/lengths[seg]));
+      a.x=p[0]+(q[0]-p[0])*f; a.y=p[1]+(q[1]-p[1])*f;
+      a.heading=forward ? Math.atan2(q[1]-p[1],q[0]-p[0]) : Math.atan2(p[1]-q[1],p[0]-q[0]);
+      if (a.s < leg.length_m-1e-12) return;
+      budget -= used/v;
+      a.level=leg.to_level; a.x=leg.to[0]; a.y=leg.to[1];
+      a.leg_i++; a.seg_i=0; a.s=0; a.state=STATE.moving;
       mv.relocate(a);
     } else if (leg.kind === 'stair') {
       const li = mv.linkIndex.get(leg.link)!;
