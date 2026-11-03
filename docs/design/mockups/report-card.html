@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Report Card</title>
+<style>
+  :root { --ink:#252e23; --ink2:#606c58; --bg:#faf9f6; --card:#fff; --line:#dcdcd4; --wall:#3a3f38;
+    --ok:#3f7d4e; --okbg:#e3f0e4; --warn:#b07a12; --warnbg:#f8ecd2; --bad:#b64a31; --badbg:#f6dfd8; --mute:#efeee9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:28px 16px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .lead { color:var(--ink2); margin:0 0 24px; }
+  section.s { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:22px; margin:0 0 28px; }
+  .shead { display:flex; align-items:baseline; gap:12px; margin-bottom:4px; }
+  .num { font-size:13px; font-weight:700; color:var(--ink2); }
+  h2 { font-size:21px; margin:0; }
+  .q { color:var(--ink2); margin:0 0 16px; }
+  .cols { display:grid; grid-template-columns: 300px 1fr; gap:22px; }
+  .today { background:var(--mute); border-radius:8px; padding:14px; font-size:13px; color:var(--ink2); }
+  .today h3, .prop h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; margin:0 0 8px; color:var(--ink2); }
+  .today img { width:100%; border:1px solid var(--line); border-radius:4px; display:block; margin-bottom:8px; }
+  .today .none { border:1px dashed #b9b9ae; border-radius:6px; padding:18px 12px; text-align:center; margin-bottom:8px; font-weight:600; color:#7b7f73; }
+  .prop { display:grid; grid-template-columns: 1fr 300px; gap:18px; }
+  .plan svg { width:100%; height:auto; display:block; }
+  .verdict { border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  .verdict b { display:block; font-size:16px; margin-bottom:2px; }
+  .v-ok { background:var(--okbg); } .v-ok b { color:var(--ok); }
+  .v-warn { background:var(--warnbg); } .v-warn b { color:var(--warn); }
+  .v-bad { background:var(--badbg); } .v-bad b { color:var(--bad); }
+  .move { border:1px solid var(--ink); border-radius:8px; padding:10px 14px; margin-bottom:12px; }
+  .move span { font-size:12px; color:var(--ink2); display:block; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin-bottom:10px; }
+  td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--ink2); font-weight:600; font-size:12px; }
+  td.r, th.r { text-align:right; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px; background:var(--mute); color:var(--ink2); margin-right:4px; }
+  .fine { font-size:12px; color:var(--ink2); }
+  .tiles { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; }
+  .tile { border-radius:8px; padding:14px; border:1px solid var(--line); }
+  .tile .k { font-size:12px; color:var(--ink2); text-transform:uppercase; letter-spacing:.05em; }
+  .tile .v { font-size:18px; font-weight:700; margin:2px 0; }
+  .tile .d { font-size:13px; color:var(--ink2); }
+  .tile.ok { border-left:5px solid var(--ok); } .tile.warn { border-left:5px solid var(--warn); } .tile.bad { border-left:5px solid var(--bad); }
+  .ab { display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:13px; margin-top:8px; }
+  .ab div { background:var(--mute); border-radius:6px; padding:6px 8px; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--ink2); margin-top:6px; align-items:center; }
+  .sw { display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-2px; margin-right:4px; }
+  .ramp { width:120px; height:10px; border-radius:2px; display:inline-block; vertical-align:-1px; }
+  @media (max-width: 980px) { .cols, .prop { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plan report card: mockups</h1>
+  <p class="lead">ARCH540 Seagram floors 2–4, option A (private offices), drawn from the real plan geometry. Each section shows <b>today</b> (left) and the <b>proposal</b> (right). All numbers on the proposal side are <b>illustrative, not simulated</b>; they show what the section would say.</p>
+  <div id="root"></div>
+</main>
+<script src="seagram-a.js"></script>
+<script type="module">
+import { rooms, walls, doors, bbox, centroid, inPoly, roomByLabel } from './shared.js';
+
+// ---------- plan drawing ----------
+const PAD = 1.5;
+const X = (x) => x - bbox.x0 + PAD, Y = (y) => bbox.y1 - y + PAD;
+const VW = bbox.w + 2 * PAD, VH = bbox.h + 2 * PAD;
+const pts = (poly) => poly.map(([x, y]) => `${X(x).toFixed(2)},${Y(y).toFixed(2)}`).join(' ');
+const R = (label) => roomByLabel(label);
+const C = (label) => { const [x, y] = centroid(R(label).poly); return [X(x), Y(y)]; };
+const box = (label) => { const P = R(label).poly; const xs = P.map((p) => X(p[0])), ys = P.map((p) => Y(p[1])); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
+
+function plan({ fill = {}, under = '', over = '', crop = null, dim = false }) {
+  const vb = crop ? `${crop[0]} ${crop[1]} ${crop[2]} ${crop[3]}` : `0 0 ${VW} ${VH}`;
+  const rs = rooms.map((r) => `<polygon points="${pts(r.poly)}" fill="${fill[r.label] ?? (dim ? '#f4f3ef' : (r.circ ? '#f1f0eb' : '#fbfbf9'))}" stroke="none"/>`).join('');
+  const ws = walls.map((w) => `<line x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke="var(--wall)" stroke-width="${w.ext ? 0.32 : 0.14}" stroke-linecap="square"/>`).join('');
+  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">${rs}${under}${ws}${over}</svg>`;
+}
+const label = (x, y, t, o = {}) => `<g><rect x="${x - (o.w ?? t.length * (o.fs ?? 0.8) * 0.56 + 0.6) / 2}" y="${y - 0.75}" width="${o.w ?? t.length * (o.fs ?? 0.8) * 0.56 + 0.6}" height="1.3" rx="0.3" fill="${o.bg ?? '#252e23'}"/><text x="${x}" y="${y + 0.18}" font-size="${o.fs ?? 0.8}" font-weight="700" fill="${o.fg ?? '#fff'}" text-anchor="middle">${t}</text></g>`;
+const scaleBar = () => `<g transform="translate(${PAD},${VH - 0.6})"><line x1="0" y1="0" x2="10" y2="0" stroke="#252e23" stroke-width="0.15"/><text x="10.4" y="0.3" font-size="0.8" fill="#606c58">10 m</text></g>`;
+
+// heat field on a 0.5 m grid inside rooms, from weighted sources (illustrative)
+function heat(sources, { cell = 0.5, sigma = 2.2, cmap, skip = () => false } = {}) {
+  let out = '', max = 0; const cells = [];
+  for (let x = bbox.x0; x < bbox.x1; x += cell) for (let y = bbox.y0; y < bbox.y1; y += cell) {
+    const cx = x + cell / 2, cy = y + cell / 2;
+    const room = rooms.find((r) => inPoly(r.poly, cx, cy));
+    if (!room || skip(room)) continue;
+    let v = 0; for (const [sx, sy, w, s] of sources) { const d2 = (cx - sx) ** 2 + (cy - sy) ** 2; v += w * Math.exp(-d2 / (2 * (s ?? sigma) ** 2)); }
+    cells.push([x, y, v]); max = Math.max(max, v);
+  }
+  for (const [x, y, v] of cells) { const t = v / max; if (t < 0.04) continue; out += `<rect x="${X(x).toFixed(2)}" y="${Y(y + cell).toFixed(2)}" width="${cell + 0.02}" height="${cell + 0.02}" fill="${cmap(t)}"/>`; }
+  return out;
+}
+const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const ramp = (stops) => (t) => { t = Math.min(1, Math.max(0, t)); const k = Math.min(stops.length - 2, Math.floor(t * (stops.length - 1))); const f = t * (stops.length - 1) - k; const [r, g, b, a] = lerp(stops[k], stops[k + 1], f); return `rgba(${r},${g},${b},${(a / 100).toFixed(2)})`; };
+const HEAT = ramp([[255, 236, 160, 20], [250, 180, 60, 60], [226, 90, 40, 80], [150, 20, 30, 92]]);
+const GAZE = ramp([[220, 240, 220, 15], [130, 200, 140, 55], [40, 130, 70, 80], [10, 70, 40, 92]]);
+
+// ---------- small charts ----------
+function bars({ values, labels, cap = null, w = 280, h = 110, color = (v) => '#8a9a7e', capLabel = 'capacity', hi = -1 }) {
+  const max = Math.max(...values, cap ?? 0) * 1.1, bw = w / values.length;
+  let s = `<svg viewBox="0 0 ${w} ${h + 18}" width="100%">`;
+  values.forEach((v, i) => { const bh = (v / max) * h; s += `<rect x="${i * bw + 1}" y="${h - bh}" width="${bw - 2}" height="${bh}" fill="${color(v, i)}" ${i === hi ? 'stroke="#252e23" stroke-width="1.5"' : ''}/>`; });
+  labels.forEach((l, i) => { if (l) s += `<text x="${i * bw + bw / 2}" y="${h + 13}" font-size="10" fill="#606c58" text-anchor="middle">${l}</text>`; });
+  if (cap !== null) { const cy = h - (cap / max) * h; s += `<line x1="0" x2="${w}" y1="${cy}" y2="${cy}" stroke="#252e23" stroke-dasharray="4 3"/><text x="${w - 2}" y="${cy - 3}" font-size="10" text-anchor="end" fill="#252e23">${capLabel}</text>`; }
+  return s + '</svg>';
+}
+const HOURS = ['7', '', '9', '', '11', '', '13', '', '15', '', '17', ''];
+
+// ---------- sections ----------
+const S = [];
+const today = (inner, note) => `<div class="today"><h3>Today</h3>${inner}<div>${note}</div></div>`;
+const none = (t) => `<div class="none">${t}</div>`;
+const shot = (src) => `<img src="${src}" alt="current tool screenshot">`;
+const section = (n, title, q, todayHtml, planHtml, side) => S.push(`<section class="s" id="s${n}"><div class="shead"><span class="num">${n}</span><h2>${title}</h2></div><p class="q">${q}</p><div class="cols">${todayHtml}<div><h3 style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px;color:var(--ink2)">Proposed</h3><div class="prop"><div class="plan">${planHtml}</div><div>${side}</div></div></div></div></section>`);
+
+// 0 summary
+S.push(`<section class="s" id="s0"><div class="shead"><span class="num">0</span><h2>Summary: is this plan working?</h2></div>
+<p class="q">The first screen. One answer per question, judged at the busiest hour of the busiest simulated day. Click a tile to open its section.</p>
+<div class="cols">${today(shot('shots/rc-now-review.jpg'), 'Today the first screen is a ranked list of 4 findings. The top one is 20 s per person a day, with no "does it matter?" test, and no answers yet for meeting rooms, washrooms or the kitchen.')}
+<div><h3 style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px;color:var(--ink2)">Proposed</h3>
+<div class="tiles">
+ <div class="tile ok"><div class="k">1 · Working well</div><div class="v">9 checks pass</div><div class="d">Exits, lifts, corridors, offices</div></div>
+ <div class="tile bad"><div class="k">2 · Overcrowded</div><div class="v">Coffee bar 12:30</div><div class="d">31 people for 26 places · serious</div></div>
+ <div class="tile warn"><div class="k">3 · Meeting rooms</div><div class="v">2 meetings turned away</div><div class="d">Tue 10:00 · 4-person rooms short</div></div>
+ <div class="tile bad"><div class="k">4 · Washroom</div><div class="v">Women's WC short</div><div class="d">Code met, but 8 % wait &gt; 60 s (target &lt; 1 %)</div></div>
+ <div class="tile warn"><div class="k">5 · Kitchen</div><div class="v">Microwave line at lunch</div><div class="d">Line of 6 reaches the corridor</div></div>
+ <div class="tile ok"><div class="k">6 · Movement &amp; gaze</div><div class="v">See heat maps</div><div class="d">Main routes and view hot spots</div></div>
+</div>
+<div class="ab"><div><b>Option A</b> · 2 serious · 2 minor · 9 pass</div><div><b>Option B</b> · 1 serious · 3 minor · 9 pass</div></div>
+<p class="fine">Serious = over a code limit or a stated design target; minor = within 10 % of it; "pass" lists what was checked.</p>
+</div></div></section>`);
+
+// 1 working well
+{
+  const okRooms = rooms.filter((r) => r.tag === 'cellular' || r.tag === 'corridor' || r.tag === 'elevator-lobby' || r.tag === 'stair').map((r) => r.label);
+  const fill = Object.fromEntries(okRooms.map((l) => [l, '#e3f0e4']));
+  const over = [['Elevator Lobby', '✓ lift wait 14 s'], ['Corridor (east)', '✓ corridor free-flow'], ['Stair 1 (west core, north)', '✓ exit 24 m ≤ 45 m']].map(([l, t]) => { const [x, y] = C(l); return label(x, y, t, { bg: '#3f7d4e' }); }).join('') + scaleBar();
+  section(1, 'Working well', 'What passes, so you know what not to touch.', today(none('Only inside a metric table'), 'Passes appear as small "✓ Pass" lines under "Details: metric tables" (e.g. exit distance). There is no overview of what works.'), plan({ fill, over }),
+    `<div class="verdict v-ok"><b>9 of 9 checks pass</b>Nothing to change here.</div>
+     <table><tr><th>Check</th><th class="r">Result</th><th class="r">Limit</th></tr>
+     <tr><td>Farthest desk to exit</td><td class="r">24 m</td><td class="r">45 m (code)</td></tr>
+     <tr><td>Lift wait, busiest 5 %</td><td class="r">30 s</td><td class="r">60 s</td></tr>
+     <tr><td>Corridor crowding, peak</td><td class="r">grade A</td><td class="r">grade C</td></tr>
+     <tr><td>Private offices disturbed</td><td class="r">0</td><td class="r">0</td></tr>
+     <tr><td>Desk to nearest WC</td><td class="r">34 s</td><td class="r">60 s</td></tr></table>
+     <p class="fine"><span class="tag">sourced</span>code: VBBL 3.4.2.5 · lift: 0.55 × interval model</p>`);
+}
+
+// 2 overcrowded
+{
+  const fill = { 'Coffee Bar': '#e8a08e', 'Open Plan (east wing south)': '#f3d79c', 'Open Plan (east wing north)': '#f3d79c' };
+  const [cx, cy] = C('Coffee Bar');
+  const over = label(cx, cy - 1.2, '31 / 26', { bg: '#b64a31', fs: 1 }) + label(cx, cy + 0.6, '12:20–12:50', { bg: '#fff', fg: '#b64a31' }) + label(...C('Open Plan (east wing south)'), '17 / 16', { bg: '#b07a12' }) + scaleBar();
+  const occ = [3, 6, 10, 8, 12, 31, 26, 9, 8, 11, 5, 2];
+  section(2, 'Overcrowded?', 'Which rooms hold more people than places, when, and for how long.', today(shot('shots/rc-now-crowd.jpg'), 'Today: "4 open plans hold more people than places at peak" and the coffee bar finding, but ranked by person-minutes, with no serious/minor grade.'), plan({ fill, over }),
+    `<div class="verdict v-bad"><b>Serious: Coffee Bar</b>31 people for 26 places, 12:20–12:50 on the busiest day (Tue).</div>
+     ${bars({ values: occ, labels: HOURS, cap: 26, color: (v) => (v > 26 ? '#b64a31' : '#c7cfbd'), hi: 5 })}
+     <p class="fine">People in the coffee bar by hour, busiest day.</p>
+     <div class="move"><span>Design move</span>Add 6 seats or move lunch seating to the west-wing open plan.</div>
+     <p class="fine">Minor: east wing south 17 / 16 at 10:00 (within 10 %).</p>`);
+}
+
+// 3 meeting rooms
+{
+  const mtg = rooms.filter((r) => r.tag === 'meeting').map((r) => r.label);
+  const fill = Object.fromEntries(mtg.map((l) => [l, '#e8a08e']));
+  const spare = 'Conference (west wing NW)'; fill[spare] = '#d9dde3';
+  const [ex, ey] = C('Corridor (east)');
+  const over = mtg.slice(0, 0).join('') + label(ex, ey, '2 meetings with no room', { bg: '#b64a31', fs: 0.85 }) + label(...C(spare), 'spare at peak', { bg: '#606c58', fs: 0.6 }) + scaleBar();
+  section(3, 'Meeting rooms: enough at peak?', 'Judged at the busiest hour, not on average use. A room empty most of the day can still be needed.', today(none('Not in the tool today'), 'The simulation already drops a meeting that finds no free room (W_EVENT_NO_SPACE), but only as a log warning; nothing reports it.'), plan({ fill, over }),
+    `<div class="verdict v-warn"><b>2 meetings turned away</b>Tue 10:00: every room in use; two 3-person meetings found none.</div>
+     ${bars({ values: [4, 9, 12, 15, 7, 5, 10, 13, 11, 6, 3, 1], labels: HOURS, cap: 13, capLabel: "13 rooms", color: (v) => (v > 13 ? "#b64a31" : "#c7cfbd"), hi: 3 })}
+     <p class="fine">Meetings wanting a room, by hour, busiest day.</p>
+     <table><tr><th>Room size</th><th class="r">Rooms</th><th class="r">Typical group</th></tr>
+     <tr><td>10-seat conference</td><td class="r">8</td><td class="r">2–3 people (72 %)</td></tr>
+     <tr><td>4–6-seat meeting</td><td class="r">5</td><td class="r">3–5 people</td></tr></table>
+     <div class="move"><span>Design move</span>Split one 10-seat conference into two 4-person rooms.</div>
+     <p class="fine">Grey = free at the peak on every simulated day ("spare at peak", not "useless").</p>`);
+}
+
+// 4 washroom
+{
+  const W = box("Proposed Women's Room"), M = box("Proposed Men's Room");
+  const crop = [Math.min(W.x0, M.x0) - 6, Math.min(W.y0, M.y0) - 4, Math.max(W.x1, M.x1) - Math.min(W.x0, M.x0) + 12, Math.max(W.y1, M.y1) - Math.min(W.y0, M.y0) + 8];
+  const stalls = (b, n, busy, color) => { let s = ''; const sw = (b.x1 - b.x0 - 0.6) / n; for (let i = 0; i < n; i++) { const x = b.x0 + 0.3 + i * sw; s += `<rect x="${x}" y="${b.y0 + 0.3}" width="${sw - 0.15}" height="1.5" fill="${i < busy ? color : '#fff'}" stroke="#252e23" stroke-width="0.08"/>`; } return s; };
+  const queue = (x, y, n) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * 0.65}" cy="${y}" r="0.25" fill="#b64a31"/>`).join('');
+  const dW = doors.find((d) => d.rooms.includes(R("Proposed Women's Room").id));
+  const qx = dW ? X(dW.mid[0]) + 0.5 : W.x1 + 0.5, qy = dW ? Y(dW.mid[1]) : (W.y0 + W.y1) / 2;
+  const over = stalls(W, 2, 2, '#e8a08e') + stalls(M, 3, 1, '#c7dfc9') + queue(qx, qy, 4) + label((W.x0 + W.x1) / 2, W.y1 - 0.9, 'Women · 2 WC', { bg: '#b64a31', fs: 0.6 }) + label((M.x0 + M.x1) / 2, M.y1 - 0.9, 'Men · 2 WC + 1 urinal', { bg: '#3f7d4e', fs: 0.6 }) + label(qx + 1.5, qy - 1, 'queue 4 · 10:30', { bg: '#fff', fg: '#b64a31', fs: 0.6 });
+  section(4, 'Washroom: right size?', 'Fixtures against the code minimum, and the wait at the busiest moment against a design target.', today(shot('shots/rc-now-wc.jpg'), 'Today the WC is an empty room: no stalls, no queue. Every visitor stands on one point (dark spot in the gaze map), so it cannot say whether the WC is big enough.'), plan({ crop, over }),
+    `<div class="verdict v-bad"><b>Women's WC: wait too long</b>Meets the code minimum, but 8 % of visits wait over 60 s at 10:30 (target under 1 %).</div>
+     <table><tr><th></th><th class="r">Women</th><th class="r">Men</th></tr>
+     <tr><td>People on floor</td><td class="r">46</td><td class="r">45</td></tr>
+     <tr><td>Code minimum WC</td><td class="r">2</td><td class="r">2</td></tr>
+     <tr><td>Provided</td><td class="r">2 ✓</td><td class="r">2 + 1 urinal ✓</td></tr>
+     <tr><td>Wait &gt; 60 s, peak</td><td class="r" style="color:var(--bad)">8 % ✗</td><td class="r">0.4 % ✓</td></tr></table>
+     ${bars({ values: [0, 1, 2, 4, 1, 1, 3, 2, 1, 2, 1, 0], labels: HOURS, color: (v) => (v >= 3 ? '#b64a31' : '#c7cfbd'), hi: 3 })}
+     <p class="fine">Women's queue length by hour (peaks after meetings and lunch).</p>
+     <div class="move"><span>Design move</span>Add 1 WC to the women's room (take 1.8 × 2.2 m from Copy north).</div>
+     <p class="fine"><span class="tag">sourced</span>VBBL 2019 Table 3.7.2.2.-B · <span class="tag">assumption</span>wait target SHASE-S206 (tentative)</p>`);
+}
+
+// 5 kitchen
+{
+  const B = box('Coffee Bar');
+  const crop = [B.x0 - 5, B.y0 - 5, B.x1 - B.x0 + 10, B.y1 - B.y0 + 10];
+  const cx0 = B.x0 + 0.6, cy0 = B.y0 + 0.6;
+  const app = (x, y, t, c) => `<rect x="${x}" y="${y}" width="1.6" height="0.9" fill="${c}" stroke="#252e23" stroke-width="0.08"/><text x="${x + 0.8}" y="${y + 0.6}" font-size="0.3" text-anchor="middle" fill="#252e23">${t}</text>`;
+  const counter = `<rect x="${cx0}" y="${cy0}" width="${(B.x1 - B.x0) * 0.6}" height="1.1" fill="#ece8dc" stroke="#252e23" stroke-width="0.08"/>` + app(cx0 + 0.2, cy0 + 0.1, 'coffee', '#c7dfc9') + app(cx0 + 2.1, cy0 + 0.1, 'microwave', '#e8a08e') + app(cx0 + 4.0, cy0 + 0.1, 'sink', '#fff');
+  const line = Array.from({ length: 6 }, (_, i) => `<circle cx="${cx0 + 2.9}" cy="${cy0 + 1.7 + i * 0.7}" r="0.25" fill="#b64a31"/>`).join('');
+  const over = counter + line + label(cx0 + 6.2, cy0 + 3.4, "line of 6 · 12:35", { bg: '#fff', fg: '#b64a31', fs: 0.6 });
+  section(5, 'Kitchen: serves people well?', 'Each appliance as a service point with a line, judged at the morning coffee and lunch peaks.', today(none('Not in the tool today'), 'The coffee bar has no counter or appliances. Coffee visits are silently dropped when lunch overlaps them (W_EVENT_DROPPED).'), plan({ crop, over }),
+    `<div class="verdict v-warn"><b>Microwave line at lunch</b>Line of 6, longest wait 9 min, 12:30–12:45. The line reaches the corridor.</div>
+     <table><tr><th>Point</th><th class="r">Peak demand</th><th class="r">Capacity</th></tr>
+     <tr><td>Coffee machine</td><td class="r">70 / h at 9:00</td><td class="r">220 / h ✓</td></tr>
+     <tr><td>Microwave (1)</td><td class="r">18 in 20 min</td><td class="r">8 in 20 min ✗</td></tr>
+     <tr><td>Sink</td><td class="r">25 / h</td><td class="r">ok ✓</td></tr></table>
+     ${bars({ values: [0, 0, 1, 0, 0, 6, 3, 0, 0, 0, 0, 0], labels: HOURS, color: (v) => (v >= 4 ? '#b64a31' : '#c7cfbd'), hi: 5 })}
+     <p class="fine">Microwave line length by hour, busiest day.</p>
+     <div class="move"><span>Design move</span>Add a second microwave; turn the counter so the line forms inside the room.</div>
+     <p class="fine"><span class="tag">sourced</span>machine 220 cups/h · <span class="tag">assumption</span>microwave 2.5 min, share heating lunch</p>`);
+}
+
+// 6 movement heat
+{
+  const src = doors.filter((d) => !d.open || true).map((d) => { const a = rooms.find((r) => r.id === d.rooms[0]), b = rooms.find((r) => r.id === d.rooms[1]); const busy = [a, b].some((r) => r && (r.tag === 'corridor' || r.tag === 'elevator-lobby' || r.tag === 'cafe-kitchen' || r.tag === 'reception' || r.tag === 'open-plan')); return [d.mid[0], d.mid[1], busy ? 1 : 0.15, busy ? 2.4 : 1.2]; });
+  for (const l of ['Elevator Lobby', 'Coffee Bar', 'Reception', 'Corridor (east)']) { const [x, y] = centroid(R(l).poly); src.push([x, y, 2.2, 3]); }
+  const h = heat(src, { cmap: HEAT });
+  const over = label(...C('Coffee Bar'), 'busiest spot', { bg: '#96141e', fs: 0.7 }) + scaleBar();
+  section(6, 'Movement heat map', 'Where people are and walk most, as one still map you can read at a glance.', today(shot('shots/rc-now-flow.jpg'), 'Today: flow lines and door counts (Movement tab). The heat map ("presence heat") is greyed out and only appears while the time-lapse plays.'), plan({ under: h, over }),
+    `<div class="verdict v-ok"><b>Main route: lift lobby ↔ coffee bar ↔ east wings</b>Busiest at 12:00–13:00.</div>
+     <div class="legend"><span>time spent per m²</span><span class="ramp" style="background:linear-gradient(90deg, rgba(255,236,160,.3), rgba(250,180,60,.7), rgba(226,90,40,.85), rgba(150,20,30,.95))"></span><span>low → high</span></div>
+     <p class="fine" style="margin-top:10px">Toggles: whole day · peak hour · by role (staff / visitors). Click a hot spot for its numbers (people per hour, time spent).</p>
+     <p class="fine">A vs B: same scale on both, plus a difference map (where B is busier / quieter).</p>`);
+}
+
+// 7 gaze heat
+{
+  const src = doors.map((d) => [d.mid[0], d.mid[1], 0.5, 1.6]);
+  for (const l of ['Elevator Lobby', 'Reception', 'Coffee Bar']) { const [x, y] = centroid(R(l).poly); src.push([x, y, 1.6, 2.4]); }
+  const h = heat(src, { cmap: GAZE, skip: (r) => r.tag === 'wc' || r.tag === 'stair' });
+  const signs = [['Elevator Lobby', '1'], ['Reception', '2'], ['Coffee Bar', '3']].map(([l, n]) => { const [x, y] = C(l); return label(x + 2.4, y - 1.2, `sign wall ${n}`, { bg: '#0a4628', fs: 0.6 }); }).join('');
+  section(7, 'Gaze heat map: likely view direction', 'Where people are most likely facing, for signage and privacy. Estimated from walking direction, not measured eye-tracking.', today(shot('shots/rc-now-gaze.jpg'), 'Today: works (Gaze tab, after pressing Compute). Darkest spots are inside the WCs, an error from everyone standing on one point.'), plan({ under: h, over: signs + scaleBar() }),
+    `<div class="verdict v-ok"><b>Best sign walls: lift lobby, reception, coffee bar</b>WC hot spot gone once stalls are modelled.</div>
+     <div class="legend"><span>looking time per m²</span><span class="ramp" style="background:linear-gradient(90deg, rgba(220,240,220,.3), rgba(130,200,140,.6), rgba(40,130,70,.85), rgba(10,70,40,.95))"></span><span>low → high</span></div>
+     <table style="margin-top:10px"><tr><th>Sign wall</th><th class="r">Seen by</th><th class="r">Height band</th></tr>
+     <tr><td>1 · lift lobby</td><td class="r">92 % of arrivals</td><td class="r">1.0–1.4 m</td></tr>
+     <tr><td>2 · reception</td><td class="r">71 %</td><td class="r">1.0–1.4 m</td></tr>
+     <tr><td>3 · coffee bar</td><td class="r">48 %</td><td class="r">1.2–1.6 m</td></tr></table>
+     <p class="fine">Second map: which desks are in passers' view (privacy). Computed with the run, no extra button.</p>`);
+}
+
+document.getElementById('root').innerHTML = S.join('');
+</script>
+</body>
+</html>

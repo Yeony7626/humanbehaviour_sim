@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiet Plan View</title>
+<style>
+  :root { --ink:#2b2f2a; --ink2:#7a7f74; --paper:#fbfaf7; --line:#e4e2db; --wall:#3a3d38; --ochre:#c28a3a; --pencil:#5d6470; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  .app { height:100vh; display:grid; grid-template-rows: 48px 1fr 64px; }
+  header { display:flex; align-items:center; gap:14px; padding:0 22px; border-bottom:1px solid var(--line); font-size:13px; color:var(--ink2); }
+  header b { color:var(--ink); font-weight:600; }
+  header .chip { border:1px solid var(--line); border-radius:14px; padding:2px 10px; color:var(--ink); background:#fff; }
+  header .sp { flex:1; }
+  .stage { position:relative; overflow:hidden; }
+  .stage svg.plan { position:absolute; inset:18px 220px 10px 40px; width:calc(100% - 260px); height:calc(100% - 28px); }
+  .note { position:absolute; width:190px; font:13px/1.35 'Segoe Print', 'Bradley Hand', 'Segoe UI', cursive; color:var(--pencil); }
+  .note i { font-style:normal; display:block; font:11px 'Segoe UI', sans-serif; color:var(--ink2); margin-top:2px; }
+  .card { position:absolute; width:260px; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,.08); padding:14px 16px; font-size:13px; }
+  .card h4 { margin:0 0 2px; font-size:15px; }
+  .card .sub { color:var(--ink2); font-size:12px; margin-bottom:10px; }
+  .card dl { display:grid; grid-template-columns: 1fr auto; gap:3px 10px; margin:0 0 10px; }
+  .card dt { color:var(--ink2); } .card dd { margin:0; text-align:right; font-variant-numeric: tabular-nums; }
+  .card a { color:var(--ink); font-size:12px; margin-right:12px; text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--line); }
+  footer { display:flex; align-items:center; gap:18px; padding:0 22px; border-top:1px solid var(--line); background:#fff; }
+  .layers { display:flex; gap:4px; }
+  .layers span { padding:5px 12px; border-radius:16px; font-size:13px; color:var(--ink2); }
+  .layers span.on { background:var(--ink); color:#fff; }
+  .time { flex:1; display:flex; align-items:center; gap:10px; font-size:12px; color:var(--ink2); }
+  .time svg { flex:1; height:36px; }
+  .hint { position:absolute; left:40px; bottom:8px; font-size:12px; color:var(--ink2); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>ARCH540 Seagram · option A</b><span>typical floor</span><span class="sp"></span><span class="chip">Tuesday · 91 people at desks</span><span class="chip">+ person</span><span>compare with B</span></header>
+  <div class="stage" id="stage"><svg class="plan" id="plan" preserveAspectRatio="xMidYMid meet"></svg><div class="hint">Click any room for its day. Pencil notes mark what stands out; nothing is graded.</div></div>
+  <footer>
+    <div class="layers" id="layers"></div>
+    <div class="time"><span>07:00</span><span style="white-space:nowrap">coffee bar visits</span><svg id="spark" viewBox="0 0 600 36" preserveAspectRatio="none"></svg><span>19:00</span></div>
+  </footer>
+</div>
+<script src="seagram-a.js"></script>
+<script src="quiet-data.js"></script>
+<script type="module">
+import { rooms, walls, doors, bbox, centroid } from './shared.js';
+const state = new URLSearchParams(location.search).get('s') ?? 'calm';
+const layer = state === 'go' ? 'go' : 'stay';
+document.getElementById('layers').innerHTML = [['off', 'Plan only'], ['go', 'Where people go'], ['stay', 'Where people stay'], ['eyes', 'Where eyes go']].map(([k, t]) => `<span class="${k === layer ? 'on' : ''}">${t}</span>`).join('');
+
+const PAD = 1, X = (x) => x - bbox.x0 + PAD, Y = (y) => bbox.y1 - y + PAD, VW = bbox.w + 2 * PAD, VH = bbox.h + 2 * PAD;
+const pts = (poly) => poly.map(([x, y]) => `${X(x).toFixed(2)},${Y(y).toFixed(2)}`).join(' ');
+const area = (P) => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(a / 2); };
+const Q = window.Q, byId = Object.fromEntries(window.SEAGRAM.rooms.map((r) => [r.label, r.id]));
+const info = (r) => Q.rooms[byId[r.label]];
+// soft ochre tint by minutes spent per m2 (quantile, 4 steps), only when the layer is "stay"
+const dens = rooms.map((r) => { const q = info(r); return q && !r.circ ? q.stay_min / area(r.poly) : 0; });
+const sorted = dens.filter((v) => v > 0).sort((a, b) => a - b), qv = (p) => sorted[Math.floor(p * (sorted.length - 1))];
+const step = (v) => (v <= 0 ? 0 : v < qv(0.5) ? 1 : v < qv(0.8) ? 2 : v < qv(0.95) ? 3 : 4);
+const TINT = ['none', 'rgba(194,138,58,.10)', 'rgba(194,138,58,.22)', 'rgba(194,138,58,.36)', 'rgba(194,138,58,.52)'];
+let s = '';
+rooms.forEach((r, i) => { s += `<polygon points="${pts(r.poly)}" fill="${layer === 'stay' ? (TINT[step(dens[i])] === 'none' ? '#fff' : TINT[step(dens[i])]) : '#fff'}"/>`; });
+if (layer === 'go') { const mx = Math.max(...Q.doors.map((d) => d.n)); for (const d of Q.doors) if (d.n) { const [[ax, ay], [bx, by]] = d.seg; s += `<line x1="${X(ax)}" y1="${Y(ay)}" x2="${X(bx)}" y2="${Y(by)}" stroke="#c28a3a" stroke-width="${0.15 + 1.1 * Math.sqrt(d.n / mx)}" stroke-linecap="round" opacity=".8"/>`; } }
+s += walls.map((w) => `<line x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke="var(--wall)" stroke-width="${w.ext ? 0.28 : 0.1}"/>`).join('');
+// quiet room names for the few rooms that carry a note
+const name = (l, t) => { const [x, y] = centroid(rooms.find((r) => r.label === l).poly); return `<text x="${X(x)}" y="${Y(y)}" font-size="0.75" fill="#7a7f74" text-anchor="middle" font-family="Segoe UI">${t}</text>`; };
+s += name('Coffee Bar', 'Coffee Bar') + name("Proposed Women's Room", 'WC') + name("Proposed Men's Room", 'WC') + name('Open Plan (west wing, east half)', 'open') + name('Open Plan (east wing north)', 'open plan') + name('Open Plan (east wing south)', 'open plan');
+const plan = document.getElementById('plan'); plan.setAttribute('viewBox', `0 0 ${VW} ${VH}`); plan.innerHTML = s;
+
+// pencil notes: placed in the margin, thin leader to the room (screen coords)
+const stage = document.getElementById('stage');
+const toScreen = (label) => { const [x, y] = centroid(rooms.find((r) => r.label === label).poly); const p = plan.createSVGPoint(); p.x = X(x); p.y = Y(y); const m = plan.getScreenCTM(), sp = p.matrixTransform(m), sr = stage.getBoundingClientRect(); return [sp.x - sr.left, sp.y - sr.top]; };
+const r = (l) => Q.rooms[byId[l]];
+const notes = [
+  { room: 'Open Plan (west wing, east half)', side: 'left', dy: -120, text: `walked through ${r('Open Plan (west wing, east half)').through}× a day, nobody stopping`, sub: 'it works as a corridor' },
+  { room: 'Coffee Bar', side: 'right', dy: 60, text: `busiest 12–1 pm, never more than ${r('Coffee Bar').peak} of 26 seats`, sub: `${r('Coffee Bar').visits} visits a day` },
+  { room: "Proposed Women's Room", side: 'right', dy: -150, text: `${r("Proposed Women's Room").visits} visits here, ${r("Proposed Men's Room").visits} to the other WC`, sub: 'model note: no men / women split yet' },
+];
+const svgOver = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgOver.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'); stage.appendChild(svgOver);
+const W = stage.clientWidth;
+const show = state !== 'off';
+for (const n of notes) {
+  if (!show) break;
+  const [x, y] = toScreen(n.room), nx = n.side === 'left' ? 30 : W - 215, ny = y + n.dy;
+  const div = document.createElement('div'); div.className = 'note'; div.style.left = nx + 'px'; div.style.top = ny + 'px'; div.innerHTML = `${n.text}<i>${n.sub}</i>`; stage.appendChild(div);
+  const lx = n.side === 'left' ? nx + 150 : nx - 4, ly = ny + 12;
+  svgOver.innerHTML += `<path d="M${lx},${ly} C${(lx + x) / 2},${ly} ${(lx + x) / 2},${y} ${x},${y}" fill="none" stroke="#5d6470" stroke-width="0.9" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="3" fill="none" stroke="#5d6470"/>`;
+}
+// clicked room card
+if (state === 'card') {
+  const c = r('Coffee Bar'), [x, y] = toScreen('Coffee Bar'), h = Q.cafeHourly, mx = Math.max(...Object.values(h));
+  const bars = Object.entries(h).map(([k, v], i) => `<rect x="${i * 18}" y="${40 - 38 * v / mx}" width="14" height="${38 * v / mx}" fill="${k === '12' ? '#c28a3a' : '#e4e2db'}"/>`).join('');
+  const card = document.createElement('div'); card.className = 'card'; card.style.left = (x + 30) + 'px'; card.style.top = (y - 120) + 'px';
+  card.innerHTML = `<h4>Coffee Bar</h4><div class="sub">26 places · its day, Tuesday</div>
+    <dl><dt>Visits</dt><dd>${c.visits}</dd><dt>Most people at once</dt><dd>${c.peak} (12:22)</dd><dt>Typical stay</dt><dd>3 min</dd></dl>
+    <svg viewBox="0 0 216 42" width="100%" height="42">${bars}</svg><div class="sub" style="margin:2px 0 10px">visits by hour, 7 am – 6 pm</div>
+    <a>who comes here</a><a>see it at 12:30</a><a>try a change</a>`;
+  stage.appendChild(card);
+}
+// time strip: people on the floor through the day (from cafe visits as a stand-in shape)
+const hh = Object.values(Q.cafeHourly), m2 = Math.max(...hh);
+document.getElementById('spark').innerHTML = `<polyline points="${hh.map((v, i) => `${i * 600 / (hh.length - 1)},${34 - 30 * v / m2}`).join(' ')}" fill="none" stroke="#7a7f74" stroke-width="1.5"/><line x1="310" x2="310" y1="0" y2="36" stroke="#2b2f2a" stroke-width="2"/>`;
+</script>
+</body>
+</html>

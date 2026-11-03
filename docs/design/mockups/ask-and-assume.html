@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask And Assume</title>
+<style>
+  :root { --ink:#2b2f2a; --ink2:#7a7f74; --paper:#fbfaf7; --line:#e4e2db; --ochre:#c28a3a; --ochrebg:#f6ecdc; --pencil:#5d6470; --ok:#3f7d4e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:12px 24px; border-bottom:1px solid var(--line); font-size:13px; color:var(--ink2); }
+  header b { color:var(--ink); font-weight:600; }
+  header .sp { flex:1; }
+  .steps { display:flex; gap:18px; font-size:13px; }
+  .steps span.on { color:var(--ink); font-weight:600; border-bottom:2px solid var(--ochre); padding-bottom:2px; }
+  main { display:grid; grid-template-columns: 1fr 470px; gap:28px; padding:22px 28px; max-width:1400px; margin:0 auto; }
+  .section svg { width:100%; height:auto; display:block; }
+  .cap { font-size:12px; color:var(--ink2); margin-top:6px; }
+  .panel h2 { font-size:20px; margin:0 0 4px; font-weight:600; }
+  .panel .sub { color:var(--ink2); margin:0 0 16px; }
+  ul.found { list-style:none; padding:0; margin:0 0 16px; }
+  ul.found li { padding:6px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns: 20px 1fr; }
+  ul.found li .t { color:var(--ok); }
+  ul.found li.warn .t { color:var(--ochre); }
+  ul.found li small { color:var(--ink2); display:block; font-size:12px; }
+  h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink2); margin:18px 0 8px; }
+  .btn { display:inline-block; background:var(--ink); color:#fff; border-radius:8px; padding:9px 16px; font-weight:600; margin-top:8px; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:400; }
+  .q { border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px 14px; margin-bottom:8px; }
+  .q.done { display:grid; grid-template-columns: 1fr auto; align-items:center; color:var(--ink2); background:transparent; }
+  .q.done b { color:var(--ink); font-weight:600; }
+  .q.open { border-color:var(--ink); padding:16px 18px; }
+  .q.open .ask { font-size:16px; font-weight:600; margin-bottom:10px; }
+  .guess { font-size:24px; font-weight:600; margin:2px 0; }
+  .guess small { font-size:13px; color:var(--ink2); font-weight:400; margin-left:6px; }
+  .basis { font-size:12px; color:var(--ink2); margin:6px 0 10px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 8px; border-radius:9px; background:#eef3ee; color:var(--ok); margin-right:4px; }
+  .tag.a { background:var(--ochrebg); color:#8a5d0a; }
+  .rng { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin:8px 0 4px; }
+  .rng div { border:1px solid var(--line); border-radius:8px; padding:6px 8px; text-align:center; font-size:12px; color:var(--ink2); }
+  .rng div b { display:block; font-size:16px; color:var(--ink); }
+  .rng div.mid { border-color:var(--ink); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row label { font-size:13px; color:var(--ink2); display:flex; gap:6px; align-items:center; }
+  .box { width:14px; height:14px; border:1.5px solid var(--ink); border-radius:3px; display:inline-block; }
+  .box.on { background:var(--ink); }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { padding:6px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--ink2); font-weight:600; font-size:12px; }
+  td.r { text-align:right; white-space:nowrap; }
+  .note { font:13px/1.35 'Segoe Print', 'Bradley Hand', cursive; color:var(--pencil); }
+  .fine { font-size:12px; color:var(--ink2); }
+</style>
+</head>
+<body>
+<header><b>Snowdon Towers</b><span>from Revit · Snowdon Towers Sample Architectural.rvt</span><span class="sp"></span><div class="steps" id="steps"></div></header>
+<main>
+  <div class="section"><svg id="sec" viewBox="0 0 820 600" font-family="Segoe UI, system-ui, sans-serif"></svg><div class="cap" id="cap"></div></div>
+  <div class="panel" id="panel"></div>
+</main>
+<script>
+const s = new URLSearchParams(location.search).get('s') ?? 'read';
+document.getElementById('steps').innerHTML = [['read', '1 What I read'], ['ask', '2 A few questions'], ['ready', '3 Before we run']].map(([k, t]) => `<span class="${k === s ? 'on' : ''}">${t}</span>`).join('');
+
+// ---- building section from the real capture (level elevations in metres) ----
+const Z0 = -5.16, Z1 = 18.26, H = 530, TOP = 46, px = (z) => TOP + (Z1 - z) / (Z1 - Z0) * H;
+const levels = [
+  { name: 'Roof', z: 18.26, x0: 250, x1: 640, what: 'green roof 481 m² · bandstand' },
+  { name: 'L5', z: 13.87, x0: 250, x1: 640, what: 'office 501 · 208 m² · 3 homes · green roofs', homes: 3, office: true },
+  { name: 'L4', z: 9.80, x0: 250, x1: 640, what: 'office 401 · 216 m² · 8 homes', homes: 8, office: true },
+  { name: 'L3', z: 5.74, x0: 250, x1: 640, what: 'office 301 · 225 m² · 6 homes', homes: 6, office: true },
+  { name: 'L2', z: 2.46, x0: 250, x1: 640, what: '4 homes · mezzanine dining', homes: 4 },
+  { name: 'L1 · Block 43', z: 0.00, x0: 470, x1: 640, what: '2 shops', shop: true },
+  { name: 'L1 · Block 37', z: -1.05, x0: 330, x1: 470, what: 'shop · residential lobby', shop: true },
+  { name: 'L1 · Block 35', z: -1.80, x0: 150, x1: 330, what: 'café, dining, park', cafe: true },
+  { name: 'Parking', z: -5.16, x0: 150, x1: 640, what: 'garage 958 m² · machine rooms' },
+];
+let g = '';
+for (const L of levels) {
+  const y = px(L.z);
+  g += `<line x1="${L.x0}" x2="${L.x1}" y1="${y}" y2="${y}" stroke="#2b2f2a" stroke-width="${L.name === 'Parking' || L.name === 'Roof' ? 2.5 : 1.6}"/>`;
+  const lx = L.name.startsWith('L1') ? L.x0 + 4 : 150;
+  if (!L.name.startsWith('L1')) g += `<text x="${140}" y="${y + 4}" font-size="12" text-anchor="end" fill="#2b2f2a" font-weight="600">${L.name}</text><text x="${140}" y="${y + 18}" font-size="10" text-anchor="end" fill="#7a7f74">${L.z >= 0 ? '+' : ''}${L.z.toFixed(2)} m</text>`;
+  const l1 = L.name.startsWith('L1'), below = L.name === 'L1 · Block 35' || L.name === 'L1 · Block 37';
+  g += `<text x="${l1 ? L.x0 + 6 : 440}" y="${below ? y + 30 : l1 ? y - 7 : y - 24}" font-size="${l1 ? 10 : 12}" fill="#7a7f74">${l1 ? L.name.replace('L1 · ', '') + ': ' : ''}${L.what}</text>`;
+  if (L.homes) for (let i = 0; i < L.homes; i++) g += `<rect x="${640 - 16 - i * 15}" y="${y - 15}" width="11" height="11" rx="2" fill="${s === 'read' ? '#e4e2db' : '#c28a3a'}" opacity="${s === 'read' ? 1 : 0.75}"/>`;
+}
+g += `<text x="140" y="${px(-1.05) + 4}" font-size="12" text-anchor="end" fill="#2b2f2a" font-weight="600">L1</text><text x="140" y="${px(-1.05) + 18}" font-size="10" text-anchor="end" fill="#7a7f74">3 blocks, 3 heights</text>`;
+// stairs and lifts: base level known, extent to confirm (dashed)
+const cores = [
+  { id: 'S1', x: 175, z: -1.80, kind: 'stair' }, { id: 'S2', x: 360, z: -1.05, kind: 'stair' }, { id: 'S3', x: 420, z: 2.46, kind: 'stair' },
+  { id: 'E1', x: 300, z: -5.16, kind: 'lift' }, { id: 'E2', x: 392, z: -1.05, kind: 'lift' },
+];
+for (const c of cores) {
+  const y0 = px(c.z), y1 = px(13.87);
+  const col = c.kind === 'lift' ? '#2b2f2a' : '#7a7f74';
+  g += `<rect x="${c.x - 7}" y="${y0 - 18}" width="14" height="18" fill="${c.kind === 'lift' ? '#2b2f2a' : '#fff'}" stroke="${col}" stroke-width="1.2"/>`;
+  g += `<line x1="${c.x}" x2="${c.x}" y1="${y0 - 18}" y2="${y1}" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+  g += `<text x="${c.x}" y="${y0 + 13}" font-size="10" text-anchor="middle" fill="${col}" font-weight="600">${c.id}</text>`;
+}
+g += `<text x="300" y="${px(15.6)}" font-size="11" fill="#7a7f74">dashed: stair / lift found at its base; floors it serves to confirm</text>`;
+if (s !== 'read') {
+  g += `<text x="665" y="${px(9.8) - 22}" font-size="13" fill="#5d6470" font-family="Segoe Print, Bradley Hand, cursive">≈ 42 residents</text>`;
+  g += `<text x="665" y="${px(9.8) - 4}" font-size="13" fill="#5d6470" font-family="Segoe Print, Bradley Hand, cursive">≈ 46 office staff</text>`;
+  g += `<text x="665" y="${px(-1.4)}" font-size="13" fill="#5d6470" font-family="Segoe Print, Bradley Hand, cursive">6–24 customers</text>`;
+  g += `<text x="665" y="${px(-1.4) + 16}" font-size="13" fill="#5d6470" font-family="Segoe Print, Bradley Hand, cursive">per shop per hour</text>`;
+}
+document.getElementById('sec').innerHTML = g;
+document.getElementById('cap').textContent = 'Section drawn from the levels, rooms and areas read from the Revit model (54 rooms, 142 doors). Squares = homes per floor.';
+
+// ---- right panel ----
+const P = document.getElementById('panel');
+if (s === 'read') {
+  P.innerHTML = `<h2>Here is what I read from your model</h2><p class="sub">Nothing to do yet. Check that this is the building you meant.</p>
+  <ul class="found">
+   <li><span class="t">✓</span><span>21 homes on L2–L5<small>6 studios, 14 live/work, 1 loft · no bedroom counts in the model</small></span></li>
+   <li><span class="t">✓</span><span>3 office units, 649 m² in total<small>L3, L4, L5 · no desks or furniture drawn</small></span></li>
+   <li><span class="t">✓</span><span>Café with kitchen, outdoor and mezzanine dining · 3 shops<small>L1 is three blocks at three heights (−1.80, −1.05, 0.00 m)</small></span></li>
+   <li><span class="t">✓</span><span>Residential lobby, garage 958 m², pocket park, green roof</span></li>
+   <li><span class="t">✓</span><span>3 stairs (S1–S3) and 2 lifts (E1 from the garage, E2 from the lobby)</span></li>
+   <li class="warn"><span class="t">!</span><span>Read with care<small>6 linked models were missing · one exterior wall could not be read · washrooms are not drawn as rooms · stair landings between floors are not modelled</small></span></li>
+  </ul>
+  <h3>What I still need</h3>
+  <p class="fine" style="margin:0 0 8px">7 short questions. Each comes with my best guess, so you can accept it and move on. The ones nobody knows I will test as a range.</p>
+  <span class="btn">Continue</span>`;
+}
+if (s === 'ask') {
+  const done = (q, a) => `<div class="q done"><span>${q}</span><span><b>${a}</b> ✓</span></div>`;
+  const todo = (q) => `<div class="q done" style="opacity:.6"><span>${q}</span><span>my guess ready</span></div>`;
+  P.innerHTML = `<h2>A few questions</h2><p class="sub">3 of 7 · accept my guess, type what you know, or let me test a range.</p>
+  ${done('Which day?', 'a busy weekday')}
+  ${done('How many people live here?', '≈ 42 (32–54)')}
+  <div class="q open">
+    <div class="ask">How many people work in the three office units?</div>
+    <div class="guess">46 people<small>on a busy day</small></div>
+    <div class="basis">649 m² ÷ 9.6 m² per workplace ≈ 67 desks <span class="tag">sourced · BCO 2018</span><br>× 68 % of desks used on a busy day <span class="tag">sourced · desk-use study</span></div>
+    <div class="rng"><div>quiet day<b>27</b>41 % of desks</div><div class="mid">busy day<b>46</b>68 %</div><div>every desk<b>67</b>100 %</div></div>
+    <div class="row" style="margin-top:10px"><span class="btn" style="margin:0">Use 46</span><span class="btn ghost" style="margin:0">I know the number</span><label><span class="box on"></span>also test 27 and 67</label></div>
+  </div>
+  ${todo('Do live/work residents work at home on weekdays?')}
+  ${todo('How busy are the café and shops?')}
+  ${todo('How do people arrive: garage or street?')}
+  ${todo('Which floors do lifts E1 and E2 serve?')}
+  <h3>Follow someone</h3>
+  <div class="row"><label><span class="box on"></span>wheelchair user, garage to a home on L4</label><label><span class="box"></span>parent with a stroller</label><label><span class="box"></span>delivery with a cart</label></div>`;
+}
+if (s === 'ready') {
+  const row = (what, val, basis, kind, range) => `<tr><td>${what}</td><td class="r"><b>${val}</b></td><td>${basis} <span class="tag ${kind === 'a' || kind === 'm' ? 'a' : ''}">${kind === 'a' ? 'guess' : kind === 'y' ? 'you' : kind === 'm' ? 'partly sourced' : 'sourced'}</span></td><td class="r">${range ? 'range' : ''}</td></tr>`;
+  P.innerHTML = `<h2>Before we run</h2><p class="sub">Based on 9 answers: 2 from you, 2 from sources, 1 partly sourced, 4 guesses. Three are tested as ranges, so the results will say what holds whichever is true.</p>
+  <table><tr><th>What</th><th class="r">Using</th><th>From</th><th class="r"></th></tr>
+  ${row('Day', 'busy weekday', 'your choice; shared rooms judged at peak', 'y')}
+  ${row('Residents', '≈ 42', 'studio 1, 1-bed 2, 2-bed 3 (Vancouver bedroom rule); bedrooms guessed from unit size', 'm', true)}
+  ${row('Office staff', '46', '9.6 m² per desk × 68 % busy-day use', 's', true)}
+  ${row('Live/work at home', 'half', 'no data', 'a')}
+  ${row('Café and shop customers', '12 / h each', 'no data', 'a', true)}
+  ${row('Café and shop staff', '3 + 1 each', 'no data', 'a')}
+  ${row('Arrival', 'half garage, half street', 'no data', 'a')}
+  ${row('Lifts E1, E2', 'every floor', 'you confirmed', 'y')}
+  ${row('Walking, visits, waits', 'library', 'behaviour library, mostly sourced for offices', 's')}
+  </table>
+  <h3>Follow</h3><p style="margin:0">a wheelchair user from the garage to L4</p>
+  <span class="btn">Run · 3 ranges × 5 days</span>
+  <h3>What you will get back (illustrative)</h3>
+  <p class="note" style="margin:0 0 4px">lift E2 at 8:15 · short waits at any occupancy · holds</p>
+  <p class="note" style="margin:0">café line at 12:30 · none at 6 customers/h, 7 people at 24/h · depends on the guess</p>`;
+}
+</script>
+</body>
+</html>

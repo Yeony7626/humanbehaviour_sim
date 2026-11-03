@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headcount And Access</title>
+<style>
+  :root { --ink:#252e23; --ink2:#606c58; --bg:#faf9f6; --card:#fff; --line:#dcdcd4; --wall:#3a3f38; --ok:#3f7d4e; --okbg:#e3f0e4; --bad:#b64a31; --badbg:#f6dfd8; --mute:#efeee9; --warnbg:#f8ecd2; --warn:#8a5d0a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:24px; margin:0 0 2px; }
+  .lead { color:var(--ink2); margin:0 0 18px; }
+  section.s { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:24px; }
+  h2 { font-size:20px; margin:0 0 2px; }
+  .q { color:var(--ink2); margin:0 0 14px; }
+  h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; margin:0 0 8px; color:var(--ink2); }
+  .seg { display:inline-flex; border:1px solid var(--ink); border-radius:8px; overflow:hidden; margin-bottom:14px; }
+  .seg span { padding:7px 14px; font-weight:600; border-right:1px solid var(--ink); }
+  .seg span:last-child { border-right:0; }
+  .seg span.on { background:var(--ink); color:#fff; }
+  .seg small { font-weight:400; opacity:.75; margin-left:4px; }
+  .three { display:grid; grid-template-columns: repeat(3, 1fr); gap:14px; }
+  .mini h4 { margin:0 0 4px; font-size:14px; }
+  .mini h4 span { font-weight:400; color:var(--ink2); font-size:12px; }
+  .mini svg { width:100%; height:auto; display:block; background:#fff; }
+  .row { display:grid; grid-template-columns: 1.1fr 1fr; gap:18px; margin-top:16px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { padding:5px 6px; border-bottom:1px solid var(--line); text-align:right; }
+  td:first-child, th:first-child { text-align:left; }
+  th { color:var(--ink2); font-weight:600; font-size:12px; }
+  .hot { color:var(--bad); font-weight:700; }
+  .verdict { border-radius:8px; padding:10px 12px; margin-bottom:10px; background:var(--okbg); }
+  .verdict b { color:var(--ok); }
+  .check { background:var(--warnbg); border-radius:8px; padding:10px 12px; font-size:13px; }
+  .check b { color:var(--warn); }
+  .check ul { margin:4px 0 0; padding-left:18px; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--ink2); margin-top:6px; }
+  .sw { display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-2px; margin-right:4px; }
+  .acc { display:grid; grid-template-columns: 1fr 420px; gap:18px; }
+  .acc svg { width:100%; height:auto; display:block; }
+  ol.tl { list-style:none; margin:0 0 12px; padding:0; border-top:1px solid var(--line); }
+  ol.tl li { display:grid; grid-template-columns: 52px 1fr; gap:8px; padding:5px 0; border-bottom:1px solid #eeede7; }
+  ol.tl .c { color:var(--ink2); font-variant-numeric: tabular-nums; }
+  .flag { color:var(--bad); font-weight:600; }
+  .fine { font-size:12px; color:var(--ink2); }
+  .today { background:var(--mute); border-radius:8px; padding:10px 12px; font-size:13px; color:var(--ink2); margin-bottom:12px; }
+  @media (max-width: 980px) { .three, .row, .acc { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Headcount toggle and accessibility personas</h1>
+  <p class="lead">ARCH540 Seagram A. Section 1 uses <b>real runs</b> (seed 1, one day each, at three headcounts). Section 2 uses Person 0's <b>real route</b> and the plan's <b>real door widths</b>; the wheelchair behaviour lines are the proposal (illustrative).</p>
+
+  <section class="s">
+    <h2>1 · How many people? Headcount toggle</h2>
+    <p class="q">Same plan, three days. Find where the plan starts to break, not only what happens when every desk is full.</p>
+    <div class="today"><b>Today:</b> the example is locked at one person per desk, every desk filled. The setting exists in the model but not in the interface.</div>
+    <div class="seg" id="seg"></div>
+    <div class="three" id="minis"></div>
+    <div class="legend"><span><span class="sw" style="background:#e3f0e4"></span>under 60 % of capacity at its peak</span><span><span class="sw" style="background:#f3d79c"></span>60–90 %</span><span><span class="sw" style="background:#e8a08e"></span>90 % or more</span><span>number = peak people / capacity</span></div>
+    <div class="row">
+      <div><h3>Peaks by day</h3><table id="tbl"></table></div>
+      <div>
+        <div class="verdict"><b>Where it tips:</b> nothing is crowded on a quiet or busy day. With every desk filled, the west-wing open plan (east half) reaches 6 of 6 and the east-wing open plans reach 14–15 of 16. The coffee bar never passes 12 of 26. <b>Design reading:</b> the open-plan places are the limit, not the amenities.</div>
+        <div class="check"><b>What this exercise found in the model</b>
+          <ul><li>The setting doesn't mean what a designer expects. "41 % of desks" produced 16 people, not 37. The toggle must be labelled in people ("37 of 91 desks"), and the model's mapping fixed.</li>
+          <li>Peaks are sampled only every 15 minutes (07:07, 07:22, …). A 10-minute rush between samples is missed, which matters for "judge at peak".</li>
+          <li>Meetings stay at 2 per day at every headcount (the meeting generator problem from the day stories).</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s">
+    <h2>2 · Accessibility persona: follow a wheelchair user's day</h2>
+    <p class="q">Same desk and same trips as Person 0 (Private Office NE1), with the route checked for a wheelchair.</p>
+    <div class="today"><b>Today:</b> "mobility-impaired" only changes stairs (always takes the lift) and door flow rate. On a single floor a wheelchair user moves exactly like everyone else, so this persona would show nothing yet.</div>
+    <div class="acc">
+      <div>
+        <h3>Proposed: the day, with access checks</h3>
+        <ol class="tl" id="tl"></ol>
+        <h3>Doors on this route</h3>
+        <table id="doors"></table>
+        <p class="fine">Widths are the plan's door openings. Clear width (after the leaf and hardware) is smaller, so a 0.84 m opening fails a 0.85 m clear-width test. Limit assumed: 850 mm clear (BC Building Code barrier-free doorway, to confirm against VBBL).</p>
+      </div>
+      <div>
+        <div id="accplan"></div>
+        <div class="legend"><span><span class="sw" style="background:#3f7d4e"></span>door passes</span><span><span class="sw" style="background:#b64a31"></span>door too narrow</span><span>label = times used per day</span></div>
+        <div class="check" style="margin-top:12px"><b>Model additions needed for this persona</b>
+          <ul><li>Wheelchair speed and body width (wider than the standard body).</li>
+          <li>Door and corridor clear-width check per person: a route that fails is blocked or flagged.</li>
+          <li>An accessible WC stall: the Women's Room door already fails the width test.</li>
+          <li>Turning space at the coffee counter and in the WC vestibule.</li></ul></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="seagram-a.js"></script>
+<script src="headcount-data.js"></script>
+<script type="module">
+import { rooms, walls, bbox, centroid } from './shared.js';
+const PAD = 1.5, X = (x) => x - bbox.x0 + PAD, Y = (y) => bbox.y1 - y + PAD, VW = bbox.w + 2 * PAD, VH = bbox.h + 2 * PAD;
+const pts = (poly) => poly.map(([x, y]) => `${X(x).toFixed(2)},${Y(y).toFixed(2)}`).join(' ');
+const ws = walls.map((w) => `<line x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke="var(--wall)" stroke-width="${w.ext ? 0.32 : 0.14}"/>`).join('');
+const colour = (r) => r >= 0.9 ? '#e8a08e' : r >= 0.6 ? '#f3d79c' : '#e3f0e4';
+const H = window.HC;
+
+// 1 headcount
+document.getElementById('seg').innerHTML = H.runs.map((r, i) => `<span class="${i === 2 ? 'on' : ''}">${r.label}<small>${r.people} people</small></span>`).join('');
+document.getElementById('minis').innerHTML = H.runs.map((run) => {
+  let fill = '', lab = '';
+  for (const r of rooms) {
+    const v = run.rooms[r.label];
+    fill += `<polygon points="${pts(r.poly)}" fill="${v ? colour(v.n / v.cap) : (r.circ ? '#f1f0eb' : '#fbfbf9')}"/>`;
+    if (v && (r.tag === 'open-plan' || r.tag === 'cafe-kitchen')) { const [x, y] = centroid(r.poly); lab += `<text x="${X(x)}" y="${Y(y) + 0.5}" font-size="1.5" font-weight="700" text-anchor="middle" fill="#252e23">${v.n}/${v.cap}</text>`; }
+  }
+  return `<div class="mini"><h4>${run.label} <span>· ${run.people} people (${run.occ} at desks)</span></h4><svg viewBox="0 0 ${VW} ${VH}" font-family="Segoe UI, sans-serif">${fill}${ws}${lab}</svg></div>`;
+}).join('');
+const keys = ['Open Plan (west wing, west half)', 'Open Plan (west wing, east half)', 'Open Plan (east wing north)', 'Open Plan (east wing south)', 'Coffee Bar'];
+const cell = (v) => v ? `<td class="${v.n / v.cap >= 0.9 ? 'hot' : ''}">${v.n} / ${v.cap}</td>` : '<td>–</td>';
+document.getElementById('tbl').innerHTML = `<tr><th>Peak people / places</th>${H.runs.map((r) => `<th>${r.label}</th>`).join('')}</tr>` +
+  keys.map((k) => `<tr><td>${k.replace('Open Plan ', 'Open plan ')}</td>${H.runs.map((r) => cell(r.rooms[k])).join('')}</tr>`).join('') +
+  `<tr><td>Women's / Men's WC, most at once</td>${H.runs.map((r) => `<td>${r.wcw} / ${r.wcm}</td>`).join('')}</tr>` +
+  `<tr><td>Lift wait, busiest 5 %</td>${H.runs.map((r) => `<td>${r.liftp95} s</td>`).join('')}</tr>` +
+  `<tr><td>Chance meetings / day</td>${H.runs.map((r) => `<td>${r.chance}</td>`).join('')}</tr>`;
+
+// 2 accessibility
+const LIM = 0.85;
+const doors = H.route.slice().sort((a, b) => a.w - b.w);
+document.getElementById('doors').innerHTML = `<tr><th>Door</th><th>Opening</th><th>Used / day</th><th>Wheelchair</th></tr>` +
+  doors.map((d) => `<tr><td>${d.rooms.filter(Boolean).join(' → ')}</td><td>${d.w.toFixed(2)} m</td><td>${d.n}×</td><td class="${d.w < LIM ? 'hot' : ''}">${d.w < LIM ? '✗ too narrow' : '✓'}</td></tr>`).join('');
+const tl = [
+  ['07:39', 'Arrives by lift A2. Lift lobby turning space ✓'],
+  ['07:40', 'To the desk in Private Office NE1, through the east-wing open plan (desk aisle width to check).'],
+  ['08:07', '<span class="flag">Washroom: Women\'s Room door is 0.84 m, too narrow.</span> Detour to the Men\'s Room? Accessible stall not modelled.'],
+  ['08:35', 'Coffee Bar: wide entry (7.4 m) ✓; counter height and turning space not modelled.'],
+  ['10:25', '<span class="flag">Printer, Copy (north): door is 0.84 m, too narrow.</span> No other printer within reach. Trip fails or detours to Copy / Pantry.'],
+  ['14:00', 'Meeting Room (east wing north, west): door 1.03 m ✓'],
+];
+document.getElementById('tl').innerHTML = tl.map(([c, t]) => `<li><span class="c">${c}</span><span>${t}</span></li>`).join('');
+let fill = rooms.map((r) => `<polygon points="${pts(r.poly)}" fill="${r.label === 'Private Office NE1' ? '#e3f0e4' : r.circ ? '#f1f0eb' : '#fbfbf9'}"/>`).join('');
+let marks = '';
+for (const d of H.route) {
+  const [[ax, ay], [bx, by]] = d.seg, mx = (ax + bx) / 2, my = (ay + by) / 2, bad = d.w < LIM;
+  marks += `<line x1="${X(ax)}" y1="${Y(ay)}" x2="${X(bx)}" y2="${Y(by)}" stroke="${bad ? '#b64a31' : '#3f7d4e'}" stroke-width="0.55" stroke-linecap="round"/>`;
+  marks += `<circle cx="${X(mx)}" cy="${Y(my)}" r="${bad ? 1.4 : 0.9}" fill="none" stroke="${bad ? '#b64a31' : '#3f7d4e'}" stroke-width="0.18"/>`;
+  marks += `<text x="${X(mx) + 1.4}" y="${Y(my) - 0.9}" font-size="0.9" font-weight="700" fill="${bad ? '#b64a31' : '#3f7d4e'}">${d.n}×${bad ? ' · ' + d.w.toFixed(2) + ' m' : ''}</text>`;
+}
+const [hx, hy] = centroid(rooms.find((r) => r.label === 'Private Office NE1').poly);
+marks += `<circle cx="${X(hx)}" cy="${Y(hy)}" r="1" fill="#3f7d4e"/><text x="${X(hx)}" y="${Y(hy) + 0.35}" font-size="0.9" font-weight="700" fill="#fff" text-anchor="middle">D</text>`;
+const xs = H.route.flatMap((d) => d.seg.map((p) => X(p[0]))), ys = H.route.flatMap((d) => d.seg.map((p) => Y(p[1])));
+const x0 = Math.min(...xs) - 6, y0 = Math.min(...ys) - 5, w = Math.max(...xs) - x0 + 6, h = Math.max(...ys) - y0 + 5;
+document.getElementById('accplan').innerHTML = `<svg viewBox="${x0} ${y0} ${w} ${h}" font-family="Segoe UI, sans-serif">${fill}${ws}${marks}</svg>`;
+</script>
+</body>
+</html>

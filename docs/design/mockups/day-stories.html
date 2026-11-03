@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day Stories</title>
+<style>
+  :root { --ink:#252e23; --ink2:#606c58; --bg:#faf9f6; --card:#fff; --line:#dcdcd4; --wall:#3a3f38; --accent:#b64a31; --ok:#3f7d4e; --mute:#efeee9; --warnbg:#f8ecd2; --warn:#8a5d0a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:24px; margin:0 0 2px; }
+  .lead { color:var(--ink2); margin:0 0 18px; }
+  .grid { display:grid; grid-template-columns: 270px 1fr; gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; margin:0 0 8px; color:var(--ink2); }
+  .today img { width:100%; border:1px solid var(--line); border-radius:4px; display:block; margin-bottom:8px; }
+  .today { background:var(--mute); border-radius:10px; padding:14px; font-size:13px; color:var(--ink2); margin-bottom:14px; }
+  .who { display:block; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 11px; margin-bottom:8px; cursor:pointer; font:inherit; color:inherit; }
+  .who.on { border-color:var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+  .who b { display:block; }
+  .who span { font-size:12px; color:var(--ink2); }
+  .main { display:grid; grid-template-columns: 1fr 430px; gap:18px; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:6px; }
+  .head h2 { font-size:20px; margin:0; }
+  .nums { display:flex; gap:16px; flex-wrap:wrap; margin:6px 0 12px; }
+  .nums div { font-size:12px; color:var(--ink2); }
+  .nums b { display:block; font-size:18px; color:var(--ink); }
+  .reveal { background:#e3f0e4; border-radius:8px; padding:10px 12px; margin-bottom:12px; }
+  .reveal b { color:var(--ok); }
+  ol.tl { list-style:none; margin:0; padding:0; max-height:560px; overflow:auto; border-top:1px solid var(--line); }
+  ol.tl li { display:grid; grid-template-columns: 52px 14px 1fr; gap:8px; padding:5px 0; border-bottom:1px solid #eeede7; align-items:start; }
+  ol.tl .c { font-variant-numeric: tabular-nums; color:var(--ink2); }
+  ol.tl .dot { width:10px; height:10px; border-radius:50%; margin-top:5px; }
+  ol.tl li.fold { color:var(--ink2); font-size:12px; }
+  .check { background:var(--warnbg); border-radius:8px; padding:10px 12px; margin-top:12px; font-size:13px; }
+  .check b { color:var(--warn); }
+  .check ul { margin:4px 0 0; padding-left:18px; }
+  .plan svg { width:100%; height:auto; display:block; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--ink2); margin-top:6px; }
+  .sw { display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; margin-right:4px; }
+  .fine { font-size:12px; color:var(--ink2); }
+  @media (max-width: 1000px) { .grid, .main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Day stories: follow one person's day</h1>
+  <p class="lead">Written by rules from the simulation's own event log (ARCH540 A, seed 1, one simulated day). No AI is involved, so the same run always gives the same story. Every sentence is a logged event.</p>
+  <div class="grid">
+    <div>
+      <div class="today"><h3>Today</h3><img src="shots/rc-now-landing.jpg" alt="current landing"><div>Today you can pick a dot in Replay and watch it move, but nothing tells you what that person did, waited for or met. You have to piece it together by watching.</div></div>
+      <h3>Proposed · pick a person</h3>
+      <div id="people"></div>
+    </div>
+    <div class="card" id="story"></div>
+  </div>
+</main>
+<script src="seagram-a.js"></script>
+<script src="stories-data.js"></script>
+<script type="module">
+import { rooms, walls, bbox, centroid, roomByLabel } from './shared.js';
+const PAD = 1.5, X = (x) => x - bbox.x0 + PAD, Y = (y) => bbox.y1 - y + PAD, VW = bbox.w + 2 * PAD, VH = bbox.h + 2 * PAD;
+const pts = (poly) => poly.map(([x, y]) => `${X(x).toFixed(2)},${Y(y).toFixed(2)}`).join(' ');
+const COL = { arrive: '#252e23', leave: '#252e23', desk: '#8a9a7e', wc: '#4a78b0', 'cafe-kitchen': '#b07a12', 'print-aux': '#7d6aa8', meeting: '#3f7d4e', queue: '#b64a31', chance: '#d06a8c', planned: '#3f7d4e', reception: '#606c58' };
+const S = window.STORIES;
+const label = (p) => p.role === 'visitor' ? 'Visitor' : p.role === 'staff' ? 'Staff' : 'Occupant';
+const hook = (p) => p.stats.through && p.stats.through.n > 10 ? `crosses ${p.stats.through.room.replace('Open Plan ', 'open plan ')} ${p.stats.through.n}×` : p.stats.chance >= 8 ? `${p.stats.chance} chance meetings` : p.stats.waited_s > 30 ? `waits ${p.stats.waited_s} s for lifts` : p.role === 'visitor' ? 'a short visit' : '';
+const sel = Number(new URLSearchParams(location.search).get('p') ?? S[0].id);
+
+document.getElementById('people').innerHTML = S.map((p) => `<button class="who ${p.id === sel ? 'on' : ''}" onclick="location.search='?p=${p.id}'"><b>Person ${p.id} · ${label(p)}</b><span>${p.home ? p.home : 'no desk'} · ${hook(p)}</span></button>`).join('');
+
+const p = S.find((x) => x.id === sel) ?? S[0];
+// timeline: drop repeated "Back at the desk" into the trip before it
+const rows = []; for (const it of p.items) { if (it.kind === 'desk' && rows.length && rows.some((r) => r.kind === 'desk')) { rows[rows.length - 1].back = true; continue; } rows.push({ ...it }); }
+const tl = rows.map((r) => `<li><span class="c">${r.clock}</span><span class="dot" style="background:${COL[r.kind] ?? '#999'}"></span><span>${r.text}${r.back ? ' <span class="fine">→ back to desk</span>' : ''}</span></li>`).join('');
+
+// plan: visited rooms numbered in order, home ring, through-route room hatched
+const byId = new Map(rooms.map((r) => [r.label, r]));
+const visits = []; for (const r of rows) if (r.room && r.kind !== 'chance' && r.kind !== 'planned') { const nm = window.SEAGRAM.rooms.find((x) => x.id === r.room)?.label; if (nm && !visits.includes(nm)) visits.push(nm); }
+const home = p.home && byId.get(p.home), thr = p.stats.through && byId.get(p.stats.through.room);
+let fills = rooms.map((r) => { let f = r.circ ? '#f1f0eb' : '#fbfbf9'; if (thr && r === thr) f = 'url(#hatch)'; if (visits.includes(r.label)) f = '#f6e2c4'; if (home && r === home) f = '#e3f0e4'; return `<polygon points="${pts(r.poly)}" fill="${f}"/>`; }).join('');
+const ws = walls.map((w) => `<line x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke="var(--wall)" stroke-width="${w.ext ? 0.32 : 0.14}"/>`).join('');
+const cxy = (l) => { const [x, y] = centroid(byId.get(l).poly); return [X(x), Y(y)]; };
+const hc = home ? cxy(p.home) : null;
+let paths = '', marks = '';
+visits.filter((v) => v !== p.home).forEach((v, i) => { const [x, y] = cxy(v); if (hc) paths += `<line x1="${hc[0]}" y1="${hc[1]}" x2="${x}" y2="${y}" stroke="#b64a31" stroke-width="0.12" stroke-dasharray="0.5 0.35" opacity="0.7"/>`; marks += `<circle cx="${x}" cy="${y}" r="0.85" fill="#b64a31"/><text x="${x}" y="${y + 0.33}" font-size="0.9" font-weight="700" text-anchor="middle" fill="#fff">${i + 1}</text>`; });
+if (hc) marks += `<circle cx="${hc[0]}" cy="${hc[1]}" r="1" fill="#3f7d4e"/><text x="${hc[0]}" y="${hc[1] + 0.35}" font-size="0.9" font-weight="700" text-anchor="middle" fill="#fff">D</text>`;
+if (thr) { const [x, y] = cxy(thr.label); marks += `<rect x="${x - 4.8}" y="${y - 0.75}" width="9.6" height="1.4" rx="0.3" fill="#252e23"/><text x="${x}" y="${y + 0.2}" font-size="0.8" font-weight="700" fill="#fff" text-anchor="middle">walked through ${p.stats.through.n}×</text>`; }
+const svg = `<svg viewBox="0 0 ${VW} ${VH}" font-family="Segoe UI, system-ui, sans-serif"><defs><pattern id="hatch" width="0.8" height="0.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.8" height="0.8" fill="#f8e6df"/><line x1="0" y1="0" x2="0" y2="0.8" stroke="#b64a31" stroke-width="0.18"/></pattern></defs>${fills}${paths}${ws}${marks}</svg>`;
+
+const reveal = p.stats.through && p.stats.through.n > 10
+  ? `<b>What this day shows:</b> to reach the desk in ${p.home}, this person walks through ${p.stats.through.room} ${p.stats.through.n} times a day without stopping. That is finding 1 seen from the person's side: the open plan is a corridor for the rooms behind it.`
+  : p.stats.chance >= 8 ? `<b>What this day shows:</b> ${p.stats.chance} chance meetings, almost all at the washroom door. In this plan the washroom block, not the coffee bar, is where people run into each other.`
+  : p.role === 'visitor' ? `<b>What this day shows:</b> a visit that stays at reception. The visitor never sees the floor beyond it.`
+  : `<b>What this day shows:</b> lift waits of ${p.stats.waited_s} s in total, at lunch and at the end of the day.`;
+
+document.getElementById('story').innerHTML = `<div class="main"><div>
+  <div class="head"><h2>Person ${p.id} · ${label(p)}</h2><span class="fine">${p.home ? 'desk: ' + p.home : 'no desk'}</span></div>
+  <div class="nums"><div><b>${p.stats.walked_m} m</b>walked</div><div><b>${p.stats.trips}</b>trips from the desk</div><div><b>${p.stats.waited_s} s</b>waiting</div><div><b>${p.stats.chance}</b>chance meetings</div><div><b>${p.stats.planned}</b>planned</div></div>
+  <div class="reveal">${reveal}</div>
+  <ol class="tl">${tl}</ol>
+</div><div>
+  <div class="plan">${svg}</div>
+  <div class="legend"><span><span class="sw" style="background:#3f7d4e"></span>D desk</span><span><span class="sw" style="background:#b64a31"></span>places visited, in order</span><span><span class="sw" style="background:#f8e6df;border:1px solid #b64a31"></span>walked through, never stopped</span></div>
+  <div class="check"><b>Model check: what the stories caught</b> (real output, this run)
+    <ul><li>People of all genders use the "Women's Room": 180 visits vs 88 to the men's. The model assigns no sex/gender, so a WC-size answer is not trustworthy yet.</li>
+    <li>Most chance meetings happen inside the WC, where everyone stands on one point (a known model artefact).</li>
+    <li>Only ${window.STORY_DAY.meetings} meetings in the whole day for ${window.STORY_DAY.people} people.</li>
+    <li>37 of 91 occupants have no lunch event.</li></ul>
+    <div class="fine" style="margin-top:6px">Reading a day like this is a fast face-validation check: errors a chart hides are obvious in a story.</div></div>
+</div></div>`;
+</script>
+</body>
+</html>
