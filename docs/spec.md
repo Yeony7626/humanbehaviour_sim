@@ -416,7 +416,7 @@ Correctness rule: **frames produced after a seek are byte-identical to the conti
   - `wc_use` comes from one hashed sub-stream with key `"wc-use"` (the residential construction: xoshiro128** seeded by splitmix32 of `s(seed ⊕ FNV-1a(key))`, `population/residential.ts`): one draw per actor in id order (scripted or generated, after generation), whether or not it states `wc_use`; u < `wc.women_share` → women unless stated.
   - Headcount ties (§9.1 C4) come from the sub-stream with key `"headcount"`: one draw per office anchor room in plan order.
   - Meetings draw from `generator` in the §9.1 C1 order, before the lunch draws, as built.
-  - The urinal-or-stall choice and the heat-or-not choice are one `events` draw each, at the event's fire, and only when both options exist in that room. Use times are constants.
+  - The urinal-or-stall choice and the heat-or-not choice are one `events` draw each, at the event's fire, and only when both options exist in that room. Use times are constants: a fixture use draws nothing from `dwell` (`Service.draw`, which takes a `dwell` draw even for `const`, is not used for groups).
   - No stream and no keyframed state are added. Fixture groups serialise with the service points (stated points first, then the groups in level, room and kind order `wc`, `urinal`, `drink`, `microwave`); an actor's group and place in line are its existing queue fields. The keyframe stays **v7** (§7.1).
 - The core contains no `Math.random`, `Date.now`, `performance.now`, `setTimeout` (lint gate, P2).
 
@@ -663,7 +663,7 @@ For every pair (a, b) with |p_a − p_b| ≤ `r_m` on the same level, in (id_a <
 
 `EventRecord` kinds: `encounter {kind: planned|chance|copresence|candidate, a, b, t0, t1, cell, level, posture_a, posture_b}`, `door_crossing {door, actor, t, dir}`, `queue {service_point|door|elevator, actor, t_join, t_served}`, `dwell {actor, room, target?, t0, t1, posture}`, `occupancy {room, t, n}` (at snapshot ticks), `event {event_id, kind, participants, t0, t1, space, interrupted?: boolean}`. (owner 2026-10-22, D1–D10, step 1) `door_crossing.door` is the id of any passable threshold; `queue {door}` records and snapshot `queues` door keys exist for `kind = "door"` only. No record kind or field is added.
 
-(owner 2026-11-03, model fixes, §9.1) No record kind is added. `event` gains the optional key `dropped` (a dropped meeting, C3) and the `space` value `"outside"` (an out-of-building lunch, C2); `queue` records may name a fixture group `"<room id>/<kind>"` (C5). An actor located in a `wc` room takes no part in this pass (C5).
+(owner 2026-11-03, model fixes, §9.1) No record kind is added. `event` gains the optional key `dropped` (a dropped meeting, C3) and the `space` value `"outside"` (an out-of-building lunch, C2); `queue` records may name a fixture group `"<room id>/<kind>"` (C5). Every reader of `event` records (design metrics, trip purposes, located encounters, day stories) skips a record with `dropped` unless it asks for drops, and treats `space: "outside"` as no room, as it already treats `""`. An actor located in a `wc` room takes no part in this pass (C5).
 
 **Observer codes per snapshot** (every `snapshot_every_s`, at `snapshot_offset_s`): per actor one of `sitting · standing · walking · interacting` (S37; interacting = currently in a planned/chance/co-presence pair with both stationary, **D**); plus `visiting` = standing actor ≤ 1.5 m from a sitting actor at a `desk` target, group ≤ 3; `chatting` = all sitting, ≥ 2 within 1.5 m (S38). Queue length at every service point, door and elevator stop is recorded at the same tick, in the snapshot `queues` map; a service point, door or stop absent from the map has queue length 0 (owner 2026-10-18, question (d)).
 
@@ -1408,7 +1408,7 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
     - no other record carries `dropped`; the meeting room never holds two meetings at once.
   - `lunch.out_of_building_recorded` (ARCH540 A scene config, seeds 1–3, 07:00–19:00):
     - every occupant whose agenda has a `lunch: true` exit has exactly one `event` record of kind `lunch` with `space: "outside"`, `t0` = the preceding goal's `until_s` ± dt and `t1` = its next arrival at an entrance ± dt;
-    - occupants with a `lunch` record of any space = generated desk and café lunch events + `lunch: true` exits, exactly.
+    - occupants with a `lunch` record of any space = desk and café lunch events that ran (one record each; a lunch dropped at fire has its `W_EVENT_DROPPED … (lunch)` warning and no record) + `lunch: true` exits whose actor re-entered, exactly.
   - `headcount.in_people` (ARCH540 A, generation only, seeds 1–5, H ∈ {0, 16, 37, 62, 82, 91, 120}):
     - office occupants generated = H, each with a non-empty agenda; present at each hour instant h = ⌊H × s(h) ÷ 0.9 + 0.5⌋, so all H at the busiest hour;
     - Σ pop_r = H; rooms of equal w_r differ by ≤ 1; at H = 37 the set of occupied private offices differs between seeds 1 and 2;
@@ -1416,7 +1416,7 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
     - without `headcount`: P = Σ_r ⌊x_r⌋ room by room, exactly (if the owner answers Q3 "yes": ⌊Σ_r x_r + 0.5⌋ allocated as in §9.1 C4); the resolved config has no `headcount` key.
   - `wc.use_and_room_choice` (`wc-rooms.json`, generated, seeds 1–30, ≥ 1000 occupants in all):
     - the women's-use share of generated actors = 0.5 ± 0.03;
-    - every WC dwell and every WC line wait is in a room whose `wcUse` is the actor's use or `"all"`, namely the room `meta` names for its anchor room and use;
+    - every WC dwell and every WC line wait is in a room whose `wcUse` is the actor's use or `"all"`: the room `meta` names for its anchor room and use, or, when that room is at its 62.1 ceiling at fire time, the next nearest feasible one;
     - `wcUse`: ARCH540 A "Proposed Women's Room" → women and "Proposed Men's Room" → men; `office-floor` "WC" and "Washroom" → all; a stated `wc_use` overrides the label;
     - `E_WC_USE` (on a non-`wc` room) and `E_FIXTURE` (a fixture on a `desk` target; a `urinal` in a café) each return their code;
     - `plan.hash` and `walkHash` of every `fixtures/plans/*.json` equal the pins; `populationHash` of `office-floor`, seed 1, is equal with `wc.women_share` 0 and 1.
@@ -1425,7 +1425,7 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
     - generated, over the seeds `meta` gives (n ≥ 1000 visits): men's-use visits to the Men's Room take a urinal with share 0.57 ± 0.03; urinal dwells 45 s ± dt standing; stall dwells 155 s ± dt;
     - "Washroom": its dwells are at its `placesOf` points, no two concurrent ones share a point, and no `queue` record names it.
   - `wc.places_without_fixtures` (ARCH540 A scene config, seed 1, 07:00–19:00): every WC dwell is at a `placesOf` point of its room (max(1, ⌊A ÷ 5⌋) points); no two concurrent WC dwells share a point; no `queue` record names a WC room or the café.
-  - `wc.privacy` (that run, and `wc-rooms.json` seed 1): no `encounter` record of any kind involves an actor located in a `wc` room at a recorded frame inside its [t0, t1]; `gazeSamples` never holds an actor located in a `wc` room.
+  - `wc.privacy` (that run, and `wc-rooms.json` seed 1): no `encounter` record of any kind involves an actor located in a `wc` room at a recorded frame strictly inside its (t0, t1); `gazeSamples` never holds an actor located in a `wc` room.
   - `kitchen.appliance_lines` (`wc-rooms.json`): each drink trip has one `queue` record `"<café id>/drink"`, then 30 s ± dt standing at the drink fixture, then a café-place dwell of 136 s ± dt; café lunchers heat with share 0.5 ± 0.03 (n ≥ 1000 café lunchers over the seeds `meta` gives), each for 150 s ± dt at the microwave before its lunch dwell, in FIFO order on `"<café id>/microwave"`.
   - `wc.code_minimum` (static): the per-sex WC count for 0, 1, 25, 26, 50, 51, 100, 101, 150 and 151 persons, and L, persons per sex, WCs, the urinal allowance and lavatories for `wc-rooms.json` and ARCH540 A, equal `meta` exactly.
   - `peak.room_presence_read_only` (`peak-log.json` frames; `office-floor`, seed 1, 1 h):
@@ -1441,7 +1441,7 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
     4. `gaze.mass_conserved`: the sampled person-seconds exclude actors located in a `wc` room.
     5. `diagnosis.trip_rates_from_library`: text unchanged; its `diagnose` pin is retired with item 1.
   - **Re-pin audit** (after the build, by an independent gate-author). The build lands as separate commits, in the order C1, C2 + C3, C4, C5, C6. At each commit the auditor re-runs the retired pins and records which moved:
-    - after C1: frames byte-equal in every pinned 1 h run; events differ only in the `event_id` values of `event` records (more planned events shift the spawned ids), on plans with a meeting room; run records only in `warnings` (`W_MEETING_SKIPPED`); no `config.hash` moves;
+    - after C1: frames byte-equal in every pinned 1 h run; events differ only in the `event_id` values of `event` records (more planned events shift the spawned ids), on plans with a meeting room; run records only in `warnings` (`W_MEETING_SKIPPED`, and event-id numbers inside warning strings such as `W_EVENT_DROPPED event <id>`); no `config.hash` moves;
     - after C2 + C3, and after C4 with `headcount` absent and Q3 "no": byte-equal to the previous commit (no lunch, no meeting in the first hour);
     - after C5: changes only on plans with a `wc` room or a café with stated appliances (`office-floor`, `office-floor-cafe-moved`, ARCH540 A / B);
     - after C6: byte-equal to C5 (read-only).
