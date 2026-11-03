@@ -387,6 +387,32 @@ Conventions: **[v]** = read on the fetched page or PDF (some via the public r.ji
 - **WK20** Japanese c. 1965 restroom-time survey cited in a 2023 World Journal report (search summary; listed result https://www.worldjournal.com/wj/amp/story/121261/8688274, not opened, so which page carried the figure is not verified)
 - **S20** Tabak 2008 thesis (§2), re-read for timing: §5.4, Tables 9.5–9.19.
 
+## 2d. Positioning source: Cypriánová & Kurilla review (owner-supplied, 2026-11-03)
+
+Source **P1**: L. Cypriánová, L. Kurilla, "Simulation of Human Behavior as an Auxiliary Design Tool", Dept. of Architectural Modelling, Faculty of Architecture, CTU in Prague; pp. 224–243 of an unnamed proceedings, references accessed January 2023 (year ≈ 2023, **A**). PDF in `papers/` (owner's copy, not in git). Read in full [v]. A review: **no parameter values**; use for positioning only.
+
+**What it says.**
+- Methods: physical models, Space Syntax (static, no time or interaction), VR (≈ 5 users), and dynamic pedestrian / occupant models (fluid, particle / social force, cellular automata, agent-based). Agent-based models suit occupants; a single method rarely covers everything, so hybrids are recommended.
+- Decision-making: rule-based (behaviour trees, finite state machines), Markov chain / MDP, goal-oriented action planning, narrative-based (Schaumann 2019), game-theoretic, reinforcement learning, neural networks (flexible but data-hungry, opaque, new).
+- Tools: SUMO / Aimsun / MATSim (transport), Pathfinder (evacuation), AnyLogic (flexible, no live link to architects' software), IES / CitySim (performance, occupants not visualised), Unity (needs programming).
+- 2D vs 3D: most tools show 3D views of 2D models; 3D needs more data and is harder to validate.
+- Why architects do not use simulation: building the model is complex and needs data, licences and expertise; cost exceeds benefit on normal projects; tools answer traffic / evacuation / energy, not architectural quality; no live link to CAD / 3D / BIM; unfamiliar interfaces needing programming; low awareness. Open question: can complex behaviour coexist with an easy interface?
+
+**Where behavior-sim stands against it (critic reading, 2026-11-03).**
+
+| P1 item | behavior-sim |
+|---|---|
+| Agent-based, hybrid | yes: event / narrative backbone + crowd movement (§3 option iii) |
+| Decision-making | finite-state actor + rate-gated rules + narrative events; neural / AI choices = Layer 2, unbuilt |
+| Space Syntax | overlay only, not a driver |
+| 2D sim, 3D view | yes, as P1 says is usual |
+| Architectural questions, not traffic / energy | direction yes; built for 3 of the owner's 6 questions (2026-11-03) |
+| Live CAD / BIM link | yes: Rhino, Revit, massing-tool file |
+| No programming | yes: browser UI |
+| Model-building effort | sourced default programme library; fixtures (WC stalls, counters) still needed from the plan |
+| Validation | **open**: no real-building calibration yet (Phase 7); P1 flags validation as the general weak point |
+| Complexity vs ease | **open**: legibility gate still open; report-card mockups (`docs/design/mockups/report-card.html`) are the proposed answer |
+
 ## 3. Decision maker — scoring (revised after Critic, 2026-10-16)
 
 Owner's rulings applied before scoring: Researcher A's three criteria revisions **accepted**; Researcher B's encounter thresholds r = 1.5 m facing, T = 20 s **accepted** as defaults. Scores 0–2; citations to §1 (Researcher A), §2 (Researcher B, source Sn). Column (iv) added at the Critic's request.
