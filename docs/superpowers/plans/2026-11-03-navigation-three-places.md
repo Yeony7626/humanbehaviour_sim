@@ -15,7 +15,7 @@
 
 ## Global Constraints
 
-- Only `packages/ui` changes. Never edit `packages/ui/test/p*` or `packages/sim-core/**`. At the end, `git diff 0cafe6f -- packages/ui/test/p* packages/sim-core` must be empty.
+- Only `packages/ui` changes. Never edit gate files `packages/ui/test/p[0-9]*` or `packages/sim-core/**`. At the end, `git diff 0cafe6f -- packages/ui/test/p[0-9]* packages/sim-core` must be empty.
 - `main.tsx` routing for `?panel=import`, `?panel=connect`, `?test=1` and `?debug=1` is unchanged (gate `p6-render.pw.ts` uses `?test=1`).
 - The label and behaviour of **"Test this →"** on a template move are unchanged (spec §13 `diagnosis.move_templates_and_variant_cards`).
 - Tab labels, verbatim: `What the plan does`, `Maps`, `Try a change`. Menu button: `Plan & setup`.
@@ -293,7 +293,7 @@ export function ChangeChooser(p: { mode: ChangeMode; partner?: string; fromFindi
 
 - [ ] **Step 1:** Apply the edits. `grep -rn "Design review\|tab-plan\|tab-diagnosis\|Workflow" src test` must return no live hits. Gate files are excluded from edits; there should be none in them.
 - [ ] **Step 2:** Run `npm run typecheck && npm test && npm run test:render`. Expect PASS.
-- [ ] **Step 3:** Run `git diff 0cafe6f --stat -- test/p* ../sim-core`. Expect empty output.
+- [ ] **Step 3:** Run `git diff 0cafe6f --stat -- "test/p[0-9]*" ../sim-core`. Expect empty output.
 - [ ] **Step 4:** Commit: `UI: retire Workflow strip; tests follow the three places`.
 
 ### Task 8: Verify in the running app
