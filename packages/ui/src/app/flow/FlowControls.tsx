@@ -238,7 +238,7 @@ export function FlowLegend({ c, start_s, dim3d, other, names }: { c: FlowControl
   const floor = c.floor, thr = floor ?? ms * sc.flowMax;
   // One busiest (R4-FIX4a; R5-FIX5): the footer names the same item as the panel, the stamp, the callout and the ring.
   const b = S.lines || S.doors ? c.busiest() : null;
-  /** "Busiest: 41 people/h per 100 arrived on the Men's WC door (D-20) · this link's day mean 11.1 /h per 100
+  /** "Busiest: 41 people/h per 100 arrived on the Men's WC door · this link's day mean 11.1 /h per 100
    *  arrived": every scaled count carries the norm label (R5-FIX6). */
   const busyLine = (x: FlowController, bx: ReturnType<FlowController['busiest']>) => {
     if (!bx) return 'nothing drawn';

@@ -7,7 +7,7 @@
 // direction only — volume is the width, never the dash speed; with moving dashes off the lines are solid. Shared by the
 // 2D plan, the 3D floor overlay and the A/B panels.
 import { PURPOSES, PURPOSE_LABEL, SECTORS, THRESHOLD_NOUN, frameAt, isPassable, trailsAt, type Plan, type Pt, type TrajectoryStore } from '@behavior-sim/sim-core';
-import type { FlowLevelView, FlowView, RibbonView } from '../app/flow/model';
+import type { DoorFlow, FlowLevelView, FlowView, RibbonView } from '../app/flow/model';
 import type { PresenceGrid } from '@behavior-sim/sim-core';
 import { statOf, type Stat } from '../app/design/stats';
 import { fmt, formatMeanCI } from '../charts/format';
@@ -603,8 +603,6 @@ export function doorGeom(plan: Plan): Map<string, DoorGeom> {
 /** p/min/m of clear width from the unscaled counts (R4-FIX5a): a physical door-capacity measure, never per 100. */
 export const doorRate = (g: Pick<DoorGeom, 'width' | 'open'>, view: FlowView, inn: Stat, out: Stat, k = 1) =>
   !g.open && view.per === 'hour' && g.width > 0 ? (inn.mean + out.mean) / (k || 1) / 60 / g.width : NaN;
-/** Unit suffix of a view's counts with the norm label ("/h per 100 arrived"). */
-export const countUnit = (view: FlowView, norm?: { label: string }) => `${view.per === 'hour' ? (view.window === 'day' ? '/h (day mean)' : '/h') : view.per === 'day' ? '/day' : ' so far'}${norm?.label ?? ''}`;
 
 /** Popover / callout lines of one door in a view (R2F10d plain words): "D-07 · Women's WC door · 0.84 m",
  *  "into Women's WC 12 ± 2 · out 11 ± 2 crossings/h", "0.4 people per minute per metre of clear width"; an open edge has
@@ -626,11 +624,22 @@ export function wrapName(s: string, max = 30): string[] {
   return [a, words.join(' ')].filter(Boolean);
 }
 
-/** Compact callout lines for the gutter (R3-FIX4d): "D-17 · 0.84 m", the name wrapped to two lines (R4-FIX9d), "in 64 ± 0
- *  · out 64 ± 25 /h per 100 arrived", "2.5 p/min/m" (from the unscaled counts, R4-FIX5a); the popover keeps doorLines. */
-export function calloutLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, norm?: { k: number; label: string }): string[] {
-  const r = doorRate(g, view, inn, out, norm?.k);
-  return [`${g.code} · ${fmt(g.width, g.open ? 1 : 2)} m${g.open ? ' open edge' : ''}`, ...wrapName(g.between), `in ${fmtCount(inn)} · out ${fmtCount(out)} ${countUnit(view, norm).trim()}`, ...(Number.isFinite(r) ? [`${fmt(r, 1)} ${rateUnit(g.noun)}`] : [])];
+/** "an hour", "an hour (day mean)", "a day", "so far" (+ the norm label): a view's unit in words. */
+export const peopleUnit = (view: Pick<FlowView, 'per' | 'window'>, norm?: { label: string }) => `${view.per === 'hour' ? (view.window === 'day' ? ' an hour (day mean)' : ' an hour') : view.per === 'day' ? ' a day' : ' so far'}${norm?.label ?? ''}`;
+
+/** Callout lines for the gutter (owner 2026-11-03, asking what "D-14 · 1.17 m" was trying to communicate): the door by
+ *  what it joins (wrapped, R4-FIX9d), how many people went through in the view's unit (`count` replaces that line for
+ *  the ringed door: its headline verbatim, R5-FIX5), its clear width and whether anyone had to wait there. The code,
+ *  the in / out split and the rate stay in the popover (doorLines); the arrows on the plan show the direction. */
+export function calloutLines(g: DoorGeom, view: FlowView, inn: Stat, out: Stat, norm?: { k: number; label: string }, f?: Pick<DoorFlow, 'all' | 'wait'>, count?: string): string[] {
+  const both = g.between.replace(' ↔ ', ' and '), noun = g.noun[0].toUpperCase() + g.noun.slice(1);
+  const head = g.open ? `Open edge of ${both}` : g.between.includes(' ↔ ') ? `${noun} between ${both}` : `${noun} into ${g.name}`;
+  // Two seeds' totals have no exact range from their parts: the sum's mean alone unless the view carries `all`.
+  const all = f?.all ?? (inn.n === 1 && out.n === 1 ? { ...inn, mean: inn.mean + out.mean } : { ...inn, mean: inn.mean + out.mean, ci: NaN });
+  const w = f?.wait, when = view.per === 'so far' ? ' so far' : view.window === 'day' ? ' a day' : ' in that hour';
+  // No wait data (a run set cached before waits were kept): the width alone, never an unfounded "nobody had to wait".
+  const width = g.open ? [`${fmt(g.width, 1)} m wide`] : !w ? [`${fmt(g.width, 2)} m clear`] : w.n.mean < 0.5 ? [`${fmt(g.width, 2)} m clear · nobody had to wait`] : [`${fmt(g.width, 2)} m clear`, `${fmtCount(w.n)} waited${when}, longest ${fmt(w.longest, 0)} s`];
+  return [...wrapName(head), count ?? `${fmtCount(all)} people${peopleUnit(view, norm)}`, ...width];
 }
 interface Callout { lines: string[]; x: number; y: number; roomId: string; /** Pinned first, highlighted (the named door, R4-FIX4a). */ named?: boolean; accent?: string }
 
@@ -672,8 +681,8 @@ function drawDoors(ctx: CanvasRenderingContext2D, v: View, plan: Plan, view: Flo
   for (const { d, f } of pick.slice(0, Math.max(labels, nd ? 1 : 0))) {
     const g = geo.get(d.id)!, inn = g.namedIsB ? f.ab : f.ba, outS = g.namedIsB ? f.ba : f.ab;
     const [x, y] = toScreen(v, g.m[0], g.m[1]);
-    // The ringed door's callout carries the headline number verbatim (R5-FIX5).
-    out.push({ lines: [...calloutLines(g, view, inn, outS, norm), ...(d.id === named && namedTag ? [namedTag] : [])], x, y, roomId: g.roomId, named: d.id === named });
+    // The ringed door's callout carries the headline number verbatim (R5-FIX5), as its count line.
+    out.push({ lines: calloutLines(g, view, inn, outS, norm, f, d.id === named ? namedTag : undefined), x, y, roomId: g.roomId, named: d.id === named });
   }
   for (const { d, f } of ranked) {
     const g = geo.get(d.id)!, inn = g.namedIsB ? f.ab : f.ba, outS = g.namedIsB ? f.ba : f.ab;

@@ -113,7 +113,7 @@ export function busiestSpots(plan: Plan, v: FlowView, cfg: RunConfig, n = 5, k =
 
 
 /** The Flow Answer (R5-FIX5): one sentence in every mode — "All doors and corridors flow freely at the busiest hour; the
- *  busiest door is the Men's WC door (D-20), 41 people/h, 0.8 people/min per metre of door" → "Change: none" — from
+ *  busiest door is the Men's WC door, 41 people/h, 0.8 people/min per metre of door" → "Change: none" — from
  *  the same ranked list as the bullet, the stamp, the callout and the ring. With only ribbons drawn: the top destination
  *  of the desk trips. */
 export function flowAnswer(c: FlowController, plan: Plan, cfg: RunConfig, start_s = 0): { found: string; change: string; ribbonsOnly: boolean; headline?: string } | null {

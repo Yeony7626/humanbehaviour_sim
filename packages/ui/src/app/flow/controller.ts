@@ -28,7 +28,8 @@ export function scaleView(v: FlowView, k: number, per?: FlowView['per'], ribbons
   let o = m.get(key);
   if (o) return o;
   const doors = new Map<string, DoorFlow>();
-  for (const [id, d] of v.doors) doors.set(id, { ab: scaleStat(d.ab, k), ba: scaleStat(d.ba, k) });
+  // Waits stay people who waited (never per 100 arrived, like the door rate).
+  for (const [id, d] of v.doors) doors.set(id, { ...d, ab: scaleStat(d.ab, k), ba: scaleStat(d.ba, k), ...(d.all ? { all: scaleStat(d.all, k) } : {}) });
   const ribbons = ribbonsToo && k !== 1 ? v.ribbons.map((r) => ({ ...r, trips: r.trips * k, stat: scaleStat(r.stat, k), v: r.v.map((x) => x * k) })) : v.ribbons;
   o = { ...v, per: per ?? v.per, levels: v.levels.map((L) => ({ ...L, counts: Float64Array.from(L.counts as ArrayLike<number>, (x) => x * k) })), doors, ribbons, flowMax: v.flowMax * k, ribbonMax: ribbonsToo ? v.ribbonMax * k : v.ribbonMax };
   m.set(key, o);
@@ -90,6 +91,8 @@ export class FlowController {
   ranking(n = 5): FlowItem[] { return flowRanking(this.plan, this.view(), this.show, n); }
   /** Short unit of the window drawn now: "/h", "/h (day mean)", " so far" (+ the norm label). */
   shortUnit(): string { return (this.mode === 'clock' ? ' so far' : this.mode === 'peak' ? '/h' : '/h (day mean)') + this.normLabel; }
+  /** The same in words, for the door callouts: " an hour", " an hour (day mean)", " so far" (+ the norm label). */
+  peopleUnit(): string { return (this.mode === 'clock' ? ' so far' : this.mode === 'peak' ? ' an hour' : ' an hour (day mean)') + this.normLabel; }
   /** Run window start (clock of t = 0) and whether a video is being recorded (the clock is then stamped on the canvas). */
   startS = 0; recording = false;
   /** Stamp the line scale large in the corner of the plan (single-plan Flow, R2F6f). */
@@ -275,7 +278,7 @@ export class FlowController {
       ...(this.fadeFrom && fade < 1 ? { prev: this.fadeFrom, fade } : {}),
       ...(this.norm !== 1 ? { norm: { k: this.norm, label: this.normLabel } } : {}),
       ...(b?.kind === 'door' && b.door ? { namedDoor: b.door } : {}),
-      ...(b ? { busiest: { kind: b.kind, level: b.level, p: b.p, pts: b.pts, door: b.door, rooms: b.rooms, name: b.name, n: b.n, tag: `${b.kind === 'link' ? 'corridor' : 'busiest'} · ${busyText(b.n)}${this.shortUnit()}` } } : {}),
+      ...(b ? { busiest: { kind: b.kind, level: b.level, p: b.p, pts: b.pts, door: b.door, rooms: b.rooms, name: b.name, n: b.n, tag: b.kind === 'link' ? `corridor · ${busyText(b.n)}${this.shortUnit()}` : `busiest door · ${busyText(b.n)} people${this.peopleUnit()}` } } : {}),
       ...(this.spot ? { spot: this.spot } : {}),
       ...(this.ribbonFilter ? { ribbonFilter: this.ribbonFilter } : {}),
       ...(this.show.ribbons ? this.zoneMark() : {}),

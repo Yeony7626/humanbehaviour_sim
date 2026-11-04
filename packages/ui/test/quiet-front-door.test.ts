@@ -1,8 +1,11 @@
 // Quiet plan-first front door and day stories (owner 2026-11-03; coding-agent tests, not a gate file). A synthetic day
 // on three rooms in a row — open plan a | café b | WC c — checks the room facts (visits, exact peak, typical stay,
 // visits by hour, walk-throughs) and the rule-written story of one person, including the "back to desk" fold.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { EventRecord, LevelMeta, Plan } from '@behavior-sim/sim-core';
+import { loadPlan, type EventRecord, type LevelMeta, type Plan } from '@behavior-sim/sim-core';
+import { doorWaits, type FlowView } from '../src/app/flow/model';
+import { calloutLines, doorGeom } from '../src/layers/movement';
 import { peakOf, quietDay, stayLevels } from '../src/app/quiet/derive';
 import { pencilNotes } from '../src/app/quiet/notes';
 import { cameTo, dayStory, indexLog, type StoryCtx } from '../src/app/quiet/stories';
@@ -71,5 +74,29 @@ describe('quiet front door', () => {
     const m = dayStory(ctx, 1);
     expect(m.lines.map((l) => l.text)).toEqual(['Meeting in Coffee Bar with 1 other, 5 min.']);
     expect(m.planned).toBe(1);
+  });
+});
+
+// Movement callouts (owner 2026-11-03, on "D-14 · 1.17 m": "what the information is trying to communicate?"): the door by
+// what it joins, people through in the view's unit, clear width and whether anyone waited (waits ≥ 1 s only).
+describe('plain door callouts', () => {
+  const arch = loadPlan(JSON.parse(readFileSync(new URL('../../../fixtures/plans/arch540-a-private-offices.json', import.meta.url), 'utf8'))) as Plan;
+  const geo = doorGeom(arch), one = (n: number) => ({ n: 1, mean: n, sd: 0, ci: NaN, exact: false });
+  const soFar = { window: 'clock', per: 'so far' } as FlowView, peak = { window: 'peak', per: 'hour' } as FlowView;
+
+  it('callouts.say_what_the_door_joins_and_whether_anyone_waited', () => {
+    const into = geo.get('L02-d-vest-s-s')!, between = geo.get('L02-d-wc-women-s')!;
+    expect(calloutLines(into, soFar, one(182), one(159), undefined, { all: one(341), wait: { n: one(0), longest: 0 } }))
+      .toEqual(['Door into Open Plan (east wing', 'south)', '341 people so far', '1.49 m clear · nobody had to wait']);
+    expect(calloutLines(between, peak, one(25), one(24), undefined, { all: one(49), wait: { n: one(3), longest: 12.4 } }))
+      .toEqual(["Door between Women's WC and", 'Coffee Bar', '49 people an hour', '0.84 m clear', '3 waited in that hour, longest 12 s']);
+    // The ringed door: its headline tag is the count line.
+    expect(calloutLines(into, soFar, one(1), one(1), undefined, undefined, 'busiest door · 341 people so far')[2]).toBe('busiest door · 341 people so far');
+    const w = doorWaits([
+      { kind: 'queue', queue: 'dX', actor: 1, t_join: 10, t_served: 10.5 }, // a door-token hold, not a wait
+      { kind: 'queue', queue: 'dX', actor: 2, t_join: 20, t_served: 33 },
+      { kind: 'queue', queue: 'dX', actor: 3, t_join: 120, t_served: 150 }, // after the window
+    ], 0, 100);
+    expect([...w]).toEqual([['dX', { n: 1, longest: 13 }]]);
   });
 });

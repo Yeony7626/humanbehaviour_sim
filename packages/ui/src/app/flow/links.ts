@@ -135,7 +135,7 @@ export function flowRanking(plan: Plan | null, v: FlowView | null | undefined, s
     const inn = (g.namedIsB ? d.ab : d.ba).mean, outN = (g.namedIsB ? d.ba : d.ab).mean, tot = inn + outN;
     if (!(tot > 0)) continue;
     const other = door.rooms.find((r) => r !== g.roomId);
-    out.push({ kind: 'door', n: tot, level: door.level, p: g.m, name: g.open ? `open edge ${g.code} (${g.between})` : `${g.between} door (${g.code})`, door: id, doorCode: g.code, pts: [g.m], rooms: [g.roomId, ...(other ? [other] : [])].filter(Boolean), inn, out: outN });
+    out.push({ kind: 'door', n: tot, level: door.level, p: g.m, name: g.open ? `open edge of ${g.between}` : `${g.between} door`, door: id, doorCode: g.code, pts: [g.m], rooms: [g.roomId, ...(other ? [other] : [])].filter(Boolean), inn, out: outN });
   }
   if (show.lines) {
     const links: (Link & { cell: number })[] = [];
