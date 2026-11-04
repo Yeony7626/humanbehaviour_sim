@@ -4,7 +4,7 @@ import { HeroCanvas, type HeroCanvasHandle } from './HeroCanvas';
 import { drawPixelPerson } from './pixelPeople';
 import './landing.css';
 
-export interface LandingPageProps { onOpenStudio: (view?: GuideTarget, scene?: string) => void; onOpenPlan: () => void; onConnect?: () => void }
+export interface LandingPageProps { onOpenStudio: (view?: GuideTarget | 'plan', scene?: string) => void; onOpenPlan: () => void; onConnect?: () => void }
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 20 20" aria-hidden="true"><path d={diagonal ? 'M4 15 15 4M5 4h10v10' : 'M3 10h13m-5-5 5 5-5 5'} /></svg>;
 }
@@ -21,7 +21,7 @@ function SmallWalkers() {
 export function LandingPage({ onOpenStudio, onOpenPlan, onConnect }: LandingPageProps) {
   useEffect(() => { document.title = 'behavior-sim · Your plan. Their day.'; }, []);
   const demo = useRef<HeroCanvasHandle>(null);
-  const open = (target: GuideTarget = 'diagnosis') => onOpenStudio(target, 'arch540-a');
+  const open = (target: GuideTarget | 'plan' = 'plan') => onOpenStudio(target, 'arch540-a');
   return <div className="landing-page" id="landing-top">
     <a className="landing-skip" href="#landing-content">Skip to the plan</a>
     <header className="landing-navigation"><a className="landing-brand" href="#landing-top" aria-label="behavior-sim home"><span className="landing-brand-mark" aria-hidden="true"><i /><i /><i /></span>behavior-sim</a>

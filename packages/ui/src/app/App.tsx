@@ -88,6 +88,7 @@ import { PixelGuide, type GuideTarget } from './PixelGuide';
 import { GlossaryButton } from './Glossary';
 import { abHeader, diagnose, highlightOf, occupancyCurve, problemPins, singleHeader, fx, type Diagnosis, type Move, type Problem, type CurvePoint } from './diagnosis/derive';
 import { DiagnosisPage, type DiagSide } from './diagnosis/DiagnosisPage';
+import { QuietPlan } from './quiet/QuietPlan';
 import { nativeSession } from '../import/native/session';
 import './diagnosis/diagnosis.css';
 import { scorecardRows } from '../ab/scorecard';
@@ -121,7 +122,7 @@ const CALLOUT_GUTTER_PX = 270;
 const READY_RUNSET = 'available when the simulated days finish';
 const sceneShort = (id: string) => { const n = SCENES.find((s) => s.id === id)?.name ?? id; return sceneNameParts(n).option || n; };
 
-type Tab = Question | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whatif';
+type Tab = Question | 'plan' | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whatif';
 const NO_FINDINGS: Finding[] = [];
 
 export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onImport?: () => void; onConnect?: () => void } = {}) {
@@ -139,7 +140,8 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const [session, setSession] = useState<RunSession | null>(null);
   const [set, setSet] = useState<SeedSet | null>(null);
   const [, setTick] = useState(0);
-  const [view, setView] = useState<Tab>(() => { const p = new URLSearchParams(window.location.search).get('panel'); return p === 'replay' || p === 'flow' || p === 'gaze' ? p : 'diagnosis'; });
+  // The quiet plan-first front door is the first view (owner 2026-11-03): `?panel=plan` or no panel at all.
+  const [view, setView] = useState<Tab>(() => { const p = new URLSearchParams(window.location.search).get('panel'); return p === 'replay' || p === 'flow' || p === 'gaze' ? p : !p || p === 'plan' ? 'plan' : 'diagnosis'; });
   const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
   const [showPeople, setShowPeople] = useState(false);
   const [showPins, setShowPins] = useState(false);
@@ -339,7 +341,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   }, [session, done, plan, duration]);
   const publicStudyScenario=isPublicStudyScenario(plan,session?.config);
   const isDiag = view === 'diagnosis';
-  const q = view === 'replay' || view === 'flow' || view === 'gaze' || view === 'whatif' || view === 'diagnosis' ? null : view;
+  const q = view === 'replay' || view === 'flow' || view === 'gaze' || view === 'whatif' || view === 'diagnosis' || view === 'plan' ? null : view;
   // Opening Gaze or What-if no longer starts a computation (R3c): the "Compute where people look (≈ N min)" button does.
   const gazeWork = set ? workOf(deskCount(set.rawPlan), set.config.run?.duration_s ?? 43200, 1) : 1;
   const gazeEst = minText(jobs.estimateMin(gazeWork));
@@ -555,7 +557,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     }
     setView(k);
   };
-  const navigate = (target: GuideTarget | 'flow' | 'gaze' | 'whatif') => {
+  const navigate = (target: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif') => {
     setTab(target === 'ab' ? 'ab' : 'review');
     if (target !== 'ab') goTab(target);
     const url = new URL(window.location.href);
@@ -645,6 +647,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     : view === 'gaze'
     ? (dim === '3d' ? 'Gaze, first person: the camera at a chosen person\'s eye at the Replay clock; walls shaded by where eyes land at each height.' : 'Gaze: where eyes land (G, floor and walls with their heights) and who is seen by passers (E). Two separate maps, per 100 person-h on the floor.')
     : view === 'diagnosis' ? 'Plan diagnosis: problems ranked by people affected × time lost a day, pinned on the plan at true scale.'
+    : view === 'plan' ? ''
     : captionOf(view, flowCtl, t, start_s, cfg?.run.seed, shownN || (set?.seeds.length ?? nSeeds), layers, { dim3d: dim === '3d', encKinds, showWc });
   const sc0 = SCENES.find((x) => x.id === sceneId);
   const estJob = sc0 ? jobs.estimateMin(workOf(deskCount(sc0.plan), sc0.config.run?.duration_s ?? 43200, nSeeds)) : estMin;
@@ -693,7 +696,8 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   // Top-bar views (owner 2026-11-03, "make it more easy to navigate"): every view one click away, in place of the
   // folded "Explore more tools"; the question tables stay reachable as "Details: metric tables" from Design review.
   const onReview = tab === 'review';
-  const navTabs: { key: GuideTarget | 'flow' | 'gaze' | 'whatif'; label: ReactNode; on: boolean; title: string; disabled?: boolean; testid?: string }[] = [
+  const navTabs: { key: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif'; label: ReactNode; on: boolean; title: string; disabled?: boolean; testid?: string }[] = [
+    { key: 'plan', label: 'Plan', on: onReview && view === 'plan', title: VIEW_ANSWERS.plan, testid: 'tab-plan' },
     { key: 'diagnosis', label: 'Design review', on: onReview && (isDiag || q !== null), title: VIEW_ANSWERS.diagnosis, testid: 'tab-diagnosis' },
     { key: 'flow', label: 'Movement', on: onReview && view === 'flow', title: 'Where and which way people walk: flow lines, door counts, presence heat, walker trails, day time-lapse' },
     { key: 'gaze', label: <>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, on: onReview && view === 'gaze', title: 'Where eyes land (floor and walls with heights) and who is seen by passers' },
@@ -722,7 +726,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
         </nav>
         <span className="headtools">{onConnect && <button className="settings-button" onClick={onConnect}>{nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}</button>}{onImport && <button className="settings-button" onClick={onImport}>Open your plan</button>}{tab === 'review' && <button className="settings-button" aria-expanded={settingsOpen} aria-controls="studio-settings" onClick={() => setSettingsOpen(!settingsOpen)}>Run settings</button>}<GlossaryButton /><JobsPanel /></span>
       </header>
-      <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>
+      {!(tab === 'review' && view === 'plan') && <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>}
         {tab === 'review' && (
           <div id="studio-settings" className="runbar run-settings" role="region" aria-label="Plan and simulation settings" hidden={!settingsOpen}>
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
@@ -762,6 +766,17 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
 
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
       {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} guide={<PixelGuide context="compare" onNavigate={navigate} />} />}
+      {tab === 'review' && session && plan && view === 'plan' && (
+        <QuietPlan session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
+          partner={pair ? otherName : undefined} onCompare={pair ? () => navigate('ab') : undefined}
+          gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
+          onSee={(ts) => { void session.replay.seek(ts); navigate('replay'); }}
+          onChange={(room) => {
+            if (!whatIf) { toast('What-if opens as soon as the plan has loaded'); return; }
+            setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
+            navigate('whatif');
+          }} />
+      )}
       {tab === 'review'&&session&&publicStudyScenario&&isDiag&&<section className="pad" aria-label="Public study assessment"><h2>Customer and staff study</h2><p>Office desk and household recommendations do not assess this public plan. Review the recorded role journeys, venue dwell, door counts, crowding and encounters. Unsupported destinations and cross-grade connections remain source limitations; an independently reachable shop does not establish a connected whole-floor journey.</p><PublicStudyEvidence session={session}/><button onClick={()=>goTab('replay')}>View recorded journeys</button><button onClick={()=>goTab('flow')}>View circulation evidence</button></section>}
       {tab === 'review' && session && plan && isDiag && !publicStudyScenario && (
         <main className="run diag">
@@ -818,7 +833,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
           </div>
         </main>
       )}
-      {tab === 'review' && session && plan && !isDiag && (
+      {tab === 'review' && session && plan && !isDiag && view !== 'plan' && (
         <main className={`run${view === 'replay' ? ' replay-studio' : ''}`}>
           <div className="left" ref={leftCol}>
             {view === 'replay' && <header className="replay-heading"><h1>Follow the day.</h1><p>Pause, look closer, see where people meet.</p></header>}

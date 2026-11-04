@@ -17,7 +17,7 @@ function Application() {
     return () => window.removeEventListener('popstate', sync);
   }, []);
   const params = new URLSearchParams(search);
-  const enter = (panel = 'diagnosis', scene = 'arch540-a') => {
+  const enter = (panel = 'plan', scene = 'arch540-a') => {
     const next = new URL(window.location.href);
     next.searchParams.set('scene', scene);
     next.searchParams.set('panel', panel);
@@ -43,10 +43,10 @@ function Application() {
   const acceptPlan = async (plan: OpenedPlan) => {
     const {registerImportedPlan}=await import('./import/registerPlan');
     const scene=await registerImportedPlan(plan);
-    enter('diagnosis', scene);
+    enter('plan', scene);
   };
-  if (params.get('panel') === 'import') return <Suspense fallback={<p className="app-loading" role="status">Opening plan import…</p>}><PdfIntake onOpen={acceptPlan} onCancel={() => params.has('scene') ? enter('diagnosis', params.get('scene')!) : home()} /></Suspense>;
-  if (params.get('panel') === 'connect') return <Suspense fallback={<p className="app-loading" role="status">Opening model connection…</p>}><NativeIntake onOpen={acceptPlan} onPdf={openPlan} onCancel={() => params.has('scene') ? enter('diagnosis', params.get('scene')!) : home()} /></Suspense>;
+  if (params.get('panel') === 'import') return <Suspense fallback={<p className="app-loading" role="status">Opening plan import…</p>}><PdfIntake onOpen={acceptPlan} onCancel={() => params.has('scene') ? enter('plan', params.get('scene')!) : home()} /></Suspense>;
+  if (params.get('panel') === 'connect') return <Suspense fallback={<p className="app-loading" role="status">Opening model connection…</p>}><NativeIntake onOpen={acceptPlan} onPdf={openPlan} onCancel={() => params.has('scene') ? enter('plan', params.get('scene')!) : home()} /></Suspense>;
   return params.has('scene') || params.has('panel')
     ? <Suspense fallback={<p className="app-loading" role="status">Opening your studio…</p>}><Studio key={search} onHome={home} onImport={openPlan} onConnect={connectRhino} /></Suspense>
     : <LandingPage onOpenStudio={enter} onOpenPlan={openPlan} onConnect={connectRhino} />;

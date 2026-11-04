@@ -20,6 +20,8 @@
 //   gazeRef          gaze reference marks: sign-height lines, the 50 % peak band box, the gaze-cone outline
 //   diagnosis        Plan diagnosis (owner 2026-10-22): the selected problem's rooms, the amenity rooms it names, the
 //                    far desks it shades
+//   quiet            quiet plan-first front door (owner 2026-11-03): one soft ochre for where people go and stay, a
+//                    slate for where eyes go, pencil grey for notes and leaders; no traffic-light hue
 
 export const COLOUR_ROLES = {
   neutral: {
@@ -50,6 +52,7 @@ export const COLOUR_ROLES = {
   exposure: ['#f9ecf1', '#f0cddc', '#e3a6c1', '#d17ba1', '#b9527f', '#93335f', '#621a3d'],
   gazeRef: { line: '#2f5d8a', band: '#11120f', cone: '#d44a1c' },
   diagnosis: { problemFill: '#f6dfe3', amenityFill: '#d3e1e6', deskShade: '#d9813a' },
+  quiet: { paper: '#fbfaf7', ink: '#2b2f2a', ink2: '#7a7f74', ochre: '#c28a3a', eyes: '#4f6f80', pencil: '#5d6470' },
 } as const;
 export type ColourRole = keyof typeof COLOUR_ROLES;
 
@@ -129,7 +132,7 @@ export const DIAGNOSIS = COLOUR_ROLES.diagnosis;
 export const CHART_SERIES = [...COLOUR_ROLES.chartSeries];
 export const CHART_DASH = ['', '6 3', '2 2', '8 3 2 3', '1 3'];
 
-const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+export const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 /** Colour at u ∈ [0, 1] along a ramp, linear between steps. */
 export function rampAt(ramp: readonly string[], u: number): [number, number, number] {
@@ -154,3 +157,5 @@ export const PLAN = {
   background: N.paper, room: N.room, circulation: N.circulation, corridorLight: N.corridorLight, wall: N.wall, door: N.paper, doorMark: N.muted,
   label: N.label, target: N.axis, stop: N.ink2, outline: N.outline, furniture: N.furniture, poche: N.poche, hatchFill: N.hatchFill, hatchInk: N.hatchInk,
 };
+/** Quiet front door (owner 2026-11-03). */
+export const QUIET = COLOUR_ROLES.quiet;
