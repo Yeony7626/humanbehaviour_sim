@@ -1,7 +1,7 @@
 // Population generator (spec §8, §2.2–2.4, §9 v1 meeting rule). Emits the Phase 2 `ScriptedActor` shape plus planned events.
 // Draws: `generator` stream for ranks, impairment, desks (§8 desk policy), hosts, meetings, visitor waits, lunch; `arrivals`
 // stream for entrance choice and arrival / departure instants — all in actor-id order.
-import type { Goal, Profile, RunConfig, ScriptedActor } from '../config';
+import { meetingRate, type Goal, type Profile, type RunConfig, type ScriptedActor } from '../config';
 import { PRIORITY, type PlannedEvent } from '../events/types';
 import { centroid, dist, distPointSeg, edges, pointInPolygon, type Pt } from '../geom';
 import type { Plan, Room, Target } from '../plan/schema';
@@ -90,15 +90,22 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   for (let i = 0; i < nStaff && post; i++)
     actors.push({ role: 'staff', arrive_s: 0, entrance: drawEntrance(sc, arr), agenda: [{ ...post, posture: 'standing' }], depart: false, impaired: gen.float() < staff!.mobility.impaired_share, access: staff!.access });
 
-  // Meetings (§2.1 S16): one random in the window, one fixed; 3–7 occupants present at that hour, nearest free meeting room.
+  // Meetings (§2.1 S16 shape; owner 2026-11-03, model fixes §9.1 C1): M = ⌊r × N ÷ s̄ + 0.5⌋ meetings a day, N = office
+  // occupants who come in, r = meeting.per_person_day, s̄ = the mean of meeting.size; ⌈M/2⌉ in random_window, then ⌊M/2⌋
+  // at fixed_s, drawn in that order from `generator`: start (random slot only), size, participants among the occupants
+  // present for the whole meeting and in no earlier-drawn meeting that overlaps it. M = 2 is exactly the old draw sequence.
   const events: PlannedEvent[] = [];
   const m = config.parameters.meeting;
-  if (plan.rooms.some((r) => r.tag === 'meeting') && P >= 3) {
-    const times = [m.random_window[0] + gen.float() * (m.random_window[1] - m.random_window[0]), m.fixed_s];
-    for (const clock of times) {
+  if (plan.rooms.some((r) => r.tag === 'meeting')) {
+    const N = actors.slice(0, P).filter((a) => a.agenda.length > 0 && anchors.some((r) => r.id === a.anchor && isOfficeAnchor(r))).length;
+    const M = Math.floor((meetingRate(config) * N) / ((m.size[0] + m.size[1]) / 2) + 0.5);
+    const nRandom = Math.ceil(M / 2);
+    for (let k = 0; k < M; k++) {
+      const clock = k < nRandom ? m.random_window[0] + gen.float() * (m.random_window[1] - m.random_window[0]) : m.fixed_s;
       const t = clockToSim(config, clock);
       if (t < 0 || t + m.duration_s > windowLen) continue;
-      const pool = actors.map((_, id) => id).filter((id) => id < P && presentAt(actors[id], t) && presentAt(actors[id], t + m.duration_s));
+      const busy = new Set(events.filter((e) => e.t_start_s < t + m.duration_s && t < e.t_start_s + e.duration_s).flatMap((e) => e.participants));
+      const pool = actors.map((_, id) => id).filter((id) => id < P && !busy.has(id) && presentAt(actors[id], t) && presentAt(actors[id], t + m.duration_s));
       const size = Math.min(pool.length, m.size[0] + Math.floor(gen.float() * (m.size[1] - m.size[0] + 1)));
       if (size < m.size[0]) { warnings.push(`W_MEETING_SKIPPED at ${clock}s: ${pool.length} occupants present`); continue; }
       const participants = sample(pool, size, gen);

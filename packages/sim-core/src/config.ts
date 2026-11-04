@@ -122,7 +122,9 @@ export interface RunConfig {
     visitor: { wait_s: [number, number] };
     /** §2.1 `hybrid` (switch `scenario.hybrid`): office k_meas and day multipliers. */
     hybrid: { k_meas: { default: number; peak: number }; day: Record<Weekday, number> };
-    meeting: { duration_s: number; size: [number, number]; random_window: [number, number]; fixed_s: number };
+    /** §2.1 `meeting` (S16 shape). `per_person_day` (owner 2026-11-03, model fixes §9.1 C1): a stated-only override of the
+     *  library record `meeting_visits_per_day`; absent from the resolved config unless the partial states it (§2). */
+    meeting: { duration_s: number; size: [number, number]; random_window: [number, number]; fixed_s: number; per_person_day?: number };
     /** §2.1 `desk.hot_desk_score` (read only with `occupancy.desk_policy` "hot-desk"): weights of the window-side and
      *  away-from-circulation terms (each normalised to [0, 1] within the anchor room) and the scale of the Gumbel noise. */
     desk: { hot_desk_score: { w_window: number; w_quiet: number; noise_scale: number } };
@@ -252,6 +254,14 @@ export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary =
   checkGaze(c.gaze, c.run.dt_s, c.run.record_every_steps);
   c.run.duration_s ??= c.scenario.window.end_s - c.scenario.window.start_s;
   return c;
+}
+
+/**
+ * Model-fix values (owner 2026-11-03, spec §2 "New run-config fields", §9.1): each is a stated-only override; unstated, the
+ * sim reads the built-in library's value (§2.6 rule 2), which `build_hash` covers, so no existing config.hash moves.
+ */
+export function meetingRate(c: RunConfig): number {
+  return c.parameters.meeting.per_person_day ?? num(activityOf(LIBRARY, 'office', 'meeting_visits_per_day').per_day);
 }
 
 /**

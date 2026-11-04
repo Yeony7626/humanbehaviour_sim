@@ -118,9 +118,11 @@ const activities: ActivityRecord[] = [
       interval_s: der(25, 's', 'midpoint of the 20–30 s office interval (S10)'), wait_fraction: src([0.5, 0.6], '× interval', 'S10 S11'),
       up_peak_5min: src(0.07, 'share of population / 5 min', 'S10'), lunch_5min: src([0.03, 0.05], 'share of population / 5 min each way', 'S10 S11'),
     }, read_by: ['config', 'sim', 'ui'], legacy: true },
-  // Diagnosis-only rates (§11.5): the ranking's walks, read by nothing in the sim.
+  // Meeting rate (owner 2026-11-03, model fixes §9.1 C1, Q1): the ranking's assumption is now also the generator's
+  // `meeting.per_person_day` default (§2); id, value and provenance unchanged, read_by gains sim and config.
   { id: 'meeting_visits_per_day', to: 'meeting', label: 'meeting-room visits a day (ranking)', timing: 'constant-rate',
-    per_day: asm(1, 'visits/person/day', undefined, { note: 'the generator books meetings per floor (S16); one visit a day per person is the ranking assumption' }), read_by: DIAG, legacy: true },
+    per_day: asm(1, 'visits/person/day', undefined, { note: 'the generator books meetings per floor (S16); one visit a day per person is the ranking assumption' }), read_by: ['diagnosis', 'sim', 'config'], legacy: true },
+  // Diagnosis-only rates (§11.5): the ranking's walks, read by nothing in the sim.
   { id: 'other_visits_per_day', to: 'other', label: 'visits a day to an amenity kind without a rate (ranking)', timing: 'constant-rate',
     per_day: asm(1, 'visits/person/day'), read_by: DIAG, legacy: true },
   { id: 'core_walks_base', to: 'stair', label: 'walks a day through a stair or lift: arrive and leave (ranking)', timing: 'window',
