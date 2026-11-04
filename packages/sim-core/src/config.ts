@@ -135,6 +135,8 @@ export interface RunConfig {
   scenario: {
     day_type: 'weekday' | 'saturday' | 'sunday'; weekday: Weekday; window: { start_s: number; end_s: number }; occupancy_fraction: number;
     levels_in_run: string[]; arrival_share: Record<string, number>; population_surge: number; hybrid: boolean;
+    /** §2.5, §9.1 C4 (owner 2026-11-03): office headcount H in people; stated-only (absent from the resolved config otherwise). */
+    headcount?: number;
   };
   occupancy: {
     density_source: 'necb2020'; schedules: Record<string, { weekday: number[]; saturday: number[]; sunday: number[] }>;
@@ -251,6 +253,7 @@ export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary =
   if (!Number.isInteger(c.run.seed) || c.run.seed < 0 || c.run.seed > 0xffffffff) throw new RangeError('run.seed must be a uint32');
   if (!DESK_POLICIES.includes(c.occupancy.desk_policy)) throw new RangeError(`occupancy.desk_policy must be one of ${DESK_POLICIES.join(', ')}`);
   if (!(c.run.dt_s > 0)) throw new RangeError('run.dt_s must be > 0');
+  if (c.scenario.headcount !== undefined && !(Number.isInteger(c.scenario.headcount) && c.scenario.headcount >= 0)) throw new RangeError('scenario.headcount must be an integer ≥ 0');
   if (c.run.walk_cell_m < 0.25 || c.run.walk_cell_m > 0.5) throw new RangeError(`run.walk_cell_m ${c.run.walk_cell_m} outside [0.25, 0.5]`);
   if (!Number.isInteger(c.run.record_every_steps) || c.run.record_every_steps < 1) throw new RangeError('run.record_every_steps must be an integer ≥ 1');
   checkGaze(c.gaze, c.run.dt_s, c.run.record_every_steps);

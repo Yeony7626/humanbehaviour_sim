@@ -64,3 +64,21 @@ export function createStreams(seed: number): Streams {
   for (const name of STREAMS) out[name] = new Xoshiro128(sm(), sm(), sm(), sm());
   return out;
 }
+
+/** FNV-1a 32-bit of a string (the "hash" of the §5 hashed sub-streams, A). */
+export function fnv1a(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+
+/**
+ * A hashed sub-stream (spec §5 "Model-fix draws", owner 2026-11-03): xoshiro128** seeded by splitmix32 of
+ * s(seed ⊕ FNV-1a(key)), the residential construction (population/residential.ts). Keys "wc-use" and "headcount".
+ * Not one of the six keyframed streams: every draw from it is made at construction, in a fixed order.
+ */
+export function hashedStream(seed: number, key: string): Xoshiro128 {
+  const s = splitmix32((seed ^ fnv1a(key)) >>> 0)();
+  const sm = splitmix32(s);
+  return new Xoshiro128(sm(), sm(), sm(), sm());
+}

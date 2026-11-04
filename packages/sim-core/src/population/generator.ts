@@ -7,9 +7,10 @@ import { centroid, dist, distPointSeg, edges, pointInPolygon, type Pt } from '..
 import type { Plan, Room, Target } from '../plan/schema';
 import { hexLattice } from '../plan/targets';
 import { isBlocking } from '../plan/elements';
-import type { Streams, Xoshiro128 } from '../rng';
+import { hashedStream, type Streams, type Xoshiro128 } from '../rng';
 import { hotDeskScores } from './deskScore';
-import { anchorPopulation, expectedOccupancy, isAnchor, isOfficeAnchor } from './occupancy';
+import { anchorPopulation, density, expectedOccupancy, isAnchor, isOfficeAnchor, kMeas, scenarioFactor } from './occupancy';
+import { fraction } from './schedules';
 import { clockToSim, hourToSim, resolveScenario, type Scenario } from './scenario';
 import { generateResidential, type ResidentialReport } from './residential';
 
@@ -30,8 +31,11 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   const windowLen = (sc.hour1 - sc.hour0) * 3600;
 
   // Presence per anchor room per hour instant: round the summed formula, then largest remainder across rooms (§8).
+  // Office anchors (owner 2026-11-03, model fixes §9.1 C4): one rounding of the sum, split by largest remainder.
   const pop = anchors.map((r) => anchorPopulation(r, config));
-  const present = hours.map((h) => allocate(anchors.map((r, i) => Math.min(pop[i], expectedOccupancy(r, config, h))), pop));
+  const office = officePopulation(anchors, config, hours);
+  for (const [i, n] of office.pop) pop[i] = n;
+  const present = hours.map((h) => allocate(anchors.map((r, i) => (office.pop.has(i) ? (pop[i] * fraction(config, r.tag, h)) / office.sMax : Math.min(pop[i], expectedOccupancy(r, config, h)))), pop));
 
   const actors: ScriptedActor[] = [];
   anchors.forEach((r, ri) => {
@@ -305,6 +309,46 @@ function hourInstants(sc: Scenario): number[] {
   const out: number[] = [];
   for (let h = Math.floor(sc.hour0); h <= sc.hour1 + 1e-9; h++) out.push(h);
   return out;
+}
+
+/**
+ * Office-anchor population (spec §8, owner 2026-11-03, model fixes §9.1 C4, Q3). Without `scenario.headcount`:
+ * P_o = ⌊Σ_r x_r + 0.5⌋, x_r = A_r × ρ_r × k_meas × m_d × k_user × scenarioFactor; with headcount H: P_o = ⌊H ×
+ * scenarioFactor + 0.5⌋ over the design population w_r = A_r × ρ_r × k_user (k_meas, hybrid and m_d unused). Rooms get the
+ * largest-remainder share of P_o; equal remainders (to 1e-3, A) go by the room's draw on the "headcount" sub-stream (§5;
+ * one draw per office anchor room in plan order), then plan order. Presence at hour h is `allocate` of pop_r × s(h) ÷ s_max,
+ * s_max = the largest office schedule fraction at the window's hour instants with headcount, 1 without (D).
+ * Returns anchor index → population, and s_max.
+ */
+function officePopulation(anchors: Room[], config: RunConfig, hours: number[]): { pop: Map<number, number>; sMax: number } {
+  const idx = anchors.map((r, i) => (isOfficeAnchor(r) ? i : -1)).filter((i) => i >= 0);
+  const pop = new Map<number, number>();
+  if (!idx.length) return { pop, sMax: 1 };
+  const H = config.scenario.headcount;
+  const draws = hashedStream(config.run.seed, 'headcount');
+  const u = idx.map(() => draws.float());
+  const w = idx.map((i) => { const r = anchors[i]; const base = r.area_m2 * density(r) * (config.occupancy.k_user[r.id] ?? 1); return H === undefined ? base * kMeas(r, config) * scenarioFactor(config) : base; });
+  const total = H === undefined ? Math.floor(w.reduce((s, v) => s + v, 0) + 0.5) : Math.floor(H * scenarioFactor(config) + 0.5);
+  largestRemainder(total, w, u).forEach((n, k) => pop.set(idx[k], n));
+  let sMax = 1;
+  if (H !== undefined) {
+    sMax = Math.max(...idx.flatMap((i) => hours.map((h) => fraction(config, anchors[i].tag, h))));
+    if (!(sMax > 0)) sMax = 1; // an office schedule that is 0 all window: nobody comes in (A)
+  }
+  return { pop, sMax };
+}
+
+/** Largest-remainder split of `total` by weights w; ties (remainders equal to 1e-3, A) by the draw u, then index. */
+function largestRemainder(total: number, w: number[], u: number[]): number[] {
+  const S = w.reduce((s, v) => s + v, 0);
+  if (!(S > 0) || total <= 0) return w.map(() => 0);
+  const q = w.map((v) => (total * v) / S);
+  const base = q.map((v) => Math.floor(v + 1e-9));
+  let left = total - base.reduce((s, v) => s + v, 0);
+  const key = q.map((v, i) => Math.round((v - base[i]) * 1e3));
+  const order = q.map((_, i) => i).sort((a, b) => key[b] - key[a] || u[a] - u[b] || a - b);
+  for (const i of order) { if (left <= 0) break; base[i]++; left--; }
+  return base;
 }
 
 /** Largest-remainder allocation of round(Σ x) across rooms, capped at each room's population. */
