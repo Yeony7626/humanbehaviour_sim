@@ -1,0 +1,1866 @@
+{
+ "schema_version": "1.0",
+ "id": "wc-rooms",
+ "name": "Model fixes: WC rooms, fixtures and kitchen appliances (gate fixture)",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "meta": {
+  "gate": "spec §13 P6 \"Model fixes\" (owner 2026-11-03): fixture wc-rooms.json for meetings.no_room_recorded, wc.use_and_room_choice, wc.fixture_lines_and_use_times, wc.privacy, kitchen.appliance_lines, wc.code_minimum, model_fixes.deterministic_and_restorable. Gate-author fixture (test agent); hand values below.",
+  "layout": "One grade level G (kind ground), 46 x 20 m. Corridor West x 0-20 and Corridor East x 20-46 (y 8-10), joined by door d-corr at x 20; street entrance e-street on the west wall of Corridor West. North of the corridors: Open Plan West x 0-10 (100 m2, density 50 m2/p, 8 assigned desks), Men's Room x 10-16 y 10-15 (30 m2: 1 wc stall, 2 urinals, 1 lavatory), Open Plan East x 17-46 (290 m2, density 5 m2/p, 58 assigned desks). South: Washroom x 0-2.5 y 4-8 (10 m2, no fixture, ceiling_m2_per_person 5), Cafe x 22-33 y 0-8 (88 m2: 48 seats, 1 drink, 1 microwave), Women's Room x 34-40 y 3-8 (30 m2: 2 wc stalls, 1 lavatory), Meeting Room x 41-46 y 0-8 (40 m2, capacity 4; its 4 seats are auto-generated). Every room states its tag; wc_use is stated nowhere (the label rule gives women / men / all).",
+  "desks": "Assigned desks 8 + 58 = 66 >= 40. Design population at k_meas 1: 100 / 50 = 2 in Open Plan West and 290 / 5 = 58 in Open Plan East, 60 in all (integers, so the per-room floor and the C4 largest remainder give the same rooms).",
+  "graph_cost_hand": "The nearest WC is by room-graph cost: door edges cost centroid to centroid at 1.34 m/s (actor/route.ts). Centroids: op-west (5, 15), op-east (31.5, 15), corr-west (10, 9), corr-east (33, 9), wc-men (13, 12.5), wc-all (1.25, 6), wc-women (37, 5.5). op-west -> corr-west 7.8102 m; corr-west -> wc-men 4.6098, -> wc-all 9.2500, -> corr-east 23; corr-east -> wc-women 5.3151; op-east -> corr-east 6.1847. From op-west: wc-men 12.4200 m = 9.27 s, wc-all 17.0602 m = 12.73 s, wc-women 36.1253 m = 26.96 s. From op-east: wc-women 11.4998 m = 8.58 s, wc-men 33.7945 m = 25.22 s, wc-all 38.4347 m = 28.68 s.",
+  "expected_room": {
+   "op-west": {
+    "men": "wc-men",
+    "women": "wc-all"
+   },
+   "op-east": {
+    "men": "wc-men",
+    "women": "wc-women"
+   }
+  },
+  "next_room": {
+   "op-west": {
+    "men": "wc-all",
+    "women": "wc-women"
+   },
+   "op-east": {
+    "men": "wc-all",
+    "women": "wc-all"
+   }
+  },
+  "expected_room_note": "Feasible rooms for a use: wcUse = the use or \"all\". (op-west, women) -> the all-gender Washroom; (op-west, men), (op-east, men), (op-east, women) -> the own-use room. next_room = the next nearest feasible room (the 62.1-ceiling fallback). The fallback is never reached in these runs: only (op-west, women) has the Washroom first, Open Plan West holds 2 occupants, the Washroom's 62.1 ceiling is floor(10 / 5) = 2, the generated runs have no visitors (no reception counter) and staff make no trips, and a room with fixtures is never refused for its ceiling (C5); the test asserts the population and ceiling preconditions.",
+  "washroom_places": "placesOf(wc-all) = max(1, floor(10 / 5)) = 2 lattice points (C5 place_m2 5, inset 0.6 m).",
+  "fixture_groups": "fixtureGroups order (level, room, kind wc, urinal, drink, microwave): wc-men/wc (1), wc-men/urinal (2), cafe/drink (1), cafe/microwave (1), wc-women/wc (2) in plan room order wc-men, cafe, wc-women. Lavatories are counted, not simulated.",
+  "use_times": "Women's use stall 155 x 1.22 = 189.1 s; men's use stall 155 s; urinal 45 s; drink 30 s, then 166 - 30 = 136 s at a free cafe place; heating 150 s before the lunch dwell (library defaults, spec §2; none stated in these configs).",
+  "configs": {
+   "W": {
+    "preset": "office",
+    "run": {
+     "snapshot_every_s": 900,
+     "snapshot_offset_s": 450
+    },
+    "scenario": {
+     "window": {
+      "start_s": 40500,
+      "end_s": 49500
+     }
+    },
+    "occupancy": {
+     "k_meas": {
+      "default": 1,
+      "peak": 1
+     },
+     "schedules": {
+      "open-plan": {
+       "weekday": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       "saturday": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       "sunday": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      }
+     }
+    },
+    "parameters": {
+     "intermediate": {
+      "per_day": {
+       "wc": 7
+      }
+     },
+     "lunch": {
+      "location": {
+       "desk": 0,
+       "cafe-kitchen": 1,
+       "out": 0
+      },
+      "start_mean_s": 43500,
+      "start_sd_s": 1200,
+      "start_clip_s": [
+       41700,
+       45300
+      ],
+      "duration_mean_s": 1200,
+      "duration_sd_s": 300,
+      "duration_clip_s": [
+       600,
+       1800
+      ]
+     }
+    }
+   },
+   "D": {
+    "preset": "office",
+    "run": {},
+    "parameters": {
+     "intermediate": {
+      "per_day": {
+       "wc": 7
+      }
+     },
+     "lunch": {
+      "location": {
+       "desk": 0,
+       "cafe-kitchen": 1,
+       "out": 0
+      },
+      "start_mean_s": 43500,
+      "start_sd_s": 1200,
+      "start_clip_s": [
+       41700,
+       45300
+      ],
+      "duration_mean_s": 1200,
+      "duration_sd_s": 300,
+      "duration_clip_s": [
+       600,
+       1800
+      ]
+     }
+    }
+   },
+   "R2": {
+    "preset": "office",
+    "run": {},
+    "parameters": {
+     "meeting": {
+      "per_person_day": 2
+     }
+    }
+   }
+  },
+  "configs_note": "W = the generated runs (seeds w_seeds, run.seed added by the test): 11:15-13:45 with everyone present (flat open-plan schedule 1.0, k_meas 1: 60 occupants), every lunch in the cafe with start 11:35-12:35 and 10-30 min (so every cafe lunch, with its heating and line, ends inside the window: the latest lunch ends near 13:05 on today's code), and 7 wc trips per 8 h instead of 2.8 so the urinal count reaches n >= 1000. D = the restore run (seed 1, 07:00-19:00, default occupancy) with the same lunch and wc values, so the microwave line and heating exist. R2 = meetings.no_room_recorded (r = 2, default occupancy, 07:00-19:00). Times are clock seconds.",
+  "w_seeds": [
+   1,
+   30
+  ],
+  "w_counts_estimate": "Counted on today's code (seeds 1-2, 2 h, wc 6): 54 and 50 cafe lunch records, 81 and 64 WC dwells. With 2.5 h and wc 7: about 52 cafe lunchers and 120 WC visits (half by men's use, all of them to the Men's Room) per seed, so over seeds 1-30 about 1560 cafe lunchers and 1800 men's-use visits to the Men's Room (both >= 1000; the tests assert n >= 1000), and 30 x 61 = 1830 generated actors for the women's-use share.",
+  "no_room_seed": 1,
+  "no_room_seed_hand": "R2, seed 1: N (occupants who come in) is about 22 at the default k_meas 0.41 (P = floor(0.82 + 23.78 + 0.5) = 25 after C4), so M = floor(2 x 22 / 5 + 0.5) = 9: floor(9 / 2) = 4 meetings at 14:00. They fire in the same step and the one meeting room (capacity 4) holds at most one of them; sizes 5-7 never fit. So every seed with at least 2 meetings planned at 14:00 drops at least one for no room (no_space).",
+  "code_minimum": {
+   "reading": "Gate-author readings (A, flagged to the owner): 0 persons -> 0 WCs; Table 3.7.2.2.-B 1-25 -> 1, 26-50 -> 2, 51-100 -> 3, then +1 per further 50 or part (101-150 -> 4, 151-200 -> 5); urinals_max = floor(2/3 x wcs_per_sex) (3.7.2.2.(5)); lavatories_per_sex for one washroom per sex holding the required WCs: 0 for 0, 1 for 1-2, +1 per further 2 or part (3.7.2.3.(1)).",
+   "per_sex_table": {
+    "0": 0,
+    "1": 1,
+    "25": 1,
+    "26": 2,
+    "50": 2,
+    "51": 3,
+    "100": 3,
+    "101": 4,
+    "150": 4,
+    "151": 5
+   },
+   "wc-rooms": [
+    {
+     "level": "G",
+     "L": 42,
+     "persons_per_sex": 21,
+     "wcs_per_sex": 1,
+     "urinals_max": 0,
+     "lavatories_per_sex": 1
+    }
+   ],
+   "wc-rooms_hand": "Office-anchor area 100 + 290 = 390 m2; L = ceil(390 / 9.30) = ceil(41.935) = 42; persons per sex ceil(42 / 2) = 21; WCs 1 (1-25); urinals floor(2/3) = 0; lavatories 1.",
+   "arch540-a-private-offices": [
+    {
+     "level": "L02",
+     "L": 144,
+     "persons_per_sex": 72,
+     "wcs_per_sex": 3,
+     "urinals_max": 2,
+     "lavatories_per_sex": 2
+    }
+   ],
+   "arch540-a_hand": "Office-anchor area (47 cellular + 4 open-plan rooms on L02) = 1334.37 m2 (polygon areas, loader); L = ceil(1334.37 / 9.30) = ceil(143.48) = 144; persons per sex 72; WCs 3 (51-100); urinals floor(2/3 x 3) = 2; lavatories 1 + ceil((3 - 2) / 2) = 2."
+  }
+ },
+ "levels": [
+  {
+   "id": "G",
+   "name": "Ground",
+   "elevation_m": 0,
+   "floor_to_floor_m": 4,
+   "kind": "ground"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "corr-west",
+   "level": "G",
+   "label": "Corridor West",
+   "tag": "corridor",
+   "polygon": [
+    [
+     0,
+     8
+    ],
+    [
+     20,
+     8
+    ],
+    [
+     20,
+     10
+    ],
+    [
+     0,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "corr-east",
+   "level": "G",
+   "label": "Corridor East",
+   "tag": "corridor",
+   "polygon": [
+    [
+     20,
+     8
+    ],
+    [
+     46,
+     8
+    ],
+    [
+     46,
+     10
+    ],
+    [
+     20,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "op-west",
+   "level": "G",
+   "label": "Open Plan West",
+   "tag": "open-plan",
+   "polygon": [
+    [
+     0,
+     10
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     10,
+     20
+    ],
+    [
+     0,
+     20
+    ]
+   ],
+   "density_m2_per_person": 50
+  },
+  {
+   "id": "wc-men",
+   "level": "G",
+   "label": "Men's Room",
+   "tag": "wc",
+   "polygon": [
+    [
+     10,
+     10
+    ],
+    [
+     16,
+     10
+    ],
+    [
+     16,
+     15
+    ],
+    [
+     10,
+     15
+    ]
+   ]
+  },
+  {
+   "id": "op-east",
+   "level": "G",
+   "label": "Open Plan East",
+   "tag": "open-plan",
+   "polygon": [
+    [
+     17,
+     10
+    ],
+    [
+     46,
+     10
+    ],
+    [
+     46,
+     20
+    ],
+    [
+     17,
+     20
+    ]
+   ],
+   "density_m2_per_person": 5
+  },
+  {
+   "id": "wc-all",
+   "level": "G",
+   "label": "Washroom",
+   "tag": "wc",
+   "polygon": [
+    [
+     0,
+     4
+    ],
+    [
+     2.5,
+     4
+    ],
+    [
+     2.5,
+     8
+    ],
+    [
+     0,
+     8
+    ]
+   ],
+   "ceiling_m2_per_person": 5
+  },
+  {
+   "id": "cafe",
+   "level": "G",
+   "label": "Café",
+   "tag": "cafe-kitchen",
+   "polygon": [
+    [
+     22,
+     0
+    ],
+    [
+     33,
+     0
+    ],
+    [
+     33,
+     8
+    ],
+    [
+     22,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "wc-women",
+   "level": "G",
+   "label": "Women's Room",
+   "tag": "wc",
+   "polygon": [
+    [
+     34,
+     3
+    ],
+    [
+     40,
+     3
+    ],
+    [
+     40,
+     8
+    ],
+    [
+     34,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "meet",
+   "level": "G",
+   "label": "Meeting Room",
+   "tag": "meeting",
+   "polygon": [
+    [
+     41,
+     0
+    ],
+    [
+     46,
+     0
+    ],
+    [
+     46,
+     8
+    ],
+    [
+     41,
+     8
+    ]
+   ],
+   "capacity": 4
+  }
+ ],
+ "zones": [],
+ "targets": [
+  {
+   "id": "west-d1",
+   "level": "G",
+   "point": [
+    2,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "west-d2",
+   "level": "G",
+   "point": [
+    4,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "west-d3",
+   "level": "G",
+   "point": [
+    6,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "west-d4",
+   "level": "G",
+   "point": [
+    8,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "west-d5",
+   "level": "G",
+   "point": [
+    2,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "west-d6",
+   "level": "G",
+   "point": [
+    4,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "west-d7",
+   "level": "G",
+   "point": [
+    6,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "west-d8",
+   "level": "G",
+   "point": [
+    8,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d1",
+   "level": "G",
+   "point": [
+    17.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d2",
+   "level": "G",
+   "point": [
+    18.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d3",
+   "level": "G",
+   "point": [
+    19.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d4",
+   "level": "G",
+   "point": [
+    20.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d5",
+   "level": "G",
+   "point": [
+    21.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d6",
+   "level": "G",
+   "point": [
+    22.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d7",
+   "level": "G",
+   "point": [
+    23.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d8",
+   "level": "G",
+   "point": [
+    24.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d9",
+   "level": "G",
+   "point": [
+    25.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d10",
+   "level": "G",
+   "point": [
+    26.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d11",
+   "level": "G",
+   "point": [
+    27.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d12",
+   "level": "G",
+   "point": [
+    28.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d13",
+   "level": "G",
+   "point": [
+    29.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d14",
+   "level": "G",
+   "point": [
+    30.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d15",
+   "level": "G",
+   "point": [
+    31.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d16",
+   "level": "G",
+   "point": [
+    32.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d17",
+   "level": "G",
+   "point": [
+    33.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d18",
+   "level": "G",
+   "point": [
+    34.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d19",
+   "level": "G",
+   "point": [
+    35.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d20",
+   "level": "G",
+   "point": [
+    36.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d21",
+   "level": "G",
+   "point": [
+    37.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d22",
+   "level": "G",
+   "point": [
+    38.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d23",
+   "level": "G",
+   "point": [
+    39.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d24",
+   "level": "G",
+   "point": [
+    40.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d25",
+   "level": "G",
+   "point": [
+    41.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d26",
+   "level": "G",
+   "point": [
+    42.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d27",
+   "level": "G",
+   "point": [
+    43.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d28",
+   "level": "G",
+   "point": [
+    44.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d29",
+   "level": "G",
+   "point": [
+    45.5,
+    13
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d30",
+   "level": "G",
+   "point": [
+    17.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d31",
+   "level": "G",
+   "point": [
+    18.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d32",
+   "level": "G",
+   "point": [
+    19.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d33",
+   "level": "G",
+   "point": [
+    20.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d34",
+   "level": "G",
+   "point": [
+    21.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d35",
+   "level": "G",
+   "point": [
+    22.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d36",
+   "level": "G",
+   "point": [
+    23.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d37",
+   "level": "G",
+   "point": [
+    24.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d38",
+   "level": "G",
+   "point": [
+    25.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d39",
+   "level": "G",
+   "point": [
+    26.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d40",
+   "level": "G",
+   "point": [
+    27.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d41",
+   "level": "G",
+   "point": [
+    28.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d42",
+   "level": "G",
+   "point": [
+    29.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d43",
+   "level": "G",
+   "point": [
+    30.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d44",
+   "level": "G",
+   "point": [
+    31.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d45",
+   "level": "G",
+   "point": [
+    32.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d46",
+   "level": "G",
+   "point": [
+    33.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d47",
+   "level": "G",
+   "point": [
+    34.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d48",
+   "level": "G",
+   "point": [
+    35.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d49",
+   "level": "G",
+   "point": [
+    36.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d50",
+   "level": "G",
+   "point": [
+    37.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d51",
+   "level": "G",
+   "point": [
+    38.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d52",
+   "level": "G",
+   "point": [
+    39.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d53",
+   "level": "G",
+   "point": [
+    40.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d54",
+   "level": "G",
+   "point": [
+    41.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d55",
+   "level": "G",
+   "point": [
+    42.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d56",
+   "level": "G",
+   "point": [
+    43.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d57",
+   "level": "G",
+   "point": [
+    44.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "east-d58",
+   "level": "G",
+   "point": [
+    45.5,
+    17
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "men-stall-1",
+   "level": "G",
+   "point": [
+    15.2,
+    14.2
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "wc"
+  },
+  {
+   "id": "men-urinal-1",
+   "level": "G",
+   "point": [
+    13,
+    14.5
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "urinal"
+  },
+  {
+   "id": "men-urinal-2",
+   "level": "G",
+   "point": [
+    14,
+    14.5
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "urinal"
+  },
+  {
+   "id": "men-lav-1",
+   "level": "G",
+   "point": [
+    11,
+    14.5
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "lavatory"
+  },
+  {
+   "id": "women-stall-1",
+   "level": "G",
+   "point": [
+    38,
+    4.2
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "wc"
+  },
+  {
+   "id": "women-stall-2",
+   "level": "G",
+   "point": [
+    39.3,
+    4.2
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "wc"
+  },
+  {
+   "id": "women-lav-1",
+   "level": "G",
+   "point": [
+    35,
+    4
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "lavatory"
+  },
+  {
+   "id": "cafe-s1",
+   "level": "G",
+   "point": [
+    23,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s2",
+   "level": "G",
+   "point": [
+    24,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s3",
+   "level": "G",
+   "point": [
+    25,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s4",
+   "level": "G",
+   "point": [
+    26,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s5",
+   "level": "G",
+   "point": [
+    27,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s6",
+   "level": "G",
+   "point": [
+    28,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s7",
+   "level": "G",
+   "point": [
+    29,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s8",
+   "level": "G",
+   "point": [
+    30,
+    2
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s9",
+   "level": "G",
+   "point": [
+    23,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s10",
+   "level": "G",
+   "point": [
+    24,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s11",
+   "level": "G",
+   "point": [
+    25,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s12",
+   "level": "G",
+   "point": [
+    26,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s13",
+   "level": "G",
+   "point": [
+    27,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s14",
+   "level": "G",
+   "point": [
+    28,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s15",
+   "level": "G",
+   "point": [
+    29,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s16",
+   "level": "G",
+   "point": [
+    30,
+    3
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s17",
+   "level": "G",
+   "point": [
+    23,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s18",
+   "level": "G",
+   "point": [
+    24,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s19",
+   "level": "G",
+   "point": [
+    25,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s20",
+   "level": "G",
+   "point": [
+    26,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s21",
+   "level": "G",
+   "point": [
+    27,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s22",
+   "level": "G",
+   "point": [
+    28,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s23",
+   "level": "G",
+   "point": [
+    29,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s24",
+   "level": "G",
+   "point": [
+    30,
+    4
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s25",
+   "level": "G",
+   "point": [
+    23,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s26",
+   "level": "G",
+   "point": [
+    24,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s27",
+   "level": "G",
+   "point": [
+    25,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s28",
+   "level": "G",
+   "point": [
+    26,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s29",
+   "level": "G",
+   "point": [
+    27,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s30",
+   "level": "G",
+   "point": [
+    28,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s31",
+   "level": "G",
+   "point": [
+    29,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s32",
+   "level": "G",
+   "point": [
+    30,
+    5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s33",
+   "level": "G",
+   "point": [
+    23,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s34",
+   "level": "G",
+   "point": [
+    24,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s35",
+   "level": "G",
+   "point": [
+    25,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s36",
+   "level": "G",
+   "point": [
+    26,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s37",
+   "level": "G",
+   "point": [
+    27,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s38",
+   "level": "G",
+   "point": [
+    28,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s39",
+   "level": "G",
+   "point": [
+    29,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s40",
+   "level": "G",
+   "point": [
+    30,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s41",
+   "level": "G",
+   "point": [
+    23,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s42",
+   "level": "G",
+   "point": [
+    24,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s43",
+   "level": "G",
+   "point": [
+    25,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s44",
+   "level": "G",
+   "point": [
+    26,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s45",
+   "level": "G",
+   "point": [
+    27,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s46",
+   "level": "G",
+   "point": [
+    28,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s47",
+   "level": "G",
+   "point": [
+    29,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-s48",
+   "level": "G",
+   "point": [
+    30,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-drink",
+   "level": "G",
+   "point": [
+    32.2,
+    1
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "drink"
+  },
+  {
+   "id": "cafe-microwave",
+   "level": "G",
+   "point": [
+    32.2,
+    2.4
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "microwave"
+  }
+ ],
+ "obstacles": [],
+ "doors": [
+  {
+   "id": "d-street",
+   "level": "G",
+   "segment": [
+    [
+     0,
+     8.5
+    ],
+    [
+     0,
+     9.5
+    ]
+   ]
+  },
+  {
+   "id": "d-corr",
+   "level": "G",
+   "segment": [
+    [
+     20,
+     8.2
+    ],
+    [
+     20,
+     9.8
+    ]
+   ]
+  },
+  {
+   "id": "d-op-west",
+   "level": "G",
+   "segment": [
+    [
+     8.5,
+     10
+    ],
+    [
+     9.5,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "d-wc-men",
+   "level": "G",
+   "segment": [
+    [
+     12.5,
+     10
+    ],
+    [
+     13.5,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "d-op-east",
+   "level": "G",
+   "segment": [
+    [
+     30,
+     10
+    ],
+    [
+     31,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "d-wc-all",
+   "level": "G",
+   "segment": [
+    [
+     0.75,
+     8
+    ],
+    [
+     1.75,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "d-cafe",
+   "level": "G",
+   "segment": [
+    [
+     26,
+     8
+    ],
+    [
+     28,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "d-wc-women",
+   "level": "G",
+   "segment": [
+    [
+     34.5,
+     8
+    ],
+    [
+     35.5,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "d-meet",
+   "level": "G",
+   "segment": [
+    [
+     42,
+     8
+    ],
+    [
+     43,
+     8
+    ]
+   ]
+  }
+ ],
+ "entrances": [
+  {
+   "id": "e-street",
+   "level": "G",
+   "door": "d-street",
+   "kind": "street",
+   "arrival_share": 1
+  }
+ ],
+ "service_points": [],
+ "vertical_links": []
+}

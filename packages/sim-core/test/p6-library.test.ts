@@ -45,9 +45,10 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 const runAll = (s: Sim) => { while (!s.done) s.step(); return s; };
 const LIB = () => LIBRARY as any;
 
-/** Pins retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906): a marked value is skipped, every
- * other value is still checked; a later gate-author amendment re-pins it on the head that passes gate-run. */
-const RETIRED_REASON = 'correction to ca51906';
+/** Pins retired pending re-pin: a marked value is skipped, every other value is still checked; a later gate-author amendment
+ * re-pins it on the head that passes gate-run. First used for the vertical correction (owner 2026-10-24, correction to ca51906,
+ * re-pinned in f97eb00); now the model fixes (owner 2026-11-03; spec §13 P6 "Model fixes", gate-author amendment 1). */
+const RETIRED_REASON = 'model fixes (owner 2026-11-03)';
 const retiredPin = (v: unknown): boolean => {
   if (!v || typeof v !== 'object' || !('retired_pending_repin' in v)) return false;
   expect((v as any).retired_pending_repin, 'retired pin reason').toBe(RETIRED_REASON);
@@ -185,6 +186,14 @@ function bareNumbers(root: unknown): string[] {
   return out;
 }
 /** A copy of the library with every number inside a record without `legacy: true` changed (×2, or +1 where 0). */
+/**
+ * Model-fixes gate-author amendment 2 (owner 2026-11-03; spec §13 P6 "Model fixes"): the new office Vals of §2 reach the run by
+ * design and are excluded by id — the record `meeting_visits_per_day` (now read by the sim), a record with id `wc` or `kitchen`,
+ * and the Vals named in §2 (`meeting.per_person_day`, `wc.{women_share, women_factor, urinal_share, urinal_s}`,
+ * `kitchen.{drink_s, heat_share, heat_s}`) wherever they sit. Every other value of a non-legacy record is still changed.
+ */
+const MF_IDS = new Set(['meeting_visits_per_day', 'wc', 'kitchen']);
+const MF_KEYS = new Set(['per_person_day', 'women_share', 'women_factor', 'urinal_share', 'urinal_s', 'drink_s', 'heat_share', 'heat_s']);
 function mutateNonLegacy(lib: any): { lib: any; changed: number; records: number } {
   const out = structuredClone(lib);
   let changed = 0, records = 0;
@@ -194,8 +203,8 @@ function mutateNonLegacy(lib: any): { lib: any; changed: number; records: number
     if (Array.isArray(o)) return o.map((x) => go(x, inNonLegacy, key));
     if (!isObj(o)) return o;
     let nl = inNonLegacy;
-    if (Array.isArray(o.read_by)) { nl = o.legacy !== true; if (nl) records++; }
-    for (const k of Object.keys(o)) o[k] = go(o[k], nl, k);
+    if (Array.isArray(o.read_by)) { nl = o.legacy !== true && !MF_IDS.has(o.id); if (nl) records++; }
+    for (const k of Object.keys(o)) o[k] = go(o[k], nl && !MF_KEYS.has(k), k);
     return o;
   };
   go(out, false, '');
@@ -275,7 +284,8 @@ describe('P6 programme library (spec §13 P6, §11.5)', () => {
 
     // (e) Every numeric value on a record without `legacy: true` changed (×2, or +1 where 0): the six office runs' frames +
     // events still equal the pins (amendment 2: residential records are read by the sim from step 3). A library enters a
-    // run only through loadPlan and resolveConfig (§2.6 rule 1).
+    // run only through loadPlan and resolveConfig (§2.6 rule 1). Model-fixes amendment 2: the §2 model-fix Vals are excluded
+    // by id (MF_IDS, MF_KEYS above).
     expect(LIBRARY, 'LIBRARY is exported').toBeTruthy();
     const M = mutateNonLegacy(LIB());
     expect(M.records, 'the library has records without legacy: true (skeleton values, §11.5)').toBeGreaterThan(0);

@@ -39,9 +39,10 @@ const fx = (rel: string): any => JSON.parse(readFileSync(new URL(rel, FX), 'utf8
 const PINS = fx('programmes/pins.json');
 const HPINS = fx('housing/pins.json');
 
-/** Pins retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906): a marked value is skipped, every
- * other value is still checked; a later gate-author amendment re-pins it on the head that passes gate-run. */
-const RETIRED_REASON = 'correction to ca51906';
+/** Pins retired pending re-pin: a marked value is skipped, every other value is still checked; a later gate-author amendment
+ * re-pins it on the head that passes gate-run. First used for the vertical correction (owner 2026-10-24, correction to ca51906,
+ * re-pinned in f97eb00); now the model fixes (owner 2026-11-03; spec §13 P6 "Model fixes", gate-author amendments 1 and 5). */
+const RETIRED_REASON = 'model fixes (owner 2026-11-03)';
 const retiredPin = (v: unknown): boolean => {
   if (!v || typeof v !== 'object' || !('retired_pending_repin' in v)) return false;
   expect((v as any).retired_pending_repin, 'retired pin reason').toBe(RETIRED_REASON);
@@ -193,10 +194,14 @@ describe('P6 programme library: diagnosis, thresholds, robustness (spec §13 P6,
     for (const pr of META.pairs) {
       // With the diagnosis pin retired, the meta pair is checked against today's output (same card, level and score).
       const pinCard = (retiredPin(PINS.diagnosis[pr.output]) ? cards(base[pr.output]) : PINS.diagnosis[pr.output]).problems.find((p: any) => p.id === pr.card);
-      expect(pinCard && pinCard.level === pr.level && pinCard.score === pr.score, `${pr.output}: pinned card ${pr.card} on ${pr.level}`).toBe(true);
+      // Model-fixes amendment 5 (owner 2026-11-03): the pair's score and expected_score are copies of diagnose-pin scores and
+      // are retired with them; then the pinned score is today's and the expected score is today's × the walksPerDay ratio.
+      const pinScore = retiredPin(pr.score) ? pinCard?.score : pr.score;
+      expect(pinCard && pinCard.level === pr.level && pinCard.score === pinScore, `${pr.output}: pinned card ${pr.card} on ${pr.level}`).toBe(true);
       const c = changed[pr.output].problems.find((p) => p.id === pr.card)!;
       expect(c, `${pr.output}: card ${pr.card} after the change`).toBeTruthy();
-      expect(rel(c.score!, pr.expected_score), `${pr.output} ${pr.card}: score vs hand ${pr.expected_score}`).toBeLessThanOrEqual(1e-9);
+      const want = retiredPin(pr.expected_score) ? pinCard.score * (pr.value === 'meeting_visits_per_day' ? ratio.meeting : ratio.core) : pr.expected_score;
+      expect(rel(c.score!, want), `${pr.output} ${pr.card}: score vs ${retiredPin(pr.expected_score) ? 'today × ratio' : 'hand'} ${want}`).toBeLessThanOrEqual(1e-9);
     }
     expect(new Set(META.pairs.map((p: any) => p.value)), 'a pair per changed value').toEqual(new Set(['meeting_visits_per_day', 'core_walks_base']));
     for (const k of META.outputs) {

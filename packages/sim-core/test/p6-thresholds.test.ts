@@ -46,9 +46,10 @@ const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('h
 const frameBytes = (s: Sim) => Buffer.from(s.log.bytes());
 const eventBytes = (s: Sim) => Buffer.from(JSON.stringify(s.events));
 
-/** Pins retired pending re-pin (owner 2026-10-24, lift bank + stairs; correction to ca51906): a marked value is skipped, every
- * other value is still checked; a later gate-author amendment re-pins it on the head that passes gate-run. */
-const RETIRED_REASON = 'correction to ca51906';
+/** Pins retired pending re-pin: a marked value is skipped, every other value is still checked; a later gate-author amendment
+ * re-pins it on the head that passes gate-run. First used for the vertical correction (owner 2026-10-24, correction to ca51906,
+ * re-pinned in f97eb00); now the model fixes (owner 2026-11-03; spec §13 P6 "Model fixes", gate-author amendment 1). */
+const RETIRED_REASON = 'model fixes (owner 2026-11-03)';
 const retiredPin = (v: unknown): boolean => {
   if (!v || typeof v !== 'object' || !('retired_pending_repin' in v)) return false;
   expect((v as any).retired_pending_repin, 'retired pin reason').toBe(RETIRED_REASON);

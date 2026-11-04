@@ -1,0 +1,28 @@
+Model-fixes gate (spec §13 P6 "Model fixes", owner 2026-11-03), gate-author red baseline.
+Code under test: claude/goofy-engelbart-899ea6 @ b38ed2d (no model fix built). Node v24.19.0, vitest 5.0.5.
+Commands: npx vitest run test/p6-model-fixes.test.ts test/p6-peak.test.ts (sim-core); the amended files below.
+
+New lines (13 red, 1 green by design):
+  meetings.per_person_rate              RED   r 0, seed 1: planned meetings + W_MEETING_SKIPPED = M (N 82): expected 2 to be 0  (C1: meetings per plan)
+  meetings.no_room_recorded             RED   seed 1: no_space records vs 1 W_EVENT_DROPPED … W_EVENT_NO_SPACE warnings: expected 0 to be 1  (C3)
+  lunch.out_of_building_recorded        RED   seed 1: out-of-building lunches whose exit goal carries lunch: true: expected 0 > 0  (C2)
+  headcount.in_people                   RED   H 0, seed 1: office occupants generated: expected 91 to be 0  (C4: scenario.headcount ignored)
+  wc.use_and_room_choice                RED   wcUse is not exported from sim-core src/index.ts  (C5)
+  wc.fixture_lines_and_use_times        RED   one wc-women/wc queue record per actor: expected [] to equal [0..5]  (C5: no fixture lines)
+  wc.places_without_fixtures            RED   L02-wc-women: max(1, ⌊58.29 ÷ 5⌋) places: expected 0 to be 11  (C5: placesOf has no WC places)
+  wc.privacy                            RED   ARCH540 A: 91625 gaze samples in a wc room  (C5 privacy)
+  kitchen.appliance_lines               RED   one cafe/drink queue record per drink trip: expected [] to equal [0..4]  (C5 kitchen)
+  wc.code_minimum                       RED   wcsPerSex is not exported from sim-core src/index.ts  (§11.7 code minimum)
+  model_fixes.deterministic_and_restorable RED ARCH540 A: an instant during a lunch out: expected undefined to be defined  (C2)
+  model_fixes.untouched_unchanged       GREEN (pins of the untouched runs, configs and hashes hold today, as they must after the build)
+  peak.room_presence_read_only          RED   createRoomPeaks is not exported from sim-core src/index.ts  (C6, §11.7)
+  peak.owner_checks_exact               RED   createRoomPeaks is not exported from sim-core src/index.ts  (C6, §11.7)
+
+Amended existing lines (gate-author amendments 1–5):
+  thresholds.legacy_plans_unchanged     GREEN (retired values skipped; every other pin holds)
+  library.office_unchanged (core + ui)  GREEN
+  housing.office_unchanged (core + ui)  GREEN
+  population.transient_room_little_law  GREEN (W 172.05 s vs today's 155 s visits: within the ± 20 % band)
+  gaze.mass_conserved                   RED   1600 frame ticks where gazeSamples ≠ frame actors outside wc rooms  (C5 privacy)
+  diagnosis.trip_rates_from_library     GREEN (pairs checked on today's cards while their scores are retired)
+Every other test of the two packages is unchanged by this commit (baseline before it: sim-core 49 files, 226 tests, all pass).
