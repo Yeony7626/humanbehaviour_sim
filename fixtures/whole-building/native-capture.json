@@ -1,0 +1,5131 @@
+{
+ "meta": {
+  "gate": "spec §13 P6 \"Whole-building Snowdon\" (owner 2026-11-03; spec OK 2026-11-04 \"Spec OK both, defaults\"): fixture for building.levels_and_links_from_source, building.fixtures_and_counters_from_native_only (python), building.loads_and_routes_across_levels (sim-core, meta.plan), building.review_prefills_editable (ui, meta.plan as the draft) and every ai_read.* line (ui). Gate-author fixture (test agent); every expected value below is the gate author's hand value, never read from the bridge.",
+  "input_shape": "Bridge input shape (the add-in capture.json, captureVersion 7, as tools/revit/bridge/test_convert.py source()), with two capture fields that §11.8 W2 / W3 need and the add-in does not capture yet (gate-author readings, A, fixtures/whole-building/README.md): (1) top-level `stairs[]`: one row per native OST_Stairs element {id, name, category 'OST_Stairs', phaseId, bounds [[minX,minY,minZ],[maxX,maxY,maxZ]] (metres; the z span is the element's vertical extent), runs[] {id, lengthM, widthM?, baseElevationM, topElevationM}} (widthM absent = not captured); (2) `facing: [x, y]` on enclosureGeometry[].fixtures rows (the native FacingOrientation, as furnishings[] already carry it). A lift car is one multistorey native room named 'Elevator <n>' with a section per level it passes (as Snowdon's Stair S1 is one multistorey Room); a native lift door is an `Elevator Door-Center` row in that level's enclosureGeometry fixtures. The top-level `meta` key is not part of the capture: the python test removes it before calling the bridge.",
+  "layout": "Local coordinates + (100, 200) m (no plan coordinate pair equals an elevation, area or count pair). Two blocks with no source connection between them. WEST block x 0..20 y 0..12: Level A (grade, -1.0) Lobby A01 x 0..14 (street door d-a-street, Exterior host, on x = 0) and Stair SX x 14..20 y 0..6 (door d-a-sx); L2: Office Unit 201 x 0..14 (door d-2-sx to SX), Stair SZ x 14..20 y 6..12 with NO door on L2; L3: Corridor 3W1 x 0..14 (doors d-3-sx, d-3-sz). EAST block x 30..62: Parking (-4.0) P01 x 30..60; Level B (grade, 0.0) Lobby B01 y 0..4 (street door d-b-street on x = 30), north of it Café 101 x 30..38 (coffee machine, microwave), Café Kitchen 102 x 38..42 (only door: d-b-kitchen to the café), Commercial/Retail 103 x 42..50, Washroom 104 x 50..53 (toilet, urinal, sink, floor drain), Stair SY x 53..56, Elevator Lobby B05 x 56..60; L2: Corridor 2E1, Two Story Unit 205 x 30..40 (section on L3, private stair st-u205 inside it, no stair room), Stair SY section, Elevator Lobby 2E5; L3: Corridor 3E1, Unit 301 x 40..48 (no bedroom count), 2 Bedroom Unit 302 x 48..56, Elevator Lobby 3E5. Lift shafts x 60..62: E1 y 4..6 and E3 y 6..8 (base Parking; lift doors on Parking, B, L2, L3; none on A, which the shafts pass), E2 y 8..10 (base B; doors on B and L3; passes L2 without a door). Parapet (8.5) is a datum with no room. Stair elements: st-x spans -1.0..5.5 (A..L3; its room has a section and a door on A, L2, L3; it spans B's elevation 0.0 but B has no section of its room), st-y 0.0..2.5 (B..L2, runs without widthM), st-z 2.5..5.5 (room on L2 and L3, door only on L3), st-u205 2.5..5.5 inside unit 205. Rooms are inset 0.1 m from the wall centrelines (finish faces); doors sit on the centrelines with 0.2 m hosts.",
+  "sanity": "Checked by the gate author on the as-built bridge (single-level selections lv-p:ph … lv-3:ph, build_snapshot): every door verifies (no UNVERIFIED_DOOR_APERTURE), stair SX finds a landing on A / L2 / L3, SY on B / L2, SZ on L3 only, lifts E1 / E3 on Parking, L2, L3 and E2 on L3, both street doors give entrances. This validates the capture independently of the unbuilt building: selection.",
+  "expected": {
+   "selection": "building:ph",
+   "levels": [
+    {
+     "id": "lv-p:ph",
+     "elevation_m": -4.0,
+     "kind": "parkade",
+     "floor_to_floor_m": 3.0,
+     "why": "name 'Parking' → parkade (WB2); next level up A (-1.0): -1.0 - (-4.0) = 3.0"
+    },
+    {
+     "id": "lv-a:ph",
+     "elevation_m": -1.0,
+     "kind": "ground",
+     "floor_to_floor_m": 1.0,
+     "why": "lowest grade level → ground; next up B: 0.0 - (-1.0) = 1.0"
+    },
+    {
+     "id": "lv-b:ph",
+     "elevation_m": 0.0,
+     "kind": "typical",
+     "grade": true,
+     "floor_to_floor_m": 2.5,
+     "why": "other grade level → typical + grade: true; next up L2: 2.5 - 0.0"
+    },
+    {
+     "id": "lv-2:ph",
+     "elevation_m": 2.5,
+     "kind": "typical",
+     "floor_to_floor_m": 3.0,
+     "why": "5.5 - 2.5"
+    },
+    {
+     "id": "lv-3:ph",
+     "elevation_m": 5.5,
+     "kind": "typical",
+     "floor_to_floor_m": 3.0,
+     "why": "top included level: the one below it, 5.5 - 2.5 = 3.0 (the parapet datum is excluded; 8.5 - 5.5 is also 3.0)"
+    }
+   ],
+   "excluded_levels": [
+    {
+     "id": "lv-pp",
+     "reason": "no rooms"
+    }
+   ],
+   "stair_links": [
+    {
+     "stops": [
+      "lv-a:ph",
+      "lv-2:ph"
+     ],
+     "rise_m": 3.5,
+     "width_m": 1.1,
+     "in": [
+      114,
+      200,
+      120,
+      206
+     ],
+     "why": "st-x serves A, L2, L3 (section + verified door on each; no section on B) → consecutive served pairs A–L2, L2–L3; rise 2.5 - (-1.0) = 3.5; width = native run width 1.1"
+    },
+    {
+     "stops": [
+      "lv-2:ph",
+      "lv-3:ph"
+     ],
+     "rise_m": 3.0,
+     "width_m": 1.1,
+     "in": [
+      114,
+      200,
+      120,
+      206
+     ],
+     "why": "rise 5.5 - 2.5 = 3.0; width 1.1"
+    },
+    {
+     "stops": [
+      "lv-b:ph",
+      "lv-2:ph"
+     ],
+     "rise_m": 2.5,
+     "width_m": 1.2,
+     "in": [
+      153,
+      204,
+      156,
+      212
+     ],
+     "why": "st-y: rise 2.5 - 0.0; no captured run width → WB4 1.2 m (assumed, editable)"
+    }
+   ],
+   "stair_links_never": "no stair link from st-z (served level L3 only: its L2 room has no door), none from st-u205 (no stair room: a unit's private stair, WB13), none with a stop on B from st-x, none joining A and B",
+   "lift_links": [
+    {
+     "car": "e1",
+     "stops": [
+      "lv-p:ph",
+      "lv-b:ph",
+      "lv-2:ph",
+      "lv-3:ph"
+     ],
+     "stop_y": [
+      204,
+      206
+     ],
+     "why": "doors on Parking, B, L2, L3; the shaft passes A with no door → no A stop"
+    },
+    {
+     "car": "e3",
+     "stops": [
+      "lv-p:ph",
+      "lv-b:ph",
+      "lv-2:ph",
+      "lv-3:ph"
+     ],
+     "stop_y": [
+      206,
+      208
+     ],
+     "why": "a separate link with the same stops and landing rooms (never merged)"
+    },
+    {
+     "car": "e2",
+     "stops": [
+      "lv-b:ph",
+      "lv-3:ph"
+     ],
+     "stop_y": [
+      208,
+      210
+     ],
+     "why": "doors on B and L3; passes L2 without a door"
+    }
+   ],
+   "one_door_case": "remove fixture ld-e2-lv-3 → car E2 has one door (B) → review item LINK_UNRESOLVED naming e2, and no E2 link",
+   "conflict_case": "door d-3-u302 renamed to d-2-u205 (a second native object with that id, other geometry and level) → GROUND_IDENTITY_CONFLICT",
+   "fixtures": [
+    {
+     "id": "revit-fixture-pf-toilet",
+     "fixture": "wc",
+     "point": [
+      151.9,
+      210.0
+     ],
+     "why": "Toilet-Commercial-Wall-3D: toilet → wc; (152.5, 210.0) + 0.6 × (-1, 0)"
+    },
+    {
+     "id": "revit-fixture-pf-urinal",
+     "fixture": "urinal",
+     "point": [
+      151.9,
+      208.0
+     ],
+     "why": "Urinal-Wall-3D: (152.5, 208.0) + 0.6 × (-1, 0)"
+    },
+    {
+     "id": "revit-fixture-pf-sink",
+     "fixture": "lavatory",
+     "point": [
+      151.1,
+      206.0
+     ],
+     "why": "Sink Vanity-Round: sink → lavatory; (150.5, 206.0) + 0.6 × (1, 0)"
+    },
+    {
+     "id": "revit-fixture-pf-coffee",
+     "fixture": "drink",
+     "point": [
+      136.9,
+      211.0
+     ],
+     "why": "Coffee Machine-Commercial in a cafe-kitchen room: coffee → drink; (137.5, 211.0) + 0.6 × (-1, 0)"
+    },
+    {
+     "id": "revit-fixture-pf-microwave",
+     "fixture": "microwave",
+     "point": [
+      136.9,
+      209.0
+     ],
+     "why": "Microwave-Countertop: (137.5, 209.0) + 0.6 × (-1, 0)"
+    }
+   ],
+   "fixture_level": "lv-b:ph",
+   "fixture_rooms": {
+    "wc": "b-wc",
+    "urinal": "b-wc",
+    "lavatory": "b-wc",
+    "drink": "b-cafe",
+    "microwave": "b-cafe"
+   },
+   "not_imported": [
+    "pf-drain"
+   ],
+   "wc_room": "b-wc",
+   "public_reach": {
+    "revit-street-d-a-street": [
+     "a-lobby",
+     "sx",
+     "sx@lv-2",
+     "sx@lv-3",
+     "w3-corr",
+     "sz@lv-3"
+    ],
+    "revit-street-d-b-street": [
+     "b-lobby",
+     "b-cafe",
+     "b-retail",
+     "sy",
+     "b-liftlobby",
+     "sy@lv-2",
+     "e2-corr",
+     "l2-liftlobby",
+     "l3-liftlobby",
+     "e3-corr"
+    ]
+   },
+   "public_reach_why": "Public-admitting rooms (roomGroups ∋ public: lobby, stair, corridor, elevator-lobby, retail, and the café with stated access public) connected to the entrance by doors and the source links of meta.plan; office, units, wc (occupant), kitchen (staff) and the parking room (no programme → other, occupant) admit no public actor. A reaches L2 / L3 west only by SX; B reaches L2 by SY or E1 / E3 and L3 by E1 / E3 / E2.",
+   "no_route": {
+    "from_entrance": "revit-street-d-a-street",
+    "to_room": "b-lobby",
+    "why": "the two grade blocks have no source link and no door between them (A ↔ B)"
+   },
+   "banks": {
+    "groups": [
+     [
+      "lift-e1",
+      "lift-e3"
+     ],
+     [
+      "lift-e2"
+     ]
+    ],
+    "why": "§7.1: E1 and E3 share every landing room and the stop set {P, B, L2, L3} → one group (N = 2) at each of their stops; E2's stop set {B, L3} differs → alone"
+   },
+   "prefills": {
+    "office": {
+     "room": "w2-office",
+     "tag": "open-plan",
+     "evidence_includes": "Office Unit"
+    },
+    "unit_no_count": {
+     "room": "u301",
+     "bedrooms": 0,
+     "label": "assumed"
+    },
+    "kitchen": {
+     "room": "b-kitchen",
+     "access": "staff",
+     "label": "from the room name"
+    }
+   }
+  },
+  "plan_note": "meta.plan is the hand-written contract-1 plan of the same building at wall centrelines, carrying the W1–W4 facts above as the building: assembly must give them (ids, levels, kinds, links, fixtures, prefills, native_source.buildingAssembly / excludedLevels). It is not the bridge's byte output (the bridge patches door strips and chooses per-level ids for multistorey rooms; '<native id>@<level>' here is the gate author's choice). Lift interval_s is omitted (the mixed-use preset value, WB3); car_capacity 8 (WB3).",
+  "plan": {
+   "schema_version": "1.0",
+   "id": "revit-building:ph",
+   "name": "Whole building fixture.rvt · Whole building",
+   "units": "m",
+   "frame": "rhino-world-xy-zup",
+   "epsilon_m": 0.01,
+   "levels": [
+    {
+     "id": "lv-p:ph",
+     "name": "Parking · New Construction",
+     "elevation_m": -4.0,
+     "floor_to_floor_m": 3.0,
+     "kind": "parkade"
+    },
+    {
+     "id": "lv-a:ph",
+     "name": "Level A · New Construction",
+     "elevation_m": -1.0,
+     "floor_to_floor_m": 1.0,
+     "kind": "ground",
+     "grade": true
+    },
+    {
+     "id": "lv-b:ph",
+     "name": "Level B · New Construction",
+     "elevation_m": 0.0,
+     "floor_to_floor_m": 2.5,
+     "kind": "typical",
+     "grade": true
+    },
+    {
+     "id": "lv-2:ph",
+     "name": "Level 2 · New Construction",
+     "elevation_m": 2.5,
+     "floor_to_floor_m": 3.0,
+     "kind": "typical"
+    },
+    {
+     "id": "lv-3:ph",
+     "name": "Level 3 · New Construction",
+     "elevation_m": 5.5,
+     "floor_to_floor_m": 3.0,
+     "kind": "typical"
+    }
+   ],
+   "rooms": [
+    {
+     "id": "a-lobby",
+     "level": "lv-a:ph",
+     "label": "A01 · Lobby",
+     "polygon": [
+      [
+       100.0,
+       200.0
+      ],
+      [
+       114.0,
+       200.0
+      ],
+      [
+       114.0,
+       212.0
+      ],
+      [
+       100.0,
+       212.0
+      ]
+     ],
+     "tag": "lobby",
+     "sourceUse": {
+      "kind": "lobby",
+      "label": "Lobby",
+      "evidence": "Revit room name: Lobby"
+     }
+    },
+    {
+     "id": "sx",
+     "level": "lv-a:ph",
+     "label": "SX · Stair",
+     "polygon": [
+      [
+       114.0,
+       200.0
+      ],
+      [
+       120.0,
+       200.0
+      ],
+      [
+       120.0,
+       206.0
+      ],
+      [
+       114.0,
+       206.0
+      ]
+     ],
+     "tag": "stair",
+     "sourceUse": {
+      "kind": "stair",
+      "label": "Stair",
+      "evidence": "Revit room name: Stair"
+     }
+    },
+    {
+     "id": "sx@lv-2",
+     "level": "lv-2:ph",
+     "label": "SX · Stair",
+     "polygon": [
+      [
+       114.0,
+       200.0
+      ],
+      [
+       120.0,
+       200.0
+      ],
+      [
+       120.0,
+       206.0
+      ],
+      [
+       114.0,
+       206.0
+      ]
+     ],
+     "tag": "stair",
+     "sourceUse": {
+      "kind": "stair",
+      "label": "Stair",
+      "evidence": "Revit room name: Stair"
+     }
+    },
+    {
+     "id": "sx@lv-3",
+     "level": "lv-3:ph",
+     "label": "SX · Stair",
+     "polygon": [
+      [
+       114.0,
+       200.0
+      ],
+      [
+       120.0,
+       200.0
+      ],
+      [
+       120.0,
+       206.0
+      ],
+      [
+       114.0,
+       206.0
+      ]
+     ],
+     "tag": "stair",
+     "sourceUse": {
+      "kind": "stair",
+      "label": "Stair",
+      "evidence": "Revit room name: Stair"
+     }
+    },
+    {
+     "id": "w2-office",
+     "level": "lv-2:ph",
+     "label": "201 · Office Unit",
+     "polygon": [
+      [
+       100.0,
+       200.0
+      ],
+      [
+       114.0,
+       200.0
+      ],
+      [
+       114.0,
+       212.0
+      ],
+      [
+       100.0,
+       212.0
+      ]
+     ],
+     "tag": "open-plan",
+     "sourceUse": {
+      "kind": "office",
+      "label": "Open office",
+      "evidence": "Revit room name: Office Unit; open plan (owner 2026-11-03, \"office can be open plan\"), assumed, editable."
+     }
+    },
+    {
+     "id": "sz",
+     "level": "lv-2:ph",
+     "label": "SZ · Stair",
+     "polygon": [
+      [
+       114.0,
+       206.0
+      ],
+      [
+       120.0,
+       206.0
+      ],
+      [
+       120.0,
+       212.0
+      ],
+      [
+       114.0,
+       212.0
+      ]
+     ],
+     "tag": "stair",
+     "sourceUse": {
+      "kind": "stair",
+      "label": "Stair",
+      "evidence": "Revit room name: Stair"
+     }
+    },
+    {
+     "id": "sz@lv-3",
+     "level": "lv-3:ph",
+     "label": "SZ · Stair",
+     "polygon": [
+      [
+       114.0,
+       206.0
+      ],
+      [
+       120.0,
+       206.0
+      ],
+      [
+       120.0,
+       212.0
+      ],
+      [
+       114.0,
+       212.0
+      ]
+     ],
+     "tag": "stair",
+     "sourceUse": {
+      "kind": "stair",
+      "label": "Stair",
+      "evidence": "Revit room name: Stair"
+     }
+    },
+    {
+     "id": "w3-corr",
+     "level": "lv-3:ph",
+     "label": "3W1 · Corridor",
+     "polygon": [
+      [
+       100.0,
+       200.0
+      ],
+      [
+       114.0,
+       200.0
+      ],
+      [
+       114.0,
+       212.0
+      ],
+      [
+       100.0,
+       212.0
+      ]
+     ],
+     "tag": "corridor",
+     "sourceUse": {
+      "kind": "corridor",
+      "label": "Corridor",
+      "evidence": "Revit room name: Corridor"
+     }
+    },
+    {
+     "id": "p-garage",
+     "level": "lv-p:ph",
+     "label": "P01 · Parking",
+     "polygon": [
+      [
+       130.0,
+       200.0
+      ],
+      [
+       160.0,
+       200.0
+      ],
+      [
+       160.0,
+       212.0
+      ],
+      [
+       130.0,
+       212.0
+      ]
+     ],
+     "tag": "other",
+     "sourceUse": {
+      "kind": "other",
+      "label": "Parking",
+      "evidence": "Revit room name: Parking; no programme in the source name."
+     }
+    },
+    {
+     "id": "b-lobby",
+     "level": "lv-b:ph",
+     "label": "B01 · Lobby",
+     "polygon": [
+      [
+       130.0,
+       200.0
+      ],
+      [
+       160.0,
+       200.0
+      ],
+      [
+       160.0,
+       204.0
+      ],
+      [
+       130.0,
+       204.0
+      ]
+     ],
+     "tag": "lobby",
+     "sourceUse": {
+      "kind": "lobby",
+      "label": "Lobby",
+      "evidence": "Revit room name: Lobby"
+     }
+    },
+    {
+     "id": "b-cafe",
+     "level": "lv-b:ph",
+     "label": "101 · Café",
+     "polygon": [
+      [
+       130.0,
+       204.0
+      ],
+      [
+       138.0,
+       204.0
+      ],
+      [
+       138.0,
+       212.0
+      ],
+      [
+       130.0,
+       212.0
+      ]
+     ],
+     "tag": "cafe-kitchen",
+     "access": "public",
+     "sourceUse": {
+      "kind": "public-cafe",
+      "label": "Public café",
+      "evidence": "Revit room name: Café; public café visit study, distinct from kitchen service."
+     }
+    },
+    {
+     "id": "b-kitchen",
+     "level": "lv-b:ph",
+     "label": "102 · Café Kitchen",
+     "polygon": [
+      [
+       138.0,
+       204.0
+      ],
+      [
+       142.0,
+       204.0
+      ],
+      [
+       142.0,
+       212.0
+      ],
+      [
+       138.0,
+       212.0
+      ]
+     ],
+     "tag": "cafe-kitchen",
+     "access": "staff",
+     "sourceUse": {
+      "kind": "cafe-kitchen",
+      "label": "Café kitchen (staff)",
+      "evidence": "Revit room name: Café Kitchen; shares door d-b-kitchen with 101 · Café; staff access from the room name (WB6), editable."
+     }
+    },
+    {
+     "id": "b-retail",
+     "level": "lv-b:ph",
+     "label": "103 · Commercial/Retail",
+     "polygon": [
+      [
+       142.0,
+       204.0
+      ],
+      [
+       150.0,
+       204.0
+      ],
+      [
+       150.0,
+       212.0
+      ],
+      [
+       142.0,
+       212.0
+      ]
+     ],
+     "tag": "retail",
+     "sourceUse": {
+      "kind": "retail",
+      "label": "Retail",
+      "evidence": "Revit room name: Commercial/Retail"
+     }
+    },
+    {
+     "id": "b-wc",
+     "level": "lv-b:ph",
+     "label": "104 · Washroom",
+     "polygon": [
+      [
+       150.0,
+       204.0
+      ],
+      [
+       153.0,
+       204.0
+      ],
+      [
+       153.0,
+       212.0
+      ],
+      [
+       150.0,
+       212.0
+      ]
+     ],
+     "tag": "wc",
+     "sourceUse": {
+      "kind": "wc",
+      "label": "Wc",
+      "evidence": "Revit room name: Washroom"
+     }
+    },
+    {
+     "id": "sy",
+     "level": "lv-b:ph",
+     "label": "SY · Stair",
+     "polygon": [
+      [
+       153.0,
+       204.0
+      ],
+      [
+       156.0,
+       204.0
+      ],
+      [
+       156.0,
+       212.0
+      ],
+      [
+       153.0,
+       212.0
+      ]
+     ],
+     "tag": "stair",
+     "sourceUse": {
+      "kind": "stair",
+      "label": "Stair",
+      "evidence": "Revit room name: Stair"
+     }
+    },
+    {
+     "id": "sy@lv-2",
+     "level": "lv-2:ph",
+     "label": "SY · Stair",
+     "polygon": [
+      [
+       153.0,
+       204.0
+      ],
+      [
+       156.0,
+       204.0
+      ],
+      [
+       156.0,
+       212.0
+      ],
+      [
+       153.0,
+       212.0
+      ]
+     ],
+     "tag": "stair",
+     "sourceUse": {
+      "kind": "stair",
+      "label": "Stair",
+      "evidence": "Revit room name: Stair"
+     }
+    },
+    {
+     "id": "b-liftlobby",
+     "level": "lv-b:ph",
+     "label": "B05 · Elevator Lobby",
+     "polygon": [
+      [
+       156.0,
+       204.0
+      ],
+      [
+       160.0,
+       204.0
+      ],
+      [
+       160.0,
+       212.0
+      ],
+      [
+       156.0,
+       212.0
+      ]
+     ],
+     "tag": "elevator-lobby",
+     "sourceUse": {
+      "kind": "elevator-lobby",
+      "label": "Lift lobby",
+      "evidence": "Revit room name: Elevator Lobby"
+     }
+    },
+    {
+     "id": "e2-corr",
+     "level": "lv-2:ph",
+     "label": "2E1 · Corridor",
+     "polygon": [
+      [
+       130.0,
+       200.0
+      ],
+      [
+       160.0,
+       200.0
+      ],
+      [
+       160.0,
+       204.0
+      ],
+      [
+       130.0,
+       204.0
+      ]
+     ],
+     "tag": "corridor",
+     "sourceUse": {
+      "kind": "corridor",
+      "label": "Corridor",
+      "evidence": "Revit room name: Corridor"
+     }
+    },
+    {
+     "id": "u205",
+     "level": "lv-2:ph",
+     "label": "205 · Two Story Unit",
+     "polygon": [
+      [
+       130.0,
+       204.0
+      ],
+      [
+       140.0,
+       204.0
+      ],
+      [
+       140.0,
+       212.0
+      ],
+      [
+       130.0,
+       212.0
+      ]
+     ],
+     "tag": "unit",
+     "unit": {
+      "bedrooms": 0
+     },
+     "sourceUse": {
+      "kind": "unit",
+      "label": "Residential unit",
+      "evidence": "Revit room name: Two Story Unit; no bedroom count in the source: studio (0 bedrooms), assumed, editable (owner 2026-11-03)."
+     }
+    },
+    {
+     "id": "u205@lv-3",
+     "level": "lv-3:ph",
+     "label": "205 · Two Story Unit",
+     "polygon": [
+      [
+       130.0,
+       204.0
+      ],
+      [
+       140.0,
+       204.0
+      ],
+      [
+       140.0,
+       212.0
+      ],
+      [
+       130.0,
+       212.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "upper-unit-volume",
+     "sourceUse": {
+      "kind": "upper-unit-volume",
+      "label": "Upper part of unit — entry on Level 2",
+      "evidence": "Native Room belongs to Level 2. This section is context on the selected floor; it creates no second household."
+     }
+    },
+    {
+     "id": "l2-liftlobby",
+     "level": "lv-2:ph",
+     "label": "2E5 · Elevator Lobby",
+     "polygon": [
+      [
+       156.0,
+       204.0
+      ],
+      [
+       160.0,
+       204.0
+      ],
+      [
+       160.0,
+       212.0
+      ],
+      [
+       156.0,
+       212.0
+      ]
+     ],
+     "tag": "elevator-lobby",
+     "sourceUse": {
+      "kind": "elevator-lobby",
+      "label": "Lift lobby",
+      "evidence": "Revit room name: Elevator Lobby"
+     }
+    },
+    {
+     "id": "e3-corr",
+     "level": "lv-3:ph",
+     "label": "3E1 · Corridor",
+     "polygon": [
+      [
+       130.0,
+       200.0
+      ],
+      [
+       160.0,
+       200.0
+      ],
+      [
+       160.0,
+       204.0
+      ],
+      [
+       130.0,
+       204.0
+      ]
+     ],
+     "tag": "corridor",
+     "sourceUse": {
+      "kind": "corridor",
+      "label": "Corridor",
+      "evidence": "Revit room name: Corridor"
+     }
+    },
+    {
+     "id": "u301",
+     "level": "lv-3:ph",
+     "label": "301 · Unit",
+     "polygon": [
+      [
+       140.0,
+       204.0
+      ],
+      [
+       148.0,
+       204.0
+      ],
+      [
+       148.0,
+       212.0
+      ],
+      [
+       140.0,
+       212.0
+      ]
+     ],
+     "tag": "unit",
+     "unit": {
+      "bedrooms": 0
+     },
+     "sourceUse": {
+      "kind": "unit",
+      "label": "Residential unit",
+      "evidence": "Revit room name: Unit; no bedroom count in the source: studio (0 bedrooms), assumed, editable (owner 2026-11-03)."
+     }
+    },
+    {
+     "id": "u302",
+     "level": "lv-3:ph",
+     "label": "302 · 2 Bedroom Unit",
+     "polygon": [
+      [
+       148.0,
+       204.0
+      ],
+      [
+       156.0,
+       204.0
+      ],
+      [
+       156.0,
+       212.0
+      ],
+      [
+       148.0,
+       212.0
+      ]
+     ],
+     "tag": "unit",
+     "unit": {
+      "bedrooms": 2
+     },
+     "sourceUse": {
+      "kind": "unit",
+      "label": "Residential unit",
+      "evidence": "Revit room name: 2 Bedroom Unit"
+     }
+    },
+    {
+     "id": "l3-liftlobby",
+     "level": "lv-3:ph",
+     "label": "3E5 · Elevator Lobby",
+     "polygon": [
+      [
+       156.0,
+       204.0
+      ],
+      [
+       160.0,
+       204.0
+      ],
+      [
+       160.0,
+       212.0
+      ],
+      [
+       156.0,
+       212.0
+      ]
+     ],
+     "tag": "elevator-lobby",
+     "sourceUse": {
+      "kind": "elevator-lobby",
+      "label": "Lift lobby",
+      "evidence": "Revit room name: Elevator Lobby"
+     }
+    },
+    {
+     "id": "e1",
+     "level": "lv-p:ph",
+     "label": "E1 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       204.0
+      ],
+      [
+       162.0,
+       204.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       160.0,
+       206.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e1@lv-2",
+     "level": "lv-2:ph",
+     "label": "E1 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       204.0
+      ],
+      [
+       162.0,
+       204.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       160.0,
+       206.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e1@lv-3",
+     "level": "lv-3:ph",
+     "label": "E1 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       204.0
+      ],
+      [
+       162.0,
+       204.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       160.0,
+       206.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e3",
+     "level": "lv-p:ph",
+     "label": "E3 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       206.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       160.0,
+       208.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e3@lv-2",
+     "level": "lv-2:ph",
+     "label": "E3 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       206.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       160.0,
+       208.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e3@lv-3",
+     "level": "lv-3:ph",
+     "label": "E3 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       206.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       160.0,
+       208.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e2",
+     "level": "lv-b:ph",
+     "label": "E2 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       208.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       162.0,
+       210.0
+      ],
+      [
+       160.0,
+       210.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e2@lv-2",
+     "level": "lv-2:ph",
+     "label": "E2 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       208.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       162.0,
+       210.0
+      ],
+      [
+       160.0,
+       210.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    },
+    {
+     "id": "e2@lv-3",
+     "level": "lv-3:ph",
+     "label": "E2 · Elevator",
+     "polygon": [
+      [
+       160.0,
+       208.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       162.0,
+       210.0
+      ],
+      [
+       160.0,
+       210.0
+      ]
+     ],
+     "tag": "other",
+     "capacity": 0,
+     "reviewRole": "elevator-shaft",
+     "sourceUse": {
+      "kind": "elevator-shaft",
+      "label": "Lift / elevator shaft",
+      "evidence": "Native Revit elevator-door fixture, enclosed lift room and no native floor support inside the shaft."
+     }
+    }
+   ],
+   "doors": [
+    {
+     "id": "d-a-street",
+     "level": "lv-a:ph",
+     "rooms": [
+      "a-lobby",
+      "outside"
+     ],
+     "segment": [
+      [
+       100.0,
+       205.5
+      ],
+      [
+       100.0,
+       206.5
+      ]
+     ]
+    },
+    {
+     "id": "d-a-sx",
+     "level": "lv-a:ph",
+     "rooms": [
+      "a-lobby",
+      "sx"
+     ],
+     "segment": [
+      [
+       114.0,
+       202.5
+      ],
+      [
+       114.0,
+       203.5
+      ]
+     ]
+    },
+    {
+     "id": "d-2-sx",
+     "level": "lv-2:ph",
+     "rooms": [
+      "w2-office",
+      "sx@lv-2"
+     ],
+     "segment": [
+      [
+       114.0,
+       202.5
+      ],
+      [
+       114.0,
+       203.5
+      ]
+     ]
+    },
+    {
+     "id": "d-3-sx",
+     "level": "lv-3:ph",
+     "rooms": [
+      "w3-corr",
+      "sx@lv-3"
+     ],
+     "segment": [
+      [
+       114.0,
+       202.5
+      ],
+      [
+       114.0,
+       203.5
+      ]
+     ]
+    },
+    {
+     "id": "d-3-sz",
+     "level": "lv-3:ph",
+     "rooms": [
+      "w3-corr",
+      "sz@lv-3"
+     ],
+     "segment": [
+      [
+       114.0,
+       208.5
+      ],
+      [
+       114.0,
+       209.5
+      ]
+     ]
+    },
+    {
+     "id": "d-b-street",
+     "level": "lv-b:ph",
+     "rooms": [
+      "b-lobby",
+      "outside"
+     ],
+     "segment": [
+      [
+       130.0,
+       201.5
+      ],
+      [
+       130.0,
+       202.5
+      ]
+     ]
+    },
+    {
+     "id": "d-b-cafe",
+     "level": "lv-b:ph",
+     "rooms": [
+      "b-lobby",
+      "b-cafe"
+     ],
+     "segment": [
+      [
+       133.5,
+       204.0
+      ],
+      [
+       134.5,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-b-kitchen",
+     "level": "lv-b:ph",
+     "rooms": [
+      "b-cafe",
+      "b-kitchen"
+     ],
+     "segment": [
+      [
+       138.0,
+       207.5
+      ],
+      [
+       138.0,
+       208.5
+      ]
+     ]
+    },
+    {
+     "id": "d-b-retail",
+     "level": "lv-b:ph",
+     "rooms": [
+      "b-lobby",
+      "b-retail"
+     ],
+     "segment": [
+      [
+       145.5,
+       204.0
+      ],
+      [
+       146.5,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-b-wc",
+     "level": "lv-b:ph",
+     "rooms": [
+      "b-lobby",
+      "b-wc"
+     ],
+     "segment": [
+      [
+       151.0,
+       204.0
+      ],
+      [
+       152.0,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-b-sy",
+     "level": "lv-b:ph",
+     "rooms": [
+      "b-lobby",
+      "sy"
+     ],
+     "segment": [
+      [
+       154.0,
+       204.0
+      ],
+      [
+       155.0,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-b-lift",
+     "level": "lv-b:ph",
+     "rooms": [
+      "b-lobby",
+      "b-liftlobby"
+     ],
+     "segment": [
+      [
+       157.5,
+       204.0
+      ],
+      [
+       158.5,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-2-sy",
+     "level": "lv-2:ph",
+     "rooms": [
+      "e2-corr",
+      "sy@lv-2"
+     ],
+     "segment": [
+      [
+       154.0,
+       204.0
+      ],
+      [
+       155.0,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-2-u205",
+     "level": "lv-2:ph",
+     "rooms": [
+      "e2-corr",
+      "u205"
+     ],
+     "segment": [
+      [
+       134.0,
+       204.0
+      ],
+      [
+       135.0,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-2-lift",
+     "level": "lv-2:ph",
+     "rooms": [
+      "e2-corr",
+      "l2-liftlobby"
+     ],
+     "segment": [
+      [
+       157.5,
+       204.0
+      ],
+      [
+       158.5,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-3-u301",
+     "level": "lv-3:ph",
+     "rooms": [
+      "e3-corr",
+      "u301"
+     ],
+     "segment": [
+      [
+       143.5,
+       204.0
+      ],
+      [
+       144.5,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-3-u302",
+     "level": "lv-3:ph",
+     "rooms": [
+      "e3-corr",
+      "u302"
+     ],
+     "segment": [
+      [
+       151.5,
+       204.0
+      ],
+      [
+       152.5,
+       204.0
+      ]
+     ]
+    },
+    {
+     "id": "d-3-lift",
+     "level": "lv-3:ph",
+     "rooms": [
+      "e3-corr",
+      "l3-liftlobby"
+     ],
+     "segment": [
+      [
+       157.5,
+       204.0
+      ],
+      [
+       158.5,
+       204.0
+      ]
+     ]
+    }
+   ],
+   "obstacles": [
+    {
+     "id": "web-review-lift-shaft-e1",
+     "level": "lv-p:ph",
+     "polygon": [
+      [
+       160.0,
+       204.0
+      ],
+      [
+       162.0,
+       204.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       160.0,
+       206.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e1@lv-2",
+     "level": "lv-2:ph",
+     "polygon": [
+      [
+       160.0,
+       204.0
+      ],
+      [
+       162.0,
+       204.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       160.0,
+       206.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e1@lv-3",
+     "level": "lv-3:ph",
+     "polygon": [
+      [
+       160.0,
+       204.0
+      ],
+      [
+       162.0,
+       204.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       160.0,
+       206.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e3",
+     "level": "lv-p:ph",
+     "polygon": [
+      [
+       160.0,
+       206.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       160.0,
+       208.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e3@lv-2",
+     "level": "lv-2:ph",
+     "polygon": [
+      [
+       160.0,
+       206.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       160.0,
+       208.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e3@lv-3",
+     "level": "lv-3:ph",
+     "polygon": [
+      [
+       160.0,
+       206.0
+      ],
+      [
+       162.0,
+       206.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       160.0,
+       208.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e2",
+     "level": "lv-b:ph",
+     "polygon": [
+      [
+       160.0,
+       208.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       162.0,
+       210.0
+      ],
+      [
+       160.0,
+       210.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e2@lv-2",
+     "level": "lv-2:ph",
+     "polygon": [
+      [
+       160.0,
+       208.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       162.0,
+       210.0
+      ],
+      [
+       160.0,
+       210.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    },
+    {
+     "id": "web-review-lift-shaft-e2@lv-3",
+     "level": "lv-3:ph",
+     "polygon": [
+      [
+       160.0,
+       208.0
+      ],
+      [
+       162.0,
+       208.0
+      ],
+      [
+       162.0,
+       210.0
+      ],
+      [
+       160.0,
+       210.0
+      ]
+     ],
+     "walk": "blocks",
+     "height_m": 3,
+     "name": "Lift / elevator shaft (source proposal)"
+    }
+   ],
+   "targets": [
+    {
+     "id": "revit-fixture-pf-toilet",
+     "level": "lv-b:ph",
+     "room": "b-wc",
+     "point": [
+      151.9,
+      210.0
+     ],
+     "type": "equipment",
+     "assignment": "shared",
+     "fixture": "wc"
+    },
+    {
+     "id": "revit-fixture-pf-urinal",
+     "level": "lv-b:ph",
+     "room": "b-wc",
+     "point": [
+      151.9,
+      208.0
+     ],
+     "type": "equipment",
+     "assignment": "shared",
+     "fixture": "urinal"
+    },
+    {
+     "id": "revit-fixture-pf-sink",
+     "level": "lv-b:ph",
+     "room": "b-wc",
+     "point": [
+      151.1,
+      206.0
+     ],
+     "type": "equipment",
+     "assignment": "shared",
+     "fixture": "lavatory"
+    },
+    {
+     "id": "revit-fixture-pf-coffee",
+     "level": "lv-b:ph",
+     "room": "b-cafe",
+     "point": [
+      136.9,
+      211.0
+     ],
+     "type": "equipment",
+     "assignment": "shared",
+     "fixture": "drink"
+    },
+    {
+     "id": "revit-fixture-pf-microwave",
+     "level": "lv-b:ph",
+     "room": "b-cafe",
+     "point": [
+      136.9,
+      209.0
+     ],
+     "type": "equipment",
+     "assignment": "shared",
+     "fixture": "microwave"
+    }
+   ],
+   "entrances": [
+    {
+     "id": "revit-street-d-a-street",
+     "level": "lv-a:ph",
+     "door": "d-a-street",
+     "kind": "street",
+     "arrival_share": 0.5
+    },
+    {
+     "id": "revit-street-d-b-street",
+     "level": "lv-b:ph",
+     "door": "d-b-street",
+     "kind": "street",
+     "arrival_share": 0.5
+    }
+   ],
+   "vertical_links": [
+    {
+     "id": "stair-x-a-2",
+     "level": "lv-a:ph",
+     "type": "stair",
+     "exit": true,
+     "stops": [
+      {
+       "level": "lv-a:ph",
+       "room": "sx",
+       "point": [
+        117.0,
+        203.0
+       ]
+      },
+      {
+       "level": "lv-2:ph",
+       "room": "sx@lv-2",
+       "point": [
+        117.0,
+        203.0
+       ]
+      }
+     ],
+     "stair": {
+      "rise_m": 3.5,
+      "length_m": 6.4,
+      "width_m": 1.1
+     }
+    },
+    {
+     "id": "stair-x-2-3",
+     "level": "lv-2:ph",
+     "type": "stair",
+     "exit": true,
+     "stops": [
+      {
+       "level": "lv-2:ph",
+       "room": "sx@lv-2",
+       "point": [
+        117.0,
+        203.0
+       ]
+      },
+      {
+       "level": "lv-3:ph",
+       "room": "sx@lv-3",
+       "point": [
+        117.0,
+        203.0
+       ]
+      }
+     ],
+     "stair": {
+      "rise_m": 3.0,
+      "length_m": 5.6,
+      "width_m": 1.1
+     }
+    },
+    {
+     "id": "stair-y-b-2",
+     "level": "lv-b:ph",
+     "type": "stair",
+     "exit": true,
+     "stops": [
+      {
+       "level": "lv-b:ph",
+       "room": "sy",
+       "point": [
+        154.5,
+        208.0
+       ]
+      },
+      {
+       "level": "lv-2:ph",
+       "room": "sy@lv-2",
+       "point": [
+        154.5,
+        208.0
+       ]
+      }
+     ],
+     "stair": {
+      "rise_m": 2.5,
+      "length_m": 4.8,
+      "width_m": 1.2
+     }
+    },
+    {
+     "id": "lift-e1",
+     "level": "lv-p:ph",
+     "type": "elevator",
+     "exit": false,
+     "stops": [
+      {
+       "level": "lv-p:ph",
+       "room": "p-garage",
+       "point": [
+        159.5,
+        205.0
+       ]
+      },
+      {
+       "level": "lv-b:ph",
+       "room": "b-liftlobby",
+       "point": [
+        159.5,
+        205.0
+       ]
+      },
+      {
+       "level": "lv-2:ph",
+       "room": "l2-liftlobby",
+       "point": [
+        159.5,
+        205.0
+       ]
+      },
+      {
+       "level": "lv-3:ph",
+       "room": "l3-liftlobby",
+       "point": [
+        159.5,
+        205.0
+       ]
+      }
+     ],
+     "elevator": {
+      "car_capacity": 8
+     }
+    },
+    {
+     "id": "lift-e3",
+     "level": "lv-p:ph",
+     "type": "elevator",
+     "exit": false,
+     "stops": [
+      {
+       "level": "lv-p:ph",
+       "room": "p-garage",
+       "point": [
+        159.5,
+        207.0
+       ]
+      },
+      {
+       "level": "lv-b:ph",
+       "room": "b-liftlobby",
+       "point": [
+        159.5,
+        207.0
+       ]
+      },
+      {
+       "level": "lv-2:ph",
+       "room": "l2-liftlobby",
+       "point": [
+        159.5,
+        207.0
+       ]
+      },
+      {
+       "level": "lv-3:ph",
+       "room": "l3-liftlobby",
+       "point": [
+        159.5,
+        207.0
+       ]
+      }
+     ],
+     "elevator": {
+      "car_capacity": 8
+     }
+    },
+    {
+     "id": "lift-e2",
+     "level": "lv-b:ph",
+     "type": "elevator",
+     "exit": false,
+     "stops": [
+      {
+       "level": "lv-b:ph",
+       "room": "b-liftlobby",
+       "point": [
+        159.5,
+        209.0
+       ]
+      },
+      {
+       "level": "lv-3:ph",
+       "room": "l3-liftlobby",
+       "point": [
+        159.5,
+        209.0
+       ]
+      }
+     ],
+     "elevator": {
+      "car_capacity": 8
+     }
+    }
+   ],
+   "zones": [],
+   "service_points": [],
+   "native_source": {
+    "application": "Revit",
+    "documentId": "doc-wb",
+    "phaseId": "ph",
+    "buildingAssembly": {
+     "id": "building:ph",
+     "levelIds": [
+      "lv-p",
+      "lv-a",
+      "lv-b",
+      "lv-2",
+      "lv-3"
+     ],
+     "phaseId": "ph"
+    },
+    "excludedLevels": [
+     {
+      "id": "lv-pp",
+      "name": "Parapet",
+      "elevationM": 8.5,
+      "reason": "no rooms"
+     }
+    ]
+   }
+  }
+ },
+ "document": {
+  "id": "doc-wb",
+  "name": "Whole building fixture.rvt",
+  "unitSystem": "Metres (converted from Revit internal feet)"
+ },
+ "applicationVersion": "2026.5",
+ "persistentProjectId": "doc-wb",
+ "captureVersion": 7,
+ "levels": [
+  {
+   "id": "lv-p",
+   "name": "Parking",
+   "elevationM": -4.0
+  },
+  {
+   "id": "lv-a",
+   "name": "Level A",
+   "elevationM": -1.0,
+   "grade": true
+  },
+  {
+   "id": "lv-b",
+   "name": "Level B",
+   "elevationM": 0.0,
+   "grade": true
+  },
+  {
+   "id": "lv-2",
+   "name": "Level 2",
+   "elevationM": 2.5
+  },
+  {
+   "id": "lv-3",
+   "name": "Level 3",
+   "elevationM": 5.5
+  },
+  {
+   "id": "lv-pp",
+   "name": "Parapet",
+   "elevationM": 8.5
+  }
+ ],
+ "phases": [
+  {
+   "id": "ph",
+   "name": "New Construction"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "a-lobby",
+   "number": "A01",
+   "name": "Lobby",
+   "phaseId": "ph",
+   "levelId": "lv-a",
+   "areaM2": 162.84,
+   "loops": [
+    {
+     "points": [
+      [
+       100.1,
+       200.1
+      ],
+      [
+       113.9,
+       200.1
+      ],
+      [
+       113.9,
+       211.9
+      ],
+      [
+       100.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sx",
+   "number": "SX",
+   "name": "Stair",
+   "phaseId": "ph",
+   "levelId": "lv-a",
+   "areaM2": 33.64,
+   "loops": [
+    {
+     "points": [
+      [
+       114.1,
+       200.1
+      ],
+      [
+       119.9,
+       200.1
+      ],
+      [
+       119.9,
+       205.9
+      ],
+      [
+       114.1,
+       205.9
+      ]
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "levelId": "lv-2",
+     "loops": [
+      {
+       "points": [
+        [
+         114.1,
+         200.1
+        ],
+        [
+         119.9,
+         200.1
+        ],
+        [
+         119.9,
+         205.9
+        ],
+        [
+         114.1,
+         205.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-3",
+     "loops": [
+      {
+       "points": [
+        [
+         114.1,
+         200.1
+        ],
+        [
+         119.9,
+         200.1
+        ],
+        [
+         119.9,
+         205.9
+        ],
+        [
+         114.1,
+         205.9
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w2-office",
+   "number": "201",
+   "name": "Office Unit",
+   "phaseId": "ph",
+   "levelId": "lv-2",
+   "areaM2": 162.84,
+   "loops": [
+    {
+     "points": [
+      [
+       100.1,
+       200.1
+      ],
+      [
+       113.9,
+       200.1
+      ],
+      [
+       113.9,
+       211.9
+      ],
+      [
+       100.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sz",
+   "number": "SZ",
+   "name": "Stair",
+   "phaseId": "ph",
+   "levelId": "lv-2",
+   "areaM2": 33.64,
+   "loops": [
+    {
+     "points": [
+      [
+       114.1,
+       206.1
+      ],
+      [
+       119.9,
+       206.1
+      ],
+      [
+       119.9,
+       211.9
+      ],
+      [
+       114.1,
+       211.9
+      ]
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "levelId": "lv-3",
+     "loops": [
+      {
+       "points": [
+        [
+         114.1,
+         206.1
+        ],
+        [
+         119.9,
+         206.1
+        ],
+        [
+         119.9,
+         211.9
+        ],
+        [
+         114.1,
+         211.9
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w3-corr",
+   "number": "3W1",
+   "name": "Corridor",
+   "phaseId": "ph",
+   "levelId": "lv-3",
+   "areaM2": 162.84,
+   "loops": [
+    {
+     "points": [
+      [
+       100.1,
+       200.1
+      ],
+      [
+       113.9,
+       200.1
+      ],
+      [
+       113.9,
+       211.9
+      ],
+      [
+       100.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p-garage",
+   "number": "P01",
+   "name": "Parking",
+   "phaseId": "ph",
+   "levelId": "lv-p",
+   "areaM2": 351.64,
+   "loops": [
+    {
+     "points": [
+      [
+       130.1,
+       200.1
+      ],
+      [
+       159.9,
+       200.1
+      ],
+      [
+       159.9,
+       211.9
+      ],
+      [
+       130.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b-lobby",
+   "number": "B01",
+   "name": "Lobby",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 113.24,
+   "loops": [
+    {
+     "points": [
+      [
+       130.1,
+       200.1
+      ],
+      [
+       159.9,
+       200.1
+      ],
+      [
+       159.9,
+       203.9
+      ],
+      [
+       130.1,
+       203.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b-cafe",
+   "number": "101",
+   "name": "Café",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 60.84,
+   "loops": [
+    {
+     "points": [
+      [
+       130.1,
+       204.1
+      ],
+      [
+       137.9,
+       204.1
+      ],
+      [
+       137.9,
+       211.9
+      ],
+      [
+       130.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b-kitchen",
+   "number": "102",
+   "name": "Café Kitchen",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 29.64,
+   "loops": [
+    {
+     "points": [
+      [
+       138.1,
+       204.1
+      ],
+      [
+       141.9,
+       204.1
+      ],
+      [
+       141.9,
+       211.9
+      ],
+      [
+       138.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b-retail",
+   "number": "103",
+   "name": "Commercial/Retail",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 60.84,
+   "loops": [
+    {
+     "points": [
+      [
+       142.1,
+       204.1
+      ],
+      [
+       149.9,
+       204.1
+      ],
+      [
+       149.9,
+       211.9
+      ],
+      [
+       142.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b-wc",
+   "number": "104",
+   "name": "Washroom",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 21.84,
+   "loops": [
+    {
+     "points": [
+      [
+       150.1,
+       204.1
+      ],
+      [
+       152.9,
+       204.1
+      ],
+      [
+       152.9,
+       211.9
+      ],
+      [
+       150.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sy",
+   "number": "SY",
+   "name": "Stair",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 21.84,
+   "loops": [
+    {
+     "points": [
+      [
+       153.1,
+       204.1
+      ],
+      [
+       155.9,
+       204.1
+      ],
+      [
+       155.9,
+       211.9
+      ],
+      [
+       153.1,
+       211.9
+      ]
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "levelId": "lv-2",
+     "loops": [
+      {
+       "points": [
+        [
+         153.1,
+         204.1
+        ],
+        [
+         155.9,
+         204.1
+        ],
+        [
+         155.9,
+         211.9
+        ],
+        [
+         153.1,
+         211.9
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b-liftlobby",
+   "number": "B05",
+   "name": "Elevator Lobby",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 29.64,
+   "loops": [
+    {
+     "points": [
+      [
+       156.1,
+       204.1
+      ],
+      [
+       159.9,
+       204.1
+      ],
+      [
+       159.9,
+       211.9
+      ],
+      [
+       156.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e2-corr",
+   "number": "2E1",
+   "name": "Corridor",
+   "phaseId": "ph",
+   "levelId": "lv-2",
+   "areaM2": 113.24,
+   "loops": [
+    {
+     "points": [
+      [
+       130.1,
+       200.1
+      ],
+      [
+       159.9,
+       200.1
+      ],
+      [
+       159.9,
+       203.9
+      ],
+      [
+       130.1,
+       203.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u205",
+   "number": "205",
+   "name": "Two Story Unit",
+   "phaseId": "ph",
+   "levelId": "lv-2",
+   "areaM2": 76.44,
+   "loops": [
+    {
+     "points": [
+      [
+       130.1,
+       204.1
+      ],
+      [
+       139.9,
+       204.1
+      ],
+      [
+       139.9,
+       211.9
+      ],
+      [
+       130.1,
+       211.9
+      ]
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "levelId": "lv-3",
+     "loops": [
+      {
+       "points": [
+        [
+         130.1,
+         204.1
+        ],
+        [
+         139.9,
+         204.1
+        ],
+        [
+         139.9,
+         211.9
+        ],
+        [
+         130.1,
+         211.9
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "l2-liftlobby",
+   "number": "2E5",
+   "name": "Elevator Lobby",
+   "phaseId": "ph",
+   "levelId": "lv-2",
+   "areaM2": 29.64,
+   "loops": [
+    {
+     "points": [
+      [
+       156.1,
+       204.1
+      ],
+      [
+       159.9,
+       204.1
+      ],
+      [
+       159.9,
+       211.9
+      ],
+      [
+       156.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e3-corr",
+   "number": "3E1",
+   "name": "Corridor",
+   "phaseId": "ph",
+   "levelId": "lv-3",
+   "areaM2": 113.24,
+   "loops": [
+    {
+     "points": [
+      [
+       130.1,
+       200.1
+      ],
+      [
+       159.9,
+       200.1
+      ],
+      [
+       159.9,
+       203.9
+      ],
+      [
+       130.1,
+       203.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u301",
+   "number": "301",
+   "name": "Unit",
+   "phaseId": "ph",
+   "levelId": "lv-3",
+   "areaM2": 60.84,
+   "loops": [
+    {
+     "points": [
+      [
+       140.1,
+       204.1
+      ],
+      [
+       147.9,
+       204.1
+      ],
+      [
+       147.9,
+       211.9
+      ],
+      [
+       140.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u302",
+   "number": "302",
+   "name": "2 Bedroom Unit",
+   "phaseId": "ph",
+   "levelId": "lv-3",
+   "areaM2": 60.84,
+   "loops": [
+    {
+     "points": [
+      [
+       148.1,
+       204.1
+      ],
+      [
+       155.9,
+       204.1
+      ],
+      [
+       155.9,
+       211.9
+      ],
+      [
+       148.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "l3-liftlobby",
+   "number": "3E5",
+   "name": "Elevator Lobby",
+   "phaseId": "ph",
+   "levelId": "lv-3",
+   "areaM2": 29.64,
+   "loops": [
+    {
+     "points": [
+      [
+       156.1,
+       204.1
+      ],
+      [
+       159.9,
+       204.1
+      ],
+      [
+       159.9,
+       211.9
+      ],
+      [
+       156.1,
+       211.9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e1",
+   "number": "E1",
+   "name": "Elevator",
+   "phaseId": "ph",
+   "levelId": "lv-p",
+   "areaM2": 3.24,
+   "loops": [
+    {
+     "points": [
+      [
+       160.1,
+       204.1
+      ],
+      [
+       161.9,
+       204.1
+      ],
+      [
+       161.9,
+       205.9
+      ],
+      [
+       160.1,
+       205.9
+      ]
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "levelId": "lv-a",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         204.1
+        ],
+        [
+         161.9,
+         204.1
+        ],
+        [
+         161.9,
+         205.9
+        ],
+        [
+         160.1,
+         205.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-b",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         204.1
+        ],
+        [
+         161.9,
+         204.1
+        ],
+        [
+         161.9,
+         205.9
+        ],
+        [
+         160.1,
+         205.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-2",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         204.1
+        ],
+        [
+         161.9,
+         204.1
+        ],
+        [
+         161.9,
+         205.9
+        ],
+        [
+         160.1,
+         205.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-3",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         204.1
+        ],
+        [
+         161.9,
+         204.1
+        ],
+        [
+         161.9,
+         205.9
+        ],
+        [
+         160.1,
+         205.9
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "number": "E3",
+   "name": "Elevator",
+   "phaseId": "ph",
+   "levelId": "lv-p",
+   "areaM2": 3.24,
+   "loops": [
+    {
+     "points": [
+      [
+       160.1,
+       206.1
+      ],
+      [
+       161.9,
+       206.1
+      ],
+      [
+       161.9,
+       207.9
+      ],
+      [
+       160.1,
+       207.9
+      ]
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "levelId": "lv-a",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         206.1
+        ],
+        [
+         161.9,
+         206.1
+        ],
+        [
+         161.9,
+         207.9
+        ],
+        [
+         160.1,
+         207.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-b",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         206.1
+        ],
+        [
+         161.9,
+         206.1
+        ],
+        [
+         161.9,
+         207.9
+        ],
+        [
+         160.1,
+         207.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-2",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         206.1
+        ],
+        [
+         161.9,
+         206.1
+        ],
+        [
+         161.9,
+         207.9
+        ],
+        [
+         160.1,
+         207.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-3",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         206.1
+        ],
+        [
+         161.9,
+         206.1
+        ],
+        [
+         161.9,
+         207.9
+        ],
+        [
+         160.1,
+         207.9
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "number": "E2",
+   "name": "Elevator",
+   "phaseId": "ph",
+   "levelId": "lv-b",
+   "areaM2": 3.24,
+   "loops": [
+    {
+     "points": [
+      [
+       160.1,
+       208.1
+      ],
+      [
+       161.9,
+       208.1
+      ],
+      [
+       161.9,
+       209.9
+      ],
+      [
+       160.1,
+       209.9
+      ]
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "levelId": "lv-2",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         208.1
+        ],
+        [
+         161.9,
+         208.1
+        ],
+        [
+         161.9,
+         209.9
+        ],
+        [
+         160.1,
+         209.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "levelId": "lv-3",
+     "loops": [
+      {
+       "points": [
+        [
+         160.1,
+         208.1
+        ],
+        [
+         161.9,
+         208.1
+        ],
+        [
+         161.9,
+         209.9
+        ],
+        [
+         160.1,
+         209.9
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "d-a-street",
+   "levelId": "lv-a",
+   "point": [
+    100.0,
+    206.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     100.0,
+     205.5,
+     -1.0
+    ],
+    [
+     100.0,
+     206.5,
+     -1.0
+    ],
+    [
+     100.0,
+     206.5,
+     1.1
+    ],
+    [
+     100.0,
+     205.5,
+     1.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "a-lobby",
+     "to": null
+    }
+   ],
+   "hostFunction": "Exterior"
+  },
+  {
+   "id": "d-a-sx",
+   "levelId": "lv-a",
+   "point": [
+    114.0,
+    203.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     114.0,
+     202.5,
+     -1.0
+    ],
+    [
+     114.0,
+     203.5,
+     -1.0
+    ],
+    [
+     114.0,
+     203.5,
+     1.1
+    ],
+    [
+     114.0,
+     202.5,
+     1.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "a-lobby",
+     "to": "sx"
+    }
+   ]
+  },
+  {
+   "id": "d-2-sx",
+   "levelId": "lv-2",
+   "point": [
+    114.0,
+    203.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     114.0,
+     202.5,
+     2.5
+    ],
+    [
+     114.0,
+     203.5,
+     2.5
+    ],
+    [
+     114.0,
+     203.5,
+     4.6
+    ],
+    [
+     114.0,
+     202.5,
+     4.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "w2-office",
+     "to": "sx"
+    }
+   ]
+  },
+  {
+   "id": "d-3-sx",
+   "levelId": "lv-3",
+   "point": [
+    114.0,
+    203.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     114.0,
+     202.5,
+     5.5
+    ],
+    [
+     114.0,
+     203.5,
+     5.5
+    ],
+    [
+     114.0,
+     203.5,
+     7.6
+    ],
+    [
+     114.0,
+     202.5,
+     7.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "w3-corr",
+     "to": "sx"
+    }
+   ]
+  },
+  {
+   "id": "d-3-sz",
+   "levelId": "lv-3",
+   "point": [
+    114.0,
+    209.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     114.0,
+     208.5,
+     5.5
+    ],
+    [
+     114.0,
+     209.5,
+     5.5
+    ],
+    [
+     114.0,
+     209.5,
+     7.6
+    ],
+    [
+     114.0,
+     208.5,
+     7.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "w3-corr",
+     "to": "sz"
+    }
+   ]
+  },
+  {
+   "id": "d-b-street",
+   "levelId": "lv-b",
+   "point": [
+    130.0,
+    202.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     130.0,
+     201.5,
+     0.0
+    ],
+    [
+     130.0,
+     202.5,
+     0.0
+    ],
+    [
+     130.0,
+     202.5,
+     2.1
+    ],
+    [
+     130.0,
+     201.5,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "b-lobby",
+     "to": null
+    }
+   ],
+   "hostFunction": "Exterior"
+  },
+  {
+   "id": "d-b-cafe",
+   "levelId": "lv-b",
+   "point": [
+    134.0,
+    204.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     133.5,
+     204.0,
+     0.0
+    ],
+    [
+     134.5,
+     204.0,
+     0.0
+    ],
+    [
+     134.5,
+     204.0,
+     2.1
+    ],
+    [
+     133.5,
+     204.0,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "b-lobby",
+     "to": "b-cafe"
+    }
+   ]
+  },
+  {
+   "id": "d-b-kitchen",
+   "levelId": "lv-b",
+   "point": [
+    138.0,
+    208.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     138.0,
+     207.5,
+     0.0
+    ],
+    [
+     138.0,
+     208.5,
+     0.0
+    ],
+    [
+     138.0,
+     208.5,
+     2.1
+    ],
+    [
+     138.0,
+     207.5,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "b-cafe",
+     "to": "b-kitchen"
+    }
+   ]
+  },
+  {
+   "id": "d-b-retail",
+   "levelId": "lv-b",
+   "point": [
+    146.0,
+    204.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     145.5,
+     204.0,
+     0.0
+    ],
+    [
+     146.5,
+     204.0,
+     0.0
+    ],
+    [
+     146.5,
+     204.0,
+     2.1
+    ],
+    [
+     145.5,
+     204.0,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "b-lobby",
+     "to": "b-retail"
+    }
+   ]
+  },
+  {
+   "id": "d-b-wc",
+   "levelId": "lv-b",
+   "point": [
+    151.5,
+    204.0
+   ],
+   "widthM": 1,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     151.0,
+     204.0,
+     0.0
+    ],
+    [
+     152.0,
+     204.0,
+     0.0
+    ],
+    [
+     152.0,
+     204.0,
+     2.1
+    ],
+    [
+     151.0,
+     204.0,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "b-lobby",
+     "to": "b-wc"
+    }
+   ]
+  },
+  {
+   "id": "d-b-sy",
+   "levelId": "lv-b",
+   "point": [
+    154.5,
+    204.0
+   ],
+   "widthM": 1,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     154.0,
+     204.0,
+     0.0
+    ],
+    [
+     155.0,
+     204.0,
+     0.0
+    ],
+    [
+     155.0,
+     204.0,
+     2.1
+    ],
+    [
+     154.0,
+     204.0,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "b-lobby",
+     "to": "sy"
+    }
+   ]
+  },
+  {
+   "id": "d-b-lift",
+   "levelId": "lv-b",
+   "point": [
+    158.0,
+    204.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     157.5,
+     204.0,
+     0.0
+    ],
+    [
+     158.5,
+     204.0,
+     0.0
+    ],
+    [
+     158.5,
+     204.0,
+     2.1
+    ],
+    [
+     157.5,
+     204.0,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "b-lobby",
+     "to": "b-liftlobby"
+    }
+   ]
+  },
+  {
+   "id": "d-2-sy",
+   "levelId": "lv-2",
+   "point": [
+    154.5,
+    204.0
+   ],
+   "widthM": 1,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     154.0,
+     204.0,
+     2.5
+    ],
+    [
+     155.0,
+     204.0,
+     2.5
+    ],
+    [
+     155.0,
+     204.0,
+     4.6
+    ],
+    [
+     154.0,
+     204.0,
+     4.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "e2-corr",
+     "to": "sy"
+    }
+   ]
+  },
+  {
+   "id": "d-2-u205",
+   "levelId": "lv-2",
+   "point": [
+    134.5,
+    204.0
+   ],
+   "widthM": 1,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     134.0,
+     204.0,
+     2.5
+    ],
+    [
+     135.0,
+     204.0,
+     2.5
+    ],
+    [
+     135.0,
+     204.0,
+     4.6
+    ],
+    [
+     134.0,
+     204.0,
+     4.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "e2-corr",
+     "to": "u205"
+    }
+   ]
+  },
+  {
+   "id": "d-2-lift",
+   "levelId": "lv-2",
+   "point": [
+    158.0,
+    204.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     157.5,
+     204.0,
+     2.5
+    ],
+    [
+     158.5,
+     204.0,
+     2.5
+    ],
+    [
+     158.5,
+     204.0,
+     4.6
+    ],
+    [
+     157.5,
+     204.0,
+     4.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "e2-corr",
+     "to": "l2-liftlobby"
+    }
+   ]
+  },
+  {
+   "id": "d-3-u301",
+   "levelId": "lv-3",
+   "point": [
+    144.0,
+    204.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     143.5,
+     204.0,
+     5.5
+    ],
+    [
+     144.5,
+     204.0,
+     5.5
+    ],
+    [
+     144.5,
+     204.0,
+     7.6
+    ],
+    [
+     143.5,
+     204.0,
+     7.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "e3-corr",
+     "to": "u301"
+    }
+   ]
+  },
+  {
+   "id": "d-3-u302",
+   "levelId": "lv-3",
+   "point": [
+    152.0,
+    204.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     151.5,
+     204.0,
+     5.5
+    ],
+    [
+     152.5,
+     204.0,
+     5.5
+    ],
+    [
+     152.5,
+     204.0,
+     7.6
+    ],
+    [
+     151.5,
+     204.0,
+     7.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "e3-corr",
+     "to": "u302"
+    }
+   ]
+  },
+  {
+   "id": "d-3-lift",
+   "levelId": "lv-3",
+   "point": [
+    158.0,
+    204.0
+   ],
+   "widthM": 1.0,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     157.5,
+     204.0,
+     5.5
+    ],
+    [
+     158.5,
+     204.0,
+     5.5
+    ],
+    [
+     158.5,
+     204.0,
+     7.6
+    ],
+    [
+     157.5,
+     204.0,
+     7.6
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "e3-corr",
+     "to": "l3-liftlobby"
+    }
+   ]
+  }
+ ],
+ "furnishings": [],
+ "furnitureMeshes": [],
+ "enclosureGeometry": [
+  {
+   "levelId": "lv-p",
+   "phaseId": "ph",
+   "floorElevationM": -4.0,
+   "sectionElevationM": -2.8,
+   "floorSectionElevationM": -4.005,
+   "materialCategories": [
+    "OST_Walls",
+    "OST_StructuralColumns",
+    "OST_Columns",
+    "OST_Floors",
+    "OST_CurtainWallPanels",
+    "OST_CurtainWallMullions",
+    "OST_Railings"
+   ],
+   "materials": [
+    {
+     "id": "floor-lv-p",
+     "elementId": "1",
+     "category": "OST_Floors",
+     "name": "Floor",
+     "solidSections": [
+      [
+       [
+        [
+         130.0,
+         200.0
+        ],
+        [
+         160.1,
+         200.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         200.0
+        ],
+        [
+         160.1,
+         212.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         212.0
+        ],
+        [
+         130.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         130.0,
+         212.0
+        ],
+        [
+         130.0,
+         200.0
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "cutouts": [],
+   "fixtures": [
+    {
+     "id": "ld-e1-lv-p",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      205.0
+     ],
+     "zM": -4.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       204.4,
+       -4.0
+      ],
+      [
+       160.1,
+       205.6,
+       -1.9
+      ]
+     ]
+    },
+    {
+     "id": "ld-e3-lv-p",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      207.0
+     ],
+     "zM": -4.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       206.4,
+       -4.0
+      ],
+      [
+       160.1,
+       207.6,
+       -1.9
+      ]
+     ]
+    }
+   ],
+   "annotations": []
+  },
+  {
+   "levelId": "lv-a",
+   "phaseId": "ph",
+   "floorElevationM": -1.0,
+   "sectionElevationM": 0.2,
+   "floorSectionElevationM": -1.005,
+   "materialCategories": [
+    "OST_Walls",
+    "OST_StructuralColumns",
+    "OST_Columns",
+    "OST_Floors",
+    "OST_CurtainWallPanels",
+    "OST_CurtainWallMullions",
+    "OST_Railings"
+   ],
+   "materials": [
+    {
+     "id": "floor-lv-a",
+     "elementId": "1",
+     "category": "OST_Floors",
+     "name": "Floor",
+     "solidSections": [
+      [
+       [
+        [
+         100.0,
+         200.0
+        ],
+        [
+         120.0,
+         200.0
+        ]
+       ],
+       [
+        [
+         120.0,
+         200.0
+        ],
+        [
+         120.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         120.0,
+         212.0
+        ],
+        [
+         100.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         100.0,
+         212.0
+        ],
+        [
+         100.0,
+         200.0
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "cutouts": [],
+   "fixtures": [],
+   "annotations": []
+  },
+  {
+   "levelId": "lv-b",
+   "phaseId": "ph",
+   "floorElevationM": 0.0,
+   "sectionElevationM": 1.2,
+   "floorSectionElevationM": -0.005,
+   "materialCategories": [
+    "OST_Walls",
+    "OST_StructuralColumns",
+    "OST_Columns",
+    "OST_Floors",
+    "OST_CurtainWallPanels",
+    "OST_CurtainWallMullions",
+    "OST_Railings"
+   ],
+   "materials": [
+    {
+     "id": "floor-lv-b",
+     "elementId": "1",
+     "category": "OST_Floors",
+     "name": "Floor",
+     "solidSections": [
+      [
+       [
+        [
+         130.0,
+         200.0
+        ],
+        [
+         160.1,
+         200.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         200.0
+        ],
+        [
+         160.1,
+         212.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         212.0
+        ],
+        [
+         130.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         130.0,
+         212.0
+        ],
+        [
+         130.0,
+         200.0
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "cutouts": [],
+   "fixtures": [
+    {
+     "id": "ld-e1-lv-b",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      205.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       204.4,
+       0.0
+      ],
+      [
+       160.1,
+       205.6,
+       2.1
+      ]
+     ]
+    },
+    {
+     "id": "ld-e3-lv-b",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      207.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       206.4,
+       0.0
+      ],
+      [
+       160.1,
+       207.6,
+       2.1
+      ]
+     ]
+    },
+    {
+     "id": "ld-e2-lv-b",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      209.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       208.4,
+       0.0
+      ],
+      [
+       160.1,
+       209.6,
+       2.1
+      ]
+     ]
+    },
+    {
+     "id": "pf-toilet",
+     "category": "OST_PlumbingFixtures",
+     "name": "Standard",
+     "family": "Toilet-Commercial-Wall-3D",
+     "point": [
+      152.5,
+      210.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       152.2,
+       209.7,
+       0.0
+      ],
+      [
+       152.8,
+       210.3,
+       0.9
+      ]
+     ]
+    },
+    {
+     "id": "pf-urinal",
+     "category": "OST_PlumbingFixtures",
+     "name": "Standard",
+     "family": "Urinal-Wall-3D",
+     "point": [
+      152.5,
+      208.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       152.2,
+       207.7,
+       0.0
+      ],
+      [
+       152.8,
+       208.3,
+       0.9
+      ]
+     ]
+    },
+    {
+     "id": "pf-sink",
+     "category": "OST_PlumbingFixtures",
+     "name": "Standard",
+     "family": "Sink Vanity-Round",
+     "point": [
+      150.5,
+      206.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      1,
+      0
+     ],
+     "bounds": [
+      [
+       150.2,
+       205.7,
+       0.0
+      ],
+      [
+       150.8,
+       206.3,
+       0.9
+      ]
+     ]
+    },
+    {
+     "id": "pf-drain",
+     "category": "OST_PlumbingFixtures",
+     "name": "Standard",
+     "family": "Floor Drain-Round",
+     "point": [
+      151.5,
+      209.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      1,
+      0
+     ],
+     "bounds": [
+      [
+       151.2,
+       208.7,
+       0.0
+      ],
+      [
+       151.8,
+       209.3,
+       0.9
+      ]
+     ]
+    },
+    {
+     "id": "pf-coffee",
+     "category": "OST_PlumbingFixtures",
+     "name": "Standard",
+     "family": "Coffee Machine-Commercial",
+     "point": [
+      137.5,
+      211.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       137.2,
+       210.7,
+       0.0
+      ],
+      [
+       137.8,
+       211.3,
+       0.9
+      ]
+     ]
+    },
+    {
+     "id": "pf-microwave",
+     "category": "OST_PlumbingFixtures",
+     "name": "Standard",
+     "family": "Microwave-Countertop",
+     "point": [
+      137.5,
+      209.0
+     ],
+     "zM": 0.0,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       137.2,
+       208.7,
+       0.0
+      ],
+      [
+       137.8,
+       209.3,
+       0.9
+      ]
+     ]
+    }
+   ],
+   "annotations": []
+  },
+  {
+   "levelId": "lv-2",
+   "phaseId": "ph",
+   "floorElevationM": 2.5,
+   "sectionElevationM": 3.7,
+   "floorSectionElevationM": 2.495,
+   "materialCategories": [
+    "OST_Walls",
+    "OST_StructuralColumns",
+    "OST_Columns",
+    "OST_Floors",
+    "OST_CurtainWallPanels",
+    "OST_CurtainWallMullions",
+    "OST_Railings"
+   ],
+   "materials": [
+    {
+     "id": "floor-lv-2",
+     "elementId": "1",
+     "category": "OST_Floors",
+     "name": "Floor",
+     "solidSections": [
+      [
+       [
+        [
+         100.0,
+         200.0
+        ],
+        [
+         120.0,
+         200.0
+        ]
+       ],
+       [
+        [
+         120.0,
+         200.0
+        ],
+        [
+         120.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         120.0,
+         212.0
+        ],
+        [
+         100.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         100.0,
+         212.0
+        ],
+        [
+         100.0,
+         200.0
+        ]
+       ]
+      ],
+      [
+       [
+        [
+         130.0,
+         200.0
+        ],
+        [
+         160.1,
+         200.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         200.0
+        ],
+        [
+         160.1,
+         212.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         212.0
+        ],
+        [
+         130.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         130.0,
+         212.0
+        ],
+        [
+         130.0,
+         200.0
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "cutouts": [],
+   "fixtures": [
+    {
+     "id": "ld-e1-lv-2",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      205.0
+     ],
+     "zM": 2.5,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       204.4,
+       2.5
+      ],
+      [
+       160.1,
+       205.6,
+       4.6
+      ]
+     ]
+    },
+    {
+     "id": "ld-e3-lv-2",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      207.0
+     ],
+     "zM": 2.5,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       206.4,
+       2.5
+      ],
+      [
+       160.1,
+       207.6,
+       4.6
+      ]
+     ]
+    }
+   ],
+   "annotations": []
+  },
+  {
+   "levelId": "lv-3",
+   "phaseId": "ph",
+   "floorElevationM": 5.5,
+   "sectionElevationM": 6.7,
+   "floorSectionElevationM": 5.495,
+   "materialCategories": [
+    "OST_Walls",
+    "OST_StructuralColumns",
+    "OST_Columns",
+    "OST_Floors",
+    "OST_CurtainWallPanels",
+    "OST_CurtainWallMullions",
+    "OST_Railings"
+   ],
+   "materials": [
+    {
+     "id": "floor-lv-3",
+     "elementId": "1",
+     "category": "OST_Floors",
+     "name": "Floor",
+     "solidSections": [
+      [
+       [
+        [
+         100.0,
+         200.0
+        ],
+        [
+         120.0,
+         200.0
+        ]
+       ],
+       [
+        [
+         120.0,
+         200.0
+        ],
+        [
+         120.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         120.0,
+         212.0
+        ],
+        [
+         100.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         100.0,
+         212.0
+        ],
+        [
+         100.0,
+         200.0
+        ]
+       ]
+      ],
+      [
+       [
+        [
+         130.0,
+         200.0
+        ],
+        [
+         160.1,
+         200.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         200.0
+        ],
+        [
+         160.1,
+         212.0
+        ]
+       ],
+       [
+        [
+         160.1,
+         212.0
+        ],
+        [
+         130.0,
+         212.0
+        ]
+       ],
+       [
+        [
+         130.0,
+         212.0
+        ],
+        [
+         130.0,
+         200.0
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "cutouts": [],
+   "fixtures": [
+    {
+     "id": "ld-e1-lv-3",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      205.0
+     ],
+     "zM": 5.5,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       204.4,
+       5.5
+      ],
+      [
+       160.1,
+       205.6,
+       7.6
+      ]
+     ]
+    },
+    {
+     "id": "ld-e3-lv-3",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      207.0
+     ],
+     "zM": 5.5,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       206.4,
+       5.5
+      ],
+      [
+       160.1,
+       207.6,
+       7.6
+      ]
+     ]
+    },
+    {
+     "id": "ld-e2-lv-3",
+     "category": "OST_SpecialityEquipment",
+     "name": "Standard",
+     "family": "Elevator Door-Center",
+     "point": [
+      160.0,
+      209.0
+     ],
+     "zM": 5.5,
+     "facing": [
+      -1,
+      0
+     ],
+     "bounds": [
+      [
+       159.9,
+       208.4,
+       5.5
+      ],
+      [
+       160.1,
+       209.6,
+       7.6
+      ]
+     ]
+    }
+   ],
+   "annotations": []
+  }
+ ],
+ "groundGeometry": [],
+ "stairs": [
+  {
+   "id": "st-x",
+   "name": "Stair X",
+   "category": "OST_Stairs",
+   "phaseId": "ph",
+   "bounds": [
+    [
+     114.5,
+     200.5,
+     -1.0
+    ],
+    [
+     119.5,
+     205.5,
+     5.5
+    ]
+   ],
+   "runs": [
+    {
+     "id": "st-x-r1",
+     "lengthM": 3.2,
+     "widthM": 1.1,
+     "baseElevationM": -1.0,
+     "topElevationM": 0.75
+    },
+    {
+     "id": "st-x-r2",
+     "lengthM": 3.2,
+     "widthM": 1.1,
+     "baseElevationM": 0.75,
+     "topElevationM": 2.5
+    },
+    {
+     "id": "st-x-r3",
+     "lengthM": 2.8,
+     "widthM": 1.1,
+     "baseElevationM": 2.5,
+     "topElevationM": 4.0
+    },
+    {
+     "id": "st-x-r4",
+     "lengthM": 2.8,
+     "widthM": 1.1,
+     "baseElevationM": 4.0,
+     "topElevationM": 5.5
+    }
+   ]
+  },
+  {
+   "id": "st-y",
+   "name": "Stair Y",
+   "category": "OST_Stairs",
+   "phaseId": "ph",
+   "bounds": [
+    [
+     153.5,
+     204.5,
+     0.0
+    ],
+    [
+     155.5,
+     211.5,
+     2.5
+    ]
+   ],
+   "runs": [
+    {
+     "id": "st-y-r1",
+     "lengthM": 2.4,
+     "baseElevationM": 0.0,
+     "topElevationM": 1.25
+    },
+    {
+     "id": "st-y-r2",
+     "lengthM": 2.4,
+     "baseElevationM": 1.25,
+     "topElevationM": 2.5
+    }
+   ]
+  },
+  {
+   "id": "st-z",
+   "name": "Stair Z",
+   "category": "OST_Stairs",
+   "phaseId": "ph",
+   "bounds": [
+    [
+     114.5,
+     206.5,
+     2.5
+    ],
+    [
+     119.5,
+     211.5,
+     5.5
+    ]
+   ],
+   "runs": [
+    {
+     "id": "st-z-r1",
+     "lengthM": 4.8,
+     "widthM": 1.1,
+     "baseElevationM": 2.5,
+     "topElevationM": 5.5
+    }
+   ]
+  },
+  {
+   "id": "st-u205",
+   "name": "Unit Stair",
+   "category": "OST_Stairs",
+   "phaseId": "ph",
+   "bounds": [
+    [
+     132.0,
+     208.0,
+     2.5
+    ],
+    [
+     134.0,
+     211.0,
+     5.5
+    ]
+   ],
+   "runs": [
+    {
+     "id": "st-u205-r1",
+     "lengthM": 4.6,
+     "widthM": 0.9,
+     "baseElevationM": 2.5,
+     "topElevationM": 5.5
+    }
+   ]
+  }
+ ],
+ "diagnostics": []
+}
