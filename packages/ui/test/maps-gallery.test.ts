@@ -19,6 +19,11 @@ describe('maps gallery', () => {
     expect(render({ usedBy: { ...none, walk: [3, 4] } })).toContain('used by findings 3, 4');
     expect(render({ usedBy: { ...none, stay: [2] } })).toContain('used by finding 2');
   });
+  it('shows each card a preview of its own map, from the host', () => {
+    const html = render({ preview: (id) => createElement('i', { 'data-preview': id }) });
+    for (const c of MAP_CARDS) expect(html).toContain(`data-preview="${c.id}"`);
+    expect(render({ ready: false, preview: (id) => createElement('i', { 'data-preview': id }) })).not.toContain('data-preview="walk"');
+  });
   it('waits honestly before the day is simulated', () => {
     const html = render({ ready: false });
     expect(html).toContain('available when the day is simulated');

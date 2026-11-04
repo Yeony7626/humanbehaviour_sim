@@ -73,3 +73,18 @@ export function mergeModelNotes(quiet: readonly (readonly [string, string])[], f
   for (const t of [...quiet.map((q) => q[0]), ...findings]) { const k = t.trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(t); } }
   return out;
 }
+
+export interface PlaceState { tab: 'review' | 'ab'; view: 'plan' | 'flow' | 'gaze' | 'replay' | 'whatif'; field?: 'los' | 'none'; peak?: true }
+/** What a place shows, on first load and on every navigation alike (so a reloaded or shared URL shows what the card
+ *  promised): the A/B tab only for compare; What-if once it has loaded, the plan until then; a map's own Replay field,
+ *  and plain Replay ('none') otherwise so a crowding layer never sticks. */
+export function placeState(w: Where, whatIfReady: boolean): PlaceState {
+  if (w.place === 'change') return w.change === 'compare' ? { tab: 'ab', view: 'plan' } : { tab: 'review', view: whatIfReady ? 'whatif' : 'plan' };
+  if (w.place === 'maps' && w.map) {
+    const mv = mapView(w.map), s: PlaceState = { tab: 'review', view: mv.view };
+    if (mv.view === 'replay') s.field = mv.field ?? 'none';
+    if (mv.peak) s.peak = true;
+    return s;
+  }
+  return { tab: 'review', view: 'plan' };
+}

@@ -81,7 +81,7 @@ import { canonicalJson } from '@behavior-sim/sim-core';
 import './app.css';
 import { JobsPanel, useJobs } from './JobsPanel';
 import { SetupMenu } from './SetupMenu';
-import { MAP_CARDS, MAP_QUESTIONS, mapForProblem, mapView, mergeModelNotes, noteToProblem, parsePlace, placeQuery, type MapId, type Place, type Where } from './places';
+import { MAP_CARDS, MAP_QUESTIONS, placeState, mapForProblem, mapView, mergeModelNotes, noteToProblem, parsePlace, placeQuery, type MapId, type Place, type Where } from './places';
 import { MapsGallery } from './MapsGallery';
 import { ChangeChooser } from './ChangeChooser';
 import { jobs, minText, workOf } from './jobs';
@@ -121,6 +121,14 @@ const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
   { id: 'los', label: 'how crowded (A = free … F = jammed)', hint: 'how crowded each spot is at the playhead: crowding grade A (free) to F (jammed)' },
   { id: 'vga', label: 'how visible each spot is (sightlines)', hint: 'how much of the floor can be seen from each spot (sightlines)' },
 ];
+/** Small live previews on the Maps cards (owner 2026-11-03): the plan with only that map's layer. "Crowded" previews the
+ *  day's average crowding (density); the card itself opens the A–F grade at the busiest hour. */
+const PREVIEW_QUIET: Partial<LayerState> = { actors: false, queues: false, livePairs: false, encounters: false, headings: false, labels: false, targets: false, doorCounts: false, trails: false };
+const MAP_PREVIEW: Record<MapId, Partial<LayerState>> = {
+  walk: { ...PREVIEW_QUIET, field: 'flow' }, doors: { ...PREVIEW_QUIET, field: 'none', doorCounts: true }, stay: { ...PREVIEW_QUIET, field: 'dwell' },
+  crowded: { ...PREVIEW_QUIET, field: 'density' }, see: { ...PREVIEW_QUIET, field: 'vga' },
+  day: { ...PREVIEW_QUIET, field: 'none', trails: true, actors: true }, play: { ...PREVIEW_QUIET, field: 'none', actors: true },
+};
 /** Width kept free right of the plate for the door callouts on the Flow tab (R3-FIX4d). */
 const CALLOUT_GUTTER_PX = 270;
 const READY_RUNSET = 'available when the simulated days finish';
@@ -130,7 +138,8 @@ type Tab = Question | 'plan' | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whati
 const NO_FINDINGS: Finding[] = [];
 
 export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onImport?: () => void; onConnect?: () => void } = {}) {
-  const [tab, setTab] = useState<'review' | 'ab'>(() => new URLSearchParams(window.location.search).get('panel') === 'ab' ? 'ab' : 'review');
+  const [boot] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); const w = parsePlace(window.location.search, !!planPair(SCENES.some((x) => x.id === q) ? q! : SCENES[0].id)); return { w, s: placeState(w, false) }; });
+  const [tab, setTab] = useState<'review' | 'ab'>(boot.s.tab);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sceneId, setSceneId] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); return SCENES.some((s) => s.id === q) ? q! : SCENES[0].id; }); // ?scene=<id>
   // Fidelity dial (spec §2.8, owner 2026-10-23): the level sets the simulated days (Standard = 5 = today); `?seeds=N`
@@ -147,10 +156,10 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   // The quiet plan-first front door is the first view (owner 2026-11-03): `?panel=plan` or no panel at all.
   // Three places (owner 2026-11-03): old `?panel=` values land through aliases. A compare link without a partner falls back
   // to a move once the pair is known (see `go`); What-if opens once it has loaded.
-  const [where, setWhere] = useState<Where>(() => parsePlace(window.location.search, true));
+  const [where, setWhere] = useState<Where>(boot.w);
   const [quietNotes, setQuietNotes] = useState<readonly (readonly [string, string])[]>([]);
-  const [view, setView] = useState<Tab>(() => (where.place === 'maps' && where.map ? mapView(where.map).view : 'plan'));
-  const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
+  const [view, setView] = useState<Tab>(boot.s.view);
+  const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS, ...(boot.s.field ? { field: boot.s.field } : {}) });
   const [showPeople, setShowPeople] = useState(false);
   const [showPins, setShowPins] = useState(false);
   const [levelSel, setLevelSel] = useState<'all' | number>('all');
@@ -572,27 +581,25 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     if (w.place && w.place !== where.place && w.map === undefined) next.map = null;
     if (next.change === 'compare' && !pair) next.change = 'move';
     setWhere(next);
-    if (next.place === 'change' && next.change === 'compare') setTab('ab');
-    else {
-      setTab('review');
-      if (next.place === 'read') goTab('plan');
-      else if (next.place === 'maps') {
-        const mv = next.map ? mapView(next.map) : null;
-        goTab(mv ? mv.view : 'plan');
-        if (mv?.field) setL({ field: mv.field });
-        // "Crowded at the busiest hour": the replay clock goes to the moment with most people on the floor.
-        if (mv?.peak && session) {
-          const best = session.series.reduce<readonly [number, number] | null>((b, s) => { const n = s.byState.reduce((a, c) => a + c, 0); return !b || n > b[1] ? [s.t_s, n] : b; }, null);
-          if (best) void session.replay.seek(best[0]);
-        }
-      }
-      else if (whatIf) goTab('whatif');
-    }
+    const st = placeState(next, !!whatIf);
+    setTab(st.tab);
+    if (st.tab === 'review') goTab(st.view);
+    if (st.field) setL({ field: st.field });
+    if (st.peak) seekPeak();
     const url = new URL(window.location.href), qy = placeQuery(next);
     url.searchParams.set('panel', qy.panel);
     for (const k of ['map', 'change'] as const) { const v = qy[k]; if (v) url.searchParams.set(k, v); else url.searchParams.delete(k); }
     window.history.replaceState({}, '', url);
   };
+  /** "Crowded at the busiest hour": the replay clock goes to the moment with most people on the floor. */
+  const seekPeak = () => {
+    if (!session) return;
+    const best = session.series.reduce<readonly [number, number] | null>((b, x) => { const n = x.byState.reduce((p, c) => p + c, 0); return !b || n > b[1] ? [x.t_s, n] : b; }, null);
+    if (best) void session.replay.seek(best[0]);
+  };
+  // A reloaded or shared crowded-map link seeks once its replay day is in.
+  const peakDone = useRef(!boot.s.peak);
+  useEffect(() => { if (!peakDone.current && session && session.state.phase === 'done') { peakDone.current = true; seekPeak(); } });
   /** Old targets (guide, landing, quiet plan) land in their place through the same aliases as old links. */
   const navigate = (target: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif') => goPlace(parsePlace(`?panel=${target}`, !!pair));
   // Try a change opens What-if once it has loaded (an old `?panel=whatif` link arrives before it has).
@@ -897,7 +904,8 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       )}
       {/* Maps (owner 2026-11-03): the gallery, or the open map under a crumb back to it. */}
       {tab === 'review' && activePlace === 'maps' && (where.map === null && view === 'plan'
-        ? <MapsGallery ready={simulated} gazeReady={!!gazeOut} usedBy={mapsUsedBy} onOpen={(m) => goPlace({ place: 'maps', map: m })} />
+        ? <MapsGallery ready={simulated} gazeReady={!!gazeOut} usedBy={mapsUsedBy} onOpen={(m) => goPlace({ place: 'maps', map: m })}
+          preview={session ? (m) => <PlanView session={session} level={levels[0] ?? 0} layers={{ ...effLayers, ...MAP_PREVIEW[m] }} highlightRoom={null} vga={vga} version={vga.size} height={150} /> : undefined} />
         : <div className="mapcrumb"><button className="ghost" onClick={() => goPlace({ place: 'maps', map: null })} data-testid="all-maps">← all maps</button><h2>{openMapTitle}</h2></div>)}
       {tab === 'review' && session && plan && activePlace === 'maps' && view === 'plan' && where.map !== null && (
         <QuietPlan key={where.map} session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}

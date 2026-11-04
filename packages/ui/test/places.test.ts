@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_CARDS, MAP_QUESTIONS, mapForProblem, mapView, parsePlace, placeQuery } from '../src/app/places';
+import { MAP_CARDS, MAP_QUESTIONS, mapForProblem, mapView, parsePlace, placeQuery, placeState } from '../src/app/places';
 
 describe('parsePlace: three places, old ?panel values as aliases', () => {
   const cases: [string, boolean, string, string | null, string][] = [
@@ -60,5 +60,26 @@ describe('map cards', () => {
     expect(mapView('walk')).toEqual({ view: 'flow' });
     expect(mapView('see')).toEqual({ view: 'gaze' });
     expect(mapView('play')).toEqual({ view: 'replay' });
+  });
+});
+
+describe('placeState: what a place shows (initial load and every navigation)', () => {
+  const w = (s: string, partner = true) => parsePlace(s, partner);
+  it('a no-partner ?panel=ab opens Try a change / move, not the A/B view', () => {
+    expect(placeState(w('?panel=ab', false), true)).toEqual({ tab: 'review', view: 'whatif' });
+  });
+  it('compare with a partner opens the A/B view', () => expect(placeState(w('?panel=ab'), true).tab).toBe('ab'));
+  it('a reloaded crowded map keeps its crowding grade at the busiest hour', () => {
+    expect(placeState(w('?panel=maps&map=crowded'), true)).toEqual({ tab: 'review', view: 'replay', field: 'los', peak: true });
+  });
+  it('watching the day after the crowded map drops the crowding layer', () => {
+    expect(placeState(w('?panel=maps&map=play'), true)).toEqual({ tab: 'review', view: 'replay', field: 'none' });
+  });
+  it('Try a change before What-if has loaded leaves the map views (no dead tab)', () => {
+    expect(placeState(w('?panel=change'), false)).toEqual({ tab: 'review', view: 'plan' });
+  });
+  it('read and the maps gallery show the plan', () => {
+    expect(placeState(w(''), true)).toEqual({ tab: 'review', view: 'plan' });
+    expect(placeState(w('?panel=maps'), true)).toEqual({ tab: 'review', view: 'plan' });
   });
 });
