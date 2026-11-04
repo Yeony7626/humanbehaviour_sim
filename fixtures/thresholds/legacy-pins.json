@@ -86,18 +86,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": 1056
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "daafc20e55252e83796d9d31ebf5330b79e3402668c658446ea59edf990c36ca"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "d424cd2e094a14455b64cc502041707449beba4358f693636a1c901aeb2b9ffb"
-   }
+   "events": 1053,
+   "frames_sha256": "c67be4cff281f510e62610a4a7e63de3d7fbfa4c6d6a35eebd5c686bb047207b",
+   "events_sha256": "8a148499e83c43cdd3006242b5d9b1e77df00f5b9cdac18b22d9bf99965852cb"
   },
   "residential-floor.json": {
    "config": {
@@ -137,18 +128,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": 25
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "b97548f1e0ee50daac587376c3a0f9539e9a5d4daea5586f179f852050f75139"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "b2ae40b950e7d917ddad6ccd5446bda11bd072867b7517d3fc7b321863124808"
-   }
+   "events": 23,
+   "frames_sha256": "7400fe857db2e0ad02deb44c0ec0eec6441411ca26f9918a18d88c6e94710634",
+   "events_sha256": "b783f859d310faed53f7b3963d36419922aa014269fa482b177dfa9e4a145cb7"
   },
   "typical-floor-single.json": {
    "config": {
@@ -188,18 +170,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": 474
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "77d8c192d2d41b1a45c74de9c1977f2ac6a9dcadbc76650a13de88a7aff188a8"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "14d3da471552491df8830a96ffdbc09205411804eee673a19ced8215de7d8538"
-   }
+   "events": 1176,
+   "frames_sha256": "6290c30f31ce8ad7c94411e071cbfb399bac29edf0fc88b3e2ab97dbf610af05",
+   "events_sha256": "3c178f959c1be1f5496ffbd198c8a9f909c0b637c3c2bd571398524283e0b8f5"
   },
   "arch540-b-open-benching.json": {
    "config": {
@@ -218,18 +191,9 @@
     }
    },
    "frames": 7201,
-   "events": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": 4090
-   },
-   "frames_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "961b85ae4bbe749fa97ae34cdce6351353ad62c1432e073baed617082a339ceb"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "11b0931d4f4aa864ff1f40203e9f3012ace3ed691fef58805ba844049db19320"
-   }
+   "events": 3723,
+   "frames_sha256": "c948330e0376c10874d5b681ba8461ee0b6404e9fee7cf099f25e1993875af86",
+   "events_sha256": "617612688de4dc16a906bf3a73788db0b2a62310895aa595a094370744201826"
   }
  },
  "gaze": {
@@ -262,18 +226,9 @@
      "enabled": true
     }
    },
-   "frames_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "daafc20e55252e83796d9d31ebf5330b79e3402668c658446ea59edf990c36ca"
-   },
-   "events_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "d424cd2e094a14455b64cc502041707449beba4358f693636a1c901aeb2b9ffb"
-   },
-   "encode_gaze_sha256": {
-    "retired_pending_repin": "model fixes (owner 2026-11-03)",
-    "was": "beebdaed87cbaa4461093515a0f0358b2ccb5dd3658605fa56976e5c504141e1"
-   }
+   "frames_sha256": "c67be4cff281f510e62610a4a7e63de3d7fbfa4c6d6a35eebd5c686bb047207b",
+   "events_sha256": "8a148499e83c43cdd3006242b5d9b1e77df00f5b9cdac18b22d9bf99965852cb",
+   "encode_gaze_sha256": "8e1834b41cb28b76b35d51cd2ba9f01e1fe6f29e76d4630d67678d9f18b1f789"
   }
  },
  "edit_bases": {
@@ -944,5 +899,5 @@
  },
  "vertical_choice_refresh": "Approved spec §7.1 vertical correction: independently recaptured movement-derived output pins after gate-author baseline 462171d (source working tree under audit), Node v24.19.0. Plan, walk and config hashes, defaults, trip rates, thresholds and all unrelated values remain unchanged. Typical-floor-single is byte-identical. Changed frame/event/gaze bytes, canonical run summaries and diagnosis cards follow seeded stair choice and first-available elevator bank service. See docs/04-decisions.md for the recorded source/gate audit.",
  "vertical_correction_repinned": "Re-pinned (gate-author amendment B; owner 2026-10-24 lift bank + stairs, correction to ca51906; spec §7.1 \"Gate files and pins the gate-author amends\"): the 18 values that the vertical-correction gate commit 3569413 marked for re-pin were recomputed by the test agent (gate-author) on the corrected build f5abbb4 (frozen git archive, sim-core linked to it), Node v24.19.0 (V8; spec §5), through the gate tests' own code paths (same configs; SHA-256 of Buffer.from(sim.log.bytes()) and of JSON.stringify(sim.events); canonical run record without run_id, started_at, finished_at, build_hash, engine; the diagnosis cards projection), and the markers were removed. Old values: git show 3569413:fixtures/thresholds/legacy-pins.json. Cause: one arrival stream per dispatch group (interval_s = whole bank) and stair share 3+ floors 0 -> 0.05 (defaultConfig, hence every config.hash). Every other value in this file is unchanged.",
- "model_fixes_retired": "Model-fixes gate-author amendment 1 (owner 2026-11-03; spec §13 P6 \"Model fixes\", gate-author amendments 1 and 5; test agent, gate-author): values marked {retired_pending_repin: \"model fixes (owner 2026-11-03)\", was: <value>} are retired pending re-pin (the vertical-correction precedent 3569413): runs office-floor, typical-floor-no-entrance, arch540-a-private-offices, arch540-b-open-benching: events, frames_sha256, events_sha256; gaze office-floor: frames_sha256, events_sha256, encode_gaze_sha256. The tests skip only those values; every other value still holds (plan_hash, walk_hash, configs, frame counts, typical-floor-single and residential-floor runs, edit bases and cases). The independent re-pin audit after the five-commit build (C1, C2 + C3, C4, C5, C6) records the new values."
+ "model_fixes_repinned": "Model-fixes re-pin (owner 2026-11-03; spec §13 P6 \"Model fixes\", gate-author amendment 1 and the \"Re-pin audit\"; test agent, gate-author): the 15 values that the gate-author baseline b85cf25 marked retired pending re-pin (runs office-floor, typical-floor-no-entrance, arch540-a-private-offices, arch540-b-open-benching: events, frames_sha256, events_sha256; gaze office-floor: frames_sha256, events_sha256, encode_gaze_sha256) were recomputed on the model-fix build f524b38 (src identical to d24432d; detached git worktree, Node v24.19.0, V8; spec §5) through the code path of p6-thresholds.test.ts thresholds.legacy_plans_unchanged (pin configs; SHA-256 of Buffer.from(sim.log.bytes()) and of JSON.stringify(sim.events); encodeGaze of the gaze pass observing every recorded frame), and the markers were removed. Old values: git show b85cf25:fixtures/thresholds/legacy-pins.json (the `was` fields). The per-commit audit (C1 -> C6) is in fixtures/programmes/pins.json meta.model_fixes_repinned: no value moved where spec §13 does not allow it; frame counts and every other value in this file are unchanged."
 }
