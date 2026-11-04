@@ -96,3 +96,5 @@ export type { ResidentialConfig, ResidentialActivity } from './config';
 export { wcUse, fixtureGroups, hasWcFixtures, wcLocator, codeMinimum, wcsPerSex, GROUP_KINDS, WC_PLACE_M2, CODE_OFFICE_M2_PER_PERSON, type FixtureGroup, type CodeMinimumRow, type DrawnFixtures } from './plan/fixtures';
 export { meetingRate, wcParams, kitchenParams, type WcParams, type KitchenParams } from './config';
 export { hashedStream, fnv1a } from './rng';
+// Shared rooms judged at peak (owner 2026-11-03; spec §11.7, model fixes C6): read-only room peaks and the owner's checks.
+export { createRoomPeaks, peakChecks, SHASE_LEVEL2, type PeakRow, type RoomPeaks, type RoomPeakObserver, type PeakDay, type PeakChecks, type MeetingDay, type GroupPeak } from './metrics/peak';
