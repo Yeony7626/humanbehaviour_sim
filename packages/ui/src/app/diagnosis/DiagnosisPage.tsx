@@ -144,13 +144,18 @@ export interface DiagnosisPageProps {
     /** Paired days behind the statuses, the level's target, and the unstable flag per card id over the reached stages (§11.6). */ k?: number; target?: number; unstable?: Map<string, Instability> };
   /** Stage of the base numbers shown (fidelity dial, §11.6). */
   stage?: DiagStage;
+  /** "What the plan does" (navigation design 2026-11-03): the findings column beside the quiet plan: no drawing, no A/B
+   *  toggle, no variant cards (those live in Try a change). */
+  compact?: boolean;
+  /** "See it on the map" under the selected finding; null = no link. */
+  mapLink?: (p: Problem) => ReactNode;
 }
 
 export function DiagnosisPage(props: DiagnosisPageProps) {
-  const { sides, shown } = props, side = shown === 'other' && sides.other ? sides.other : sides.self, d = side.diag, h = side.header, two = !!sides.other;
+  const { sides, shown } = props, side = shown === 'other' && sides.other ? sides.other : sides.self, d = side.diag, h = side.header, two = !!sides.other && !props.compact;
   const opt = (k: 'self' | 'other') => (k === 'self' ? sides.self : sides.other!);
   const selected = d.problems.find(p => p.id === props.selected) ?? d.problems[0];
-  const v = props.variant, pairing = v ? weakestPairing(v.pairing) : null;
+  const v = props.compact ? undefined : props.variant, pairing = v ? weakestPairing(v.pairing) : null;
   const comparison = selected && v?.cmp.statuses.get(selected.id);
   const emptyPopulation = d.simulated && hasEmptyPopulation(side.model?.records ?? []);
   return (
@@ -172,9 +177,9 @@ export function DiagnosisPage(props: DiagnosisPageProps) {
               <span className="issue-rank">{p.rank}</span>{p.tag}
             </button>)}
           </div>}
-          <div className="review-drawing">{props.plan}</div>
+          {!props.compact && <><div className="review-drawing">{props.plan}</div>
           <div className="dlegend"><span><i className="pinx sel" aria-hidden="true" />selected finding</span><span><i className="pinx" aria-hidden="true" />other findings by rank</span><span>drawn to true scale</span></div>
-          <p className="planhead">{props.planHead}</p>
+          <p className="planhead">{props.planHead}</p></>}
           {v && <details className="variant-drawing">
             <summary>Edited plan · {v.name}</summary>
             <figure className="vplan"><figcaption>The edited plan, with the base dashed beneath it</figcaption>
@@ -187,6 +192,7 @@ export function DiagnosisPage(props: DiagnosisPageProps) {
             stage={props.stage} vs={comparison && v ? { name: v.name, c: comparison, k: v.k ?? (v.full ? v.seeds.length : 1), u: v.unstable?.get(selected.id) } : undefined} />
             : emptyPopulation ? <div className="review-empty"><h3>Check who uses this floor.</h3><p>An empty run cannot show how this plan works with people.</p><button onClick={props.onDetails}>Open run details →</button></div>
             : <div className="review-empty"><h3>{d.simulated ? 'Keep exploring the plan.' : 'The simulation is adding evidence.'}</h3><p>{d.simulated ? 'Open the overview to see what already works, or test a change.' : 'Walk distances and exits are available first. Queues, crowding and interactions follow.'}</p><button onClick={props.onWhatIf}>Explore a change →</button></div>}
+          {selected && props.mapLink && <p className="map-link">{props.mapLink(selected)}</p>}
           {props.guide}
         </aside>
       </div>

@@ -81,7 +81,7 @@ import { canonicalJson } from '@behavior-sim/sim-core';
 import './app.css';
 import { JobsPanel, useJobs } from './JobsPanel';
 import { SetupMenu } from './SetupMenu';
-import { mapView, parsePlace, placeQuery, type Place, type Where } from './places';
+import { MAP_CARDS, mapForProblem, mapView, mergeModelNotes, noteToProblem, parsePlace, placeQuery, type Place, type Where } from './places';
 import { jobs, minText, workOf } from './jobs';
 import { abStore, deskCount, planPair, shortPlan } from '../ab/abStore';
 import { trackGaze } from '../gaze/store';
@@ -146,6 +146,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   // Three places (owner 2026-11-03): old `?panel=` values land through aliases. A compare link without a partner falls back
   // to a move once the pair is known (see `go`); What-if opens once it has loaded.
   const [where, setWhere] = useState<Where>(() => parsePlace(window.location.search, true));
+  const [quietNotes, setQuietNotes] = useState<readonly (readonly [string, string])[]>([]);
   const [view, setView] = useState<Tab>(() => (where.place === 'maps' && where.map ? mapView(where.map).view : 'plan'));
   const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
   const [showPeople, setShowPeople] = useState(false);
@@ -737,8 +738,10 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   ) : <span className="muted">available when a plan is open</span>;
   // Three places (owner 2026-11-03): the active one follows what is shown, so views reached from inside (a finding's
   // pick, the guide) still light the right tab.
-  const activePlace: Place = tab === 'ab' || view === 'whatif' ? 'change'
+  const activePlace: Place = tab === 'ab' || view === 'whatif' ? 'change' : isDiag ? 'read'
     : view === 'flow' || view === 'gaze' || view === 'replay' || q !== null ? 'maps' : where.place;
+  // One model-notes line under the findings: the quiet plan's notes and the findings' artefact notes.
+  const modelNotes = mergeModelNotes(quietNotes, findings.filter((f) => f.artefact).map((f) => f.text.split(/[.;:]/)[0].trim()));
   const navTabs: { key: Place; label: ReactNode; title: string; testid: string }[] = [
     { key: 'read', label: 'What the plan does', title: 'The plan with what stands out, and the findings in design words', testid: 'tab-read' },
     { key: 'maps', label: <>Maps{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, title: 'Every map of this plan, named by the question it answers', testid: 'tab-maps' },
@@ -807,24 +810,28 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
 
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
       {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} guide={<PixelGuide context="compare" onNavigate={navigate} />} />}
-      {tab === 'review' && session && plan && view === 'plan' && (
-        <QuietPlan session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
-          partner={pair ? otherName : undefined} onCompare={pair ? () => navigate('ab') : undefined}
-          gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
-          onSee={(ts) => { void session.replay.seek(ts); navigate('replay'); }}
-          onChange={(room) => {
-            if (!whatIf) { toast('What-if opens as soon as the plan has loaded'); return; }
-            setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
-            navigate('whatif');
-          }} />
-      )}
-      {tab === 'review'&&session&&publicStudyScenario&&isDiag&&<section className="pad" aria-label="Public study assessment"><h2>Customer and staff study</h2><p>Office desk and household recommendations do not assess this public plan. Review the recorded role journeys, venue dwell, door counts, crowding and encounters. Unsupported destinations and cross-grade connections remain source limitations; an independently reachable shop does not establish a connected whole-floor journey.</p><PublicStudyEvidence session={session}/><button onClick={()=>goTab('replay')}>View recorded journeys</button><button onClick={()=>goTab('flow')}>View circulation evidence</button></section>}
-      {tab === 'review' && session && plan && isDiag && !publicStudyScenario && (
-        <main className="run diag">
-          <div className="diagcol" ref={leftCol}>
+      {/* What the plan does (owner 2026-11-03, Option A): the quiet plan with its pencil notes beside the one findings list. */}
+      {tab === 'review' && session && plan && activePlace === 'read' && (
+        <main className="run read" data-testid="read-place">
+          <div className="readplan">
+            <QuietPlan session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
+              partner={pair ? otherName : undefined} onCompare={pair ? () => goPlace({ place: 'change', change: 'compare' }) : undefined}
+              gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
+              layer="off" showLayers={false} showCaveats={false} onNotes={setQuietNotes}
+              onNote={(room) => { const id = diagSide ? noteToProblem(room, diagSide.diag.problems) : null; if (id) { setDiagSel(id); setDiagLevel(null); setFocus(null); return true; } return false; }}
+              onSee={(ts) => { void session.replay.seek(ts); goPlace({ place: 'maps', map: 'play' }); }}
+              onChange={(room) => {
+                if (!whatIf) { toast('What-if opens as soon as the plan has loaded'); return; }
+                setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
+                goPlace({ place: 'change', change: 'draw' });
+              }} />
+          </div>
+          <div className="readcol diagcol" ref={leftCol}>
+            {publicStudyScenario ? <section aria-label="Public study assessment"><h2>Customer and staff study</h2><p>Office desk and household recommendations do not assess this public plan. Review the recorded role journeys, venue dwell, door counts, crowding and encounters. Unsupported destinations and cross-grade connections remain source limitations; an independently reachable shop does not establish a connected whole-floor journey.</p><PublicStudyEvidence session={session}/><button onClick={() => goPlace({ place: 'maps', map: 'play' })}>View recorded journeys</button><button onClick={() => goPlace({ place: 'maps', map: 'walk' })}>View circulation evidence</button></section> : <>
             {model && set && <TierStrip set={set} tier={tier} text={tierText} />}
             {diagData && diagSide ? (
-              <DiagnosisPage
+              <DiagnosisPage compact
+                mapLink={(p) => { const m = mapForProblem(p.kind); return m && <button className="link" onClick={() => goPlace({ place: 'maps', map: m })}>See it on the map: {MAP_CARDS.find((c) => c.id === m)!.title} →</button>; }}
                 title="Plan diagnosis"
                 subtitle={[sceneOf(ran?.sceneId ?? sceneId).project, `${fx(diagSide.diag.capacity.nia_m2)} m² net`, `${sceneOf(ran?.sceneId ?? sceneId).scenario || 'scenario'} ${cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : ''}`].filter(Boolean).join(' · ')}
                 sides={{ self: diagData.self, other: diagData.other }} shown={diagShown} setShown={(k) => { setDiagShown(k); setDiagSel(null); setDiagLevel(null); setFocus(null); }}
@@ -844,7 +851,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                     title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
                 ))}</div>}<p className="muted small">Core locations follow the supplied plan. Stair treads are schematic; stair rise is not reconstructed.</p></>}
                 diagPlan={diagSide.model.plan}
-                onTest={testMove} onDetails={() => goTab(1)} onWhatIf={() => goTab('whatif')}
+                onTest={testMove} onDetails={() => goPlace({ place: 'maps', map: null })} onWhatIf={() => goPlace({ place: 'change', change: 'draw' })}
                 variant={variantCmp && t2 && diagShown === 'self' ? {
                   name: t2.name, cmp: variantCmp, plan: t2.plan, basePlan: diagData.self.model.plan, pairing: [...t2.pairing.values()],
                   seeds: t2Tier === 'full' ? t2.seeds : t2K > 1 ? t2.set.seeds : [t2.quick_seed], full: t2Tier === 'full', k: t2K, target: t2.set.seeds.length, unstable: variantUnstable,
@@ -862,6 +869,8 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                   extra={[{ label: `replay day (Replay, time-lapse)`, done, progress: duration ? (st?.t_s ?? 0) / duration : 0 }]} />}
               </details>
             )}
+            </>}
+            {modelNotes.length > 0 && <details className="model-notes" data-testid="model-notes"><summary>Model notes, not about your design ({modelNotes.length})</summary><ul>{modelNotes.map((n) => <li key={n}>{n}</li>)}</ul></details>}
           </div>
         </main>
       )}

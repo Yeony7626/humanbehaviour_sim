@@ -56,3 +56,17 @@ const MAP_VIEW: Record<MapId, MapViewSpec> = {
 };
 /** The existing App view a map opens. */
 export const mapView = (id: MapId): MapViewSpec => MAP_VIEW[id];
+
+/** A pencil note opens the highest-ranked finding whose rooms include the note's room; null = the room card as before. */
+export function noteToProblem(room: string, problems: readonly { id: string; rank: number; rooms?: readonly { id: string }[] }[]): string | null {
+  let best: { id: string; rank: number } | null = null;
+  for (const p of problems) if (p.rooms?.some((r) => r.id === room) && (!best || p.rank < best.rank)) best = p;
+  return best?.id ?? null;
+}
+
+/** One model-notes line: the quiet plan's notes, then the findings' artefact notes, without repeats (case-insensitive). */
+export function mergeModelNotes(quiet: readonly (readonly [string, string])[], findings: readonly string[]): string[] {
+  const seen = new Set<string>(), out: string[] = [];
+  for (const t of [...quiet.map((q) => q[0]), ...findings]) { const k = t.trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(t); } }
+  return out;
+}

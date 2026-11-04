@@ -766,3 +766,13 @@ tr.rowlink:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .setupmenu hr { border: 0; border-top: 1px solid var(--line, #e4e2db); margin: 4px 0; }
 .setupgroup { padding: 7px 14px; }
 .setupgroup .exports { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+
+/* What the plan does: the quiet plan beside the one findings list (navigation design 2026-11-03). */
+.run.read { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 460px); gap: 0; align-items: start; }
+.run.read .readplan { min-width: 0; border-right: 1px solid var(--line, #e4e2db); }
+.run.read .readcol { padding: 12px 22px; min-width: 0; }
+.run.read .readcol .dmain { display: block; }
+.run.read .readcol .planpane { margin-bottom: 8px; }
+.run.read .map-link { margin: 10px 0 0; }
+.model-notes { margin-top: 16px; font-size: 13px; opacity: .85; }
+@media (max-width: 900px) { .run.read { grid-template-columns: 1fr; } .run.read .readplan { border-right: 0; } }
