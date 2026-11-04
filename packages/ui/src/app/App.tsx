@@ -838,7 +838,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             <QuietPlan session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
               partner={pair ? otherName : undefined} onCompare={pair ? () => goPlace({ place: 'change', change: 'compare' }) : undefined}
               gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
-              layer="off" showLayers={false} showCaveats={false} onNotes={setQuietNotes}
+              layer="off" notes showLayers={false} showCaveats={false} onNotes={setQuietNotes}
               onNote={(room) => { const id = diagSide ? noteToProblem(room, diagSide.diag.problems) : null; if (id) { setDiagSel(id); setDiagLevel(null); setFocus(null); return true; } return false; }}
               onSee={(ts) => { void session.replay.seek(ts); goPlace({ place: 'maps', map: 'play' }); }}
               onChange={(room) => {
@@ -913,7 +913,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       {tab === 'review' && session && plan && !isDiag && view !== 'plan' && (
         <main className={`run${view === 'replay' ? ' replay-studio' : ''}`}>
           <div className="left" ref={leftCol}>
-            {view === 'replay' && <header className="replay-heading"><h1>Follow the day.</h1><p>Pause, look closer, see where people meet.</p></header>}
+            {/* The map title above names this view (navigation design 2026-11-03); Replay's own heading is retired. */}
             <div className="layerbar">
               <div className="seg small" role="tablist" aria-label="2D or 3D">
                 <button role="tab" aria-selected={dim === '2d'} className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')} title={VIEW_ANSWERS['2d']}>2D plan</button>

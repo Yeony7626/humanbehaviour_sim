@@ -59,6 +59,8 @@ export interface QuietPlanProps {
   onNote?: (room: string) => boolean;
   /** Open "+ person" (a day story) on mount: the "Follow one person's day" map. */
   openStory?: boolean;
+  /** Pencil notes on a plain plan too ("What the plan does"); without it they follow the layer. */
+  notes?: boolean;
   /** The model notes of this day, for a host that shows them in one merged line. */
   onNotes?: (notes: readonly (readonly [string, string])[]) => void;
 }
@@ -85,6 +87,9 @@ function placeNotes(plan: Plan, notes: readonly Note[], v: View, w: number, h: n
   }
   return out;
 }
+
+/** Pencil notes show when the host asks for them, else whenever a layer is on; never without notes to show. */
+export const notesShown = (layer: QuietLayer, forced: boolean | undefined, n: number) => n > 0 && (forced ?? layer !== 'off');
 
 export function QuietPlan(p: QuietPlanProps) {
   const { session } = p, plan: Plan = session.plan, cfg = session.resolved, done = session.state.phase === 'done';
@@ -124,7 +129,7 @@ export function QuietPlan(p: QuietPlanProps) {
   }, []);
   // Pencil notes (owner 2026-11-03, "Four, scaled by people"): on every layer but "Plan only", in margins kept free.
   const pencil = useMemo(() => (facts ? pencilNotes(plan, facts.day, session.events, level, facts.came) : []), [facts, plan, session, level]);
-  const showNotes = layer !== 'off' && pencil.length > 0;
+  const showNotes = notesShown(layer, p.notes, pencil.length);
   const gutter = showNotes && size.w >= 900 ? NOTE_W + 34 : 0;
   const view = useMemo(() => {
     if (!(size.w > 2 * gutter && size.h > 0)) return null;

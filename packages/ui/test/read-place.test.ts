@@ -50,3 +50,13 @@ describe('one model-notes line', () => {
       .toEqual(['WCs not split', '2 meetings all day', 'lift bank excluded']);
   });
 });
+
+describe('pencil notes on the first tab', () => {
+  it('show on a plain plan when the host asks for them, and follow the layer otherwise', async () => {
+    const { notesShown } = await import('../src/app/quiet/QuietPlan');
+    expect(notesShown('off', true, 3)).toBe(true);
+    expect(notesShown('off', undefined, 3)).toBe(false);
+    expect(notesShown('stay', undefined, 3)).toBe(true);
+    expect(notesShown('off', true, 0)).toBe(false);
+  });
+});
