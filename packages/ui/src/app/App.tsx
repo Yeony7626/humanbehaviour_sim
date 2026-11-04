@@ -79,7 +79,8 @@ import { compareDiagnoses } from './diagnosis/variantCards';
 import { TIER2_NOTE } from './diagnosis/derive';
 import { canonicalJson } from '@behavior-sim/sim-core';
 import './app.css';
-import { JobsPanel } from './JobsPanel';
+import { JobsPanel, useJobs } from './JobsPanel';
+import { SetupMenu } from './SetupMenu';
 import { jobs, minText, workOf } from './jobs';
 import { abStore, deskCount, planPair, shortPlan } from '../ab/abStore';
 import { trackGaze } from '../gaze/store';
@@ -696,6 +697,24 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   // Top-bar views (owner 2026-11-03, "make it more easy to navigate"): every view one click away, in place of the
   // folded "Explore more tools"; the question tables stay reachable as "Details: metric tables" from Design review.
   const onReview = tab === 'review';
+  /** Every export, in the Plan & setup menu (navigation design 2026-11-03); acts on the view shown. */
+  const jobsLive = useJobs().running().length > 0;
+  const exportsNode = session && plan ? (
+    <div className="exports" id="exports">
+      <button disabled={!model} title={!model ? READY_RUNSET : 'every design-question number with readable labels and units, plus gaze rows when computed'} onClick={() => model && saveText(`${plan.id}-design-metrics.csv`, () => designReportCsv(model, gazeOut, plan))}>design metrics CSV</button>
+      <button disabled={!summaryReady} title={!summaryReady ? 'available when the results are in' : 'the current view as one image: the plan, what it shows and the findings'} onClick={() => exportSummary()}>Export summary PNG</button>
+      <details className="rawexports"><summary>raw data (exact numbers)</summary>
+      <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && saveText(`${plan.id}-runset-${set.seeds.length}days.csv`, () => runSetCsv(set.summary!))}>all simulated days, exact CSV</button>
+      <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && saveText(`${plan.id}-design-metrics-exact.csv`, () => designCsv(model))}>design metrics, exact CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-summary-metrics.csv`, () => summaryCsv(rec))}>summary metrics CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-space.csv`, () => perSpaceCsv(rec))}>per-space CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-role.csv`, () => perRoleCsv(rec))}>per-role CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-run-record.json`, () => JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
+      <button disabled={!session.record||session.state.phase!=='done'} title="Plan, settings, native connector geometry and original events; restore requires this exact build and identical regenerated evidence" onClick={()=>saveText(`${session.record!.run_id}-replay-evidence.json`,()=>exportReplayArtifact(captureReplayArtifact(session)),'application/json')}>replay evidence JSON</button>
+      </details>
+      {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
+    </div>
+  ) : <span className="muted">available when a plan is open</span>;
   const navTabs: { key: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif'; label: ReactNode; on: boolean; title: string; disabled?: boolean; testid?: string }[] = [
     { key: 'plan', label: 'Plan', on: onReview && view === 'plan', title: VIEW_ANSWERS.plan, testid: 'tab-plan' },
     { key: 'diagnosis', label: 'Design review', on: onReview && (isDiag || q !== null), title: VIEW_ANSWERS.diagnosis, testid: 'tab-diagnosis' },
@@ -724,7 +743,9 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
         <nav className="studio-nav" role="tablist" aria-label="mode">
           {navTabs.map((t) => <button key={t.key} role="tab" aria-selected={t.on} className={t.on ? 'on' : ''} title={t.title} disabled={t.disabled} data-testid={t.testid} onClick={() => navigate(t.key)}>{t.label}</button>)}
         </nav>
-        <span className="headtools">{onConnect && <button className="settings-button" onClick={onConnect}>{nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}</button>}{onImport && <button className="settings-button" onClick={onImport}>Open your plan</button>}{tab === 'review' && <button className="settings-button" aria-expanded={settingsOpen} aria-controls="studio-settings" onClick={() => setSettingsOpen(!settingsOpen)}>Run settings</button>}<GlossaryButton /><JobsPanel /></span>
+        <span className="headtools"><SetupMenu onOpenPlan={onImport} onConnect={onConnect} connectLabel={nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}
+          onSettings={() => { if (tab !== 'review') navigate('plan'); setSettingsOpen(true); }}
+          exports={exportsNode} jobs={<JobsPanel />} glossary={<GlossaryButton />} library={<LibraryPanel />} running={jobsLive} /></span>
       </header>
       {!(tab === 'review' && view === 'plan') && <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>}
         {tab === 'review' && (
@@ -821,15 +842,6 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                   extra={[{ label: `replay day (Replay, time-lapse)`, done, progress: duration ? (st?.t_s ?? 0) / duration : 0 }]} />}
               </details>
             )}
-            <div className="exports" id="exports">
-              <span className="muted">Export</span>
-              <button disabled={!model} title={!model ? READY_RUNSET : 'every design-question number with readable labels and units, plus gaze rows when computed'} onClick={() => model && saveText(`${plan.id}-design-metrics.csv`, () => designReportCsv(model, gazeOut, plan))}>design metrics CSV</button>
-              <details className="rawexports"><summary>raw data (exact numbers)</summary>
-              <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && saveText(`${plan.id}-runset-${set.seeds.length}days.csv`, () => runSetCsv(set.summary!))}>all simulated days, exact CSV</button>
-              <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && saveText(`${plan.id}-design-metrics-exact.csv`, () => designCsv(model))}>design metrics, exact CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-summary-metrics.csv`, () => summaryCsv(rec))}>summary metrics CSV</button>
-              </details>
-            </div>
           </div>
         </main>
       )}
@@ -927,21 +939,6 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             {dim === '3d' ? <p className="sub navhint">{view === 'gaze' ? 'First person: pick a person from the list or click one in the plan inset; the Replay clock below sets the moment' : '3D: orbit / pan / zoom; click in 2D for numbers'}</p>
               : <p className="sub navhint">plan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or <button className="ghost inline" onClick={wholePlan}>Fit plan</button> = fit · click a pin, door, circle or room for details</p>}
             {(view === 'replay' || (q !== null && showPeople) || (view === 'gaze' && dim === '3d')) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
-            <div className="exports" id="exports">
-              <span className="muted">Export</span>
-              <button disabled={!model} title={!model ? READY_RUNSET : 'every design-question number with readable labels and units, plus gaze rows when computed'} onClick={() => model && saveText(`${plan.id}-design-metrics.csv`, () => designReportCsv(model, gazeOut, plan))}>design metrics CSV</button>
-              <button disabled={!summaryReady} title={!summaryReady ? 'available when the results are in' : 'the current view as one image: the plan, what it shows and the findings'} onClick={() => exportSummary()}>Export summary PNG</button>
-              <details className="rawexports"><summary>raw data (exact numbers)</summary>
-              <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && saveText(`${plan.id}-runset-${set.seeds.length}days.csv`, () => runSetCsv(set.summary!))}>all simulated days, exact CSV</button>
-              <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && saveText(`${plan.id}-design-metrics-exact.csv`, () => designCsv(model))}>design metrics, exact CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-summary-metrics.csv`, () => summaryCsv(rec))}>summary metrics CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-space.csv`, () => perSpaceCsv(rec))}>per-space CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-role.csv`, () => perRoleCsv(rec))}>per-role CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-run-record.json`, () => JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
-              <button disabled={!session.record||session.state.phase!=='done'} title="Plan, settings, native connector geometry and original events; restore requires this exact build and identical regenerated evidence" onClick={()=>saveText(`${session.record!.run_id}-replay-evidence.json`,()=>exportReplayArtifact(captureReplayArtifact(session)),'application/json')}>replay evidence JSON</button>
-              </details>
-              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
-            </div>
           </div>
           <div className="right" ref={rail}>
             {view === 'replay' && <PixelGuide context="replay" onNavigate={navigate} />}
@@ -992,7 +989,6 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
           </div>
         </main>
       )}
-      <footer className="libfoot muted" data-testid="library-footer"><LibraryPanel /></footer>
       <Toasts />
     </div>
   );
