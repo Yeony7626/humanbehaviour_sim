@@ -81,6 +81,7 @@ import { canonicalJson } from '@behavior-sim/sim-core';
 import './app.css';
 import { JobsPanel, useJobs } from './JobsPanel';
 import { SetupMenu } from './SetupMenu';
+import { mapView, parsePlace, placeQuery, type Place, type Where } from './places';
 import { jobs, minText, workOf } from './jobs';
 import { abStore, deskCount, planPair, shortPlan } from '../ab/abStore';
 import { trackGaze } from '../gaze/store';
@@ -142,7 +143,10 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const [set, setSet] = useState<SeedSet | null>(null);
   const [, setTick] = useState(0);
   // The quiet plan-first front door is the first view (owner 2026-11-03): `?panel=plan` or no panel at all.
-  const [view, setView] = useState<Tab>(() => { const p = new URLSearchParams(window.location.search).get('panel'); return p === 'replay' || p === 'flow' || p === 'gaze' ? p : !p || p === 'plan' ? 'plan' : 'diagnosis'; });
+  // Three places (owner 2026-11-03): old `?panel=` values land through aliases. A compare link without a partner falls back
+  // to a move once the pair is known (see `go`); What-if opens once it has loaded.
+  const [where, setWhere] = useState<Where>(() => parsePlace(window.location.search, true));
+  const [view, setView] = useState<Tab>(() => (where.place === 'maps' && where.map ? mapView(where.map).view : 'plan'));
   const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
   const [showPeople, setShowPeople] = useState(false);
   const [showPins, setShowPins] = useState(false);
@@ -558,13 +562,29 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     }
     setView(k);
   };
-  const navigate = (target: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif') => {
-    setTab(target === 'ab' ? 'ab' : 'review');
-    if (target !== 'ab') goTab(target);
-    const url = new URL(window.location.href);
-    url.searchParams.set('panel', target);
+  /** Go to a place (navigation design 2026-11-03): drives the existing view / tab state and writes `?panel` / `?map` /
+   *  `?change`. A place change without a map opens that place's front (the gallery for Maps). */
+  const goPlace = (w: Partial<Where>) => {
+    const next: Where = { ...where, ...w };
+    if (w.place && w.place !== where.place && w.map === undefined) next.map = null;
+    if (next.change === 'compare' && !pair) next.change = 'move';
+    setWhere(next);
+    if (next.place === 'change' && next.change === 'compare') setTab('ab');
+    else {
+      setTab('review');
+      if (next.place === 'read') goTab('plan');
+      else if (next.place === 'maps') goTab(next.map ? mapView(next.map).view : 'plan');
+      else if (whatIf) goTab('whatif');
+    }
+    const url = new URL(window.location.href), qy = placeQuery(next);
+    url.searchParams.set('panel', qy.panel);
+    for (const k of ['map', 'change'] as const) { const v = qy[k]; if (v) url.searchParams.set(k, v); else url.searchParams.delete(k); }
     window.history.replaceState({}, '', url);
   };
+  /** Old targets (guide, landing, quiet plan) land in their place through the same aliases as old links. */
+  const navigate = (target: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif') => goPlace(parsePlace(`?panel=${target}`, !!pair));
+  // Try a change opens What-if once it has loaded (an old `?panel=whatif` link arrives before it has).
+  useEffect(() => { if (whatIf && tab === 'review' && where.place === 'change' && view !== 'whatif') goTab('whatif'); }, [whatIf]); // eslint-disable-line react-hooks/exhaustive-deps
   const focusProblem = (id: string) => {
     setDiagSel(id); setDiagLevel(null);
     const p = diagPins.find((x) => x.id === id);
@@ -715,14 +735,14 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
     </div>
   ) : <span className="muted">available when a plan is open</span>;
-  const navTabs: { key: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif'; label: ReactNode; on: boolean; title: string; disabled?: boolean; testid?: string }[] = [
-    { key: 'plan', label: 'Plan', on: onReview && view === 'plan', title: VIEW_ANSWERS.plan, testid: 'tab-plan' },
-    { key: 'diagnosis', label: 'Design review', on: onReview && (isDiag || q !== null), title: VIEW_ANSWERS.diagnosis, testid: 'tab-diagnosis' },
-    { key: 'flow', label: 'Movement', on: onReview && view === 'flow', title: 'Where and which way people walk: flow lines, door counts, presence heat, walker trails, day time-lapse' },
-    { key: 'gaze', label: <>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, on: onReview && view === 'gaze', title: 'Where eyes land (floor and walls with heights) and who is seen by passers' },
-    { key: 'replay', label: 'Replay', on: onReview && view === 'replay', title: VIEW_ANSWERS.replay },
-    { key: 'ab', label: <>Compare{abRunning && <span className="badge">running</span>}</>, on: tab === 'ab', title: 'Compare this plan with another option on the same people and day' },
-    { key: 'whatif', label: 'What-if', on: onReview && view === 'whatif', title: 'Add or change a wall, partition, screen or furniture and see its effect', disabled: !whatIf },
+  // Three places (owner 2026-11-03): the active one follows what is shown, so views reached from inside (a finding's
+  // pick, the guide) still light the right tab.
+  const activePlace: Place = tab === 'ab' || view === 'whatif' ? 'change'
+    : view === 'flow' || view === 'gaze' || view === 'replay' || q !== null ? 'maps' : where.place;
+  const navTabs: { key: Place; label: ReactNode; title: string; testid: string }[] = [
+    { key: 'read', label: 'What the plan does', title: 'The plan with what stands out, and the findings in design words', testid: 'tab-read' },
+    { key: 'maps', label: <>Maps{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, title: 'Every map of this plan, named by the question it answers', testid: 'tab-maps' },
+    { key: 'change', label: <>Try a change{abRunning && <span className="badge">running</span>}</>, title: 'Try a move from a finding, compare with another option, or draw your own change', testid: 'tab-change' },
   ];
   const detailsTabs = q !== null && (
     <div className="layerbar detailsbar">
@@ -741,13 +761,13 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       <header className="top">
         <button className="studio-brand" onClick={onHome} aria-label="behavior-sim home"><span className="brand-pixel" aria-hidden="true" />behavior-sim<span className="brand-period">.</span></button>
         <nav className="studio-nav" role="tablist" aria-label="mode">
-          {navTabs.map((t) => <button key={t.key} role="tab" aria-selected={t.on} className={t.on ? 'on' : ''} title={t.title} disabled={t.disabled} data-testid={t.testid} onClick={() => navigate(t.key)}>{t.label}</button>)}
+          {navTabs.map((t) => { const on = activePlace === t.key; return <button key={t.key} role="tab" aria-selected={on} className={on ? 'on' : ''} title={t.title} data-testid={t.testid} onClick={() => goPlace({ place: t.key, map: null })}>{t.label}</button>; })}
         </nav>
         <span className="headtools"><SetupMenu onOpenPlan={onImport} onConnect={onConnect} connectLabel={nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}
           onSettings={() => { if (tab !== 'review') navigate('plan'); setSettingsOpen(true); }}
           exports={exportsNode} jobs={<JobsPanel />} glossary={<GlossaryButton />} library={<LibraryPanel />} running={jobsLive} /></span>
       </header>
-      {!(tab === 'review' && view === 'plan') && <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>}
+      {activePlace !== 'read' && <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>}
         {tab === 'review' && (
           <div id="studio-settings" className="runbar run-settings" role="region" aria-label="Plan and simulation settings" hidden={!settingsOpen}>
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
