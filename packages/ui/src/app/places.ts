@@ -54,6 +54,9 @@ const MAP_VIEW: Record<MapId, MapViewSpec> = {
   walk: { view: 'flow' }, doors: { view: 'flow', callouts: true }, stay: { view: 'plan', layer: 'stay' },
   crowded: { view: 'replay', field: 'los', peak: true }, see: { view: 'gaze' }, day: { view: 'plan', story: true }, play: { view: 'replay' },
 };
+/** The question tables (office programme: 1 core & vertical, 2 circulation sizing, 3 amenity & programme, 4 collaboration)
+ *  folded under "numbers" in each open map. */
+export const MAP_QUESTIONS: Record<MapId, (1 | 2 | 3 | 4)[]> = { walk: [1, 3], doors: [2], stay: [3], crowded: [2, 3], see: [4], day: [], play: [] };
 /** The existing App view a map opens. */
 export const mapView = (id: MapId): MapViewSpec => MAP_VIEW[id];
 

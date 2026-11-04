@@ -81,7 +81,8 @@ import { canonicalJson } from '@behavior-sim/sim-core';
 import './app.css';
 import { JobsPanel, useJobs } from './JobsPanel';
 import { SetupMenu } from './SetupMenu';
-import { MAP_CARDS, mapForProblem, mapView, mergeModelNotes, noteToProblem, parsePlace, placeQuery, type Place, type Where } from './places';
+import { MAP_CARDS, MAP_QUESTIONS, mapForProblem, mapView, mergeModelNotes, noteToProblem, parsePlace, placeQuery, type MapId, type Place, type Where } from './places';
+import { MapsGallery } from './MapsGallery';
 import { jobs, minText, workOf } from './jobs';
 import { abStore, deskCount, planPair, shortPlan } from '../ab/abStore';
 import { trackGaze } from '../gaze/store';
@@ -574,7 +575,16 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     else {
       setTab('review');
       if (next.place === 'read') goTab('plan');
-      else if (next.place === 'maps') goTab(next.map ? mapView(next.map).view : 'plan');
+      else if (next.place === 'maps') {
+        const mv = next.map ? mapView(next.map) : null;
+        goTab(mv ? mv.view : 'plan');
+        if (mv?.field) setL({ field: mv.field });
+        // "Crowded at the busiest hour": the replay clock goes to the moment with most people on the floor.
+        if (mv?.peak && session) {
+          const best = session.series.reduce<readonly [number, number] | null>((b, s) => { const n = s.byState.reduce((a, c) => a + c, 0); return !b || n > b[1] ? [s.t_s, n] : b; }, null);
+          if (best) void session.replay.seek(best[0]);
+        }
+      }
       else if (whatIf) goTab('whatif');
     }
     const url = new URL(window.location.href), qy = placeQuery(next);
@@ -741,24 +751,29 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const activePlace: Place = tab === 'ab' || view === 'whatif' ? 'change' : isDiag ? 'read'
     : view === 'flow' || view === 'gaze' || view === 'replay' || q !== null ? 'maps' : where.place;
   // One model-notes line under the findings: the quiet plan's notes and the findings' artefact notes.
+  // Maps: which findings use each card, and the open map's title (a view reached from inside names its own card).
+  const mapsUsedBy = Object.fromEntries(MAP_CARDS.map((c) => [c.id, (diagSide?.diag.problems ?? []).filter((p) => mapForProblem(p.kind) === c.id).map((p) => p.rank)])) as Record<MapId, number[]>;
+  const openMapId: MapId | null = where.map ?? (view === 'flow' ? 'walk' : view === 'gaze' ? 'see' : view === 'replay' ? 'play' : null);
+  const openMapTitle = openMapId ? MAP_CARDS.find((c) => c.id === openMapId)!.title : q !== null ? `${QUESTIONS[q].title}: numbers` : '';
   const modelNotes = mergeModelNotes(quietNotes, findings.filter((f) => f.artefact).map((f) => f.text.split(/[.;:]/)[0].trim()));
   const navTabs: { key: Place; label: ReactNode; title: string; testid: string }[] = [
     { key: 'read', label: 'What the plan does', title: 'The plan with what stands out, and the findings in design words', testid: 'tab-read' },
     { key: 'maps', label: <>Maps{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, title: 'Every map of this plan, named by the question it answers', testid: 'tab-maps' },
     { key: 'change', label: <>Try a change{abRunning && <span className="badge">running</span>}</>, title: 'Try a move from a finding, compare with another option, or draw your own change', testid: 'tab-change' },
   ];
-  const detailsTabs = q !== null && (
-    <div className="layerbar detailsbar">
-      <button className="ghost" onClick={() => goTab('diagnosis')} data-testid="back-diagnosis">← Plan diagnosis</button>
-      <span className="muted">Details: metric tables</span>
-      <div className="seg small" role="tablist" aria-label="metric tables">
-        {([1, 2, 3, 4] as Question[]).map((k) => {
-          const off = k !== 1 && !model;
-          return <button role="tab" aria-selected={view === k} key={pulseTab?.q === k ? `${k}-${pulseTab.key}` : k} className={`${view === k ? 'on' : ''}${pulseTab?.q === k ? ' pulse' : ''}`} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{k} · {QUESTIONS[k].title}{off && <span className="why"> (after the simulation)</span>}</button>;
-        })}
+  // The numbers behind an open map (navigation design 2026-11-03): its question tables, folded; a table opens in place and
+  // the crumb or "back to the map" returns.
+  const numberQs: Question[] = q !== null ? [q] : openMapId ? MAP_QUESTIONS[openMapId] : [];
+  const detailsTabs = activePlace === 'maps' && numberQs.length > 0 && (
+    <details className="numbers" data-testid="numbers-fold" open={q !== null || undefined}>
+      <summary>numbers</summary>
+      <div className="seg small" role="group" aria-label="metric tables">
+        {numberQs.map((k) => { const off = k !== 1 && !model; return <button key={k} aria-pressed={view === k} className={view === k ? 'on' : ''} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{QUESTIONS[k].title}{off && <span className="why"> (after the simulation)</span>}</button>; })}
+        {q !== null && where.map && <button className="ghost" onClick={() => goPlace({ place: 'maps', map: where.map })}>← back to the map</button>}
       </div>
-    </div>
+    </details>
   );
+
   return (
     <div className="app">
       <header className="top">
@@ -874,6 +889,21 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
           </div>
         </main>
       )}
+      {/* Maps (owner 2026-11-03): the gallery, or the open map under a crumb back to it. */}
+      {tab === 'review' && activePlace === 'maps' && (where.map === null && view === 'plan'
+        ? <MapsGallery ready={simulated} gazeReady={!!gazeOut} usedBy={mapsUsedBy} onOpen={(m) => goPlace({ place: 'maps', map: m })} />
+        : <div className="mapcrumb"><button className="ghost" onClick={() => goPlace({ place: 'maps', map: null })} data-testid="all-maps">← all maps</button><h2>{openMapTitle}</h2></div>)}
+      {tab === 'review' && session && plan && activePlace === 'maps' && view === 'plan' && where.map !== null && (
+        <QuietPlan key={where.map} session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
+          gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
+          layer={mapView(where.map).layer ?? 'off'} showLayers={false} openStory={mapView(where.map).story}
+          onSee={(ts) => { void session.replay.seek(ts); goPlace({ place: 'maps', map: 'play' }); }}
+          onChange={(room) => {
+            if (!whatIf) { toast('What-if opens as soon as the plan has loaded'); return; }
+            setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
+            goPlace({ place: 'change', change: 'draw' });
+          }} />
+      )}
       {tab === 'review' && session && plan && !isDiag && view !== 'plan' && (
         <main className={`run${view === 'replay' ? ' replay-studio' : ''}`}>
           <div className="left" ref={leftCol}>
@@ -977,7 +1007,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             {view === 'gaze' && gazeRun && <GazeRail run={gazeRun} out={gazeOut} plan={plan} levels={levels} runSetSeeds={set?.seeds ?? []} />}
             {view === 'whatif' && whatIf && <WhatIfRail ctl={whatIf} runSetSeeds={set?.seeds ?? []} onComputeBase={computeGaze} estimate={gazeEst}
               baseSet={set?.seeds.length ? { seeds: set.seeds, quick_seed: set.seeds[0] } : null} onDiagnosis={() => goTab('diagnosis')} baseRecords={set?.model?.records ?? []} />}
-            {model && !publicStudyScenario && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
+            {model && !publicStudyScenario && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} heading={activePlace === 'maps' ? 'What this map shows' : undefined} />}
             {model && q !== null && <QuestionPanel model={model} q={q} tier={tier} waiting={waiting} />}
             {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds} simulated days follow.`}</p>}
             <details className="drawer" ref={drawer} onToggle={(e) => {

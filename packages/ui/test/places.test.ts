@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_CARDS, mapForProblem, mapView, parsePlace, placeQuery } from '../src/app/places';
+import { MAP_CARDS, MAP_QUESTIONS, mapForProblem, mapView, parsePlace, placeQuery } from '../src/app/places';
 
 describe('parsePlace: three places, old ?panel values as aliases', () => {
   const cases: [string, boolean, string, string | null, string][] = [
@@ -48,6 +48,9 @@ describe('map cards', () => {
     expect(mapForProblem('rooms')).toBe('stay');
     expect(mapForProblem('exposed')).toBe('see');
     expect(mapForProblem('unknown-kind')).toBeNull();
+  });
+  it('each map folds the question tables that back it up', () => {
+    expect(MAP_QUESTIONS).toEqual({ walk: [1, 3], doors: [2], stay: [3], crowded: [2, 3], see: [4], day: [], play: [] });
   });
   it('each map opens an existing view', () => {
     expect(mapView('crowded')).toEqual({ view: 'replay', field: 'los', peak: true });

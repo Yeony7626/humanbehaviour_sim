@@ -106,7 +106,7 @@ function CardList({ fs, selected, onSelect, byQuestion, total, provisional, mode
 /** Findings rail (P6 review round 1, A4 / V3): the active question's findings first, the rest folded under "Other
  *  questions"; each card keeps its rank over all questions. `q` null (Flow, Replay) lists every finding by rank, folded
  *  under a collapsed "Design findings (n)" (R2F6b). The App keeps the selected card at the top of the rail (R2F7c). */
-export function FindingsPanel({ model, findings, selected, onSelect, q, collapsed, tier, waiting = WAITING }: { model: DesignModel; findings: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; q: Question | null; collapsed?: boolean;
+export function FindingsPanel({ model, findings, selected, onSelect, q, collapsed, tier, waiting = WAITING, heading }: { heading?: string; model: DesignModel; findings: readonly Finding[]; selected: string | null; onSelect: (f: Finding) => void; q: Question | null; collapsed?: boolean;
   /** Result tier (owner decision 2026-10-20); undefined = the full set (A/B, tests). */ tier?: Tier; waiting?: string }) {
   const prov = tier === 'quick';
   const [all, setAll] = useState(false);
@@ -114,7 +114,7 @@ export function FindingsPanel({ model, findings, selected, onSelect, q, collapse
   const mine = flat ? findings : findings.filter((f) => f.q === q), rest = flat ? [] : findings.filter((f) => f.q !== q);
   if (collapsed) return (
     <details className="panel findings folded">
-      <summary>Design findings ({findings.filter((f) => !f.artefact).length}{findings.some((f) => f.artefact) ? ` + ${findings.filter((f) => f.artefact).length} model notes` : ''})</summary>
+      <summary>{heading ?? 'Design findings'} ({findings.filter((f) => !f.artefact).length}{findings.some((f) => f.artefact) ? ` + ${findings.filter((f) => f.artefact).length} model notes` : ''})</summary>
       <p className="hint">{FINDING_HINT}</p>
       <p className="sub">{tierNoteOf(model, tier, waiting)}</p>
       <CardList fs={findings} selected={selected} onSelect={onSelect} provisional={prov} model={model} />
