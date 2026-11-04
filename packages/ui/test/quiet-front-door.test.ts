@@ -47,6 +47,7 @@ describe('quiet front door', () => {
     expect(pencilNotes(plan, day, events, 'L0', 3)).toEqual([{ room: 'b', kind: 2, people: 2, text: 'busiest 7–8, at most 2 of 10 places', sub: '2 visits by 2 people' }]);
     // A stay ends at t and another starts at t: never both at once.
     expect(peakOf([{ t0: 0, t1: 10 }, { t0: 10, t1: 20 }]).peak).toBe(1);
+    expect(peakOf([{ t0: 5, t1: 5 }])).toEqual({ peak: 1, peak_t: 5 }); // a zero-length stay still counts
     const lv = stayLevels(plan, day, 'L0');
     expect([...lv.values()].every((v) => v >= 1 && v <= 4)).toBe(true);
     expect(lv.get('c')).toBe(Math.min(...lv.values()));

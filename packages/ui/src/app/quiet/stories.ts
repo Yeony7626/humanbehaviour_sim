@@ -79,7 +79,8 @@ export interface StoryCtx {
 /** A wait this long gets its own line (shorter door-token waits only count towards "waiting"). */
 const WAIT_LINE_S = 5;
 const ROLE_NAME: Record<Role, string> = { occupant: 'Occupant', visitor: 'Visitor', staff: 'Staff' };
-export const roleName = (r?: Role) => (r ? ROLE_NAME[r] : 'Person');
+/** "Person 0 · Occupant"; "Person 0" for a scripted person without a role. */
+export const personName = (id: number, r?: Role) => (r ? `Person ${id} · ${ROLE_NAME[r]}` : `Person ${id}`);
 
 /** A room in a sentence: "PO-EN-N1 (private office)", "Women's WC", "Coffee Bar". */
 export function prose(plan: Plan, id: string): string {

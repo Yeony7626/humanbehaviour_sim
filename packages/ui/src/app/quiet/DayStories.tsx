@@ -8,7 +8,7 @@ import { QUIET, withAlpha } from '../../view/theme';
 import { fitView, levelBox, toScreen, type View } from '../../view/transform';
 import { howLong } from './derive';
 import { paintQuietPlan, polyPath } from './draw';
-import { cameTo, dayStory, prose, roleName, type LineKind, type Story, type StoryCtx } from './stories';
+import { cameTo, dayStory, personName, prose, type LineKind, type Story, type StoryCtx } from './stories';
 
 const STAY_KINDS = new Set<LineKind>(['wc', 'cafe', 'print', 'lunch', 'meeting', 'visit', 'stay']);
 const dotClass = (k: LineKind) => (STAY_KINDS.has(k) ? 'k-stay' : k === 'wait' || k === 'chance' || k === 'planned' ? 'k-other' : 'k-own');
@@ -30,14 +30,14 @@ export function DayStories({ ctx, room, person, notes, level, onPick, onClose }:
         <nav className="qs-people" aria-label="people">
           {list.map((x) => (
             <button key={x.id} className={x.id === s?.id ? 'on' : ''} aria-current={x.id === s?.id} onClick={() => onPick(x.id)}>
-              <b>Person {x.id} · {roleName(x.role)}</b><span>{x.desk ? prose(ctx.plan, x.desk.room) : 'no desk'} · {x.hook}</span>
+              <b>{personName(x.id, x.role)}</b><span>{x.desk ? prose(ctx.plan, x.desk.room) : 'no desk'} · {x.hook}</span>
             </button>
           ))}
           {!list.length && <p className="sub">Nobody stayed here this day.</p>}
         </nav>
         {s && (
           <article className="qs-story" data-testid="day-story">
-            <div className="qs-title"><h3>Person {s.id} · {roleName(s.role)}</h3><span className="sub">{s.desk ? `desk: ${prose(ctx.plan, s.desk.room)}` : 'no desk'}</span></div>
+            <div className="qs-title"><h3>{personName(s.id, s.role)}</h3><span className="sub">{s.desk ? `desk: ${prose(ctx.plan, s.desk.room)}` : 'no desk'}</span></div>
             <div className="qs-nums">
               <div><b>{s.walked_m} m</b>walked</div><div><b>{s.trips}</b>trips</div><div><b>{howLong(s.waited_s)}</b>waiting</div>
               <div><b>{s.chance}</b>chance meetings</div><div><b>{s.planned}</b>planned</div>

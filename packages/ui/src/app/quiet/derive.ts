@@ -75,9 +75,10 @@ export function throughPasses(plan: Plan, events: readonly EventRecord[]): { byR
   return { byRoom, byPerson };
 }
 
-/** Most intervals open at once and when first reached; one closing at t frees its place before one opening at t. */
+/** Most intervals open at once and when first reached; one closing at t frees its place before one opening at t. A
+ *  zero-length stay still counts at its instant. */
 export function peakOf(iv: readonly { t0: number; t1: number }[]): { peak: number; peak_t: number } {
-  const ev = iv.flatMap((s) => [[s.t0, 1], [s.t1, -1]] as [number, number][]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const ev = iv.flatMap((s) => [[s.t0, 1], [Math.max(s.t1, s.t0 + 1e-6), -1]] as [number, number][]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let n = 0, peak = 0, peak_t = 0;
   for (const [t, d] of ev) { n += d; if (n > peak) { peak = n; peak_t = t; } }
   return { peak, peak_t };
