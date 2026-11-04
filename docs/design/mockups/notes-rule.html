@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pencil Note Rule</title>
+<style>
+  :root { --ink:#2b2f2a; --ink2:#7a7f74; --paper:#fbfaf7; --line:#e4e2db; --wall:#3a3d38; --pencil:#5d6470; --ochre:#c28a3a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { max-width:1360px; margin:0 auto; padding:22px 24px 40px; }
+  h1 { font-size:22px; margin:0 0 4px; font-weight:600; }
+  .lead { color:var(--ink2); margin:0 0 14px; max-width:980px; }
+  .kinds { display:flex; gap:22px; flex-wrap:wrap; font-size:13px; color:var(--ink2); margin-bottom:18px; }
+  .kinds b { color:var(--ink); }
+  .big { display:grid; grid-template-columns: 1fr 380px; gap:26px; align-items:start; background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:22px; }
+  .big svg { width:100%; height:auto; display:block; }
+  .tag { font-size:12px; color:var(--ink2); margin-bottom:8px; }
+  ol.notes { list-style:none; padding:0; margin:0; }
+  ol.notes li { display:grid; grid-template-columns: 26px 1fr; gap:8px; margin-bottom:14px; }
+  ol.notes .n { width:22px; height:22px; border-radius:50%; border:1.5px solid var(--pencil); color:var(--pencil); font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:2px; }
+  ol.notes .t { font:15px/1.35 'Segoe Print', 'Bradley Hand', cursive; color:var(--pencil); }
+  ol.notes .s { font-size:12px; color:var(--ink2); margin-top:2px; }
+  ol.notes .m { font-size:12px; color:#8a5d0a; }
+  .three { display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; }
+  .col { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .col h3 { margin:0 0 2px; font-size:15px; }
+  .col .p { font-size:12px; color:var(--ink2); margin-bottom:8px; }
+  .col svg { width:100%; height:auto; display:block; }
+  .col ol.notes .t { font-size:13px; }
+  .cmp { display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin:8px 0 10px; font-size:12px; }
+  .cmp div { border-radius:6px; padding:6px 8px; background:#f3f2ee; color:var(--ink2); }
+  .cmp div.on { background:#2b2f2a; color:#fff; }
+  .cmp b { font-size:16px; display:block; }
+  .fine { font-size:12px; color:var(--ink2); }
+  @media (max-width: 1000px) { .big, .three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pencil notes: which ones appear</h1>
+  <p class="lead">Your rule, "four kinds, scaled by people", applied to three real simulated days of ARCH540 A (seed 1). A note says what happened, never a grade. At most five, one per room, the ones involving the most people first. Thresholds grow with the number of people on the floor.</p>
+  <div class="kinds"><span><b>1</b> walked through, not stayed in</span><span><b>2</b> shared room at its busiest</span><span><b>3</b> uneven pair of same-kind rooms</span><span><b>4</b> a wait over 60 s</span></div>
+  <div class="big" id="big"></div>
+  <div class="three" id="three"></div>
+  <p class="fine" style="margin-top:14px">"Fixed counts" = the session's first proposal (100 crossings, 50 visits). "Scaled" = 1 crossing per person, 0.5 visits per person (my suggested values, marked as assumptions). No wait reached 60 s on any day (longest: 27 s, 29 s, 35 s, all at the lifts), so kind 4 never appears here. "At most … at once" counts people actually present, not the 15-minute samples.</p>
+</main>
+<script src="seagram-a.js"></script>
+<script src="notes-data.js"></script>
+<script type="module">
+import { rooms, walls, bbox, centroid } from './shared.js';
+const PAD = 1, X = (x) => x - bbox.x0 + PAD, Y = (y) => bbox.y1 - y + PAD, VW = bbox.w + 2 * PAD, VH = bbox.h + 2 * PAD;
+const pts = (poly) => poly.map(([x, y]) => `${X(x).toFixed(2)},${Y(y).toFixed(2)}`).join(' ');
+const byId = new Map(window.SEAGRAM.rooms.map((r) => [r.id, r]));
+const wallsSvg = walls.map((w) => `<line x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke="var(--wall)" stroke-width="${w.ext ? 0.28 : 0.1}"/>`).join('');
+function plan(notes, r = 1.25) {
+  const hit = new Set(notes.map((n) => n.room));
+  let s = rooms.map((rm) => `<polygon points="${pts(rm.poly)}" fill="${hit.has(rm.id) ? 'rgba(194,138,58,.16)' : '#fff'}"/>`).join('') + wallsSvg;
+  notes.forEach((n, i) => {
+    const rm = byId.get(n.room); if (!rm) return;
+    const [cx, cy] = centroid(rm.poly);
+    s += `<circle cx="${X(cx)}" cy="${Y(cy)}" r="${r}" fill="#fff" stroke="#5d6470" stroke-width="0.18"/><text x="${X(cx)}" y="${Y(cy) + r * 0.38}" font-size="${r * 1.1}" font-weight="700" fill="#5d6470" text-anchor="middle" font-family="Segoe UI">${i + 1}</text>`;
+  });
+  return `<svg viewBox="0 0 ${VW} ${VH}">${s}</svg>`;
+}
+const short = (name) => name.replace(/^Proposed /, '');
+const list = (notes) => `<ol class="notes">${notes.map((n, i) => {
+  const [main, model] = n.sub.split(' · model note: ');
+  return `<li><span class="n">${i + 1}</span><span><span class="t">${short(n.name)}: ${n.text}</span><div class="s">${main}</div>${model ? `<div class="m">model note: ${model}</div>` : ''}</span></li>`;
+}).join('')}</ol>`;
+const N = window.NOTES;
+const full = N.full;
+document.getElementById('big').innerHTML = `<div>${plan(full.scaled)}</div><div><div class="tag">${full.label} · ${full.people} people on the floor</div>${list(full.scaled)}</div>`;
+document.getElementById('three').innerHTML = ['quiet', 'busy', 'full'].map((k) => {
+  const d = N[k];
+  return `<div class="col"><h3>${d.label}</h3><div class="p">${d.people} people · thresholds: ${d.people} crossings, ${Math.round(d.people * 0.5)} visits</div>
+    <div class="cmp"><div>fixed counts<b>${d.fixed.length} note${d.fixed.length === 1 ? '' : 's'}</b></div><div class="on">scaled by people<b>${d.scaled.length} notes</b></div></div>
+    ${plan(d.scaled, 1.6)}${list(d.scaled)}</div>`;
+}).join('');
+</script>
+</body>
+</html>
