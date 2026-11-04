@@ -113,6 +113,12 @@ Top level
 - `service_time: { dist: "const"|"exp"|"lognormal", mean_s: number, sd_s?: number }` (req)
 - `queue_zone: string` (opt; a zone tagged `queue-line`; default: a 1.0 m-wide strip 6 m long behind the counter, **A**) · `queue_capacity: integer` (opt)
 
+**Washroom use and fixtures** (owner 2026-11-03, model fixes; behaviour §9.1 C5). Two optional fields, kept as stated (the §1.3 rule 13 pattern), so every existing file keeps its `plan.hash` and `walkHash`:
+- `rooms[].wc_use: "women"|"men"|"all"` — only on a `wc` room, else `E_WC_USE`. Read through the derived view `wcUse(room)` (`sim-core/src/plan/fixtures.ts`): the stated value; else from the `label`, case-insensitive: `women|woman|ladies|female` → `"women"`, else `\bmen\b|\bman\b|gents|\bmale\b` → `"men"`, else `"all"` (**A**; ARCH540 "Proposed Women's Room" → women, "Proposed Men's Room" → men; `office-floor` "WC", "Washroom" → all).
+- `targets[].fixture: "wc"|"urinal"|"lavatory"|"drink"|"microwave"` — only on a target of type `equipment`; `wc` / `urinal` / `lavatory` only in a `wc` room, `drink` / `microwave` only in a `cafe-kitchen` room; else `E_FIXTURE`. One fixture serves one person at a time.
+- Fixtures are drawn objects. Nothing is generated where the plan draws none (owner 2026-11-03, Q5). Stated `service_points[]` keep their counter rule; fixtures are grouped by the derived view `fixtureGroups(plan)` (§9.1 C5), never written into `service_points`.
+- `placesOf` (§1.2 "Places of a destination space") also covers a `wc` room with no `wc` / `urinal` fixture: n = max(1, ⌊area ÷ 5⌋) lattice points (`place_m2` 5 m², **A**: the library's WC ceiling, "one fixture per 5–10 m²"), type `equipment`, standing. Derived only; no plan or walk hash changes.
+
 `vertical_links[]`
 - `type: "stair"|"elevator"` (req)
 - `stops[]: { level: string, point: [x,y], zone?: string }` (req; exactly 2 for a stair, ≥ 2 for an elevator; every `point` must lie inside a room on its level — "located on both levels". Exception (decisions.md 2026-10-17): on a plan with no `"ground"` level a stair or elevator may have **one** stop — the link continues to floors outside the plan; a one-stop stair takes `rise_m` from `stair.rise_m`, else the stop level's `floor_to_floor_m`, else `E_LINK`. On a plan with a ground level a one-stop link is still `E_LINK`; owner 2026-10-22, D1–D10, step 1: read "ground level" as "grade level" here, identical for every existing file)
@@ -252,6 +258,12 @@ Populations per programme replace this in step 4 (D7). Step 2 only moves the val
 
 ### 2.5 `occupancy` (§8)
 `{ density_source: "necb2020" (T9), schedules: { [tag]: { weekday: number[24], saturday: number[24], sunday: number[24] } } (NECB A/C/B/G/H defaults, T9; DOE office alternate T7), office_reshape: {peak_hours: [14,16], mon: 1.05, fri: 0.85} (T14; `mon` / `fri` applied by `scenario.weekday`, §8; `peak_hours` not built in v1, deferred to P7 calibration), k_meas: {default: 0.41, peak: 0.68} (S15) | {cellular: 0.55, open: 0.8} (T14 alternative) | {default: 0.34, peak: 0.60} (hybrid alternative with its day multipliers, selected by `scenario.hybrid`, §2.4, §2.1 `hybrid`), k_user: {[room_id]: number} (default 1.0), desk_policy: "assigned"|"hot-desk" (default "assigned"; which desk an office-anchor occupant takes, §8, §2.1 `desk.hot_desk_score`; owner 2026-10-20), ceiling_source: "ashrae62.1" (T5), import?: { format: "energyplus", peak_people_per_m2, fractions: number[24] | number[8760] } }`.
+
+(owner 2026-11-03, model fixes; §9.1) **New run-config fields.** All four are **optional overrides, kept as stated**: `resolveConfig` writes one only when the partial config states it (the §1.3 rule 13 and §2.6 `library_hash` pattern). Otherwise the sim reads the built-in library's value (§2.6 rule 2), which `build_hash` covers. So no existing `resolveConfig` output or `config.hash` changes, for any preset (the office and mixed-use pins, the robustness variants and the ramp and vertical control pins included), and run identity stays complete. The three `parameters` values are library Vals on the office entry (§11.5), with the provenance shown:
+- `parameters.meeting.per_person_day` = 1 meeting attended per office occupant who comes in, per day (**A**). It is the library record `meeting_visits_per_day`, which the diagnosis ranking already assumes (`office.ts`, "the generator books meetings per floor (S16)"); the record keeps its id, value and provenance and gains `read_by` `sim`, `config`. S16's unit was not recorded in the brief; the owner accepted this default (2026-11-03, Q1). Diagnosis keeps reading the library record in this amendment.
+- `parameters.wc = { women_share: 0.5, women_factor: 1.22, urinal_share: 0.57, urinal_s: 45 }`. `women_share`: VBBL 2019 / NBC 3.7.2.2.(1), equal division when unknown (WK1 WK2 [v]). `women_factor`: T17 [v], read as a women's-use visit = `dwell_per_visit.wc` × 1.22, as brief §2c reads it (the base reading **A**). `urinal_share`: 0.800 ÷ (0.600 + 0.800), the SHASE-S206 office arrival rates (**D** from WK6, tentative mapping → **A**). `urinal_s`: WK6, tentative → **A**. The men's-use stall time stays `dwell_per_visit.wc` 155 s (T17).
+- `parameters.kitchen = { drink_s: 30, heat_share: 0.5, heat_s: 150 }`, all **A**: `drink_s` = time at a drink appliance (WK10: machine cycle ≥ 16 s per cup [v], plus cup handling; no occupancy source); `heat_share` = share of café lunchers who heat food (brief §2c K2: no source); `heat_s` (WK13, ≈ 2.5 min [s]).
+- `scenario.headcount: integer ≥ 0` [people] (opt). Absent by default and then absent from the resolved config, so it changes no `config.hash` by existing. Being part of `scenario`, two sides with different headcounts are refused by A/B (`checkSameScenario` compares every resolved scenario key; no UI change). Mapping: §9.1 C4.
 
 ### 2.6 Run control
 `{ seed: uint32 (req), dt_s: 0.1, duration_s: number (default = window length), record_every_steps: 5 (= 0.5 s frames, **D**), batch_frames: 20, keyframe_every_s: 60, snapshot_every_s: 3600 (= hourly rounds, S37), snapshot_offset_s: 450 (minute 07:30 = midpoint of the 00–15 circuit, **D**), event_manager: "v1"|"v2" (default "v1"), headless: boolean, density_cell_m: 1.0 (**A**), walk_cell_m: 0.25..0.5 (default 0.5), vga_cell_m: 1.0 }`.
@@ -400,6 +412,12 @@ Correctness rule: **frames produced after a seek are byte-identical to the conti
   - No stream and no keyframed state are added, so the keyframe stays **v7** (§7.1).
   - New actors (residential visitors and couriers) take ids after every legacy actor.
   - On a mixed-use plan, office actors share the run-time streams with the new actors, so their movement is not byte-identical to step 2. No fixture is mixed-use and no gate requires it.
+- **Model-fix draws** (owner 2026-11-03, §9.1).
+  - `wc_use` comes from one hashed sub-stream with key `"wc-use"` (the residential construction: xoshiro128** seeded by splitmix32 of `s(seed ⊕ FNV-1a(key))`, `population/residential.ts`): one draw per actor in id order (scripted or generated, after generation), whether or not it states `wc_use`; u < `wc.women_share` → women unless stated.
+  - Headcount ties (§9.1 C4) come from the sub-stream with key `"headcount"`: one draw per office anchor room in plan order.
+  - Meetings draw from `generator` in the §9.1 C1 order, before the lunch draws, as built.
+  - The urinal-or-stall choice and the heat-or-not choice are one `events` draw each, at the event's fire, and only when both options exist in that room. Use times are constants: a fixture use draws nothing from `dwell` (`Service.draw`, which takes a `dwell` draw even for `const`, is not used for groups).
+  - No stream and no keyframed state are added. Fixture groups serialise with the service points (stated points first, then the groups in level, room and kind order `wc`, `urinal`, `drink`, `microwave`); an actor's group and place in line are its existing queue fields. The keyframe stays **v7** (§7.1).
 - The core contains no `Math.random`, `Date.now`, `performance.now`, `setTimeout` (lint gate, P2).
 
 ---
@@ -524,6 +542,7 @@ This implements the approved whole-ground-floor design (`docs/superpowers/specs/
   - Departures and returns follow the existing presence intervals from NECB Schedule G (T9; S18). The 07–09 h drop gives the morning down-peak; RM-24 [s] describes it, but no RM-24 value is used.
   - Office anchors and scripted actors are unchanged. At-home residents count as present, so `population.anchor_present_matches_formula` holds.
 - (owner 2026-10-22, D1–D10, step 2) ρ_tag, the schedule letter per tag (`SCHEDULE_OF_TAG`, `other` and `parcel-room` on A as today) and the 62.1 ceilings are read from the library's space records (§11.5). The values are unchanged.
+- (owner 2026-11-03, model fixes C4, Q3) For office anchors, the per-room floor in P is replaced by one rounding of the sum, split over rooms by largest remainder, and presence at hour h is `allocate` of each room's population × s(h); `scenario.headcount` sets that population in people instead (§9.1 C4). Units are unchanged.
 
 ---
 
@@ -578,6 +597,63 @@ A plan with no space of a destination tag drops that activity with `W_NO_DESTINA
 
 **v2 — scheduler** (S17; toggle; built after Phase 7): each candidate event has a priority and a priority function; one event per actor at a time; a **greedy set-partitioning scheduler** selects the highest-priority non-overlapping set and re-runs after every completed procedure step; running event **+50 %** (`config.v2.running_boost = 0.5`, unvalidated); unmet precondition → postpone; only `emergency` diverts; interrupts, alternative plans ([CF] §3.4), dynamic room status ([APM] §IV B). A detector candidate becomes an **unplanned event admitted with `p_recruit`**; refused proximity stays co-presence. Verified by same-seed toggle A/B delta + tier 3 (brief §3).
 
+### 9.1 Model fixes (owner 2026-11-03 reorder, step 1)
+
+**Status: spec OK by the owner, 2026-11-03** ("Spec OK, defaults": Q1–Q9 at the architect's defaults, recorded in decisions.md). Found by reading simulated day stories. Re-run by the architect: ARCH540 A (`arch540-a-private-offices`), preset office, the UI scene config (seed 1, `walk_cell_m` 0.25, `snapshot_every_s` 900, `k_meas` 1), one 12 h day: 101 actors (91 occupants, 8 visitors, 2 staff), 876 `event` records. Each change names its root cause. C2, C3 and C6 (§11.7) only add records or read-only outputs; C1, C4 (when stated) and C5 change behaviour.
+
+**C1 Meetings scale with people.** Root cause: §2.1 `meeting` gives S16's schedule "1 random 09:00–11:30 + 1 fixed 14:00 daily" without a unit, and `generatePopulation` (`population/generator.ts`, meeting block) reads it per plan: at most two meetings a day whatever the headcount (ARCH540 A: 2 meetings of 4 people for 82 present and 16 meeting rooms). The diagnosis ranking meanwhile assumes 1 meeting-room visit per person per day. Rule (shape S16; rate **A**, accepted by the owner, Q1; the fixed 14:00 slot kept):
+1. N = generated office occupants who come in that day (non-empty agenda); r = `meeting.per_person_day` (stated, else the library value, §2); s̄ = the mean of `meeting.size` (5).
+2. M = ⌊r × N ÷ s̄ + 0.5⌋ meetings: ⌈M/2⌉ in `random_window`, ⌊M/2⌋ at `fixed_s` (S16's two slots, split evenly, **A**).
+3. Meetings are drawn in that order from `generator`. Each draws its start (random slot only: uniform in the window), its size (uniform integer in `size`), then its participants (`sample`, as built) from the occupants present for its whole duration and in no earlier-drawn meeting that overlaps it. A meeting outside the run window is skipped as built; a pool under `size[0]` gives `W_MEETING_SKIPPED` and draws no sample.
+4. Space query, duration, waiting for all participants and the lunch-overlap rule are unchanged. A plan without a meeting room plans none and draws nothing, as built. With M = 2 the draw sequence is exactly today's.
+
+**C2 Out-of-building lunch is recorded.** Correction of the finding: lunch is drawn at the configured rate. ARCH540 A, seed 1: 74 of the 82 who came in took lunch (0.90): 54 lunch events (33 desk, 21 café) and 20 out of the building. The 37 occupants without a lunch `event` record are those 20, 9 occupants who never came in (C4) and 8 who drew no lunch. Root cause of the gap: an out-of-building lunch is an agenda split (`lunches`, `generator.ts`), not an event, so it writes no `event` record. Rule:
+- The generator marks that exit goal `lunch: true` (a new optional `Goal` field; a scripted actor may state it).
+- On re-entry after it, the sim writes `event {event_id: "lunch-out-<actor id>", event_kind: "lunch", participants: [actor], t0: the preceding goal's until_s, t1: the re-entry time, space: "outside"}`. None if the run ends first.
+- The two `W_EVENT_DROPPED` of that day (café trips cut by lunch before they started) follow the built lunch-over-trip priority (`PRIORITY`, `events/types.ts`, **A**) and stay. A perched luncher (§9) still writes no record (later).
+
+**C3 A meeting that found no room is recorded.** A `meeting` the event manager drops writes `event {event_id, event_kind: "meeting", participants: its planned participants, t0 = t1 = the drop time, space: "", dropped: "no_space"|"too_few"}` beside the existing warning (`no_space` = `W_EVENT_NO_SPACE`; `too_few` = fewer than 2 participants left). The key `dropped` is omitted otherwise, so logs without a dropped meeting keep every byte; no other kind writes a drop record. §11.7 check (1) reads it.
+
+**C4 Headcount in people.** Root cause: `anchorPopulation` (`population/occupancy.ts`) floors each anchor room on its own, P = Σ_r ⌊A_r × ρ_r × k_meas × k_user⌋. ARCH540 A states one person per private office (`density_m2_per_person` = the room's area), so each of its 47 offices floors to 0 below `k_meas` 1: 0.41 → 16 people and 0.68 → 28, all in the open plans; unfloored they are 37.3 and 61.9. At `k_meas` 1, P = 91, and the NECB A peak fraction 0.9 brings 82 in, so "91 of 91 desks" over-reads. New `scenario.headcount` H [people]. When stated, for office anchors only:
+- P_o = ⌊H × `scenarioFactor` + 0.5⌋: surge and `occupancy_fraction` still apply; `k_meas`, the hybrid `k_meas` and the day multiplier are not used.
+- Rooms: pop_r = the largest-remainder share of P_o by w_r ÷ Σw over the office anchors, w_r = A_r × ρ_r × k_user (design population). Equal remainders are ordered by the room's `"headcount"` sub-stream draw (§5), then plan order, so which offices stay empty changes with the seed, never with drawing order.
+- Presence: the people present at hour instant h are the existing `allocate` of pop_r × s(h) ÷ s_max, s_max = the largest office schedule fraction at the window's hour instants (0.9 for NECB A). All H come in, all are in at the busiest hour, and the hourly shape is the schedule's (**D**).
+- Units and the rest of §8 are unchanged. The UI labels the setting "H people (of D desks)", D = `assigned` desk targets in office anchors.
+
+Without `headcount` (owner Q3 "yes", 2026-11-03), the `k_meas` path drops the per-room floor the same way, for office anchors: P_o = ⌊Σ_r x_r + 0.5⌋, x_r = the §8 product A_r × ρ_r × k_meas × m_d × k_user × `scenarioFactor`; rooms by the same largest remainder and ties; presence by `allocate` of pop_r × s(h), not normalised, so about s_max × P_o come in (ARCH540 A at 0.41: 37 people, 33 in at the busiest hour). Units keep their CoV count. Architect's check on the pinned plans: P moves 4 → 5 on `office-floor` and `office-floor-cafe-moved`, 6 → 7 on `typical-floor-no-entrance`, 16 → 37 on ARCH540 A and 106 → 110 on B; `typical-floor-single` and `residential-floor` keep every room's population and its presence at every hour instant.
+
+**C5 Washrooms and kitchen: who goes where, and fixtures as servers.** Root causes: no actor has a washroom use, so the nearest WC by graph cost takes everyone (`resolveSpace`, `events/planned.ts`: Women's Room 180 visits, Men's Room 88); WC rooms have no targets, so `placeGoal` (`actor/fsm.ts`, target −1) sends every visitor to the room centroid (268 of 268 WC dwells, standing, no target), where 151 of the day's 158 chance encounters are made (both actors dwelling in a WC), and the day stories show a gaze hotspot; and no fixture can be a server, since a stated service point needs one `counter` target (`loader.ts`).
+- **Use.** Every actor has `wc_use` "women" or "men" (`wc.women_share`, §5 sub-stream; a facility need, worded by the room a person uses, never as a body attribute; a scripted actor may state it; not part of `populationHash`). A WC trip goes to the nearest feasible WC room whose `wcUse` is the actor's use or `"all"` (§9 rule otherwise as built). With none reachable: the nearest WC of any use, and `W_WC_USE_FALLBACK {actor}` once per actor.
+- **Use time** (constant): stall 155 s for men's use (`dwell_per_visit.wc`, T17), 155 × 1.22 = 189.1 s for women's use (T17); urinal 45 s (**A**).
+- **Room with no stated `wc` / `urinal` fixture** (ARCH540 A / B and `office-floor` today): the visitor takes the first free place of the room (`placesOf`, §1.2), standing; the 62.1 ceiling still refuses entry; no queue. This removes the single centroid point but cannot answer "is the washroom big enough?"; its §11.7 card says "fixtures not drawn". The ARCH540 test-fit drawing shows both WC rooms empty ("Proposed Women's / Men's Room"; `fixtures/plans/arch540-*.overlay.png`), so nothing is digitised for them (owner Q5: fixtures only where drawn).
+- **Room with stated fixtures.** `fixtureGroups(plan)`: per WC room, its `wc` stalls and its `urinal`s; per café, its `drink` and its `microwave` fixtures. Each group behaves as a §1.2 service point with one server per fixture, each at its own target point:
+  - one FIFO line (join step, then id), formed on the approach path back from the point 0.6 m inside the threshold the route enters by (**A**), at `QUEUE_SPACING_M` 0.5 m; it may run out into the corridor;
+  - the head walks to the first fixture to free and uses it for the use time;
+  - `queue {queue: "<room id>/<kind>", …}` records and snapshot `queues` keys use that name, so `queue_wait_mean_s` / `p95` (§4) now include fixture waits;
+  - a men's-use actor in a room with both stalls and urinals takes the urinal group with p = `wc.urinal_share`; with one kind only, that kind; women's-use actors use stalls only; a room that offers the actor no fixture it may use is not feasible for it;
+  - stall users sit; urinal, drink and microwave users stand;
+  - the line is unbounded, and the 62.1 ceiling does not refuse a room with fixtures (**A**);
+  - lavatories are counted (§11.7), not simulated (sink time unsourced, brief §2c).
+- **Kitchen.** In a café with a stated `drink` fixture, a drink trip queues for it, stands there `kitchen.drink_s`, then spends the rest of its §2.1 visit (166 s in all) at a free café place, as built. In a café with a stated `microwave`, a café luncher heats with p = `kitchen.heat_share` for `kitchen.heat_s` before its lunch dwell. Without stated appliances, café visits are as built.
+- **Privacy** (**A**). An actor located in a `wc` room is skipped by the encounter detector (§10: no record of any kind) and by `gazeSamples` (§11.1); stalls are not drawn as elements. The P6 Q4 design headline already counts encounters outside WC rooms only.
+
+**Fixture pre-emption** (owner 2026-11-03, "Keep, add spec line"). When a higher-priority event takes an actor whose `wc` event is still gathering but who already dwells at its stated `wc` / `urinal` fixture, that event is first started (t0 = the arrival, as any gather) and then cut: its `event` record is written with `interrupted: true`, not dropped with `W_EVENT_DROPPED` and no record. A user still in the line or walking to the fixture, and every other event, keeps the conflict rule unchanged.
+
+**Unchanged:** event priorities and the conflict rule (but for the fixture pre-emption above); trip rates and timers; desk assignment; visitor flow; movement, doors, lifts and ramps; the residential population; stated `service_points`.
+
+**Not in this amendment:** `W_GRIDLOCK` "entered a full cell after 30 s" fires 133 times on that day, spread over desks, café, print and WC goals; it is a separate investigation.
+
+### 9.2 Accessibility personas — scope only, not built (owner 2026-11-03; owner order step 5)
+
+Today `script.impaired` changes the vertical choice and stair speed (§2.1, §7.1) and the door flow rate (`movement/doors.ts`) only, so on one floor a wheelchair user moves like everyone else. No addition is trivial: each needs a sourced value or new plan data, so they come as their own amendment, after a Researcher B pass:
+- a `mobility` class per actor ("wheelchair", "walker", …) in place of the boolean, by share or as a scripted person;
+- free speed and body width per class (no value in the repo);
+- a clear-width check: a passable threshold or corridor narrower than the class needs is infeasible for it (an unmet precondition, §9) and flagged on the plan. The owner's mockup assumes 850 mm clear (BC Building Code, to confirm against VBBL 3.8); `doors[].width_m` is the opening, not the clear width, so a deduction rule is needed;
+- an accessible stall: a fixture property marking a universal / accessible WC (VBBL 3.8.3.12; NBC 2020 universal washrooms on barrier-free storeys, brief §2c) that the persona must use;
+- turning space at counters and in vestibules.
+
+No gate line until that amendment.
+
 ---
 
 ## 10. Encounter detector (world pass, spatial hash of 1.5 m cells per level)
@@ -589,6 +665,8 @@ For every pair (a, b) with |p_a − p_b| ≤ `r_m` on the same level, in (id_a <
 4. **Recruitment candidate** (S44 S45): a moving actor passing a stationary actor within 1.5 m with line of sight (exact segment test between the two positions, `lineOfSight`, `src/spatial/grid.ts`, as §7 VGA: no wall, no obstacle; owner 2026-10-18, question (e); through passable thresholds, blocked by glazed and half ones, owner 2026-10-22, D1–D10, step 1) is recorded as `candidate`; admitted with `p_recruit` (v1 0, v2 0.10 **A**) → chance (v2 unplanned event).
 
 `EventRecord` kinds: `encounter {kind: planned|chance|copresence|candidate, a, b, t0, t1, cell, level, posture_a, posture_b}`, `door_crossing {door, actor, t, dir}`, `queue {service_point|door|elevator, actor, t_join, t_served}`, `dwell {actor, room, target?, t0, t1, posture}`, `occupancy {room, t, n}` (at snapshot ticks), `event {event_id, kind, participants, t0, t1, space, interrupted?: boolean}`. (owner 2026-10-22, D1–D10, step 1) `door_crossing.door` is the id of any passable threshold; `queue {door}` records and snapshot `queues` door keys exist for `kind = "door"` only. No record kind or field is added.
+
+(owner 2026-11-03, model fixes, §9.1) No record kind is added. `event` gains the optional key `dropped` (a dropped meeting, C3) and the `space` value `"outside"` (an out-of-building lunch, C2); `queue` records may name a fixture group `"<room id>/<kind>"` (C5). Every reader of `event` records (design metrics, trip purposes, located encounters, day stories) skips a record with `dropped` unless it asks for drops, and treats `space: "outside"` as no room, as it already treats `""`. An actor located in a `wc` room takes no part in this pass (C5).
 
 **Observer codes per snapshot** (every `snapshot_every_s`, at `snapshot_offset_s`): per actor one of `sitting · standing · walking · interacting` (S37; interacting = currently in a planned/chance/co-presence pair with both stationary, **D**); plus `visiting` = standing actor ≤ 1.5 m from a sitting actor at a `desk` target, group ≤ 3; `chatting` = all sitting, ≥ 2 within 1.5 m (S38). Queue length at every service point, door and elevator stop is recorded at the same tick, in the snapshot `queues` map; a service point, door or stop absent from the map has queue length 0 (owner 2026-10-18, question (d)).
 
@@ -987,6 +1065,31 @@ Geometry results are High with no stage. So a sourced, robust, 5-day Standard re
 
 **Caching.** A new **per-seed store** in IndexedDB, keyed `plan.hash | config.hash | build_hash | seed`, holds per seed everything a stage needs to rebuild its results: the `RunRecord` (for `aggregate` / `pairedDifference`) **and** the headless run's observer outputs that the diagnosis `DesignModel` is built from (flow, held, snapshots, count lines; the `HeadlessRun` outputs `seedSet.ts` consumes). A stage, a level or a later session assembles its run set from these entries, so a stage never re-runs an earlier seed and Thorough reuses Standard's five. The existing whole-set cache (`cacheKey(…, seeds.join(','), …)`, `runset/cache.ts:22`; it saves `{model, findings, summary, flow, duration}`, `App.tsx:273`, not per-seed records) keeps serving the instant full-set restore as today; it cannot be split into seeds, so the per-seed store is filled by new runs only. Gaze stores and outputs add `gaze_hash`; robustness results add `library_hash` and the variant id (§2.6); suggestion records keep `record_hash` (§11.4.6), whose `seeds` field is the level's seed list. The fidelity level itself is never part of a cache key: no knob it sets changes a seed's bytes.
 
+### 11.7 Shared rooms judged at peak (owner 2026-11-03, shared rooms at peak; model fixes C6)
+
+Root cause of finding 5: `occupancy` records exist only at snapshot ticks (`snapshot_every_s`; 900 s in the ARCH540 scenes), so a peak between ticks is missed. ARCH540 A, seed 1, most people at once at a tick vs every step: Women's Room 4 vs 5, Men's Room 2 vs 4, Coffee Bar 12 vs 15. The run record's `per_space.peak_occupancy` is exact (every step) but carries no time, so it cannot say when. Everything below is **read-only**: no stream, no log byte, no run-record field (the counting-lines pattern, §11). Files: `sim-core/src/metrics/peak.ts`.
+
+**Room presence by hour.** `createRoomPeaks(plan)` → `{ observe(t_s, frame), result() }`. In every recorded frame, each actor that is not inactive and not on a ramp (state 8) counts in the room that contains its position on its level (`roomAt`, `metrics/simulated.ts`). Per room and clock hour (3600 s bins aligned to the clock, cut to the window): `max` people at once, the first time it is reached, and person-seconds (count × the frame interval, 0.5 s by default).
+- A room's **busiest hour** on a day is the hour with the highest `max`; ties → more person-seconds, then the earlier hour.
+- A **day** is one seed of the run set (the §11.6 "1 day" wording). The **busiest day** is the seed with the highest busiest-hour `max`; ties → the lower seed-list index.
+
+**The owner's three checks** (owner 2026-11-03, verbatim "yesyes"), from the run set's logs:
+1. *Meetings that found no free room at the busiest hour of the busiest day.* The meeting demand of a clock hour = meetings running in it (`event` records of kind `meeting`, without `dropped`, that overlap it) + meetings dropped in it (C3). The busiest meeting hour and day follow the rules above (ties: the earlier hour; the lower seed index). Reported: meetings dropped in that hour, meeting rooms in use out of all meeting rooms, and meetings dropped per day.
+2. *Group size vs room size.* Per meeting room: participants ÷ `capacity` for each meeting it held over the run set (e.g. "10 seats, mostly 2–3 people").
+3. *Spare at peak.* A meeting room is "spare at peak" only when, on every day of the run set, none of its meetings overlaps that day's busiest meeting hour. Never "unused" or "useless".
+
+**WC and kitchen, same rule.** Per fixture group (§9.1 C5):
+- its busiest hour and day by the most people at once using its fixtures or waiting in its line;
+- in that hour: the longest wait and P(wait > 60 s) from its `queue` records, shown beside the SHASE-S206 level-2 targets as text, never as a verdict: men WC P(> 60 s) < 0.05 · urinal P(> 10 s) < 0.01 · women WC P(> 60 s) < 0.01 (WK6, tentative mapping, **A**);
+- spare fixtures at peak = fixtures − the most in use at once during the busiest hour; the minimum over days.
+
+A WC room or café without fixtures reports room presence only, with "fixtures not drawn".
+
+**Code minimum** (desc, static; **A** inputs; shown, owner Q9). Per level:
+- code occupant load L = ⌈Σ area of office-anchor rooms ÷ 9.30 m²/p⌉ (VBBL Table 3.1.17.1 office value, WK4 [s] → **A**; this check only, never expected occupancy, §2b ruling); persons of each sex = ⌈L / 2⌉ (3.7.2.2.(1), WK1 WK2 [v]);
+- WCs per sex, Table 3.7.2.2.-B (WK1 WK2 [v]): 1–25 → 1 · 26–50 → 2 · 51–100 → 3 · + 1 per further 50 (the "increment" reading, **A**); urinals may replace up to ⅔ of the men's WCs (3.7.2.2.(5)); lavatories: 1 per room with 1–2 WCs or urinals + 1 per further 2 (3.7.2.3.(1));
+- shown beside the drawn fixtures of the level's WC rooms by `wcUse` (an `"all"` room counts for both). VBBL 2025 is assumed equal to VBBL 2019 (brief §2c, **A**).
+
 ---
 
 ## 12. Tolerances (the "tol" in every gate)
@@ -1042,6 +1145,14 @@ Geometry results are High with no stage. So a sourced, robust, 5-day Standard re
 | Laundry visit gaps (step 3) | ± dt | build process P2 |
 | Placement-rule geometry vs hand values (step 3) | ≤ 1e-9 m | as the plan-edit row |
 | Residential egress vs hand values, line-of-sight origins (step 3) | ≤ 1e-6 m | as the step-1 egress row |
+| Planned meetings vs ⌊r × N ÷ s̄ + 0.5⌋, slot split, sizes, no overlap (model fixes, owner 2026-11-03) | exact | **D** |
+| Meeting attendances vs r × N, summed over 20 seeds (model fixes) | ± 10 % | appendix default |
+| Share draws: women's use, urinal choice, heating; n ≥ 1000 (model fixes) | ± 0.03 absolute | **D** (binomial sd ≤ 0.016) |
+| Fixture use times; drink and heating times; lunch-out record times (model fixes) | ± dt | build process P2 |
+| Headcount: generated, came in, present per hour instant (model fixes) | exact | **D** |
+| Room peaks, the three checks, fixture-group peaks, code minimum vs hand values (model fixes) | exact | **D** |
+| Model-fix runs: same seed twice; restore inside a fixture line, a meeting, a lunch out (model fixes) | byte-identical (0) | §5 |
+| Pins of untouched runs and of every plan / walk hash (model fixes) | byte-identical / equal (0) | §5 |
 
 ---
 
@@ -1283,6 +1394,63 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
     7. `metrics.residential_lift_awt`: run under the same legacy-equivalent config; the [30, 36] s and [25, 42] s bands are unchanged, so it keeps testing the lift wait model alone. The with-trips lift wait is the vertical-wait card's number vs S12, displayed and not gated.
 
     `fidelity.standard_equals_defaults` is relational and holds unchanged.
+- **Model fixes (owner 2026-11-03 reorder, step 1).**
+  - **References:** §1.2 "Washroom use and fixtures", §2 "New run-config fields", §5 "Model-fix draws", §9.1 C1–C5, §10, §11.7.
+  - **Test files:** `packages/sim-core/test/p6-model-fixes.test.ts`, `p6-peak.test.ts`.
+  - **Fixtures** in `fixtures/model-fixes/*`, every room with a stated `tag`:
+    - `wc-rooms.json`: one grade level with a street entrance and a corridor; two open-plan rooms with ≥ 40 stated `assigned` desks in all; "Women's Room" with 2 stated `wc` stalls and 1 lavatory; "Men's Room" with 1 stall, 2 urinals and 1 lavatory; "Washroom" (all-gender by label) with no fixture, 10 m²; a café with seats, 1 `drink` and 1 `microwave` fixture; one meeting room of capacity 4. The WC rooms are placed so that for one anchor room and use the nearest feasible WC is the all-gender one, and for another it is the own-use room; `meta` names the expected room per (anchor room, use).
+    - `peak-log.json`: three hand-written days (frames on one level, `dwell`, `queue` and `event` records, dropped meetings included) with the `meta` answers.
+  - **Pins** for the unchanged clauses are the baselines recorded on decisions.md line 4 at this gate-author commit, before any source change.
+  - Tolerances: §12.
+  - `meetings.per_person_rate` (generation only; ARCH540 A with the UI scene config; seeds 1–20; r ∈ {0, 0.5, 1, 2}, read from the resolved config):
+    - per seed, planned `meeting` events + `W_MEETING_SKIPPED` = M = ⌊r × N ÷ 5 + 0.5⌋, N = generated office occupants with a non-empty agenda;
+    - ⌈M/2⌉ start in [09:00, 11:30] and ⌊M/2⌋ at 14:00; sizes ∈ [3, 7]; no occupant is in two overlapping meetings; every participant `presentAt` its meeting's start and end;
+    - for r > 0, Σ participants ÷ Σ r × N over the 20 seeds is within ± 10 %; r = 0 plans no meeting and raises no `W_MEETING_SKIPPED`.
+  - `meetings.no_room_recorded` (`wc-rooms.json`, r = 2, seeds 1–5, 07:00–19:00):
+    - every meeting dropped for no room has exactly one `event` record with `dropped: "no_space"`, `space: ""`, `t0 = t1` = its fire time and its planned participants, plus one `W_EVENT_DROPPED … W_EVENT_NO_SPACE` warning; `meta` names a seed with at least one;
+    - no other record carries `dropped`; the meeting room never holds two meetings at once.
+  - `lunch.out_of_building_recorded` (ARCH540 A scene config, seeds 1–3, 07:00–19:00):
+    - every occupant whose agenda has a `lunch: true` exit has exactly one `event` record of kind `lunch` with `space: "outside"`, `t0` = the preceding goal's `until_s` ± dt and `t1` = its next arrival at an entrance ± dt;
+    - occupants with a `lunch` record of any space = desk and café lunch events that ran (one record each; a lunch dropped at fire has its `W_EVENT_DROPPED … (lunch)` warning and no record) + `lunch: true` exits whose actor re-entered, exactly.
+  - `headcount.in_people` (ARCH540 A, generation only, seeds 1–5, H ∈ {0, 16, 37, 62, 82, 91, 120}):
+    - office occupants generated = H, each with a non-empty agenda; present at each hour instant h = ⌊H × s(h) ÷ 0.9 + 0.5⌋, so all H at the busiest hour;
+    - Σ pop_r = H; rooms of equal w_r differ by ≤ 1; at H = 37 the set of occupied private offices differs between seeds 1 and 2;
+    - the same population with `scenario.hybrid` on and weekday `"fri"`, and with any `k_meas`; with `population_surge` 1.3, ⌊1.3 H + 0.5⌋ occupants;
+    - without `headcount`, `k_meas` ∈ {0.41, 0.68, 1}: office occupants = ⌊Σ_r x_r + 0.5⌋ (ARCH540 A: 37, 62, 91), split by largest remainder (rooms of equal x_r differ by ≤ 1), and present at each hour instant = the `allocate` total of pop_r × s(h); the resolved config has no `headcount` key.
+  - `wc.use_and_room_choice` (`wc-rooms.json`, generated, seeds 1–30, ≥ 1000 occupants in all):
+    - the women's-use share of generated actors = 0.5 ± 0.03;
+    - every WC dwell and every WC line wait is in a room whose `wcUse` is the actor's use or `"all"`: the room `meta` names for its anchor room and use, or, when that room is at its 62.1 ceiling at fire time, the next nearest feasible one;
+    - `wcUse`: ARCH540 A "Proposed Women's Room" → women and "Proposed Men's Room" → men; `office-floor` "WC" and "Washroom" → all; a stated `wc_use` overrides the label;
+    - `E_WC_USE` (on a non-`wc` room) and `E_FIXTURE` (a fixture on a `desk` target; a `urinal` in a café) each return their code;
+    - `plan.hash` and `walkHash` of every `fixtures/plans/*.json` equal the pins; `populationHash` of `office-floor`, seed 1, is equal with `wc.women_share` 0 and 1.
+  - `wc.fixture_lines_and_use_times` (`wc-rooms.json`):
+    - scripted: 6 women's-use actors each with one WC trip at fixed instants into the 2-stall Women's Room. At every step each stall holds ≤ 1 user; service order = join order (join step, then id); `queue` records name `"<room id>/wc"`; each use is a dwell at a stall target of 189.1 s ± dt, sitting; a snapshot taken during the wait has the key `"<room id>/wc"` equal to the number waiting;
+    - generated, over the seeds `meta` gives (n ≥ 1000 visits): men's-use visits to the Men's Room take a urinal with share 0.57 ± 0.03; urinal dwells 45 s ± dt standing; stall dwells 155 s ± dt;
+    - "Washroom": its dwells are at its `placesOf` points, no two concurrent ones share a point, and no `queue` record names it.
+  - `wc.places_without_fixtures` (ARCH540 A scene config, seed 1, 07:00–19:00): every WC dwell is at a `placesOf` point of its room (max(1, ⌊A ÷ 5⌋) points); no two concurrent WC dwells share a point; no `queue` record names a WC room or the café.
+  - `wc.privacy` (that run, and `wc-rooms.json` seed 1): no `encounter` record of any kind involves an actor located in a `wc` room at a recorded frame strictly inside its (t0, t1); `gazeSamples` never holds an actor located in a `wc` room.
+  - `kitchen.appliance_lines` (`wc-rooms.json`): each drink trip has one `queue` record `"<café id>/drink"`, then 30 s ± dt standing at the drink fixture, then a café-place dwell of 136 s ± dt; café lunchers heat with share 0.5 ± 0.03 (n ≥ 1000 café lunchers over the seeds `meta` gives), each for 150 s ± dt at the microwave before its lunch dwell, in FIFO order on `"<café id>/microwave"`.
+  - `wc.code_minimum` (static): the per-sex WC count for 0, 1, 25, 26, 50, 51, 100, 101, 150 and 151 persons, and L, persons per sex, WCs, the urinal allowance and lavatories for `wc-rooms.json` and ARCH540 A, equal `meta` exactly.
+  - `peak.room_presence_read_only` (`peak-log.json` frames; `office-floor`, seed 1, 1 h):
+    - per room and clock hour, `max`, its first time and person-seconds equal `meta` exactly;
+    - on `office-floor`, frames + events with the observer fed every frame ≡ without (`Buffer.compare = 0`); each room's largest hourly `max` lies between the largest of its `occupancy` records and its `per_space.peak_occupancy`.
+  - `peak.owner_checks_exact` (`peak-log.json`, three days): each room's busiest hour and busiest day (including a `max` tie broken by person-seconds, a full tie to the earlier hour and a day tie to the lower seed index); the busiest meeting hour per day and the busiest meeting day (including a tie to the earlier hour), meetings dropped in that hour, per-room fill (participants ÷ capacity), the spare-at-peak set (a room free at the peak on 2 of 3 days is not spare) and, per fixture group, the busiest hour, the longest wait, P(wait > 60 s) and the spare fixtures equal `meta` exactly.
+  - `model_fixes.deterministic_and_restorable` (`wc-rooms.json` and ARCH540 A scene config, seed 1, 07:00–19:00): two runs give byte-identical frames + events; a keyframe taken while an actor waits in a fixture line, during a 14:00 meeting, during a lunch out and during heating, restored into a `Sim` that has run the same prefix (owner 2026-11-03), gives frames, events, snapshots and accumulators after it equal to the continuous run's; keyframe version 7.
+  - `model_fixes.untouched_unchanged`: `typical-floor-single` and `residential-floor` (legacy-equivalent config), seed 1, 1 h: SHA-256 of frames + events and the canonical run record equal the pins; `resolveConfig` / `configHash` of every preset and pinned run config equal the pins; with `meeting.per_person_day`, `wc` or `kitchen` stated at their library values, the run's frames + events equal the unstated run's and only `config.hash` differs.
+  - **Gate-author amendments due with this block.** Each is recorded on line 4; no tolerance is loosened.
+    1. `thresholds.legacy_plans_unchanged`, `library.office_unchanged`, `housing.office_unchanged`: retired pending re-pin (the vertical-correction precedent, `3569413`) — the frames + events and canonical run-record pins of `office-floor`, `office-floor-cafe-moved`, `typical-floor-no-entrance`, `arch540-a-private-offices`, `arch540-b-open-benching`; the `office-floor` `encodeGaze` pin; the `diagnose` pins. Every other pin in those lines stays and must hold, including every `resolveConfig` / `configHash` pin and the `ROBUSTNESS` `variantConfig` outputs (§2: the new fields are stated-only overrides).
+    2. `library.office_unchanged`, the "every numeric value on a record without `legacy: true` × 2" clause: the new office Vals of §2 (`wc`, `kitchen`, and `meeting_visits_per_day` now read by the sim) are excluded by id; they reach the run by design.
+    3. `population.transient_room_little_law`: W = the population's mean use time, `wc.women_share` × 189.1 + (1 − `wc.women_share`) × 155 s, instead of `dwell_per_visit.wc`.
+    4. `gaze.mass_conserved`: the sampled person-seconds exclude actors located in a `wc` room.
+    5. `diagnosis.trip_rates_from_library`: text unchanged; its `diagnose` pin is retired with item 1.
+  - **Re-pin audit** (after the build, by an independent gate-author). The build lands as separate commits, in the order C1, C2 + C3, C4, C5, C6. At each commit the auditor re-runs the retired pins and records which moved:
+    - after C1: frames byte-equal in every pinned 1 h run; events differ only in the `event_id` values of `event` records (more planned events shift the spawned ids), on plans with a meeting room; run records only in `warnings` (`W_MEETING_SKIPPED`, and event-id numbers inside warning strings such as `W_EVENT_DROPPED event <id>`); no `config.hash` moves;
+    - after C2 + C3: byte-equal to C1 (no lunch, no meeting in the first hour);
+    - after C4: changes only where the allocation changes a room's population or its presence at an hour instant: `office-floor`, `office-floor-cafe-moved`, `typical-floor-no-entrance`, ARCH540 A / B; `typical-floor-single` and `residential-floor` byte-equal (§9.1 C4 check);
+    - after C5: changes only on plans with a `wc` room or a café with stated appliances (`office-floor`, `office-floor-cafe-moved`, ARCH540 A / B);
+    - after C6: byte-equal to C5 (read-only).
+
+    A pin that moves at a commit this list does not allow is a defect, not a re-pin. The auditor then records the new pins on line 4, and a fresh gate-run follows.
 - Human gate: **you: legible on a real plan, incl. charts?**
 
 **P7 — validation** (`packages/ui/test/p7-compare.test.ts` on a hand-written count sheet): `compare.occupancy_per_space_per_round_within_tol`, `compare.posture_shares_within_10pp`, `compare.hourly_main_door_within_30pct`, `compare.peak_queue_within_2`; human gates **face-valid?** and **tune**.
@@ -1311,6 +1479,12 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
   - `ui/src/ab/robustness.ts`: the six variants.
   - The library panel.
 - **Process.** Spec OK → gate-author commit of the §13 "Housing" block, its fixtures and amendments 1–7, recorded on line 4 → build → fresh gate-run.
+
+**Scope addition, model fixes** (owner 2026-11-03 reorder, step 1; §9.1, §11.7). Sim-core only; it precedes the quiet front door (step 2), which reads C6.
+- New: `src/plan/fixtures.ts` (`wcUse`, `fixtureGroups`, the code minimum) and `src/metrics/peak.ts` (`createRoomPeaks`, the three checks, fixture-group peaks).
+- Edits: `src/population/{generator,occupancy}.ts` (C1, C2 marker, C4, `wc_use`); `src/events/{manager,planned}.ts` (C2 record, C3, WC room choice, fixture groups); `src/actor/fsm.ts` (fixture goals and lines); `src/movement/service.ts` (groups as service points); `src/encounter/detector.ts` and `src/metrics/gaze.ts` (`gazeSamples`; C5 privacy); `src/plan/{schema,loader,places}.ts`; `src/config.ts` (§2 fields); `src/programmes/office.ts` (Vals; sources WK1, WK2, WK4, WK6, WK10, WK13 into `LIBRARY.sources`); `src/index.ts`.
+- `packages/ui` is not in this scope. Diagnosis keeps the library meeting rate; aligning it with a run-config override, and the headcount control, are front-door work.
+- **Process.** Spec OK given by the owner, 2026-11-03 ("Spec OK, defaults") → gate-author commit of the §13 "Model fixes" block, its fixtures and amendments 1–5, with the retired pins listed, recorded on line 4 → build in the five commits C1, C2 + C3, C4, C5, C6 → independent re-pin audit → fresh gate-run.
 
 | phase | package · files created | owner |
 |---|---|---|
@@ -1355,6 +1529,11 @@ Each phase (from Phase 5): test agent writes and commits the gate tests from §1
       - `Move.manual` retired.
     - **Reserved, not built:** behaviour scenarios (households, gatherings, schedules, personal space, facility needs). No race, ethnicity or culture attribute (owner 2026-10-24).
     - **Later:** in-suite activity (D6); tenant groups, retail / food populations and per-population entrances (step 4); residential encounter benchmarks (none sourced).
+14. **Model fixes** (owner 2026-11-03 reorder, step 1; §9.1, §11.7).
+    - **Settled by A, accepted by the owner as defaults (2026-11-03, Q1–Q9):** the meeting rate 1 per person per day and the even slot split; T17's 155 s as the men's-use stall time; the urinal share 0.57 and 45 s (WK6, tentative); drink 30 s, heat share 0.5, heat 150 s; WC places at 5 m²; the line head 0.6 m inside the entry threshold; unbounded fixture lines; WC privacy (no encounter, no gaze); the label rule for `wcUse`; 9.30 m²/p and the Table B "increment" reading.
+    - **Not simulated:** lavatories, sinks, fridges.
+    - **Not invented:** fixtures and appliances where the plan draws none.
+    - **Later:** accessibility personas (§9.2); meetings by team (participants are drawn floor-wide, as built); a record for perched lunchers; the 133 `W_GRIDLOCK` of the ARCH540 A day.
 
 ---
 
@@ -1386,3 +1565,8 @@ Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one o
   - laundry kept out of the Little's-law line (orchestrator reading, row "Step-3 (housing) spec draft ready");
   - lift-wait band kept under the legacy-equivalent config.
 - **Open**: massing-tool stack and ground-floor export (§15.4); Kladek gate band stated as 0.61 ± 10 % (0.55–0.67) rather than the brief's descriptive 0.6–0.7 — owner to confirm; NECB 2011 vs 2020 dwelling density check and the other research gaps remain as listed in decisions.md.
+- **Model-fixes amendment (owner 2026-11-03 reorder, step 1; §9.1, §11.7): spec OK by the owner, 2026-11-03 ("Spec OK, defaults").**
+  - Findings: 1 meetings, 3 WC choice and centroid point, 4 no fixture servers, 5 peaks between snapshots, 6 headcount floor — confirmed with root causes in §9.1 / §11.7. Finding 2 corrected: lunch is drawn at the configured 0.90; out-of-building lunches write no record (C2).
+  - Owner answers (the architect's defaults): Q1 1 meeting attended per person per day (**A**), fixed 14:00 slot kept; Q2 headcount = people who come in, all present at the busiest hour; Q3 per-room floor dropped in the `k_meas` path too (P moves 6 → 7 on `typical-floor-no-entrance`, 4 → 5 on `office-floor`, 16 → 37 on ARCH540 A, 106 → 110 on B); Q4 50 / 50 washroom use worded by the room used, T17's 155 s as the men's-use base; Q5 fixtures only where drawn — the ARCH540 test fit draws its WC rooms empty, so nothing is digitised and no fixture file changes; Q6 kitchen values kept as **A**; Q7 WC privacy; Q8 accessibility clear width and values go to Researcher B; Q9 code-minimum check shown (9.30 m²/p stays **A**).
+  - Next: the test agent (gate-author) writes the §13 "Model fixes" block, its fixtures and amendments 1–5; that commit is recorded on line 4 before the build.
+  - Not in scope, follow-up: 133 `W_GRIDLOCK` on the ARCH540 A day.

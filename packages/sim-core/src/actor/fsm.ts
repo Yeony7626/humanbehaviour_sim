@@ -48,6 +48,8 @@ export interface Actor {
   svc_rank: number;
   /** Derived from the script (§1.4, step 3): access groups beyond the class as a bit mask (0 = a legacy actor). */
   groups: number;
+  /** §9.1 C5 (owner 2026-11-03): the washroom use — stated, else drawn on the "wc-use" sub-stream at createSim (§5); not keyframed. */
+  wc_use: 'women' | 'men';
 }
 
 export const ACTOR_FIELDS = [
@@ -111,6 +113,7 @@ export function makeActor(w: World, id: number, script: ScriptedActor): Actor {
     route_to_level: 0, route_to_x: 0, route_to_y: 0, route_dest: -1, route_target: -1,
     route_mode: 0, elevator_to_level: -1,
     route: null, dc: -1, dc_prev: -1, dc_level: 0, on_link: -1, svc_goal: -1, svc_rank: 0, groups: extraGroups(w, script),
+    wc_use: script.wc_use ?? 'men',
   };
 }
 
@@ -282,6 +285,16 @@ function spawn(w: World, a: Actor, step: number) {
   a.speed = 0; a.state = STATE.routing; a.arrive_step = Infinity; a.q_kind = Q.none;
   w.mv.relocate(a);
   w.counts.arrived++;
+  // §9.1 C2 (owner 2026-11-03): re-entry after an out-of-building lunch writes its `event` record (t0 = the goal before
+  // the exit ends, on the step grid; t1 = now). An actor that never re-enters writes none.
+  const exit = a.script.agenda[a.goal_i - 1];
+  if (exit?.exit && exit.lunch) {
+    const until = a.script.agenda[a.goal_i - 2]?.until_s;
+    w.events.push({
+      kind: 'event', event_id: `lunch-out-${a.id}`, event_kind: 'lunch', participants: [a.id],
+      t0: until === undefined ? timeAt(step, w.dt) : timeAt(stepsOf(until, w.dt), w.dt), t1: timeAt(step, w.dt), space: 'outside',
+    });
+  }
 }
 
 function startRoute(w: World, a: Actor, step: number): boolean {

@@ -42,9 +42,12 @@ export class EncounterDetector {
   private los: (level: number, a: EncActor, b: EncActor) => boolean;
   private cellOf: (level: number, x: number, y: number) => number;
 
-  constructor(p: EncParams, dt: number, levels: string[], los?: (level: number, a: EncActor, b: EncActor) => boolean, cellOf?: (level: number, x: number, y: number) => number) {
+  /** §9.1 C5 privacy (owner 2026-11-03, A): actors this returns true for (located in a wc room) take part in no encounter. */
+  private skip: ((a: EncActor) => boolean) | undefined;
+
+  constructor(p: EncParams, dt: number, levels: string[], los?: (level: number, a: EncActor, b: EncActor) => boolean, cellOf?: (level: number, x: number, y: number) => number, skip?: (a: EncActor) => boolean) {
     this.p = p; this.dt = dt; this.levels = levels;
-    this.los = los ?? (() => true); this.cellOf = cellOf ?? (() => -1);
+    this.los = los ?? (() => true); this.cellOf = cellOf ?? (() => -1); this.skip = skip;
   }
 
   private emit(pr: Pair, kind: number, t1: number, out: EventRecord[]) {
@@ -69,13 +72,15 @@ export class EncounterDetector {
     this.interacting.fill(0);
     // Spatial hash (cell = r) per level.
     const hash = new Map<string, number[]>();
+    const gone = this.skip ? actors.map((a) => excluded(a.state) || this.skip!(a)) : null;
+    const isOut = (a: EncActor) => (gone ? gone[a.id] : excluded(a.state));
     for (const a of actors) {
-      if (excluded(a.state)) continue;
+      if (isOut(a)) continue;
       const k = `${a.level}:${Math.floor(a.x / r)}:${Math.floor(a.y / r)}`;
       (hash.get(k) ?? hash.set(k, []).get(k)!).push(a.id);
     }
     for (const a of actors) {
-      if (excluded(a.state)) continue;
+      if (isOut(a)) continue;
       const cx = Math.floor(a.x / r), cy = Math.floor(a.y / r);
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++)

@@ -143,8 +143,13 @@ describe('P3 population', () => {
     const wc = new Set(plan.rooms.filter((r) => r.tag === 'wc').map((r) => r.id));
     const visits = sim.events.filter((e): e is Extract<EventRecord, { kind: 'dwell' }> => e.kind === 'dwell' && wc.has(e.room));
     expect(visits.length).toBeGreaterThan(20);
-    const W = 155; // dwell per visit, config default (T17)
-    for (const v of visits) expect(v.t1 - v.t0).toBeCloseTo(W, 6);
+    // Model-fixes gate-author amendment 3 (owner 2026-11-03; spec §13 P6 "Model fixes", §9.1 C5): W = the population's mean
+    // use time, wc.women_share × 189.1 + (1 − wc.women_share) × 155 s (women's use 155 × 1.22, men's use 155, T17), instead of
+    // dwell_per_visit.wc. women_share is stated-only (§2): unstated here, so the library value 0.5. Each visit is a men's-use
+    // 155 s (as before) or a women's-use 189.1 s (± dt, §12 model-fix use times).
+    const share = (sim.config.parameters as any).wc?.women_share ?? 0.5;
+    const W = share * 189.1 + (1 - share) * 155;
+    for (const v of visits) expect(Math.abs(v.t1 - v.t0 - 155) < 5e-7 || Math.abs(v.t1 - v.t0 - 189.1) <= DT + 1e-9, `wc visit ${v.t1 - v.t0} s: 155 or 189.1 s`).toBe(true);
     const lambda = visits.length / sim.config.run.duration_s!; // trips per second into wc rooms
     const rec = sim.runRecord();
     const N = [...wc].reduce((s, id) => s + rec.summary.per_space[id].mean_occupancy, 0);

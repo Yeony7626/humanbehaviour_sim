@@ -79,6 +79,13 @@ export const LIBRARY: ProgrammeLibrary = {
     { id: 'T14', cite: 'Duarte et al. 2013, INL' },
     { id: 'T15', cite: 'Hong et al., LBNL Occupancy Simulator' },
     { id: 'T17', cite: 'Gwynne et al. 2019, bathroom dwell time' },
+    // Model fixes (owner 2026-11-03; brief §2c): washroom and kitchen sources.
+    { id: 'WK1', cite: 'City of Vancouver Building By-law 2019, Div. B §3.7 Health Requirements', read: 'v' },
+    { id: 'WK2', cite: 'NRC 2022 public review, proposed change to NBC 2020 Div. B 3.7.2.2 (quotes the current text and Tables A–C)', read: 'v' },
+    { id: 'WK4', cite: 'City of Ottawa, Calculating occupant load', read: 's' },
+    { id: 'WK6', cite: 'Kose H. 2024, Current status and issues regarding the number of sanitary fixtures installed in Japan, CIB W062 Symposium', read: 'v' },
+    { id: 'WK10', cite: 'WMF 1500 F brochure 09/2023', read: 'v' },
+    { id: 'WK13', cite: 'Southampton SU, "Install more microwaves" submission', read: 's' },
     { id: 'VBBL', cite: 'NBC / VBBL 3.4.2.5 maximum travel distance to an exit (values given by the owner, decision 2026-10-20 item 8)' },
     { id: 'RM-1', cite: 'Ranjbari, Diehl, Dalla Chiara, Goodchild 2023, Transportation Research Record 2677(3) (residential parcel lockers)', read: 'v' },
     { id: 'RM-3', cite: 'Carson Data Team 2026, Multifamily Delivery Data Report', read: 'v' },

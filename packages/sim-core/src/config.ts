@@ -27,6 +27,8 @@ export interface Goal {
   activity?: string;
   /** Step 3 (laundry visits, A): scheduled dwell start (sim s); an earlier arrival waits at the place and the dwell runs from here. */
   at_s?: number;
+  /** §9.1 C2 (owner 2026-11-03): this exit is an out-of-building lunch; on re-entry the sim writes its `event` record. */
+  lunch?: boolean;
 }
 
 /**
@@ -59,6 +61,8 @@ export interface ScriptedActor {
   population?: string;
   /** Step 3 (§1.4): room ids the actor holds an invitation for (a residential visitor's host unit). */
   invited?: string[];
+  /** §9.1 C5 (owner 2026-11-03): the washroom this person uses (a facility need, never a body attribute); else drawn (§5). */
+  wc_use?: 'women' | 'men';
 }
 
 /** One §9 residential activity, visitor or courier in the resolved config (§2.3 `residential`; values from the library). */
@@ -122,15 +126,22 @@ export interface RunConfig {
     visitor: { wait_s: [number, number] };
     /** §2.1 `hybrid` (switch `scenario.hybrid`): office k_meas and day multipliers. */
     hybrid: { k_meas: { default: number; peak: number }; day: Record<Weekday, number> };
-    meeting: { duration_s: number; size: [number, number]; random_window: [number, number]; fixed_s: number };
+    /** §2.1 `meeting` (S16 shape). `per_person_day` (owner 2026-11-03, model fixes §9.1 C1): a stated-only override of the
+     *  library record `meeting_visits_per_day`; absent from the resolved config unless the partial states it (§2). */
+    meeting: { duration_s: number; size: [number, number]; random_window: [number, number]; fixed_s: number; per_person_day?: number };
     /** §2.1 `desk.hot_desk_score` (read only with `occupancy.desk_policy` "hot-desk"): weights of the window-side and
      *  away-from-circulation terms (each normalised to [0, 1] within the anchor room) and the scale of the Gumbel noise. */
     desk: { hot_desk_score: { w_window: number; w_quiet: number; noise_scale: number } };
+    /** §2, §9.1 C5 (owner 2026-11-03): stated-only overrides of the library office Vals (absent unless the partial states them). */
+    wc?: Partial<WcParams>;
+    kitchen?: Partial<KitchenParams>;
   };
   profiles: Profile[];
   scenario: {
     day_type: 'weekday' | 'saturday' | 'sunday'; weekday: Weekday; window: { start_s: number; end_s: number }; occupancy_fraction: number;
     levels_in_run: string[]; arrival_share: Record<string, number>; population_surge: number; hybrid: boolean;
+    /** §2.5, §9.1 C4 (owner 2026-11-03): office headcount H in people; stated-only (absent from the resolved config otherwise). */
+    headcount?: number;
   };
   occupancy: {
     density_source: 'necb2020'; schedules: Record<string, { weekday: number[]; saturday: number[]; sunday: number[] }>;
@@ -247,11 +258,33 @@ export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary =
   if (!Number.isInteger(c.run.seed) || c.run.seed < 0 || c.run.seed > 0xffffffff) throw new RangeError('run.seed must be a uint32');
   if (!DESK_POLICIES.includes(c.occupancy.desk_policy)) throw new RangeError(`occupancy.desk_policy must be one of ${DESK_POLICIES.join(', ')}`);
   if (!(c.run.dt_s > 0)) throw new RangeError('run.dt_s must be > 0');
+  if (c.scenario.headcount !== undefined && !(Number.isInteger(c.scenario.headcount) && c.scenario.headcount >= 0)) throw new RangeError('scenario.headcount must be an integer ≥ 0');
   if (c.run.walk_cell_m < 0.25 || c.run.walk_cell_m > 0.5) throw new RangeError(`run.walk_cell_m ${c.run.walk_cell_m} outside [0.25, 0.5]`);
   if (!Number.isInteger(c.run.record_every_steps) || c.run.record_every_steps < 1) throw new RangeError('run.record_every_steps must be an integer ≥ 1');
   checkGaze(c.gaze, c.run.dt_s, c.run.record_every_steps);
   c.run.duration_s ??= c.scenario.window.end_s - c.scenario.window.start_s;
   return c;
+}
+
+/**
+ * Model-fix values (owner 2026-11-03, spec §2 "New run-config fields", §9.1): each is a stated-only override; unstated, the
+ * sim reads the built-in library's value (§2.6 rule 2), which `build_hash` covers, so no existing config.hash moves.
+ */
+export interface WcParams { women_share: number; women_factor: number; urinal_share: number; urinal_s: number }
+export interface KitchenParams { drink_s: number; heat_share: number; heat_s: number }
+/** `parameters.wc` (§2): each key stated, else the library office record `wc` (params). */
+export function wcParams(c: RunConfig): WcParams {
+  const st = c.parameters.wc ?? {}, L = (k: string) => num(paramOf(LIBRARY, 'office', 'wc', k));
+  return { women_share: st.women_share ?? L('women_share'), women_factor: st.women_factor ?? L('women_factor'), urinal_share: st.urinal_share ?? L('urinal_share'), urinal_s: st.urinal_s ?? L('urinal_s') };
+}
+/** `parameters.kitchen` (§2): each key stated, else the library office record `kitchen`. */
+export function kitchenParams(c: RunConfig): KitchenParams {
+  const st = c.parameters.kitchen ?? {}, L = (k: string) => num(paramOf(LIBRARY, 'office', 'kitchen', k));
+  return { drink_s: st.drink_s ?? L('drink_s'), heat_share: st.heat_share ?? L('heat_share'), heat_s: st.heat_s ?? L('heat_s') };
+}
+
+export function meetingRate(c: RunConfig): number {
+  return c.parameters.meeting.per_person_day ?? num(activityOf(LIBRARY, 'office', 'meeting_visits_per_day').per_day);
 }
 
 /**

@@ -1,9 +1,10 @@
 // createSim (spec §6): clock + step order (§5), actors (Layer D), recorder (Layer E), keyframes (§3.2), run record (§4).
 import { stepsOf, timeAt } from './clock';
-import { configHash, resolveConfig, type PartialRunConfig, type RunConfig } from './config';
+import { configHash, resolveConfig, wcParams, type PartialRunConfig, type RunConfig } from './config';
+import { wcLocator } from './plan/fixtures';
 import { hashOf } from './hash';
 import type { Plan } from './plan/schema';
-import { createStreams } from './rng';
+import { createStreams, hashedStream } from './rng';
 import { cellOf, lineOfSight, type WalkGrid } from './spatial/grid';
 import type { RoomGraph } from './spatial/graph';
 import { buildSpatial } from './spatial/spatial';
@@ -129,11 +130,18 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   world.mv = mv;
   const actors = scripts.map((s, i) => makeActor(world, i, s));
   world.actors = actors;
+  // §5 "Model-fix draws" (owner 2026-11-03): one "wc-use" sub-stream draw per actor in id order, stated or not; u <
+  // wc.women_share → women unless stated. No stream or keyframed state is added.
+  { const rng = hashedStream(config.run.seed, 'wc-use'), share = wcParams(config).women_share;
+    for (const a of actors) { const u = rng.float(); a.wc_use = a.script.wc_use ?? (u < share ? 'women' : 'men'); } }
+  // §9.1 C5 privacy (A): an actor located in a wc room (its float32 frame position) takes part in no encounter.
+  const inWc = wcLocator(plan);
   const manager = new EventManager(world, actors, streams.events, planned);
   const enc = new EncounterDetector(
     config.parameters.encounter, dt, plan.levels.map((l) => l.id),
     (level, a, b) => lineOfSight(grids[level], [a.x, a.y], [b.x, b.y]),
     (level, x, y) => cellOf(grids[level], [x, y]),
+    inWc ? (a) => inWc(a.level, a.x, a.y) : undefined,
   );
   const M = config.population.max_actors ?? Math.max(1, Math.ceil(actors.length * 1.1)); // §3.1, D
   if (actors.length > M) throw new RangeError(`population.max_actors ${M} < ${actors.length} actors`);

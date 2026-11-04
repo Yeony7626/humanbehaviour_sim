@@ -53,7 +53,16 @@ export interface Room {
   /** A class (the ladder; stated or the tag default), or a stated group array kept as stated (§1.3 rule 15). Read through `admits` (plan/access.ts). */
   area_m2: number; capacity: number; access: RoomAccess; is_circulation: boolean; bookable: boolean;
   unit?: { bedrooms: number }; density_m2_per_person?: number; ceiling_m2_per_person?: number;
+  /** §1.2 (owner 2026-11-03, model fixes C5): only on a `wc` room; kept only when stated; read through `wcUse` (plan/fixtures.ts). */
+  wc_use?: WcUse;
 }
+
+/** Who uses a WC room (§1.2 "Washroom use and fixtures"). */
+export type WcUse = 'women' | 'men' | 'all';
+export const WC_USES: readonly WcUse[] = ['women', 'men', 'all'];
+/** A drawn fixture (§1.2): on an `equipment` target; wc / urinal / lavatory in a `wc` room, drink / microwave in a café. */
+export type FixtureKind = 'wc' | 'urinal' | 'lavatory' | 'drink' | 'microwave';
+export const FIXTURE_KINDS: readonly FixtureKind[] = ['wc', 'urinal', 'lavatory', 'drink', 'microwave'];
 
 /** `programme` (step 3, D2) makes the zone a destination space (§1.2, §9); kept only when stated (§1.3 rule 15); defaults in `resolveZone`. */
 export interface Zone { id: string; level: string; polygon: Pt[]; room: string; tag: ZoneTag; capacity?: number; programme?: ProgrammeTag }
@@ -61,6 +70,8 @@ export interface Zone { id: string; level: string; polygon: Pt[]; room: string; 
 export interface Target {
   id: string; level: string; point: Pt; room: string; type: TargetType;
   assignment: 'assigned' | 'shared'; heading_deg: number; auto_generated?: boolean;
+  /** §1.2 (owner 2026-11-03, model fixes C5): a drawn fixture; kept only when stated. One fixture serves one person at a time. */
+  fixture?: FixtureKind;
 }
 
 export const SEE_THROUGH = ['solid', 'glazed', 'frosted', 'perforated'] as const;

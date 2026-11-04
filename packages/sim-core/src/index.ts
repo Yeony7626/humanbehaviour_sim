@@ -91,3 +91,10 @@ export { residentialStatic, residentialRun, populationsOf, RES_DEST_TAGS, type R
 export { residentialOrigins, SHARED_EGRESS_TAGS } from './metrics/design';
 export { PROBLEM_TYPES, type ProblemType, type WhoMayEnter } from './programmes/types';
 export type { ResidentialConfig, ResidentialActivity } from './config';
+// Model fixes (owner 2026-11-03; spec §1.2 "Washroom use and fixtures", §2, §9.1 C1–C5, §11.7): washroom use, fixture
+// groups, the code minimum and the model-fix parameter readers.
+export { wcUse, fixtureGroups, hasWcFixtures, wcLocator, codeMinimum, wcsPerSex, GROUP_KINDS, WC_PLACE_M2, CODE_OFFICE_M2_PER_PERSON, type FixtureGroup, type CodeMinimumRow, type DrawnFixtures } from './plan/fixtures';
+export { meetingRate, wcParams, kitchenParams, type WcParams, type KitchenParams } from './config';
+export { hashedStream, fnv1a } from './rng';
+// Shared rooms judged at peak (owner 2026-11-03; spec §11.7, model fixes C6): read-only room peaks and the owner's checks.
+export { createRoomPeaks, peakChecks, SHASE_LEVEL2, type PeakRow, type RoomPeaks, type RoomPeakObserver, type PeakDay, type PeakChecks, type MeetingDay, type GroupPeak } from './metrics/peak';

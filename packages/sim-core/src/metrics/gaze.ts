@@ -30,6 +30,7 @@ import { fan, seekU, truncCdf, type TruncCdf } from './gazeMath';
 import { buildLevelGeom, castRay, obstaclesAt, roomAt, sightLine, type LevelGeom, type RayStatic } from './gazeGeom';
 import { resolveElement, tauAt, tauBreaks } from '../plan/elements';
 import { isPassable, thresholdElement } from '../plan/thresholds';
+import { wcLocator } from '../plan/fixtures';
 
 // ---------- public types ----------
 
@@ -110,8 +111,10 @@ export function gazeSamples(sim: Sim): GazeSample[] {
   const plan = sim.plan, inRun = new Set(sim.config.scenario.levels_in_run);
   const leadS = sim.config.gaze.walk.lead_s;
   const out: GazeSample[] = [];
+  const inWc = wcLocator(plan); // §9.1 C5 privacy (owner 2026-11-03, A): no sample of an actor located in a wc room
   for (const a of sim.actors) {
     if (a.state === 0 || a.state === 8) continue;
+    if (inWc && inWc(a.level, a.x, a.y)) continue;
     const level = plan.levels[a.level].id;
     if (inRun.size && !inRun.has(level)) continue;
     const s: GazeSample = {

@@ -21,7 +21,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  buildGrid, configHash, createGaze, createSim, encodeGaze, gazeSamples, lineOfSight, loadPlan, resolveConfig,
+  buildGrid, configHash, createGaze, createSim, encodeGaze, gazeSamples, lineOfSight, loadPlan, resolveConfig, roomAt,
   type EventRecord, type GazeOutput, type GazeSample, type LoaderError, type PartialRunConfig, type Plan, type RunConfig, type Sim,
 } from '../src/index';
 
@@ -102,6 +102,13 @@ interface OfficeHour {
   framePersonS: Record<string, number>;
   /** Frame ticks where gazeSamples' sampled-state actors (id, level, state) differ from the frame's. */
   sampleMismatches: string[];
+  /**
+   * Model-fixes gate-author amendment 4 (owner 2026-11-03; spec §13 P6 "Model fixes", §9.1 C5 privacy): as framePersonS and
+   * sampleMismatches, with frame actors located in a `wc` room (roomAt on the frame position) left out — gazeSamples never
+   * holds them. gaze.mass_conserved reads these two.
+   */
+  framePersonSNoWc: Record<string, number>;
+  sampleMismatchesNoWc: string[];
 }
 const OFFICE_RAW = fx('plans/office-floor.json');
 /**
@@ -128,6 +135,8 @@ function officeHour(): OfficeHour {
   const calls: Call[] = [];
   const framePersonS: Record<string, number> = {};
   const sampleMismatches: string[] = [];
+  const framePersonSNoWc: Record<string, number> = {};
+  const sampleMismatchesNoWc: string[] = [];
   const levelIds = gazed.levels.map((l) => l.id);
   let seen = 0, frames = gazed.log.count;
   while (!gazed.done) {
@@ -143,18 +152,22 @@ function officeHour(): OfficeHour {
     gaze.observe(gazed.t, samples);
     calls.push({ kind: 'observe', t_s: gazed.t, samples: structuredClone(samples) });
     // Truth from the §3.1 frame: [t, active, (x, y, level_index, speed, heading, state) × max_actors].
-    const f = gazed.frame(), fromFrame: string[] = [];
+    const f = gazed.frame(), fromFrame: string[] = [], fromFrameNoWc: string[] = [];
     for (let i = 0; i < gazed.max_actors; i++) {
       const o = 2 + 6 * i, state = f[o + 5];
       if (!SAMPLED_STATES.has(state)) continue;
       const lv = levelIds[f[o + 2]];
       framePersonS[lv] = (framePersonS[lv] ?? 0) + SAMPLE_S;
       fromFrame.push(`${i}@${lv}:${state}`);
+      if (plan.rooms[roomAt(plan, f[o + 2], f[o], f[o + 1])]?.tag === 'wc') continue;
+      framePersonSNoWc[lv] = (framePersonSNoWc[lv] ?? 0) + SAMPLE_S;
+      fromFrameNoWc.push(`${i}@${lv}:${state}`);
     }
     const fromSamples = samples.filter((s) => SAMPLED_STATES.has(s.state)).map((s) => `${s.id}@${s.level}:${s.state}`);
     if (fromFrame.sort().join() !== fromSamples.sort().join()) sampleMismatches.push(`t=${gazed.t}: frame [${fromFrame.join(' ')}] vs samples [${fromSamples.join(' ')}]`);
+    if (fromFrameNoWc.sort().join() !== fromSamples.join()) sampleMismatchesNoWc.push(`t=${gazed.t}: frame outside wc rooms [${fromFrameNoWc.join(' ')}] vs samples [${fromSamples.join(' ')}]`);
   }
-  officeCache = { plan, plain, gazed, out: gaze.result(), calls, framePersonS, sampleMismatches };
+  officeCache = { plan, plain, gazed, out: gaze.result(), calls, framePersonS, sampleMismatches, framePersonSNoWc, sampleMismatchesNoWc };
   return officeCache;
 }
 const eventBytes = (s: Sim) => Buffer.from(JSON.stringify(s.events));
@@ -442,10 +455,11 @@ describe('P6 gaze (spec §13 P6 Gaze)', () => {
   it('gaze.mass_conserved', { timeout: 900_000 }, () => {
     const h = officeHour();
     expect(h.out.sample_s).toBe(SAMPLE_S);
-    expect(h.sampleMismatches.slice(0, 3), `${h.sampleMismatches.length} frame ticks where gazeSamples ≠ frame actors`).toEqual([]);
+    // Model-fixes amendment 4: the sampled person-seconds exclude actors located in a wc room (§9.1 C5 privacy).
+    expect(h.sampleMismatchesNoWc.slice(0, 3), `${h.sampleMismatchesNoWc.length} frame ticks where gazeSamples ≠ frame actors outside wc rooms`).toEqual([]);
     const levels = h.plan.levels.map((l) => l.id);
     for (const id of levels) {
-      const want = h.framePersonS[id] ?? 0;
+      const want = h.framePersonSNoWc[id] ?? 0;
       expect(want, `sampled person-s on ${id}`).toBeGreaterThan(0); // both office-floor levels are occupied 09:00–10:00
       const L = levelOf(h.out, id), rel = (x: number) => Math.abs(x - want) / want;
       // Σ of all buckets = Σ sampled person-s of states 1–3, 6, 7 (≤ 1e-9 relative).

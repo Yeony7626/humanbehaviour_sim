@@ -74,7 +74,8 @@
   "vertical_correction_repinned": "Re-pinned (gate-author amendment B; owner 2026-10-24 lift bank + stairs, correction to ca51906; spec §7.1 \"Gate files and pins the gate-author amends\"): the 47 values that the vertical-correction gate commit 3569413 marked for re-pin were recomputed by the test agent (gate-author) on the corrected build f5abbb4 (frozen git archive, sim-core linked to it), Node v24.19.0 (V8; spec §5), through the gate tests' own code paths (same configs; SHA-256 of Buffer.from(sim.log.bytes()) and of JSON.stringify(sim.events); canonical run record without run_id, started_at, finished_at, build_hash, engine; the diagnosis cards projection), and the markers were removed. Old values: git show 3569413:fixtures/programmes/pins.json. Cause: one arrival stream per dispatch group (interval_s = whole bank) and stair share 3+ floors 0 -> 0.05 (defaultConfig, hence every config.hash). Every other value in this file is unchanged.",
   "housing_pending": "Housing gate-author amendments 1 and 2 (owner 2026-10-27; spec §13 \"Housing (R14 step 3)\"; test agent, gate-author): values marked {pending_housing_build: \"R14 step 3 housing build\", was: <step-2 value>} depend on the housing build and are recorded after it by a later gate-author amendment (old / new values with the reason); the tests skip only those values. Pending: presets residential and mixed-use: the residential block and config_hash (they now carry the residential block, spec §2.3); runs residential-floor.json (run under the legacy-equivalent config, fixtures/housing/legacy-equivalent.json): the residential block, config_hash and run_record_sha256 (the record holds the config hash; the record without config.hash must still equal run_record). Kept and still checked: residential-floor frames / events counts and SHA-256, plan.hash, walkHash, and every resolved config without its residential block.",
   "housing_recorded": "Housing gate-author amendment (pins recorded; test agent, gate-author, 2026-10-27): the 7 values marked pending_housing_build were computed on the housing build head 626ba17 (git archive copy, Node v24.19.0, V8; spec §5) through the code path of p6-library.test.ts library.office_unchanged (presets: resolveConfig(partial) residential block and configHash; residential-floor.json: resolveConfig(legacy-equivalent config) residential block and configHash, SHA-256 of the canonical run record without run_id, started_at, finished_at, build_hash, engine), and replace the markers. Old -> new: presets.residential.config_hash cffe4b73acb60ec18f8beea3acb4979b519d04b083e4a758c2a487261b20780f -> b5ba5adb32e9b2b842842e3c9b25abd99bc7c0b0cb816610870a971af881f069; presets.mixed-use.config_hash 98d62c583913557f1bb8e20467c827888e7f28ce4257a895c5e69c8a3e377426 -> 7eb3f3f83b82673452863e6d8335521547c04b851365aafafb373002e7ce8c43; runs.residential-floor.json.config_hash c608e83318bac4b791bb39fdc80b30c1a420923926c7d75620b6fdfa13df6f64 -> 357963a8feb441f16e45a714396ff5598b5aacb083fd380c4232faea76476766; runs.residential-floor.json.run_record_sha256 aa0567b4ec2a4adce1b02f1568195da368539d4df45945b8769edd29d129e91c -> 5c74e990738895ecf887c720259c9fade6ade02deed2d65b2b4c658f7dbfa644; presets.residential.residential, presets.mixed-use.residential, runs.residential-floor.json.residential: (no step-2 value) -> the resolved spec §2.3 residential block. Reason: the residential and mixed-use presets now carry the residential block (amendment 2) and residential-floor runs under the legacy-equivalent config (amendment 1); its frames and events pins are unchanged. runs.residential-floor.json.run_record.config.hash keeps the step-2 value (compared without config.hash, amendment 2).",
-  "housing_labels": "Housing gate-author amendment 6 (owner 2026-10-27; spec §13 \"Housing (R14 step 3)\"): the distinct room labels of fixtures/housing/* not pinned before (first_seen housing/...) are added to labels with matchLabel(label, document synonyms) computed on HEAD f97eb00 before any step-3 source change (frozen legacy table: Laundry, Garbage Room, Bike Room, Storage, Staff Room, Concierge, Service -> undefined, pinned as null). Their rooms state tags, so the resolveLabel clause does not meet them."
+  "housing_labels": "Housing gate-author amendment 6 (owner 2026-10-27; spec §13 \"Housing (R14 step 3)\"): the distinct room labels of fixtures/housing/* not pinned before (first_seen housing/...) are added to labels with matchLabel(label, document synonyms) computed on HEAD f97eb00 before any step-3 source change (frozen legacy table: Laundry, Garbage Room, Bike Room, Storage, Staff Room, Concierge, Service -> undefined, pinned as null). Their rooms state tags, so the resolveLabel clause does not meet them.",
+  "model_fixes_repinned": "Model-fixes re-pin (owner 2026-11-03; spec §13 P6 \"Model fixes\", gate-author amendments 1 and 5 and the \"Re-pin audit\"; test agent, gate-author): the 38 values that the gate-author baseline b85cf25 marked retired pending re-pin were recomputed on the model-fix build f524b38 (src identical to d24432d; detached git worktree, Node v24.19.0, V8; spec §5) through the gate tests' own code paths (pin configs, residential-floor under the legacy-equivalent config; SHA-256 of Buffer.from(sim.log.bytes()) and of JSON.stringify(sim.events); canonical run record without run_id, started_at, finished_at, build_hash, engine; the diagnosis cards projection of p6-library-diagnosis.test.ts), and the markers were removed. Old values: git show b85cf25:fixtures/programmes/pins.json (the `was` fields). Audit at each build commit, against the previous one: C1 1761404 frames byte-equal on every pinned run, events differ only in event.event_id (office-floor, office-floor-cafe-moved, ARCH540 A / B), run records and config.hash unchanged; C2 + C3 8d27f22 byte-equal to C1; C4 4107b93 moves typical-floor-no-entrance and ARCH540 A / B only (typical-floor-single and residential-floor byte-equal); C5 615ac9f moves office-floor, office-floor-cafe-moved and ARCH540 A / B only; C6 8b9a220 and the C5 follow-up f524b38 byte-equal to C5; no config.hash moved at any commit. No pin moved where the §13 list does not allow it. Values: runs office-floor, office-floor-cafe-moved, typical-floor-no-entrance, arch540-a-private-offices, arch540-b-open-benching: events, frames_sha256, events_sha256, run_record_sha256, run_record (new); diagnosis: arch540-a-private-offices, arch540-b-open-benching, ab:B-vs-A, ab:A-vs-B new (moved at C4, and A at C5), the one formerly manual move of ab:B-vs-A (amenity-meeting move 1) keeps its old action / manual so the housing amendment-2 exception still checks it; office-floor unchanged at every commit, old pin kept; meta.trip_rate_cases.pairs score and expected_score unchanged (today's card score and score x walksPerDay ratio equal the old values), old values kept. Every other value in this file is unchanged."
  },
  "plans": {
   "arch540-a-private-offices.json": {
@@ -3034,10 +3035,10 @@
    },
    "config_hash": "67463816057cd81deb5cef29b40e03cacae3092107b66aa5069c1fc2abce5d8f",
    "frames": 7201,
-   "events": 1056,
-   "frames_sha256": "daafc20e55252e83796d9d31ebf5330b79e3402668c658446ea59edf990c36ca",
-   "events_sha256": "d424cd2e094a14455b64cc502041707449beba4358f693636a1c901aeb2b9ffb",
-   "run_record_sha256": "cb52f61961aeb9389a3c9940c32d299e0dbe0025b46bd302deceba91289e05cb",
+   "events": 1053,
+   "frames_sha256": "c67be4cff281f510e62610a4a7e63de3d7fbfa4c6d6a35eebd5c686bb047207b",
+   "events_sha256": "8a148499e83c43cdd3006242b5d9b1e77df00f5b9cdac18b22d9bf99965852cb",
+   "run_record_sha256": "40dadf923ea4ed27d770ca6bace4c0ccb787c1a465f555d06114ebd33c156271",
    "run_record": {
     "config": {
      "hash": "67463816057cd81deb5cef29b40e03cacae3092107b66aa5069c1fc2abce5d8f"
@@ -3069,13 +3070,13 @@
       "lift_awt_s": 12.776923076923048,
       "queue_wait_mean_s": 5.419047619047607,
       "queue_wait_p95_s": 24.8,
-      "utilisation_average": 0.9448535353535357,
-      "utilisation_peak_hour": 0.9448535353535357
+      "utilisation_average": 0.9417929292929295,
+      "utilisation_peak_hour": 0.9417929292929295
      },
      "per_role": {
       "occupant": {
-       "distance_m_mean": 155.5283928825664,
-       "travel_time_s_mean": 145.07777777777778
+       "distance_m_mean": 157.22779704124392,
+       "travel_time_s_mean": 146.30555555555557
       },
       "visitor": {
        "distance_m_mean": 126.88123726100588,
@@ -3127,9 +3128,9 @@
       },
       "L01-corr": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.18410599705563735,
+       "mean_occupancy": 0.1841615510680259,
        "peak_occupancy": 12,
-       "time_of_use_s": 492.90000000000003
+       "time_of_use_s": 506
       },
       "L01-elev": {
        "copresence_mean": 0,
@@ -3145,7 +3146,7 @@
       },
       "L01-office": {
        "copresence_mean": 0.7142857142857143,
-       "mean_occupancy": 6.88530874142385,
+       "mean_occupancy": 6.8640593316852305,
        "peak_occupancy": 8,
        "time_of_use_s": 3560.3
       },
@@ -3163,13 +3164,13 @@
       },
       "L01-wc": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.2659092802977695,
+       "mean_occupancy": 0.30038054498486155,
        "peak_occupancy": 2,
-       "time_of_use_s": 799.9000000000001
+       "time_of_use_s": 920.2
       },
       "L01-work": {
        "copresence_mean": 0.18181818181818182,
-       "mean_occupancy": 10.577317296741757,
+       "mean_occupancy": 10.564039887780895,
        "peak_occupancy": 12,
        "time_of_use_s": 3559.9
       }
@@ -3637,10 +3638,10 @@
    },
    "config_hash": "67463816057cd81deb5cef29b40e03cacae3092107b66aa5069c1fc2abce5d8f",
    "frames": 7201,
-   "events": 957,
-   "frames_sha256": "bdb5c73d2fd865c893e1c767a9ea8763ed888cef074d353b623558be97f67f69",
-   "events_sha256": "dfbd1518a33791ef95352e9350c8e619eb81c26bc1d8b3e758541379f5e42d3f",
-   "run_record_sha256": "ab1b2b5630b94265fe44ee2c583db8475ad10120967712fed7ec641a8b0c985b",
+   "events": 954,
+   "frames_sha256": "c10956bcc5f12690a41c4374f9dd4354f016d2adb84dd03c0c560231a6044b22",
+   "events_sha256": "45fddcd8351d42a9c983d7e46a5767e3aa31f08e3d2054b5315ef202456e15a7",
+   "run_record_sha256": "b36d25941c50ac7c24d67b182cbd82b606caac52e2f7d5ff8046dc81e2665ae0",
    "run_record": {
     "config": {
      "hash": "67463816057cd81deb5cef29b40e03cacae3092107b66aa5069c1fc2abce5d8f"
@@ -3672,13 +3673,13 @@
       "lift_awt_s": 11.19333333333333,
       "queue_wait_mean_s": 3.40576923076923,
       "queue_wait_p95_s": 22.200000000000003,
-      "utilisation_average": 0.9594166666666669,
-      "utilisation_peak_hour": 0.9594166666666669
+      "utilisation_average": 0.9563560606060609,
+      "utilisation_peak_hour": 0.9563560606060609
      },
      "per_role": {
       "occupant": {
-       "distance_m_mean": 112.53568744637658,
-       "travel_time_s_mean": 95.81666666666666
+       "distance_m_mean": 114.2350916050541,
+       "travel_time_s_mean": 97.04444444444442
       },
       "visitor": {
        "distance_m_mean": 134.55150196088286,
@@ -3736,9 +3737,9 @@
       },
       "L01-corr": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.14185717063414904,
+       "mean_occupancy": 0.1419127246465376,
        "peak_occupancy": 12,
-       "time_of_use_s": 338.70000000000005
+       "time_of_use_s": 351.8
       },
       "L01-elev": {
        "copresence_mean": 0,
@@ -3748,7 +3749,7 @@
       },
       "L01-office": {
        "copresence_mean": 0.7142857142857143,
-       "mean_occupancy": 6.999694452931863,
+       "mean_occupancy": 6.978445043193244,
        "peak_occupancy": 8,
        "time_of_use_s": 3560.3
       },
@@ -3766,13 +3767,13 @@
       },
       "L01-wc": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.2659092802977695,
+       "mean_occupancy": 0.30038054498486155,
        "peak_occupancy": 2,
-       "time_of_use_s": 799.9000000000001
+       "time_of_use_s": 920.2
       },
       "L01-work": {
        "copresence_mean": 0.18181818181818182,
-       "mean_occupancy": 10.708869198077831,
+       "mean_occupancy": 10.69559178911697,
        "peak_occupancy": 12,
        "time_of_use_s": 3559.9
       }
@@ -4227,10 +4228,10 @@
    },
    "config_hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201",
    "frames": 7201,
-   "events": 25,
-   "frames_sha256": "b97548f1e0ee50daac587376c3a0f9539e9a5d4daea5586f179f852050f75139",
-   "events_sha256": "b2ae40b950e7d917ddad6ccd5446bda11bd072867b7517d3fc7b321863124808",
-   "run_record_sha256": "0ae0f27f56c45a104acdd55463f10e4bb32035e5f23b226fad842bdc7797c19a",
+   "events": 23,
+   "frames_sha256": "7400fe857db2e0ad02deb44c0ec0eec6441411ca26f9918a18d88c6e94710634",
+   "events_sha256": "b783f859d310faed53f7b3963d36419922aa014269fa482b177dfa9e4a145cb7",
+   "run_record_sha256": "59f9e422823d04002d27ae8e30282ab43dd762314c51a295cc0500193990ee1e",
    "run_record": {
     "config": {
      "hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201"
@@ -4249,7 +4250,7 @@
     "population": {
      "arrived": 6,
      "departed": 0,
-     "generated": 6
+     "generated": 7
     },
     "record_version": "1.0",
     "seed": 1,
@@ -4259,54 +4260,54 @@
       "chance_encounters_per_person_hour": 0,
       "copresence_per_100m2": 0,
       "copresence_share": 0,
-      "lift_awt_s": 11.666666666666666,
-      "queue_wait_mean_s": 8.850000000000001,
-      "queue_wait_p95_s": 13.200000000000001,
-      "utilisation_average": 0.3715989583333334,
-      "utilisation_peak_hour": 0.3715989583333334
+      "lift_awt_s": 27.05,
+      "queue_wait_mean_s": 18.166666666666668,
+      "queue_wait_p95_s": 35.7,
+      "utilisation_average": 0.37117361111111113,
+      "utilisation_peak_hour": 0.37117361111111113
      },
      "per_role": {
       "occupant": {
-       "distance_m_mean": 14.38403527117444,
-       "travel_time_s_mean": 20.183333333333337
+       "distance_m_mean": 16.30376427510447,
+       "travel_time_s_mean": 24.78333333333333
       }
      },
      "per_space": {
       "L03-elev": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.01936057331740785,
-       "peak_occupancy": 5,
-       "time_of_use_s": 35.7
+       "mean_occupancy": 0.02205494291825227,
+       "peak_occupancy": 4,
+       "time_of_use_s": 64.7
       },
       "L03-stair": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.0009721952167995333,
-       "peak_occupancy": 2,
-       "time_of_use_s": 2
+       "mean_occupancy": 0.004416543984889308,
+       "peak_occupancy": 3,
+       "time_of_use_s": 12.4
       },
       "L03-work": {
        "copresence_mean": 0,
-       "mean_occupancy": 2.986528151995778,
+       "mean_occupancy": 2.9838615594011277,
        "peak_occupancy": 3,
        "time_of_use_s": 3594.2000000000003
       },
       "L04-elev": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.0022221604955417907,
-       "peak_occupancy": 2,
-       "time_of_use_s": 4.9
+       "mean_occupancy": 0.0026665925946501487,
+       "peak_occupancy": 1,
+       "time_of_use_s": 9.600000000000001
       },
       "L04-stair": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.0004166550929140857,
+       "peak_occupancy": 1,
+       "time_of_use_s": 1.5
       },
       "L04-work": {
        "copresence_mean": 0,
-       "mean_occupancy": 2.9701397183411573,
+       "mean_occupancy": 2.966667592566873,
        "peak_occupancy": 3,
-       "time_of_use_s": 3573.7000000000003
+       "time_of_use_s": 3581.9
       }
      }
     },
@@ -5260,10 +5261,10 @@
    },
    "config_hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201",
    "frames": 7201,
-   "events": 474,
-   "frames_sha256": "77d8c192d2d41b1a45c74de9c1977f2ac6a9dcadbc76650a13de88a7aff188a8",
-   "events_sha256": "14d3da471552491df8830a96ffdbc09205411804eee673a19ced8215de7d8538",
-   "run_record_sha256": "fa31fe6efc0ec0e68bee72eb17287154ceeb12473299318f0daac30a2c0e34dd",
+   "events": 1176,
+   "frames_sha256": "6290c30f31ce8ad7c94411e071cbfb399bac29edf0fc88b3e2ab97dbf610af05",
+   "events_sha256": "3c178f959c1be1f5496ffbd198c8a9f909c0b637c3c2bd571398524283e0b8f5",
+   "run_record_sha256": "eaf38ed52f824305f1de2fd478ad1edcd0c477eee7b9c2e5e0ea891e6b60b26e",
    "run_record": {
     "config": {
      "hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201"
@@ -5279,40 +5280,44 @@
      "id": "arch540-a-private-offices"
     },
     "population": {
-     "arrived": 17,
-     "departed": 1,
-     "generated": 17
+     "arrived": 37,
+     "departed": 3,
+     "generated": 41
     },
     "record_version": "1.0",
     "seed": 1,
     "steps": 36001,
     "summary": {
      "metrics": {
-      "chance_encounters_per_person_hour": 0,
-      "copresence_per_100m2": 0.3758968306332942,
-      "copresence_share": 0.23529411764705882,
-      "lift_awt_s": 16.100000000000364,
-      "queue_wait_mean_s": 2.4571428571429093,
-      "queue_wait_p95_s": 16.100000000000364,
-      "utilisation_average": 0.16826251526251532,
-      "utilisation_peak_hour": 0.16826251526251532
+      "chance_encounters_per_person_hour": 0.0844057949267428,
+      "copresence_per_100m2": 0.14045319170563514,
+      "copresence_share": 0.11428571428571428,
+      "lift_awt_s": 18.233333333333274,
+      "queue_wait_mean_s": 2.0758620689655114,
+      "queue_wait_p95_s": 21.09999999999991,
+      "utilisation_average": 0.34836813186813176,
+      "utilisation_peak_hour": 0.34836813186813176
      },
      "per_role": {
       "occupant": {
-       "distance_m_mean": 96.7677206329807,
-       "travel_time_s_mean": 77.39375000000003
+       "distance_m_mean": 114.6514191897366,
+       "travel_time_s_mean": 89.79090909090908
+      },
+      "staff": {
+       "distance_m_mean": 7.955411100088104,
+       "travel_time_s_mean": 5.300000000000001
       },
       "visitor": {
-       "distance_m_mean": 83.5876551919576,
-       "travel_time_s_mean": 96.7
+       "distance_m_mean": 80.85081206663487,
+       "travel_time_s_mean": 73.4
       }
      },
      "per_space": {
       "L02-cafe": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.5574845143190467,
-       "peak_occupancy": 5,
-       "time_of_use_s": 1728.4
+       "mean_occupancy": 1.1381350518041164,
+       "peak_occupancy": 10,
+       "time_of_use_s": 2450.1
       },
       "L02-coat": {
        "copresence_mean": 0,
@@ -5370,39 +5375,39 @@
       },
       "L02-copy-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.03411016360656648,
+       "peak_occupancy": 1,
+       "time_of_use_s": 122.80000000000001
       },
       "L02-copy-pantry": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.019638343379350574,
-       "peak_occupancy": 1,
-       "time_of_use_s": 70.7
+       "mean_occupancy": 0.06219271686897586,
+       "peak_occupancy": 2,
+       "time_of_use_s": 169.20000000000002
       },
       "L02-copy-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.03422127163134357,
+       "mean_occupancy": 0.08621982722702147,
        "peak_occupancy": 1,
-       "time_of_use_s": 123.2
+       "time_of_use_s": 310.40000000000003
       },
       "L02-copy-support": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.004388766978695036,
-       "peak_occupancy": 2,
-       "time_of_use_s": 13.5
+       "mean_occupancy": 0.02530485264298214,
+       "peak_occupancy": 4,
+       "time_of_use_s": 78.9
       },
       "L02-corr-e": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.02377711730229716,
+       "peak_occupancy": 2,
+       "time_of_use_s": 79.2
       },
       "L02-elev-lobby": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.04844309880281103,
+       "mean_occupancy": 0.07933112969084193,
        "peak_occupancy": 13,
-       "time_of_use_s": 121.80000000000001
+       "time_of_use_s": 163.70000000000002
       },
       "L02-idf": {
        "copresence_mean": 0,
@@ -5436,21 +5441,21 @@
       },
       "L02-meet-w-n1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.00022221604955417905,
+       "peak_occupancy": 1,
+       "time_of_use_s": 0.8
       },
       "L02-meet-w-n2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.00024999305574845143,
+       "peak_occupancy": 1,
+       "time_of_use_s": 0.9
       },
       "L02-meet-w-s1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.00002777700619427238,
+       "peak_occupancy": 1,
+       "time_of_use_s": 0.1
       },
       "L02-meet-w-s2": {
        "copresence_mean": 0,
@@ -5478,9 +5483,9 @@
       },
       "L02-office-e-e2-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9806672036887865,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3530.5
       },
       "L02-office-e-e3-n": {
        "copresence_mean": 0,
@@ -5502,15 +5507,15 @@
       },
       "L02-office-e-e4-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.8935585122635482,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3216.9
       },
       "L02-office-e-n1-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9642509930279715,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3471.4
       },
       "L02-office-e-n1-s": {
        "copresence_mean": 0,
@@ -5520,9 +5525,9 @@
       },
       "L02-office-e-n2-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9226688147551457,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3321.7000000000003
       },
       "L02-office-e-n2-s": {
        "copresence_mean": 0,
@@ -5532,15 +5537,15 @@
       },
       "L02-office-e-n3-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 1.406099830560262,
+       "peak_occupancy": 2,
+       "time_of_use_s": 3258.3
       },
       "L02-office-e-n3-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9171134135162912,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3301.7000000000003
       },
       "L02-office-e-n4-n": {
        "copresence_mean": 0,
@@ -5550,15 +5555,15 @@
       },
       "L02-office-e-n4-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.8816421766062054,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3174
       },
       "L02-office-e-n5-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9821949390294714,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3536
       },
       "L02-office-e-n5-s": {
        "copresence_mean": 0,
@@ -5592,21 +5597,21 @@
       },
       "L02-office-ne1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.00027777006194272384,
+       "peak_occupancy": 1,
+       "time_of_use_s": 1
       },
       "L02-office-ne2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.931779672786867,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3354.5
       },
       "L02-office-se1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.932085219855004,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3355.6000000000004
       },
       "L02-office-se2": {
        "copresence_mean": 0,
@@ -5622,9 +5627,9 @@
       },
       "L02-office-w-n2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9919724452098553,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3571.2000000000003
       },
       "L02-office-w-n3": {
        "copresence_mean": 0,
@@ -5652,15 +5657,15 @@
       },
       "L02-office-w-s2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9283908780311658,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3342.3
       },
       "L02-office-w-s3": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9404183217132858,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3385.6000000000004
       },
       "L02-office-w-s4": {
        "copresence_mean": 0,
@@ -5676,21 +5681,21 @@
       },
       "L02-office-w-w1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 1.3518791144690425,
+       "peak_occupancy": 2,
+       "time_of_use_s": 3307.9
       },
       "L02-office-w-w10": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.00002777700619427238,
+       "peak_occupancy": 1,
+       "time_of_use_s": 0.1
       },
       "L02-office-w-w11": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9350851365239854,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3366.4
       },
       "L02-office-w-w2": {
        "copresence_mean": 0,
@@ -5700,15 +5705,15 @@
       },
       "L02-office-w-w3": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.8511985778172828,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3064.4
       },
       "L02-office-w-w4": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9363073247965334,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3370.8
       },
       "L02-office-w-w5": {
        "copresence_mean": 0,
@@ -5741,46 +5746,46 @@
        "time_of_use_s": 0
       },
       "L02-open-e-n": {
-       "copresence_mean": 0.3333333333333333,
-       "mean_occupancy": 6.243437682286603,
-       "peak_occupancy": 7,
-       "time_of_use_s": 3574.8
+       "copresence_mean": 0,
+       "mean_occupancy": 6.096469542512708,
+       "peak_occupancy": 9,
+       "time_of_use_s": 3564.1000000000004
       },
       "L02-open-e-s": {
        "copresence_mean": 0.3333333333333333,
-       "mean_occupancy": 5.527457570623039,
-       "peak_occupancy": 6,
-       "time_of_use_s": 3573
+       "mean_occupancy": 5.446765367628677,
+       "peak_occupancy": 7,
+       "time_of_use_s": 3553.3
       },
       "L02-open-w-l": {
        "copresence_mean": 0,
-       "mean_occupancy": 1.7912835754562373,
-       "peak_occupancy": 2,
-       "time_of_use_s": 3556.4
+       "mean_occupancy": 1.9566956473431294,
+       "peak_occupancy": 5,
+       "time_of_use_s": 3582.1000000000004
       },
       "L02-open-w-r": {
        "copresence_mean": 0,
-       "mean_occupancy": 1.896280658870587,
-       "peak_occupancy": 4,
-       "time_of_use_s": 3586
+       "mean_occupancy": 1.8374767367573124,
+       "peak_occupancy": 10,
+       "time_of_use_s": 3587.7000000000003
       },
       "L02-reception": {
-       "copresence_mean": 0,
-       "mean_occupancy": 0.10221938279492236,
-       "peak_occupancy": 8,
-       "time_of_use_s": 329.40000000000003
+       "copresence_mean": 1,
+       "mean_occupancy": 1.2666314824588205,
+       "peak_occupancy": 11,
+       "time_of_use_s": 3562.8
       },
       "L02-stair-ne": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.00005555401238854476,
+       "peak_occupancy": 1,
+       "time_of_use_s": 0.2
       },
       "L02-stair-se": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.015444015444015444,
-       "peak_occupancy": 3,
-       "time_of_use_s": 34.5
+       "mean_occupancy": 0.03044359878892253,
+       "peak_occupancy": 5,
+       "time_of_use_s": 54.6
       },
       "L02-stair-w1": {
        "copresence_mean": 0,
@@ -5790,9 +5795,9 @@
       },
       "L02-stair-w2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.0039165578733924055,
+       "peak_occupancy": 1,
+       "time_of_use_s": 14.100000000000001
       },
       "L02-storage-n": {
        "copresence_mean": 0,
@@ -5820,35 +5825,38 @@
       },
       "L02-vest-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.012888530874142386,
-       "peak_occupancy": 2,
-       "time_of_use_s": 42.400000000000006
+       "mean_occupancy": 0.02238826699258354,
+       "peak_occupancy": 3,
+       "time_of_use_s": 69.10000000000001
       },
       "L02-vest-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.011471903558234494,
-       "peak_occupancy": 1,
-       "time_of_use_s": 41.300000000000004
+       "mean_occupancy": 0.01877725618732813,
+       "peak_occupancy": 2,
+       "time_of_use_s": 65
       },
       "L02-wc-men": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.1465237076747868,
-       "peak_occupancy": 1,
-       "time_of_use_s": 527.5
+       "mean_occupancy": 0.20168884197661177,
+       "peak_occupancy": 2,
+       "time_of_use_s": 690.7
       },
       "L02-wc-women": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.11308019221688287,
-       "peak_occupancy": 3,
-       "time_of_use_s": 382.70000000000005
+       "mean_occupancy": 0.46309824727090915,
+       "peak_occupancy": 6,
+       "time_of_use_s": 1389.1000000000001
       }
      }
     },
     "warnings": [
-     "W_GRIDLOCK actor 6 at t=68.4: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 14 at t=1699: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 4 at t=2973.7000000000003: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 4 at t=3197.5: entered a full cell after 30 s"
+     "W_GRIDLOCK actor 22 at t=72.8: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 17 at t=79.2: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 23 at t=82.4: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 24 at t=1340.1000000000001: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 22 at t=1481.8000000000002: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 27 at t=1493.5: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 22 at t=1723.5: entered a full cell after 30 s"
     ]
    }
   },
@@ -6290,10 +6298,10 @@
    },
    "config_hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201",
    "frames": 7201,
-   "events": 4090,
-   "frames_sha256": "961b85ae4bbe749fa97ae34cdce6351353ad62c1432e073baed617082a339ceb",
-   "events_sha256": "11b0931d4f4aa864ff1f40203e9f3012ace3ed691fef58805ba844049db19320",
-   "run_record_sha256": "09353b916bdff0afb2cf4cd2d816765e347f0b09e617d999b6a985c8ce7d913f",
+   "events": 3723,
+   "frames_sha256": "c948330e0376c10874d5b681ba8461ee0b6404e9fee7cf099f25e1993875af86",
+   "events_sha256": "617612688de4dc16a906bf3a73788db0b2a62310895aa595a094370744201826",
+   "run_record_sha256": "3fa47524417bcb10c7416071ed76ff0961ac10d7bdb9d508e7e6fd91d9426e77",
    "run_record": {
     "config": {
      "hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201"
@@ -6309,44 +6317,44 @@
      "id": "arch540-b-open-benching"
     },
     "population": {
-     "arrived": 108,
-     "departed": 9,
-     "generated": 117
+     "arrived": 111,
+     "departed": 10,
+     "generated": 122
     },
     "record_version": "1.0",
     "seed": 1,
     "steps": 36001,
     "summary": {
      "metrics": {
-      "chance_encounters_per_person_hour": 0.35290955685070696,
-      "copresence_per_100m2": 0.42287370554291775,
-      "copresence_share": 0.058823529411764705,
-      "lift_awt_s": 11.655555555555516,
-      "queue_wait_mean_s": 2.1961538461538455,
-      "queue_wait_p95_s": 12,
-      "utilisation_average": 0.3449827943615256,
-      "utilisation_peak_hour": 0.3449827943615256
+      "chance_encounters_per_person_hour": 0.16227042844165768,
+      "copresence_per_100m2": 0.32564867499103795,
+      "copresence_share": 0.03773584905660377,
+      "lift_awt_s": 14.509999999999991,
+      "queue_wait_mean_s": 3.625000000000001,
+      "queue_wait_p95_s": 22.90000000000009,
+      "utilisation_average": 0.353467247097844,
+      "utilisation_peak_hour": 0.353467247097844
      },
      "per_role": {
       "occupant": {
-       "distance_m_mean": 105.82558403466196,
-       "travel_time_s_mean": 85.60721649484537
+       "distance_m_mean": 114.92706880177779,
+       "travel_time_s_mean": 92.45858585858588
       },
       "staff": {
-       "distance_m_mean": 7.509962194387443,
-       "travel_time_s_mean": 6.25
+       "distance_m_mean": 6.307064224741332,
+       "travel_time_s_mean": 4.6
       },
       "visitor": {
-       "distance_m_mean": 85.87338274733473,
-       "travel_time_s_mean": 89.17777777777778
+       "distance_m_mean": 90.20229002957069,
+       "travel_time_s_mean": 97.13000000000001
       }
      },
      "per_space": {
       "L02-cafe": {
        "copresence_mean": 0,
-       "mean_occupancy": 2.930418599483348,
-       "peak_occupancy": 11,
-       "time_of_use_s": 3198.2000000000003
+       "mean_occupancy": 3.2313546845920946,
+       "peak_occupancy": 10,
+       "time_of_use_s": 3233.5
       },
       "L02-conf-n": {
        "copresence_mean": 0,
@@ -6362,45 +6370,45 @@
       },
       "L02-conf-w": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.02144384878197828,
-       "peak_occupancy": 3,
-       "time_of_use_s": 67.3
+       "mean_occupancy": 0.0032499097247298686,
+       "peak_occupancy": 1,
+       "time_of_use_s": 11.700000000000001
       },
       "L02-copy-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.13724618760589985,
+       "mean_occupancy": 0.10363601011083025,
        "peak_occupancy": 1,
-       "time_of_use_s": 494.1
+       "time_of_use_s": 373.1
       },
       "L02-copy-pantry": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.12016332879642232,
+       "mean_occupancy": 0.14338490597483403,
        "peak_occupancy": 3,
-       "time_of_use_s": 379.90000000000003
+       "time_of_use_s": 464.3
       },
       "L02-copy-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.15591233576845087,
+       "mean_occupancy": 0.1551901336073998,
        "peak_occupancy": 1,
-       "time_of_use_s": 561.3000000000001
+       "time_of_use_s": 558.7
       },
       "L02-copy-support": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.12646870920252215,
-       "peak_occupancy": 7,
-       "time_of_use_s": 344.3
+       "mean_occupancy": 0.1746062609371962,
+       "peak_occupancy": 4,
+       "time_of_use_s": 539.1
       },
       "L02-corr-e": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.11191355795672342,
-       "peak_occupancy": 3,
-       "time_of_use_s": 349.40000000000003
+       "mean_occupancy": 0.18471709119191135,
+       "peak_occupancy": 5,
+       "time_of_use_s": 512.3000000000001
       },
       "L02-elev-lobby": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.2016610649704175,
+       "mean_occupancy": 0.19907780339435016,
        "peak_occupancy": 13,
-       "time_of_use_s": 316.70000000000005
+       "time_of_use_s": 290.90000000000003
       },
       "L02-focus-w-n1": {
        "copresence_mean": 0,
@@ -6416,15 +6424,15 @@
       },
       "L02-focus-w-s1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.00002777700619427238,
+       "peak_occupancy": 1,
+       "time_of_use_s": 0.1
       },
       "L02-focus-w-s2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.0004999861114969029,
+       "mean_occupancy": 0.00008333101858281715,
        "peak_occupancy": 1,
-       "time_of_use_s": 1.8
+       "time_of_use_s": 0.30000000000000004
       },
       "L02-idf": {
        "copresence_mean": 0,
@@ -6452,21 +6460,21 @@
       },
       "L02-office-ne1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.0008333101858281714,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3
       },
       "L02-office-ne2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9105858170606372,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3278.2000000000003
       },
       "L02-office-se1": {
        "copresence_mean": 0,
-       "mean_occupancy": 0,
-       "peak_occupancy": 0,
-       "time_of_use_s": 0
+       "mean_occupancy": 0.9338073942390489,
+       "peak_occupancy": 1,
+       "time_of_use_s": 3361.8
       },
       "L02-office-se2": {
        "copresence_mean": 0,
@@ -6475,34 +6483,34 @@
        "time_of_use_s": 0
       },
       "L02-open-e-n": {
-       "copresence_mean": 0,
-       "mean_occupancy": 33.58720591094692,
-       "peak_occupancy": 38,
-       "time_of_use_s": 3522.9
+       "copresence_mean": 0.05714285714285714,
+       "mean_occupancy": 33.75875670120274,
+       "peak_occupancy": 39,
+       "time_of_use_s": 3527.9
       },
       "L02-open-e-s": {
-       "copresence_mean": 0.10810810810810811,
-       "mean_occupancy": 34.522179939446126,
+       "copresence_mean": 0,
+       "mean_occupancy": 34.02241604399878,
        "peak_occupancy": 40,
-       "time_of_use_s": 3467.3
+       "time_of_use_s": 3495
       },
       "L02-open-w-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 12.63792672425766,
-       "peak_occupancy": 14,
-       "time_of_use_s": 3597.3
+       "mean_occupancy": 13.437154523485459,
+       "peak_occupancy": 15,
+       "time_of_use_s": 3592
       },
       "L02-open-w-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 12.68545318185606,
+       "mean_occupancy": 12.644176550651371,
        "peak_occupancy": 14,
-       "time_of_use_s": 3567.3
+       "time_of_use_s": 3562.9
       },
       "L02-reception": {
        "copresence_mean": 0.6666666666666666,
-       "mean_occupancy": 2.86255937335074,
+       "mean_occupancy": 2.919557790061387,
        "peak_occupancy": 13,
-       "time_of_use_s": 3508.6000000000004
+       "time_of_use_s": 3523.8
       },
       "L02-stair-ne": {
        "copresence_mean": 0,
@@ -6512,9 +6520,9 @@
       },
       "L02-stair-se": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.08777533957390073,
-       "peak_occupancy": 10,
-       "time_of_use_s": 97.5
+       "mean_occupancy": 0.07430349156967862,
+       "peak_occupancy": 7,
+       "time_of_use_s": 129
       },
       "L02-stair-w1": {
        "copresence_mean": 0,
@@ -6524,9 +6532,9 @@
       },
       "L02-stair-w2": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.0204160995527902,
+       "mean_occupancy": 0.019471681342184938,
        "peak_occupancy": 2,
-       "time_of_use_s": 72.5
+       "time_of_use_s": 64.60000000000001
       },
       "L02-storage-n": {
        "copresence_mean": 0,
@@ -6542,39 +6550,39 @@
       },
       "L02-support-n": {
        "copresence_mean": 0,
+       "mean_occupancy": 0.0003333240743312686,
+       "peak_occupancy": 1,
+       "time_of_use_s": 1.2000000000000002
+      },
+      "L02-support-s": {
+       "copresence_mean": 0,
        "mean_occupancy": 0,
        "peak_occupancy": 0,
        "time_of_use_s": 0
       },
-      "L02-support-s": {
-       "copresence_mean": 0,
-       "mean_occupancy": 0.0004444320991083581,
-       "peak_occupancy": 1,
-       "time_of_use_s": 1.6
-      },
       "L02-vest-n": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.06422043832115774,
-       "peak_occupancy": 4,
-       "time_of_use_s": 188.60000000000002
+       "mean_occupancy": 0.058387267020360546,
+       "peak_occupancy": 5,
+       "time_of_use_s": 175.8
       },
       "L02-vest-s": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.06591483569900836,
-       "peak_occupancy": 4,
-       "time_of_use_s": 210.5
+       "mean_occupancy": 0.04774867364795422,
+       "peak_occupancy": 3,
+       "time_of_use_s": 162.4
       },
       "L02-wc-men": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.8078942251604122,
+       "mean_occupancy": 0.8899475014582928,
        "peak_occupancy": 4,
-       "time_of_use_s": 1907.6000000000001
+       "time_of_use_s": 2170.2000000000003
       },
       "L02-wc-women": {
        "copresence_mean": 0,
-       "mean_occupancy": 0.8585039304463765,
-       "peak_occupancy": 7,
-       "time_of_use_s": 2016.3000000000002
+       "mean_occupancy": 0.8475875670120274,
+       "peak_occupancy": 6,
+       "time_of_use_s": 1773.7
       },
       "L02-wellness-rec": {
        "copresence_mean": 0,
@@ -6585,16 +6593,19 @@
      }
     },
     "warnings": [
-     "W_GRIDLOCK actor 27 at t=83.9: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 27 at t=1141.7: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 112 at t=1530.1000000000001: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 19 at t=1649.3000000000002: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 27 at t=1756.4: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 62 at t=2166.9: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 62 at t=2397.8: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 82 at t=2445.8: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 109 at t=3045.1000000000004: entered a full cell after 30 s",
-     "W_GRIDLOCK actor 80 at t=3515.4: entered a full cell after 30 s"
+     "W_GRIDLOCK actor 87 at t=1193.1000000000001: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 63 at t=1275.5: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 91 at t=1676.3000000000002: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 63 at t=1732.3000000000002: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 18 at t=2237.1: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 76 at t=2322.6: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 97 at t=2402.9: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 73 at t=2558.3: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 103 at t=3328.9: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 114 at t=3339.9: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 75 at t=3485.1000000000004: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 103 at t=3529.1000000000004: entered a full cell after 30 s",
+     "W_GRIDLOCK actor 106 at t=3529.4: entered a full cell after 30 s"
     ]
    }
   },
@@ -9076,7 +9087,7 @@
     },
     {
      "head": "Lift queue 1 s a day per person",
-     "detail": "at the lift A3: set by the lift specification (cars, interval), not by the plan"
+     "detail": "at the lift bank A: set by the lift specification (cars, interval), not by the plan"
     },
     {
      "head": "Stair or lift 13 s away",
@@ -9099,8 +9110,8 @@
      "detail": "on average; the far tenth 17 s"
     },
     {
-     "head": "Seated rooms fit",
-     "detail": "0.0 seated rooms over their places at peak"
+     "head": "Coffee Bar seats",
+     "detail": "peak 38 % of seats"
     },
     {
      "head": "No queues at doors or stairs",
@@ -9120,14 +9131,14 @@
      "tag": "Open Plan (east wing north)",
      "short": "people get held up in the Open Plan (east wing north)",
      "where": "Open Plan (east wing north) · 19 rooms and corridors open straight onto it",
-     "why": "People going to the rooms beyond walk through the desks. Where it is full they stop: **2 person-minutes a day**, about **5 s** for each person who comes in — the most of any room on this floor.",
-     "people": 17,
-     "perPerson_s": 5.294117647058823,
-     "score": 90,
+     "why": "People going to the rooms beyond walk through the desks. Where it is full they stop: **3 person-minutes a day**, about **5 s** for each person who comes in — the most of any room on this floor.",
+     "people": 37,
+     "perPerson_s": 4.864864864864865,
+     "score": 180,
      "code": false,
      "rankBasis": "held-in-a-crowd time in the room ÷ people who arrived",
      "bench": [
-      "Next room here: Coffee Bar, 2 s per person"
+      "Next room here: Coffee Bar, 1 s per person"
      ],
      "moves": [
       {
@@ -9200,45 +9211,51 @@
      "rank": 1
     },
     {
-     "id": "cafe-L02-cafe",
-     "kind": "cafe",
+     "id": "rooms-over",
+     "kind": "rooms",
      "findings": [
-      "held-L02-cafe"
+      "crowd-L02-open-w-r"
      ],
-     "title": "The Coffee Bar has seats to spare, yet people still stop in it",
-     "tag": "Coffee Bar",
-     "short": "people stop in the Coffee Bar",
-     "where": "Coffee Bar, the east end of the plate · 26 seats in 119 m²",
-     "why": "Seat count is not the issue (peak 5 people for 26 seats). People are still held inside the room: **1 person-minutes a day**, 2 s per person — a layout issue around the counter and entry, not a size one.",
-     "people": 17,
-     "perPerson_s": 1.7647058823529411,
-     "score": 30,
+     "title": "The Open Plan (west wing, east half) holds more people than places at peak",
+     "tag": "Open Plan (west wing, east half)",
+     "short": "1 open plan overflow at peak",
+     "where": "Open Plan (west wing, east half): 10.0 people, 6 places",
+     "why": "At their busiest these rooms hold more people than places — colleagues and visitors joining. On average **1.0 seated rooms** go over their places at peak.",
+     "people": 4,
+     "perPerson_s": null,
+     "score": null,
      "code": false,
-     "rankBasis": "held-in-a-crowd time in the room ÷ people who arrived",
+     "rankBasis": "extra people at the peak; time lost not quantified",
      "bench": [
-      "This plan: 19 % of seats",
-      "Aim: peak ≤ seats"
+      "Places as drawn"
      ],
      "moves": [
       {
-       "title": "Keep a clear 1.5–1.8 m path from the door past the counter",
-       "effect": "cuts the stop-and-wait time (estimated)",
+       "title": "Add 2–3 touch-down places next to each room",
+       "effect": "the peak fits the places (estimated)",
        "action": {
         "kind": "plan-edit",
-        "template": "clear-walkway",
+        "template": "add-places",
         "params": {
-         "room": "L02-cafe",
-         "width": 1.6,
-         "route": [
-          [
-           35.76,
-           30.248
-          ],
-          [
-           45.227,
-           30.248
-          ]
+         "room": "L02-open-w-r",
+         "N": 3,
+         "ids": [
+          "L02-open-w-r-touchdown-1",
+          "L02-open-w-r-touchdown-2",
+          "L02-open-w-r-touchdown-3"
          ]
+        }
+       }
+      },
+      {
+       "title": "Enlarge the room",
+       "effect": "one larger room absorbs the peak (estimated)",
+       "action": {
+        "kind": "plan-edit",
+        "template": "grow-room",
+        "params": {
+         "room": "L02-open-w-r",
+         "N": 10
         }
        }
       }
@@ -9246,19 +9263,18 @@
      "seeds": "1 simulated day",
      "level": "L02",
      "pin": [
-      40.4938135,
-      30.2481115
+      12.688168704259855,
+      30.228371946224808
      ],
      "rooms": [
       {
-       "id": "L02-cafe",
+       "id": "L02-open-w-r",
        "role": "selected"
       }
      ],
      "desks": [],
      "rowKeys": [
-      "cafe_peak_per_seat",
-      "held_cafe_ps__per_arrived_person"
+      "rooms_over_capacity"
      ],
      "rank": 2
     }
@@ -9277,7 +9293,7 @@
      "detail": "farthest desk 31.4 m to an exit stair (limit 45 m sprinklered, 40 m not)"
     },
     {
-     "head": "Lift wait 12 s",
+     "head": "Lift wait 15 s",
      "detail": "on average (target up to 15 s at a 25 s interval)"
     },
     {
@@ -9297,16 +9313,8 @@
      "detail": "on average; the far tenth 19 s"
     },
     {
-     "head": "Coffee Bar seats",
-     "detail": "peak 55 % of seats"
-    },
-    {
      "head": "Seated rooms fit",
      "detail": "0.0 seated rooms over their places at peak"
-    },
-    {
-     "head": "No queues at doors or stairs",
-     "detail": "under the 30 person-seconds a day that flag one"
     }
    ],
    "seeds": "1 simulated day",
@@ -9798,6 +9806,116 @@
       "core_walk_mean_s"
      ],
      "rank": 2
+    },
+    {
+     "id": "cafe-L02-cafe",
+     "kind": "cafe",
+     "findings": [
+      "held-L02-cafe"
+     ],
+     "title": "The Coffee Bar has seats to spare, yet people still stop in it",
+     "tag": "Coffee Bar",
+     "short": "people stop in the Coffee Bar",
+     "where": "Coffee Bar, the east end of the plate · 20 seats in 100 m²",
+     "why": "Seat count is not the issue (peak 10 people for 20 seats). People are still held inside the room: **4 person-minutes a day**, 2 s per person — a layout issue around the counter and entry, not a size one.",
+     "people": 111,
+     "perPerson_s": 2.1621621621621623,
+     "score": 240,
+     "code": false,
+     "rankBasis": "held-in-a-crowd time in the room ÷ people who arrived",
+     "bench": [
+      "This plan: 50 % of seats",
+      "Aim: peak ≤ seats"
+     ],
+     "moves": [
+      {
+       "title": "Keep a clear 1.5–1.8 m path from the door past the counter",
+       "effect": "cuts the stop-and-wait time (estimated)",
+       "action": {
+        "kind": "plan-edit",
+        "template": "clear-walkway",
+        "params": {
+         "room": "L02-cafe",
+         "width": 1.6,
+         "route": [
+          [
+           37.74,
+           30.248
+          ],
+          [
+           45.722,
+           30.248
+          ]
+         ]
+        }
+       }
+      }
+     ],
+     "seeds": "1 simulated day",
+     "level": "L02",
+     "pin": [
+      41.73108549999997,
+      30.248111499999982
+     ],
+     "rooms": [
+      {
+       "id": "L02-cafe",
+       "role": "selected"
+      }
+     ],
+     "desks": [],
+     "rowKeys": [
+      "cafe_peak_per_seat",
+      "held_cafe_ps__per_arrived_person"
+     ],
+     "rank": 3
+    },
+    {
+     "id": "queue-L02-sp-reception",
+     "kind": "queue",
+     "findings": [
+      "pinch-L02-sp-reception"
+     ],
+     "title": "People queue at the Reception service point",
+     "tag": "Reception service point",
+     "short": "people queue at the Reception service point",
+     "where": "Reception service point",
+     "why": "**10 people a day** wait here, **14.3 s** each; the longest queue is 2 at 09:02.",
+     "people": 10,
+     "perPerson_s": 14.279999999999992,
+     "score": 142.79999999999993,
+     "code": false,
+     "rankBasis": "queueing time ÷ people who waited",
+     "bench": [],
+     "moves": [
+      {
+       "title": "Add a second service point",
+       "effect": "halves the queue at the busiest time (estimated)",
+       "action": {
+        "kind": "plan-edit",
+        "template": "add-service-point",
+        "params": {
+         "service_point": "L02-sp-reception",
+         "along": [
+          0,
+          -1
+         ],
+         "target_id": "L02-counter-reception-2",
+         "id": "L02-sp-reception-2"
+        }
+       }
+      }
+     ],
+     "seeds": "1 simulated day",
+     "level": "L02",
+     "pin": [
+      27.890472,
+      30.738016
+     ],
+     "rooms": [],
+     "desks": [],
+     "rowKeys": [],
+     "rank": 4
     }
    ]
   },
@@ -10176,7 +10294,7 @@
      "detail": "farthest desk 31.4 m to an exit stair (limit 45 m sprinklered, 40 m not)"
     },
     {
-     "head": "Lift wait 12 s",
+     "head": "Lift wait 15 s",
      "detail": "on average (target up to 15 s at a 25 s interval)"
     },
     {
@@ -10192,16 +10310,8 @@
      "detail": "on average; the far tenth 19 s"
     },
     {
-     "head": "Coffee Bar seats",
-     "detail": "peak 55 % of seats"
-    },
-    {
      "head": "Seated rooms fit",
      "detail": "0.0 seated rooms over their places at peak"
-    },
-    {
-     "head": "No queues at doors or stairs",
-     "detail": "under the 30 person-seconds a day that flag one"
     }
    ],
    "seeds": "1 simulated day",
@@ -11905,6 +12015,119 @@
       "core_walk_mean_s"
      ],
      "rank": 3
+    },
+    {
+     "id": "cafe-L02-cafe",
+     "kind": "cafe",
+     "findings": [
+      "held-L02-cafe"
+     ],
+     "title": "The Coffee Bar has seats to spare, yet people still stop in it",
+     "tag": "Coffee Bar",
+     "short": "people stop in the Coffee Bar",
+     "where": "Coffee Bar, the east end of the plate · 20 seats in 100 m²",
+     "why": "Seat count is not the issue (peak 10 people for 20 seats). People are still held inside the room: **4 person-minutes a day**, 2 s per person — a layout issue around the counter and entry, not a size one.",
+     "people": 111,
+     "perPerson_s": 2.1621621621621623,
+     "score": 240,
+     "code": false,
+     "rankBasis": "held-in-a-crowd time in the room ÷ people who arrived",
+     "bench": [
+      "A: 10 people for 26 seats (38 %)",
+      "This plan: 50 % of seats",
+      "Aim: peak ≤ seats"
+     ],
+     "moves": [
+      {
+       "title": "Keep a clear 1.5–1.8 m path from the door past the counter",
+       "effect": "cuts the stop-and-wait time (estimated)",
+       "action": {
+        "kind": "plan-edit",
+        "template": "clear-walkway",
+        "params": {
+         "room": "L02-cafe",
+         "width": 1.6,
+         "route": [
+          [
+           37.74,
+           30.248
+          ],
+          [
+           45.722,
+           30.248
+          ]
+         ]
+        }
+       }
+      }
+     ],
+     "seeds": "1 simulated day",
+     "level": "L02",
+     "pin": [
+      41.73108549999997,
+      30.248111499999982
+     ],
+     "rooms": [
+      {
+       "id": "L02-cafe",
+       "role": "selected"
+      }
+     ],
+     "desks": [],
+     "rowKeys": [
+      "cafe_peak_per_seat",
+      "held_cafe_ps__per_arrived_person"
+     ],
+     "rank": 4
+    },
+    {
+     "id": "queue-L02-sp-reception",
+     "kind": "queue",
+     "findings": [
+      "pinch-L02-sp-reception"
+     ],
+     "title": "People queue at the Reception service point",
+     "tag": "Reception service point",
+     "short": "people queue at the Reception service point",
+     "where": "Reception service point",
+     "why": "**10 people a day** wait here, **14.3 s** each; the longest queue is 2 at 09:02.",
+     "people": 10,
+     "perPerson_s": 14.279999999999992,
+     "score": 142.79999999999993,
+     "code": false,
+     "rankBasis": "queueing time ÷ people who waited",
+     "bench": [
+      "A: 0 person-minutes a day here"
+     ],
+     "moves": [
+      {
+       "title": "Add a second service point",
+       "effect": "halves the queue at the busiest time (estimated)",
+       "action": {
+        "kind": "plan-edit",
+        "template": "add-service-point",
+        "params": {
+         "service_point": "L02-sp-reception",
+         "along": [
+          0,
+          -1
+         ],
+         "target_id": "L02-counter-reception-2",
+         "id": "L02-sp-reception-2"
+        }
+       }
+      }
+     ],
+     "seeds": "1 simulated day",
+     "level": "L02",
+     "pin": [
+      27.890472,
+      30.738016
+     ],
+     "rooms": [],
+     "desks": [],
+     "rowKeys": [],
+     "rank": 5
     }
    ]
   },
@@ -11922,7 +12145,7 @@
     },
     {
      "head": "Lift queue 1 s a day per person",
-     "detail": "at the lift A3: set by the lift specification (cars, interval), not by the plan"
+     "detail": "at the lift bank A: set by the lift specification (cars, interval), not by the plan"
     },
     {
      "head": "Stair or lift 13 s away",
@@ -11945,8 +12168,8 @@
      "detail": "on average; the far tenth 17 s"
     },
     {
-     "head": "Seated rooms fit",
-     "detail": "0.0 seated rooms over their places at peak"
+     "head": "Coffee Bar seats",
+     "detail": "peak 38 % of seats"
     },
     {
      "head": "No queues at doors or stairs",
@@ -11966,15 +12189,15 @@
      "tag": "Open Plan (east wing north)",
      "short": "people get held up in the Open Plan (east wing north)",
      "where": "Open Plan (east wing north) · 19 rooms and corridors open straight onto it",
-     "why": "People going to the rooms beyond walk through the desks. Where it is full they stop: **2 person-minutes a day**, about **5 s** for each person who comes in — the most of any room on this floor.",
-     "people": 17,
-     "perPerson_s": 5.294117647058823,
-     "score": 90,
+     "why": "People going to the rooms beyond walk through the desks. Where it is full they stop: **3 person-minutes a day**, about **5 s** for each person who comes in — the most of any room on this floor.",
+     "people": 37,
+     "perPerson_s": 4.864864864864865,
+     "score": 180,
      "code": false,
      "rankBasis": "held-in-a-crowd time in the room ÷ people who arrived",
      "bench": [
-      "B, same room: 0.9 s per person",
-      "Next room here: Coffee Bar, 2 s per person"
+      "B, same room: 0.5 s per person",
+      "Next room here: Coffee Bar, 1 s per person"
      ],
      "moves": [
       {
@@ -12047,46 +12270,52 @@
      "rank": 1
     },
     {
-     "id": "cafe-L02-cafe",
-     "kind": "cafe",
+     "id": "rooms-over",
+     "kind": "rooms",
      "findings": [
-      "held-L02-cafe"
+      "crowd-L02-open-w-r"
      ],
-     "title": "The Coffee Bar has seats to spare, yet people still stop in it",
-     "tag": "Coffee Bar",
-     "short": "people stop in the Coffee Bar",
-     "where": "Coffee Bar, the east end of the plate · 26 seats in 119 m²",
-     "why": "Seat count is not the issue (peak 5 people for 26 seats). People are still held inside the room: **1 person-minutes a day**, 2 s per person — a layout issue around the counter and entry, not a size one.",
-     "people": 17,
-     "perPerson_s": 1.7647058823529411,
-     "score": 30,
+     "title": "The Open Plan (west wing, east half) holds more people than places at peak",
+     "tag": "Open Plan (west wing, east half)",
+     "short": "1 open plan overflow at peak",
+     "where": "Open Plan (west wing, east half): 10.0 people, 6 places",
+     "why": "At their busiest these rooms hold more people than places — colleagues and visitors joining. On average **1.0 seated rooms** go over their places at peak, against 0.0 in B.",
+     "people": 4,
+     "perPerson_s": null,
+     "score": null,
      "code": false,
-     "rankBasis": "held-in-a-crowd time in the room ÷ people who arrived",
+     "rankBasis": "extra people at the peak; time lost not quantified",
      "bench": [
-      "B: 11 people for 20 seats (55 %)",
-      "This plan: 19 % of seats",
-      "Aim: peak ≤ seats"
+      "Places as drawn",
+      "B: 0.0 rooms over at peak"
      ],
      "moves": [
       {
-       "title": "Keep a clear 1.5–1.8 m path from the door past the counter",
-       "effect": "cuts the stop-and-wait time (estimated)",
+       "title": "Add 2–3 touch-down places next to each room",
+       "effect": "the peak fits the places (estimated)",
        "action": {
         "kind": "plan-edit",
-        "template": "clear-walkway",
+        "template": "add-places",
         "params": {
-         "room": "L02-cafe",
-         "width": 1.6,
-         "route": [
-          [
-           35.76,
-           30.248
-          ],
-          [
-           45.227,
-           30.248
-          ]
+         "room": "L02-open-w-r",
+         "N": 3,
+         "ids": [
+          "L02-open-w-r-touchdown-1",
+          "L02-open-w-r-touchdown-2",
+          "L02-open-w-r-touchdown-3"
          ]
+        }
+       }
+      },
+      {
+       "title": "Enlarge the room",
+       "effect": "one larger room absorbs the peak (estimated)",
+       "action": {
+        "kind": "plan-edit",
+        "template": "grow-room",
+        "params": {
+         "room": "L02-open-w-r",
+         "N": 10
         }
        }
       }
@@ -12094,19 +12323,18 @@
      "seeds": "1 simulated day",
      "level": "L02",
      "pin": [
-      40.4938135,
-      30.2481115
+      12.688168704259855,
+      30.228371946224808
      ],
      "rooms": [
       {
-       "id": "L02-cafe",
+       "id": "L02-open-w-r",
        "role": "selected"
       }
      ],
      "desks": [],
      "rowKeys": [
-      "cafe_peak_per_seat",
-      "held_cafe_ps__per_arrived_person"
+      "rooms_over_capacity"
      ],
      "rank": 2
     }

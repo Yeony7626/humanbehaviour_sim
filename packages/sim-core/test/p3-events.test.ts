@@ -160,7 +160,7 @@ describe('P3 events', () => {
     };
     const sim = createSim(plan, cfg);
     while (!sim.done) sim.step();
-    const recs = eventRecords(sim).filter((e) => e.event_kind === 'meeting').sort((a, b) => a.participants[0] - b.participants[0]);
+    const recs = eventRecords(sim).filter((e) => e.event_kind === 'meeting' && !('dropped' in e)).sort((a, b) => a.participants[0] - b.participants[0]);
     expect(recs.map((r) => r.space)).toEqual(['L01-meet', 'L01-wc']); // first takes the nearest; second goes to the next nearest free
     expect(recs.map((r) => r.participants)).toEqual([[0, 1, 2], [3, 4, 5]]);
     // Both rooms held ⇒ the third meeting finds no free bookable room and is dropped (unmet precondition, §9).

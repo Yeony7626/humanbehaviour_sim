@@ -1,0 +1,166 @@
+{
+ "meta": {
+  "gate": "spec §13 P6 \"Model fixes\" (owner 2026-11-03): peak.room_presence_read_only and peak.owner_checks_exact (§11.7). Gate-author fixture (test agent); every answer below is hand-derived from the records in this file.",
+  "format": "plan: a one-level plan (level P, index 0) whose rooms all state their tag. days: three hand-written days in seed-list order (index 0, 1, 2; seed is a label). Each day runs 0-7200 s (window 07:00-09:00, so hour bins 0 = [0, 3600) and 1 = [3600, 7200) are clock hours 07 and 08). Frames: the test writes one §3.1 frame every frame_s = 0.5 s at t = 0, 0.5, ..., 7199.5 with encodeFrame(t, actors, max_actors); actor i is at `at` (level 0, speed 0, heading 0) in `state` while from <= t < to of one of its presence segments, else inactive (state 0). events: the day's EventRecords (meeting, lunch and trip `event` records with dropped meetings, `dwell` and `queue` records).",
+  "frames_note": "No actor is present at t = 0 and no segment crosses an hour boundary, so person-seconds are the same whether the frame interval is the fixed 0.5 s or the gap to the previous or next frame. Person-seconds of a segment = (to - from) x actors. Actor 1 on day 0 in m2 has state 8 (on a ramp): not counted.",
+  "rows_hand": {
+   "day 0": "cafe h0: actors 0-2 [600, 700) -> max 3, first 600, 3 x 100 = 300; cafe h1: actors 0-2 [4000, 4300) -> 3, 4000, 900; op h0: actors 3, 4 [100, 400) -> 2, 100, 600; op h1: actors 3, 4 [3700, 4000) -> 2, 3700, 600; m1 h1: actors 4-7 [5000, 5100) -> 4, 5000, 400; m2: the state-8 actor only -> 0.",
+   "day 1": "m1 h0: actors 4-7 [1000, 1600) -> 4, 1000, 2400; cafe h0: actor 0 [200, 400) -> 1, 200, 200; m3 h1: actors 0, 1 [4000, 4200) -> 2, 4000, 400.",
+   "day 2": "m1 h1: actors 4, 5 [6000, 6300) -> 2, 6000, 600; cafe h0: actors 0-2 [100, 160) -> 3, 100, 180; op h0: actor 3 [100, 200) then actors 3, 4 [500, 600) -> max 2 first reached at 500, 100 + 2 x 100 = 300; wc h0: actor 5 [3000, 3200) -> 1, 3000, 200."
+  },
+  "rooms_hand": "Busiest hour per day (highest max; ties -> more person-seconds, then the earlier hour) and busiest day (highest busiest-hour max; ties -> lower index). cafe: day 0 h0 vs h1 tie on max 3, person-s 300 < 900 -> h1; day 1 h0; day 2 h0; day maxes 3, 1, 3 -> tie -> day 0. op: day 0 full tie (2, 600 both) -> h0; day 1 all 0 -> h0; day 2 h0; maxes 2, 0, 2 -> day 0. m1: day 0 h1 (4); day 1 h0 (4); day 2 h1 (2); maxes 4, 4, 2 -> tie -> day 0, although day 1 has more person-seconds (2400 vs 400). m2: all 0 -> h0, day 0. m3: day 1 h1 (2), else 0 -> hours 0, 1, 0, day 1. wc: day 2 h0 (1) -> hours 0, 0, 0, day 2. corr: all 0 -> day 0.",
+  "meetings_hand": "Demand of an hour = meetings (event_kind meeting, no `dropped`) overlapping it (t0 < hour end and t1 > hour start) + meetings dropped in it (hour start <= t0 < hour end). Day 0: h0 = meeting-1 (m1 600-3000) = 1; h1 = meeting-2 (m3 3600-6600) + meeting-3 (m1 4000-7000) + dropped meeting-4 at 4200 = 3 -> busiest h1; rooms in use in h1: m1, m3 = 2; dropped in h1: 1. Day 1: h0 = meeting-11 (m3 0-3000) + dropped meeting-12 (too_few) at 1200 = 2; h1 = meeting-13 (m2 3600-5400) + meeting-14 (m3 5400-7200) = 2 -> tie -> h0; in use in h0: m3 = 1; dropped in h0: 1. Day 2: h0 = meeting-21 (m3 1800-5400) + dropped meeting-23 at 600 + dropped meeting-24 at 900 = 3; h1 = meeting-21 + meeting-22 (m1 4000-6000) = 2 -> busiest h0; in use in h0: m3 = 1; dropped in h0: 2. Busiest meeting day: day maxes 3, 2, 3 -> tie -> day 0, hour 1. Meetings dropped per day: 1, 1, 2. Lunch and wc `event` records are not meetings.",
+  "fill_hand": "participants / capacity per held meeting, by day then t0. m1 (capacity 10): 8/10, 2/10, 9/10. m2 (4): 2/4. m3 (6): 3/6, 4/6, 6/6, 5/6.",
+  "spare_hand": "A meeting room is spare at peak only when no meeting of it overlaps the busiest meeting hour of any day (day 0 h1, day 1 h0, day 2 h0). m1: meeting-3 overlaps day 0 h1 (free at the peak on days 1 and 2 only: 2 of 3) -> not spare. m2: meeting-13 starts at 3600, after day 1 h0 -> free at every peak -> spare. m3: meeting-2 overlaps day 0 h1 -> not spare.",
+  "groups_hand": "Fixture groups (room id/kind): wc/wc (stalls wc-s1, wc-s2) and cafe/drink (cafe-drink). At once = use dwells at the group's fixtures + people waiting in its line ([t_join, t_served)), intervals half-open. wc/wc day 0 h0: [250, 290) has 2 users (actors 10, 11) + 2 waiting (12, 13) = 4; h1 1 -> busiest h0, most in use 2, spare 2 - 2 = 0. Day 1: h0 1; h1 [5100, 5155) 2 users + 1 waiting = 3 -> busiest h1, in use 2, spare 0. Day 2: h0 1, h1 0 -> busiest h0, in use 1, spare 1. Busiest day 0 (4 > 3 > 1), hour 0. Waits joined in that hour: 90, 90, 15 -> longest 90, P(wait > 60 s) = 2/3. Spare = min(0, 0, 1) = 0. cafe/drink day 0: h1 [4010, 4030) 1 + 1 = 2 (h0 0) -> busiest h1, in use 1, spare 0. Day 1: h0 [110, 130) 1 user + 2 waiting = 3 -> busiest h0, spare 0. Day 2: h1 1 -> spare 0. Busiest day 1, hour 0; waits 25, 51 -> longest 51, P(> 60 s) = 0; spare 0."
+ },
+ "answers": {
+  "rows": [
+   { "cafe": [[0, 3, 600, 300], [1, 3, 4000, 900]], "op": [[0, 2, 100, 600], [1, 2, 3700, 600]], "m1": [[1, 4, 5000, 400]] },
+   { "m1": [[0, 4, 1000, 2400]], "cafe": [[0, 1, 200, 200]], "m3": [[1, 2, 4000, 400]] },
+   { "m1": [[1, 2, 6000, 600]], "cafe": [[0, 3, 100, 180]], "op": [[0, 2, 500, 300]], "wc": [[0, 1, 3000, 200]] }
+  ],
+  "rows_note": "Per day: room -> [hour, max, first_s, person_s] for every (room, hour) with max > 0; every other (room, hour) of the plan has max 0 and person_s 0.",
+  "rooms": {
+   "corr": { "hours": [0, 0, 0], "day": 0 },
+   "op": { "hours": [0, 0, 0], "day": 0 },
+   "m1": { "hours": [1, 0, 1], "day": 0 },
+   "m2": { "hours": [0, 0, 0], "day": 0 },
+   "m3": { "hours": [0, 1, 0], "day": 1 },
+   "wc": { "hours": [0, 0, 0], "day": 2 },
+   "cafe": { "hours": [1, 0, 0], "day": 0 }
+  },
+  "meetings": {
+   "days": [
+    { "hour": 1, "demand": 3, "dropped_in_hour": 1, "in_use": 2, "dropped": 1 },
+    { "hour": 0, "demand": 2, "dropped_in_hour": 1, "in_use": 1, "dropped": 1 },
+    { "hour": 0, "demand": 3, "dropped_in_hour": 2, "in_use": 1, "dropped": 2 }
+   ],
+   "day": 0,
+   "hour": 1,
+   "rooms": 3
+  },
+  "fill": { "m1": [0.8, 0.2, 0.9], "m2": [0.5], "m3": [0.5, 0.6666666666666666, 1, 0.8333333333333334] },
+  "spare": ["m2"],
+  "groups": {
+   "wc/wc": { "day": 0, "hour": 0, "longest_wait_s": 90, "p_wait_over_60": 0.6666666666666666, "spare": 0 },
+   "cafe/drink": { "day": 1, "hour": 0, "longest_wait_s": 51, "p_wait_over_60": 0, "spare": 0 }
+  }
+ },
+ "frame_s": 0.5,
+ "max_actors": 8,
+ "plan": {
+  "schema_version": "1.0", "id": "peak-plan", "name": "Model fixes: peak observer and the owner's three checks (gate fixture)",
+  "source": { "kind": "fixture" }, "units": "m", "frame": "rhino-world-xy-zup",
+  "levels": [{ "id": "P", "name": "Floor", "elevation_m": 0, "floor_to_floor_m": 4, "kind": "ground" }],
+  "rooms": [
+   { "id": "corr", "level": "P", "label": "Corridor", "tag": "corridor", "polygon": [[0, 4], [30, 4], [30, 6], [0, 6]] },
+   { "id": "op", "level": "P", "label": "Open Plan", "tag": "open-plan", "polygon": [[0, 6], [10, 6], [10, 14], [0, 14]] },
+   { "id": "m1", "level": "P", "label": "Meeting 10", "tag": "meeting", "polygon": [[10, 6], [18, 6], [18, 14], [10, 14]], "capacity": 10 },
+   { "id": "m2", "level": "P", "label": "Meeting 4", "tag": "meeting", "polygon": [[18, 6], [24, 6], [24, 14], [18, 14]], "capacity": 4 },
+   { "id": "m3", "level": "P", "label": "Meeting 6", "tag": "meeting", "polygon": [[24, 6], [30, 6], [30, 14], [24, 14]], "capacity": 6 },
+   { "id": "wc", "level": "P", "label": "Washroom", "tag": "wc", "polygon": [[0, 0], [6, 0], [6, 4], [0, 4]] },
+   { "id": "cafe", "level": "P", "label": "Café", "tag": "cafe-kitchen", "polygon": [[6, 0], [16, 0], [16, 4], [6, 4]] }
+  ],
+  "zones": [],
+  "targets": [
+   { "id": "op-d1", "level": "P", "point": [3, 10], "type": "desk", "assignment": "assigned" },
+   { "id": "op-d2", "level": "P", "point": [7, 10], "type": "desk", "assignment": "assigned" },
+   { "id": "wc-s1", "level": "P", "point": [2, 1], "type": "equipment", "assignment": "shared", "fixture": "wc" },
+   { "id": "wc-s2", "level": "P", "point": [4, 1], "type": "equipment", "assignment": "shared", "fixture": "wc" },
+   { "id": "cafe-seat1", "level": "P", "point": [9, 2], "type": "seat", "assignment": "shared" },
+   { "id": "cafe-seat2", "level": "P", "point": [11, 2.5], "type": "seat", "assignment": "shared" },
+   { "id": "cafe-drink", "level": "P", "point": [15, 1], "type": "equipment", "assignment": "shared", "fixture": "drink" }
+  ],
+  "obstacles": [],
+  "doors": [
+   { "id": "d-street", "level": "P", "segment": [[0, 4.5], [0, 5.5]] },
+   { "id": "d-op", "level": "P", "segment": [[4, 6], [5, 6]] },
+   { "id": "d-m1", "level": "P", "segment": [[13, 6], [14, 6]] },
+   { "id": "d-m2", "level": "P", "segment": [[20, 6], [21, 6]] },
+   { "id": "d-m3", "level": "P", "segment": [[26, 6], [27, 6]] },
+   { "id": "d-wc", "level": "P", "segment": [[2.5, 4], [3.5, 4]] },
+   { "id": "d-cafe", "level": "P", "segment": [[10, 4], [11, 4]] }
+  ],
+  "entrances": [{ "id": "e-street", "level": "P", "door": "d-street", "kind": "street", "arrival_share": 1 }],
+  "service_points": [],
+  "vertical_links": []
+ },
+ "days": [
+  {
+   "seed": 11,
+   "presence": [
+    { "actors": [0, 1, 2], "at": [11, 2], "state": 6, "from": 600, "to": 700 },
+    { "actors": [0, 1, 2], "at": [11, 2], "state": 6, "from": 4000, "to": 4300 },
+    { "actors": [3, 4], "at": [5, 10], "state": 6, "from": 100, "to": 400 },
+    { "actors": [3, 4], "at": [5, 10], "state": 6, "from": 3700, "to": 4000 },
+    { "actors": [4, 5, 6, 7], "at": [14, 10], "state": 6, "from": 5000, "to": 5100 },
+    { "actors": [1], "at": [21, 10], "state": 8, "from": 2000, "to": 2500 }
+   ],
+   "events": [
+    { "kind": "event", "event_id": "meeting-1", "event_kind": "meeting", "participants": [10, 11, 12, 13, 14, 15, 16, 17], "t0": 600, "t1": 3000, "space": "m1" },
+    { "kind": "event", "event_id": "meeting-2", "event_kind": "meeting", "participants": [18, 19, 20], "t0": 3600, "t1": 6600, "space": "m3" },
+    { "kind": "event", "event_id": "meeting-3", "event_kind": "meeting", "participants": [21, 22], "t0": 4000, "t1": 7000, "space": "m1" },
+    { "kind": "event", "event_id": "meeting-4", "event_kind": "meeting", "participants": [23, 24, 25, 26, 27], "t0": 4200, "t1": 4200, "space": "", "dropped": "no_space" },
+    { "kind": "event", "event_id": "lunch-5", "event_kind": "lunch", "participants": [28], "t0": 4300, "t1": 5800, "space": "cafe" },
+    { "kind": "event", "event_id": "lunch-out-29", "event_kind": "lunch", "participants": [29], "t0": 4400, "t1": 6000, "space": "outside" },
+    { "kind": "event", "event_id": "wc-6", "event_kind": "wc", "participants": [10], "t0": 100, "t1": 290, "space": "wc" },
+    { "kind": "dwell", "actor": 10, "room": "wc", "target": "wc-s1", "t0": 100, "t1": 290, "posture": "sitting" },
+    { "kind": "dwell", "actor": 11, "room": "wc", "target": "wc-s2", "t0": 150, "t1": 340, "posture": "sitting" },
+    { "kind": "queue", "queue": "wc/wc", "actor": 12, "t_join": 200, "t_served": 290 },
+    { "kind": "queue", "queue": "wc/wc", "actor": 13, "t_join": 250, "t_served": 340 },
+    { "kind": "dwell", "actor": 12, "room": "wc", "target": "wc-s1", "t0": 295, "t1": 485, "posture": "sitting" },
+    { "kind": "dwell", "actor": 13, "room": "wc", "target": "wc-s2", "t0": 345, "t1": 535, "posture": "sitting" },
+    { "kind": "queue", "queue": "wc/wc", "actor": 14, "t_join": 470, "t_served": 485 },
+    { "kind": "dwell", "actor": 14, "room": "wc", "target": "wc-s1", "t0": 490, "t1": 680, "posture": "sitting" },
+    { "kind": "dwell", "actor": 15, "room": "wc", "target": "wc-s1", "t0": 4000, "t1": 4155, "posture": "sitting" },
+    { "kind": "dwell", "actor": 30, "room": "cafe", "target": "cafe-drink", "t0": 4000, "t1": 4030, "posture": "standing" },
+    { "kind": "queue", "queue": "cafe/drink", "actor": 31, "t_join": 4010, "t_served": 4030 },
+    { "kind": "dwell", "actor": 31, "room": "cafe", "target": "cafe-drink", "t0": 4031, "t1": 4061, "posture": "standing" },
+    { "kind": "dwell", "actor": 31, "room": "cafe", "target": "cafe-seat1", "t0": 4063, "t1": 4199, "posture": "sitting" }
+   ]
+  },
+  {
+   "seed": 12,
+   "presence": [
+    { "actors": [4, 5, 6, 7], "at": [14, 10], "state": 6, "from": 1000, "to": 1600 },
+    { "actors": [0], "at": [11, 2], "state": 6, "from": 200, "to": 400 },
+    { "actors": [0, 1], "at": [27, 10], "state": 6, "from": 4000, "to": 4200 }
+   ],
+   "events": [
+    { "kind": "event", "event_id": "meeting-11", "event_kind": "meeting", "participants": [40, 41, 42, 43], "t0": 0, "t1": 3000, "space": "m3" },
+    { "kind": "event", "event_id": "meeting-12", "event_kind": "meeting", "participants": [44, 45, 46], "t0": 1200, "t1": 1200, "space": "", "dropped": "too_few" },
+    { "kind": "event", "event_id": "meeting-13", "event_kind": "meeting", "participants": [47, 48], "t0": 3600, "t1": 5400, "space": "m2" },
+    { "kind": "event", "event_id": "meeting-14", "event_kind": "meeting", "participants": [49, 50, 51, 52, 53, 54], "t0": 5400, "t1": 7200, "space": "m3" },
+    { "kind": "dwell", "actor": 16, "room": "wc", "target": "wc-s1", "t0": 1000, "t1": 1155, "posture": "sitting" },
+    { "kind": "dwell", "actor": 17, "room": "wc", "target": "wc-s1", "t0": 5000, "t1": 5155, "posture": "sitting" },
+    { "kind": "dwell", "actor": 18, "room": "wc", "target": "wc-s2", "t0": 5050, "t1": 5205, "posture": "sitting" },
+    { "kind": "queue", "queue": "wc/wc", "actor": 19, "t_join": 5100, "t_served": 5155 },
+    { "kind": "dwell", "actor": 19, "room": "wc", "target": "wc-s1", "t0": 5160, "t1": 5315, "posture": "sitting" },
+    { "kind": "dwell", "actor": 32, "room": "cafe", "target": "cafe-drink", "t0": 100, "t1": 130, "posture": "standing" },
+    { "kind": "queue", "queue": "cafe/drink", "actor": 33, "t_join": 105, "t_served": 130 },
+    { "kind": "dwell", "actor": 33, "room": "cafe", "target": "cafe-drink", "t0": 131, "t1": 161, "posture": "standing" },
+    { "kind": "queue", "queue": "cafe/drink", "actor": 34, "t_join": 110, "t_served": 161 },
+    { "kind": "dwell", "actor": 34, "room": "cafe", "target": "cafe-drink", "t0": 162, "t1": 192, "posture": "standing" }
+   ]
+  },
+  {
+   "seed": 13,
+   "presence": [
+    { "actors": [4, 5], "at": [14, 10], "state": 6, "from": 6000, "to": 6300 },
+    { "actors": [0, 1, 2], "at": [11, 2], "state": 6, "from": 100, "to": 160 },
+    { "actors": [3], "at": [5, 10], "state": 6, "from": 100, "to": 200 },
+    { "actors": [3, 4], "at": [5, 10], "state": 6, "from": 500, "to": 600 },
+    { "actors": [5], "at": [3, 2.5], "state": 7, "from": 3000, "to": 3200 }
+   ],
+   "events": [
+    { "kind": "event", "event_id": "meeting-21", "event_kind": "meeting", "participants": [60, 61, 62, 63, 64], "t0": 1800, "t1": 5400, "space": "m3" },
+    { "kind": "event", "event_id": "meeting-22", "event_kind": "meeting", "participants": [65, 66, 67, 68, 69, 70, 71, 72, 73], "t0": 4000, "t1": 6000, "space": "m1" },
+    { "kind": "event", "event_id": "meeting-23", "event_kind": "meeting", "participants": [74, 75, 76, 77], "t0": 600, "t1": 600, "space": "", "dropped": "no_space" },
+    { "kind": "event", "event_id": "meeting-24", "event_kind": "meeting", "participants": [78, 79, 80, 81, 82, 83, 84], "t0": 900, "t1": 900, "space": "", "dropped": "no_space" },
+    { "kind": "dwell", "actor": 20, "room": "wc", "target": "wc-s1", "t0": 2000, "t1": 2155, "posture": "sitting" },
+    { "kind": "dwell", "actor": 35, "room": "cafe", "target": "cafe-drink", "t0": 3700, "t1": 3730, "posture": "standing" }
+   ]
+  }
+ ]
+}
