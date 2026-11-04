@@ -620,7 +620,10 @@ describe('P6 model fixes (spec §13 P6 "Model fixes")', () => {
   it('model_fixes.deterministic_and_restorable', { timeout: 1_800_000 }, () => {
     expect(KEYFRAME_VERSION, 'keyframe version').toBe(7);
     // Instants come from the first run's records; the second run takes the keyframes on its way (keyframe() is read-only,
-    // §3.2) and must equal the first byte for byte; each keyframe restored into a new createSim gives the rest exactly.
+    // §3.2) and must equal the first byte for byte; each keyframe restored into a new createSim that has run the same prefix
+    // (stepped to the keyframe's instant) gives the rest exactly. Same-prefix restore (owner 2026-11-03, "Same-prefix
+    // restore"): §3.2, keyframe option A, promises identity within the producing Sim or one that has run the same prefix,
+    // not in a fresh Sim, where the §7 route cache can differ.
     const cases: { name: string; plan: Plan; cfg: any; first: Sim; at: [string, number | undefined][] }[] = [];
     {
       const first = arch1().sim, ev = eventsOf(first.events);
@@ -636,24 +639,27 @@ describe('P6 model fixes (spec §13 P6 "Model fixes")', () => {
     }
     for (const c of cases) {
       for (const [what, t] of c.at) expect(t, `${c.name}: an instant ${what}`).toBeDefined();
-      const second = createSim(c.plan, c.cfg), keys: [string, ArrayBuffer][] = [];
+      const second = createSim(c.plan, c.cfg), keys: [string, number, ArrayBuffer][] = [];
       for (const [what, t] of [...c.at].sort((a, b) => a[1]! - b[1]!)) {
         stepTo(second, t!);
         const kf = second.keyframe();
         expect(new Float64Array(kf.slice(0))[0], `${c.name}: keyframe version ${what}`).toBe(7);
-        keys.push([what, kf]);
+        keys.push([what, t!, kf]);
       }
       runAll(second);
       expect(Buffer.compare(Buffer.from(second.log.bytes()), Buffer.from(c.first.log.bytes())), `${c.name}: two runs, frames byte-identical`).toBe(0);
       expect(Buffer.compare(Buffer.from(JSON.stringify(second.events)), Buffer.from(JSON.stringify(c.first.events))), `${c.name}: two runs, events byte-identical`).toBe(0);
       const fb = c.first.frame_stride * Float32Array.BYTES_PER_ELEMENT, bytesA = c.first.log.bytes();
-      for (const [what, kf] of keys) {
+      for (const [what, t, kf] of keys) {
         const k = new Float64Array(kf.slice(0)), y = createSim(c.plan, c.cfg);
         expect(y, `${c.name} ${what}: a new Sim object`).not.toBe(second);
+        stepTo(y, t); // the same prefix as the Sim that produced the keyframe (§3.2, keyframe option A)
         y.restore(kf);
         runAll(y);
-        expect(y.log.count, `${c.name} ${what}: frame count after restore`).toBe(c.first.log.count - k[2]);
-        expect(Buffer.compare(Buffer.from(y.log.bytes()), Buffer.from(bytesA.subarray(k[2] * fb))), `${c.name} ${what}: frames after the keyframe`).toBe(0);
+        // y keeps its own prefix frames, so the whole log has the continuous run's count; the frames after the keyframe are
+        // compared.
+        expect(y.log.count, `${c.name} ${what}: frame count after restore`).toBe(c.first.log.count);
+        expect(Buffer.compare(Buffer.from(y.log.bytes().subarray(k[2] * fb)), Buffer.from(bytesA.subarray(k[2] * fb))), `${c.name} ${what}: frames after the keyframe`).toBe(0);
         expect(y.events.slice(k[3]), `${c.name} ${what}: events after the keyframe`).toEqual(c.first.events.slice(k[3]));
         expect(y.snapshots.slice(k[4]), `${c.name} ${what}: snapshots after the keyframe`).toEqual(c.first.snapshots.slice(k[4]));
         expect(y.accumulators, `${c.name} ${what}: accumulators`).toEqual(c.first.accumulators);
