@@ -150,7 +150,7 @@ function lunches(plan: Plan, config: RunConfig, actors: ScriptedActor[], P: numb
     const loc = u < L.location.desk ? 'desk' : u < L.location.desk + L.location['cafe-kitchen'] ? (hasCafe ? 'cafe-kitchen' : 'desk') : 'out';
     const g = a.agenda[gi];
     if (loc === 'out') {
-      a.agenda.splice(gi, 1, { ...g, until_s: start }, { exit: true, until_s: start + dur }, { ...g });
+      a.agenda.splice(gi, 1, { ...g, until_s: start }, { exit: true, until_s: start + dur, lunch: true }, { ...g });
       continue;
     }
     // A perched occupant (no desk target, §8 overflow) eats at its perch, which is its agenda goal: no event (A). A spaceless

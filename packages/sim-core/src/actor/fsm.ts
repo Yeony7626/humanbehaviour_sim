@@ -282,6 +282,16 @@ function spawn(w: World, a: Actor, step: number) {
   a.speed = 0; a.state = STATE.routing; a.arrive_step = Infinity; a.q_kind = Q.none;
   w.mv.relocate(a);
   w.counts.arrived++;
+  // §9.1 C2 (owner 2026-11-03): re-entry after an out-of-building lunch writes its `event` record (t0 = the goal before
+  // the exit ends, on the step grid; t1 = now). An actor that never re-enters writes none.
+  const exit = a.script.agenda[a.goal_i - 1];
+  if (exit?.exit && exit.lunch) {
+    const until = a.script.agenda[a.goal_i - 2]?.until_s;
+    w.events.push({
+      kind: 'event', event_id: `lunch-out-${a.id}`, event_kind: 'lunch', participants: [a.id],
+      t0: until === undefined ? timeAt(step, w.dt) : timeAt(stepsOf(until, w.dt), w.dt), t1: timeAt(step, w.dt), space: 'outside',
+    });
+  }
 }
 
 function startRoute(w: World, a: Actor, step: number): boolean {

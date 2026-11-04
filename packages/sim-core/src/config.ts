@@ -27,6 +27,8 @@ export interface Goal {
   activity?: string;
   /** Step 3 (laundry visits, A): scheduled dwell start (sim s); an earlier arrival waits at the place and the dwell runs from here. */
   at_s?: number;
+  /** §9.1 C2 (owner 2026-11-03): this exit is an out-of-building lunch; on re-entry the sim writes its `event` record. */
+  lunch?: boolean;
 }
 
 /**

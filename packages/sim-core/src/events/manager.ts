@@ -35,6 +35,8 @@ export class EventManager {
   private taken: Float64Array;
   /** Generated visitors with a host (§9 visitor wait). */
   private visitors: number[];
+  /** Participants of each planned event as planned (index = event id; §9.1 C3 drop record). */
+  private plannedParticipants: number[][];
 
   constructor(w: World, actors: Actor[], rng: Xoshiro128, planned: PlannedEvent[]) {
     this.w = w; this.actors = actors; this.rng = rng;
@@ -57,7 +59,9 @@ export class EventManager {
     this.due = new Float64Array(actors.length * this.trips.length).fill(-1);
     this.taken = new Float64Array(actors.length * this.trips.length);
     this.visitors = actors.filter((a) => a.script.host !== undefined && a.script.agenda.some((g) => g.collect)).map((a) => a.id);
-    for (const p of planned) this.add(p.kind, p.participants, stepsOf(p.t_start_s, w.dt), p.duration_s, p.space ?? null, p.priority ?? PRIORITY.skeleton);
+    // Planned events take ids 0 … planned.length − 1 in order; their participants are derived from the config, not keyframed.
+    this.plannedParticipants = planned.map((p) => [...p.participants]);
+    for (const p of planned)this.add(p.kind, p.participants, stepsOf(p.t_start_s, w.dt), p.duration_s, p.space ?? null, p.priority ?? PRIORITY.skeleton);
   }
 
   private add(kind: EventKind, participants: number[], t_start_step: number, duration_s: number, space: SimEvent['space'], priority: number): SimEvent {
@@ -241,6 +245,15 @@ export class EventManager {
     for (const id of ev.participants) { const a = this.actors[id]; if (a.event === ev.id) releaseActor(this.w, a, n); }
     ev.state = 'dropped'; this.dropped++;
     this.w.warnings.push(`W_EVENT_DROPPED event ${ev.id} (${ev.kind}) at t=${timeAt(n, this.w.dt)}: ${why}`);
+    // §9.1 C3 (owner 2026-11-03): a dropped meeting is recorded beside its warning, with its planned participants (a
+    // spawned meeting: those it still had, A); no_space = W_EVENT_NO_SPACE, too_few = fewer than 2 participants left.
+    if (ev.kind === 'meeting') {
+      const t = timeAt(n, this.w.dt);
+      this.w.events.push({
+        kind: 'event', event_id: `${ev.kind}-${ev.id}`, event_kind: ev.kind, participants: [...(this.plannedParticipants[ev.id] ?? ev.participants)],
+        t0: t, t1: t, space: '', dropped: why.includes('W_EVENT_NO_SPACE') ? 'no_space' : 'too_few',
+      });
+    }
     if (ev.guest >= 0) this.unwait(ev, n);
   }
 
