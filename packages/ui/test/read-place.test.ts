@@ -1,5 +1,5 @@
 // "What the plan does" (navigation design 2026-11-03): one findings list beside the quiet plan. The compact page carries no
-// drawing, no A/B toggle and no variant cards; "See it on the map" sits under the selected finding; "Test this →" stays.
+// drawing; the A/B toggle and tier-2 statuses stay; "See it on the map" sits under the selected finding; "Test this →" stays.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -23,13 +23,13 @@ const props = (over: Partial<DiagnosisPageProps> = {}): DiagnosisPageProps => {
 };
 
 describe('compact findings column', () => {
-  it('drops the drawing and the A/B toggle, keeps Test this →', () => {
+  it('drops the drawing, keeps the A/B toggle and Test this →', () => {
     const full = renderToStaticMarkup(createElement(DiagnosisPage, props()));
     expect(full).toContain('Axonometric');
     expect(full).toContain('aria-label="Plan shown"');
     const html = renderToStaticMarkup(createElement(DiagnosisPage, props({ compact: true })));
     expect(html).not.toContain('Axonometric');
-    expect(html).not.toContain('aria-label="Plan shown"');
+    expect(html).toContain('aria-label="Plan shown"');
     expect(html).toContain('Test this →');
   });
   it('renders the map link under the selected finding', () => {

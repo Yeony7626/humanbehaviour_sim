@@ -144,18 +144,18 @@ export interface DiagnosisPageProps {
     /** Paired days behind the statuses, the level's target, and the unstable flag per card id over the reached stages (§11.6). */ k?: number; target?: number; unstable?: Map<string, Instability> };
   /** Stage of the base numbers shown (fidelity dial, §11.6). */
   stage?: DiagStage;
-  /** "What the plan does" (navigation design 2026-11-03): the findings column beside the quiet plan: no drawing, no A/B
-   *  toggle, no variant cards (those live in Try a change). */
+  /** "What the plan does" (navigation design 2026-11-03): the findings column beside the quiet plan: no drawing; the A/B
+   *  toggle (kept: it is two buttons) and the tier-2 statuses stay on the cards (spec §11.2). */
   compact?: boolean;
   /** "See it on the map" under the selected finding; null = no link. */
   mapLink?: (p: Problem) => ReactNode;
 }
 
 export function DiagnosisPage(props: DiagnosisPageProps) {
-  const { sides, shown } = props, side = shown === 'other' && sides.other ? sides.other : sides.self, d = side.diag, h = side.header, two = !!sides.other && !props.compact;
+  const { sides, shown } = props, side = shown === 'other' && sides.other ? sides.other : sides.self, d = side.diag, h = side.header, two = !!sides.other;
   const opt = (k: 'self' | 'other') => (k === 'self' ? sides.self : sides.other!);
   const selected = d.problems.find(p => p.id === props.selected) ?? d.problems[0];
-  const v = props.compact ? undefined : props.variant, pairing = v ? weakestPairing(v.pairing) : null;
+  const v = props.variant, pairing = v ? weakestPairing(v.pairing) : null;
   const comparison = selected && v?.cmp.statuses.get(selected.id);
   const emptyPopulation = d.simulated && hasEmptyPopulation(side.model?.records ?? []);
   return (

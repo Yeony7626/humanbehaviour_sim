@@ -83,6 +83,7 @@ import { JobsPanel, useJobs } from './JobsPanel';
 import { SetupMenu } from './SetupMenu';
 import { MAP_CARDS, MAP_QUESTIONS, mapForProblem, mapView, mergeModelNotes, noteToProblem, parsePlace, placeQuery, type MapId, type Place, type Where } from './places';
 import { MapsGallery } from './MapsGallery';
+import { ChangeChooser } from './ChangeChooser';
 import { jobs, minText, workOf } from './jobs';
 import { abStore, deskCount, planPair, shortPlan } from '../ab/abStore';
 import { trackGaze } from '../gaze/store';
@@ -823,6 +824,11 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
           onUse={(v, origin, note) => { setSuggestSpace(null); if (!whatIf) return; whatIf.origin = null; whatIf.setVariant(v); whatIf.suggestOrigin = origin; setWhatifNote(note); goTab('whatif'); }} />
       )}
 
+      {/* Try a change (owner 2026-11-03): three ways in, then the existing What-if or A/B view below. */}
+      {activePlace === 'change' && <ChangeChooser mode={tab === 'ab' ? 'compare' : where.change} partner={pair ? otherName : undefined}
+        fromFinding={where.change === 'move' ? diagSide?.diag.problems.find((p) => p.id === diagSelId)?.moves[0]?.title : undefined}
+        onPick={(m) => goPlace({ place: 'change', change: m })} />}
+      {activePlace === 'change' && tab === 'review' && view !== 'whatif' && <p className="muted pad" role="status">What-if opens as soon as the plan has loaded.</p>}
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
       {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} guide={<PixelGuide context="compare" onNavigate={navigate} />} />}
       {/* What the plan does (owner 2026-11-03, Option A): the quiet plan with its pencil notes beside the one findings list. */}
