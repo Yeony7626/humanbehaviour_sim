@@ -539,7 +539,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const testMove = (p: Problem, mv: Move) => {
     if (diagShown === 'other' && pair) {
       const sc = SCENES.find((x) => x.plan === PLANS[pair.b]?.json && x.abPartner);
-      if (sc) { setPendingTest({ raw: sc.plan, mv, p }); setSceneId(sc.id); start(sc.id); toast(`Opening ${otherName} in Design review to test “${mv.title}” (restored from the cache when it was simulated before)`, 6000); return; }
+      if (sc) { setPendingTest({ raw: sc.plan, mv, p }); setSceneId(sc.id); start(sc.id); toast(`Opening ${otherName} to test “${mv.title}” (restored from the cache when it was simulated before)`, 6000); return; }
     }
     applyMove(mv, p);
   };
@@ -727,7 +727,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   };
   const chipText = spotLabel && view === 'flow' ? spotLabel : focusOn !== null && sel ? `zoomed to finding ${pinLabel(sel, true)}` : 'not at whole-plan view';
   // Top-bar views (owner 2026-11-03, "make it more easy to navigate"): every view one click away, in place of the
-  // folded "Explore more tools"; the question tables stay reachable as "Details: metric tables" from Design review.
+  // folded "Explore more tools"; the question tables stay reachable as "Details: metric tables" from each open map's numbers fold.
   const onReview = tab === 'review';
   /** Every export, in the Plan & setup menu (navigation design 2026-11-03); acts on the view shown. */
   const jobsLive = useJobs().running().length > 0;

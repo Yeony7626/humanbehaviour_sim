@@ -37,7 +37,7 @@ test('native floor is reviewed before Run; failed resync preserves its saved rev
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('checkbox', { name: 'I checked room uses, capacity, furniture and access.' }).check();
   await page.getByRole('button', { name: 'Open and run', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Design review', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'What the plan does', exact: true })).toBeVisible();
   const scene = new URL(page.url()).searchParams.get('scene'); expect(scene).toMatch(/^import-/);
   await expect.poll(() => workers.length).toBeGreaterThan(0);
   const rows = await page.evaluate(async () => {
@@ -54,10 +54,10 @@ test('native floor is reviewed before Run; failed resync preserves its saved rev
   await expect(page.getByRole('alert')).toContainText('document or floor changed');
   expect(new URL(page.url()).searchParams.get('scene')).toBe(scene);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Design review', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'What the plan does', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('scene')).toBe(scene);
   await page.unroute('http://127.0.0.1:18799/**'); await page.reload();
-  await expect(page.getByRole('tab', { name: 'Design review', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'What the plan does', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Connect Rhino', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('scene')).toBe(scene);
   expect(errors).toEqual([]);
@@ -107,7 +107,7 @@ test('actual Level 3 geometry can be corrected and explicitly prepared for an up
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('checkbox', { name: 'I checked room uses, capacity, furniture and access.' }).check();
   await page.getByRole('button', { name: 'Open and run', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Design review', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'What the plan does', exact: true })).toBeVisible();
   await expect.poll(() => workers.length).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

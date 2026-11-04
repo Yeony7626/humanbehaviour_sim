@@ -138,7 +138,7 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet, g
         <label>Plan B <select value={f.planB} onChange={(e) => st.setForm({ planB: e.target.value })}>{Object.entries(PLANS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select></label>
         <label>Scenario &amp; population <select value={f.sceneId} onChange={(e) => st.setForm({ sceneId: e.target.value })}>{scenarioOptions().map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         <label className="checks" title="Where eyes land and who is seen, for both plans on one shared scale (one simulated day each)"><input type="checkbox" checked={f.includeGaze} onChange={(e) => st.setForm({ includeGaze: e.target.checked })} />include where people look (+ {minText(gazeMin)})</label>
-        <span className="muted" title="Set beside the Design review's Run">desks: {f.deskPolicy}</span>
+        <span className="muted" title="Set in Plan & setup → Who is in the building">desks: {f.deskPolicy}</span>
         <button className="primary" onClick={clickRun} title={running ? 'a comparison is running: this one is queued and starts when it finishes' : undefined}>{running ? 'Queue this comparison' : `Run A/B (${minText(est)})`}</button>
         <details className="advanced"><summary>Advanced: number of simulated days</summary>
           <label>simulated days <input type="number" min={1} max={20} value={f.nSeeds} onChange={(e) => st.setForm({ nSeeds: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })} style={{ width: 60 }} /></label>
@@ -159,7 +159,7 @@ export function AbView({ env, reviewScene, deskPolicy = 'assigned', reviewSet, g
           {st.last && lastAt && <p>Last comparison: {lastAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {shortPlan(st.last.form.planA)} vs {shortPlan(st.last.form.planB)} · <button onClick={() => void st.run(st.last!.form)}>open</button> <span className="muted">(restored from the saved results when nothing changed; otherwise simulated again)</span></p>}
         </div>
       )}
-      {sets && (st.origin[0] !== 'run' || st.origin[1] !== 'run') && <p className="sub">{st.origin.map((o, i) => (o === 'review' ? `plan ${i ? 'B' : 'A'}: reused from Design review` : o === 'cache' ? `plan ${i ? 'B' : 'A'}: restored from an earlier run` : '')).filter(Boolean).join(' · ')}</p>}
+      {sets && (st.origin[0] !== 'run' || st.origin[1] !== 'run') && <p className="sub">{st.origin.map((o, i) => (o === 'review' ? `plan ${i ? 'B' : 'A'}: reused from What the plan does` : o === 'cache' ? `plan ${i ? 'B' : 'A'}: restored from an earlier run` : '')).filter(Boolean).join(' · ')}</p>}
       {formChanged && !running && <p className="banner">The settings above changed since this comparison ran: press Run A/B to compare them.</p>}
       {running && sets && !tierAB && <RunProgress jobId="ab" title={`Simulating plan A and plan B, ${sets[0].seeds.length} days each × ${fmt(sets[0].duration / 3600 || 12, 0)} h (the first day of each first)`} sets={sets} labels={['A', 'B']} />}
       {error && <div className="error"><b>Refused:</b> {error}</div>}

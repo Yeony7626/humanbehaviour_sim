@@ -162,7 +162,7 @@ export class AbStore {
     const offs = [a.onChange(onSet), b.onChange(onSet)];
     this.offSets = () => offs.forEach((o) => o());
     const work = this.workOf(f);
-    const note = this.origin.map((o, i) => (o === 'review' ? `plan ${i ? 'B' : 'A'}: reused from Design review` : o === 'cache' ? `plan ${i ? 'B' : 'A'}: restored from an earlier run` : '')).filter(Boolean).join(' · ');
+    const note = this.origin.map((o, i) => (o === 'review' ? `plan ${i ? 'B' : 'A'}: reused from What the plan does` : o === 'cache' ? `plan ${i ? 'B' : 'A'}: restored from an earlier run` : '')).filter(Boolean).join(' · ');
     const phase = (): JobPhase => (this.runId !== id ? 'cancelled' : a.state.phase === 'error' || b.state.phase === 'error' ? 'error' : this.result || (a.state.phase === 'done' && b.state.phase === 'done') ? 'done' : 'running');
     if (this.origin.includes('run') || a.state.phase !== 'done' || b.state.phase !== 'done') {
       jobs.add({ id: 'ab', kind: 'ab', name: `Comparing ${shortPlan(f.planA)} vs ${shortPlan(f.planB)} (${seeds.length} days each)`, note: note || undefined, work: Math.max(1, work), parallel: seeds.length * this.origin.filter((o) => o === 'run').length,
