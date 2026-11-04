@@ -2,11 +2,17 @@
 // trips, spontaneous events fired at step n + 1, skeleton-over-spontaneous priority, lunch, visitor collection. Runs as
 // step-order phase 1.
 import { stepsOf, timeAt } from '../clock';
-import { claimActor, endDwell, isDwelling, levelIndex, placeGoal, releaseActor, routeOpts, STATE, type Actor, type ResolvedGoal, type World } from '../actor/fsm';
+import { claimActor, doorMid, endDwell, isDwelling, levelIndex, placeGoal, releaseActor, routeOpts, STATE, type Actor, type ResolvedGoal, type World } from '../actor/fsm';
+import { kitchenParams, wcParams } from '../config';
+import { pointInPolygon } from '../geom';
+import { Q } from '../movement/queue';
+import { hasWcFixtures, wcUse } from '../plan/fixtures';
+import { placesOf } from '../plan/places';
+import { isPassable } from '../plan/thresholds';
 import { PROGRAMME_TAGS, TAG_DEFAULTS, type ProgrammeTag } from '../plan/schema';
 import { isOfficeAnchor } from '../population/occupancy';
 import type { Xoshiro128 } from '../rng';
-import { resolveSpace, roomOfActor } from './planned';
+import { resolveSpace, roomOfActor, seatClaims } from './planned';
 import { EVENT_KINDS, EVENT_STATES, PRIORITY, CHAT_DURATION_S, type EventKind, type PlannedEvent, type SimEvent, type SpawnRequest } from './types';
 
 const TRIP_TAGS: EventKind[] = ['wc', 'cafe-kitchen', 'print-aux', 'amenity', 'parcel-room'];
@@ -15,6 +21,8 @@ const MIN_PARTICIPANTS: Partial<Record<EventKind, number>> = { meeting: 2, chat:
 /** Out of the building for good (departed or removed), as opposed to not yet arrived or temporarily out. */
 const hasLeft = (a: Actor) => a.state === STATE.inactive && a.arrive_step === Infinity;
 const isLive = (e: SimEvent) => e.state === 'pending' || e.state === 'gathering' || e.state === 'running';
+/** §9.1 C5 (A): a fixture line forms back from the point this far inside the threshold the route enters by. */
+export const LINE_HEAD_INSET_M = 0.6;
 
 /** One intermediate-trip timer per tag (§2.1 `intermediate`, §9 trip timing). */
 interface TripTimer { tag: ProgrammeTag; mean_s: number; gap_s: number; cafe: boolean; first_s: number; next_s: number; shape: number }
@@ -37,6 +45,9 @@ export class EventManager {
   private visitors: number[];
   /** Participants of each planned event as planned (index = event id; §9.1 C3 drop record). */
   private plannedParticipants: number[][];
+  /** §9.1 C5: fixture-group service index per fixture target index, and the group service indices per room (plan-derived). */
+  private groupOfTarget = new Map<number, number>();
+  private roomGroups = new Map<number, number[]>();
 
   constructor(w: World, actors: Actor[], rng: Xoshiro128, planned: PlannedEvent[]) {
     this.w = w; this.actors = actors; this.rng = rng;
@@ -59,6 +70,12 @@ export class EventManager {
     this.due = new Float64Array(actors.length * this.trips.length).fill(-1);
     this.taken = new Float64Array(actors.length * this.trips.length);
     this.visitors = actors.filter((a) => a.script.host !== undefined && a.script.agenda.some((g) => g.collect)).map((a) => a.id);
+    const svc = w.mv.svc;
+    svc.groups.forEach((g, k) => {
+      const si = svc.points.length + k;
+      for (const t of g.fixtures) this.groupOfTarget.set(t, si);
+      (this.roomGroups.get(g.room) ?? this.roomGroups.set(g.room, []).get(g.room)!).push(si);
+    });
     // Planned events take ids 0 … planned.length − 1 in order; their participants are derived from the config, not keyframed.
     this.plannedParticipants = planned.map((p) => [...p.participants]);
     for (const p of planned)this.add(p.kind, p.participants, stepsOf(p.t_start_s, w.dt), p.duration_s, p.space ?? null, p.priority ?? PRIORITY.skeleton);
@@ -80,7 +97,9 @@ export class EventManager {
 
   /** Rule-triggered event queued at step `step`: fires at step + 1, t0 = (n + 1) × dt (§9). */
   spawn(req: SpawnRequest, step: number): number {
-    const dur = req.duration_s ?? (req.kind === 'chat' ? CHAT_DURATION_S : this.w.config.parameters.dwell_per_visit[req.kind as ProgrammeTag] ?? CHAT_DURATION_S);
+    // §9.1 C5: a wc visit lasts its use time, stall 155 s for men's use, 155 × 1.22 s for women's use (T17); a urinal is set at fire.
+    const dur = req.duration_s ?? (req.kind === 'wc' && req.participants.length === 1 ? this.stallS(this.actors[req.participants[0]])
+      : req.kind === 'chat' ? CHAT_DURATION_S : this.w.config.parameters.dwell_per_visit[req.kind as ProgrammeTag] ?? CHAT_DURATION_S);
     return this.add(req.kind, req.participants, step + 1, dur, req.space ?? null, req.priority ?? PRIORITY.spontaneous).id;
   }
 
@@ -88,6 +107,16 @@ export class EventManager {
   goalFor(a: Actor): ResolvedGoal | null {
     const ev = this.events.get(a.event);
     if (!ev || ev.room < 0) return null;
+    // §9.1 C5 fixture phase: the seat is a fixture of the chosen group. Served → the fixture of its server slot (stall users
+    // sit; urinal, drink and microwave users stand); else the line, formed back from the line head (ev.point).
+    const seat = ev.seats[ev.participants.indexOf(a.id)] ?? -1;
+    const si = seat >= 0 ? this.groupOfTarget.get(seat) : undefined;
+    if (si !== undefined) {
+      const svc = this.w.mv.svc, g = svc.groupOf(si)!;
+      if (a.q_kind === Q.served) { const k = svc.servers[si].indexOf(a.id); if (k >= 0) return placeGoal(this.w, g.fixtures[k], ev.room, g.kind === 'wc' ? 'sitting' : 'standing'); }
+      const t = this.w.plan.targets[seat], head = ev.point ?? { level: levelIndex(this.w.plan, t.level), p: t.point };
+      return { place: { level: head.level, p: head.p }, room: ev.room, target: seat, posture: 'standing', dwell_steps: Infinity, depart: false };
+    }
     // A visit's meeting point (standing), or a programme-zone place without a target (§9 step 3; seated where the
     // programme's places are seats).
     if (ev.point) return { place: { level: ev.point.level, p: ev.point.p }, room: ev.room, target: -1, posture: ev.guest < 0 && ev.space && TAG_DEFAULTS[ev.space.tag]?.target === 'seat' ? 'sitting' : 'standing', dwell_steps: Infinity, depart: false };
@@ -100,7 +129,7 @@ export class EventManager {
     for (const v of this.visitors) this.collectRule(this.actors[v], n);
     for (const ev of this.live) {
       if (ev.state === 'pending' && ev.t_start_step <= n) this.fire(ev, n);
-      if (ev.state === 'gathering') this.gather(ev, n);
+      if (ev.state === 'gathering') { this.fixtureRule(ev, n); this.gather(ev, n); }
       if (ev.state === 'running' && n >= ev.t_end_step) this.finish(ev, n, false);
     }
     this.live = this.live.filter(isLive);
@@ -168,6 +197,10 @@ export class EventManager {
       if (ev.kind === 'visit' && a.state === STATE.inactive) continue;
       if (a.event >= 0) {
         const other = this.events.get(a.event)!;
+        // §9.1 C5 (A): a fixture use whose user already sits or stands at the fixture has started (t0 = its arrival), so a
+        // higher-priority event cuts it (recorded, interrupted) rather than dropping it unrecorded. Fixture events only, so
+        // plans without fixtures keep every byte.
+        if (other.state === 'gathering' && ev.priority > other.priority && other.kind === 'wc' && other.seats[0] >= 0 && this.groupOfTarget.has(other.seats[0])) this.gather(other, n);
         if (ev.priority > other.priority) {
           // Skeleton beats spontaneous: a running event is cut (recorded, interrupted); one still gathering never started
           // (t0 unset), so it is dropped rather than recorded with t0 < 0 (audit item 1).
@@ -187,12 +220,14 @@ export class EventManager {
       claimActor(w, this.actors[keep[0]], ev.id, n);
       this.gather(ev, n);
     } else if (ev.space) {
-      let s: { room: number; seats: number[]; point?: [number, number] } | null = ev.space.target !== undefined ? this.fixedSeat(ev.space.target, keep.length) : resolveSpace(w, this.actors, this.live, ev);
+      let s: { room: number; seats: number[]; point?: [number, number] } | null = ev.space.target !== undefined ? this.fixedSeat(ev.space.target, keep.length)
+        : ev.kind === 'wc' && ev.space.tag === 'wc' && keep.length === 1 ? this.resolveWc(ev) : resolveSpace(w, this.actors, this.live, ev);
       // A lunch with no free cafe-kitchen is eaten at the actor's desk (A).
       if (!s && ev.kind === 'lunch') { const a = this.actors[keep[0]], t = a.script.agenda[a.goal_i]?.target; if (t !== undefined) s = this.fixedSeat(t, keep.length); }
       if (!s) { this.drop(ev, n, `no free ${ev.space.tag} reachable (W_EVENT_NO_SPACE)`); return; }
       ev.room = s.room; ev.seats = s.seats; ev.state = 'gathering';
-      if (s.point) ev.point = { level: levelIndex(w.plan, w.plan.rooms[s.room].level), p: s.point }; // a programme-zone place (§9)
+      if (s.point) ev.point = { level: levelIndex(w.plan, w.plan.rooms[s.room].level), p: s.point }; // a programme-zone or WC place (§9, §9.1 C5)
+      this.fixtureChoice(ev);
       for (const id of keep) claimActor(w, this.actors[id], ev.id, n);
       this.gather(ev, n);
     } else {
@@ -207,9 +242,121 @@ export class EventManager {
     return { room: this.w.plan.rooms.findIndex((r) => r.id === this.w.plan.targets[ti].room), seats: new Array<number>(n).fill(ti) };
   }
 
+  /** Use time of a stall for the actor's washroom use (§9.1 C5): dwell_per_visit.wc, × women_factor for women's use. */
+  private stallS(a: Actor): number {
+    const base = this.w.config.parameters.dwell_per_visit.wc ?? CHAT_DURATION_S;
+    return a.wc_use === 'women' ? base * wcParams(this.w.config).women_factor : base;
+  }
+
+  /**
+   * §9.1 C5 WC room choice: the nearest feasible wc room whose wcUse is the actor's use or "all" and that offers it a fixture
+   * it may use (women: stalls; men: stalls or urinals); a room without stated stalls / urinals needs a free place (and keeps
+   * its 62.1 ceiling). With no such room reachable: the nearest WC of any use, W_WC_USE_FALLBACK once per actor (A: "reachable"
+   * = admitted with a finite graph cost; a reachable room that is only full drops the trip as built).
+   */
+  private resolveWc(ev: SimEvent): { room: number; seats: number[]; point?: [number, number] } | null {
+    const w = this.w, a = this.actors[ev.participants[0]], use = a.wc_use, svc = w.mv.svc;
+    const offers = (i: number) => {
+      const k = (this.roomGroups.get(i) ?? []).map((si) => svc.groupOf(si)!.kind).filter((x) => x === 'wc' || x === 'urinal');
+      return !k.length || k.includes('wc') || (use === 'men' && k.includes('urinal'));
+    };
+    const placeOk = (i: number) => hasWcFixtures(w.plan, w.plan.rooms[i]) || this.freeWcPlace(i) !== null;
+    const own = (i: number) => { const u = wcUse(w.plan.rooms[i]); return u === 'all' || u === use; };
+    let s = resolveSpace(w, this.actors, this.live, ev, (i) => own(i) && offers(i) && placeOk(i));
+    if (!s && !this.wcReachable(ev, a, (i) => own(i) && offers(i))) {
+      s = resolveSpace(w, this.actors, this.live, ev, (i) => offers(i) && placeOk(i));
+      const tag = `W_WC_USE_FALLBACK actor ${a.id}:`;
+      if (s && !w.warnings.some((x) => x.startsWith(tag))) w.warnings.push(`${tag} no reachable WC for ${use}'s use; the nearest WC of any use`);
+    }
+    if (s && !hasWcFixtures(w.plan, w.plan.rooms[s.room])) { const p = this.freeWcPlace(s.room); s = { room: s.room, seats: [-1], ...(p ? { point: p } : {}) }; }
+    return s;
+  }
+
+  private wcReachable(ev: SimEvent, a: Actor, ok: (i: number) => boolean): boolean {
+    const w = this.w, from = ev.nearest_to >= 0 ? ev.nearest_to : roomOfActor(w, a), mask = (1 << a.access) | a.groups, opts = routeOpts(w, a);
+    return w.plan.rooms.some((r, i) => r.tag === 'wc' && ok(i) && (w.router.roomMask(i) & mask) !== 0 && (from < 0 || Number.isFinite(w.router.graphCost(from, i, opts))));
+  }
+
+  /** The first place (placesOf, §1.2) of a WC room without fixtures that no live event holds (§9.1 C5), else null. */
+  private freeWcPlace(i: number): [number, number] | null {
+    const taken: [number, number][] = [];
+    for (const e of this.live) if ((e.state === 'gathering' || e.state === 'running') && e.room === i && e.point && e.guest < 0) taken.push(e.point.p);
+    const p = placesOf(this.w.plan, { kind: 'room', id: this.w.plan.rooms[i].id }).find((q) => !taken.some((t) => t[0] === q.point[0] && t[1] === q.point[1]));
+    return p ? [p.point[0], p.point[1]] : null;
+  }
+
+  /**
+   * §9.1 C5 fixture group of a one-person event in a room with groups, set at fire: a wc visit takes the stall group (a
+   * men's-use actor takes the urinal group with p = wc.urinal_share when both exist, one `events` draw); a café trip with a
+   * drink fixture queues for it; a café luncher heats with p = kitchen.heat_share when the café has a microwave (one draw).
+   * The event's seat becomes the group's first fixture and ev.point the line head.
+   */
+  private fixtureChoice(ev: SimEvent) {
+    if (ev.participants.length !== 1 || ev.room < 0) return;
+    const gs = this.roomGroups.get(ev.room);
+    if (!gs) return;
+    const svc = this.w.mv.svc, a = this.actors[ev.participants[0]], dt = this.w.dt;
+    const of = (k: string) => gs.find((si) => svc.groupOf(si)!.kind === k) ?? -1;
+    let si = -1;
+    if (ev.kind === 'wc') {
+      const stall = of('wc'), urinal = of('urinal'), wc = wcParams(this.w.config);
+      if (a.wc_use === 'women') si = stall;
+      else if (stall >= 0 && urinal >= 0) si = this.rng.float() < wc.urinal_share ? urinal : stall;
+      else si = stall >= 0 ? stall : urinal;
+      // A visit spawned with the default use time takes the urinal's (a stated duration is kept, A).
+      if (si >= 0 && si === urinal && ev.duration_steps === stepsOf(this.stallS(a), dt)) ev.duration_steps = stepsOf(wc.urinal_s, dt);
+    } else if (ev.kind === 'cafe-kitchen') si = of('drink');
+    else if (ev.kind === 'lunch' && ev.space?.target === undefined) {
+      const mw = of('microwave');
+      if (mw >= 0 && this.rng.float() < kitchenParams(this.w.config).heat_share) si = mw;
+    }
+    if (si < 0) return;
+    const g = svc.groupOf(si)!;
+    ev.seats[0] = g.fixtures[0];
+    ev.point = this.lineHead(a, ev.room, g.fixtures[0]);
+  }
+
+  /** The line head (§9.1 C5, A): LINE_HEAD_INSET_M inside the threshold the actor's route into the room enters by. */
+  private lineHead(a: Actor, ri: number, ti: number): { level: number; p: [number, number] } {
+    const w = this.w, room = w.plan.rooms[ri], level = levelIndex(w.plan, room.level), t = w.plan.targets[ti];
+    const doors = w.plan.doors.map((d, i) => [d, i] as const).filter(([d]) => d.level === room.level && d.rooms.includes(room.id) && isPassable(d));
+    let pick = doors[0];
+    if (doors.length > 1 && !Number.isNaN(a.x)) {
+      const route = w.router.route({ level: a.level, p: [a.x, a.y] }, { level, p: t.point }, routeOpts(w, a, ri));
+      let last = -1;
+      for (const leg of route?.legs ?? []) if (leg.kind === 'walk' && leg.level === level) for (const [di] of w.mv.doors.crossed(level, leg.polyline)) if (doors.some(([, i]) => i === di)) last = di;
+      if (last >= 0) pick = doors.find(([, i]) => i === last)!;
+    }
+    if (!pick) return { level, p: [t.point[0], t.point[1]] };
+    const d = pick[0], m = doorMid(d), dx = d.segment[1][0] - d.segment[0][0], dy = d.segment[1][1] - d.segment[0][1], L = Math.hypot(dx, dy) || 1;
+    const at = (s: number): [number, number] => [m[0] - (s * LINE_HEAD_INSET_M * dy) / L, m[1] + (s * LINE_HEAD_INSET_M * dx) / L];
+    return { level, p: pointInPolygon(at(1), room.polygon) ? at(1) : at(-1) };
+  }
+
+  /**
+   * §9.1 C5: a drink or heating use ends after kitchen.drink_s / heat_s at the fixture (a constant; nothing drawn); the actor
+   * then goes to a free café place (as built) for the rest of its visit (a drink trip: its 166 s less the drink time) or its lunch.
+   */
+  private fixtureRule(ev: SimEvent, n: number) {
+    if (ev.kind === 'wc' || ev.participants.length !== 1) return;
+    const seat = ev.seats[0], si = seat >= 0 ? this.groupOfTarget.get(seat) : undefined;
+    if (si === undefined) return;
+    const a = this.actors[ev.participants[0]];
+    if (a.event !== ev.id || a.q_kind !== Q.served || !isDwelling(a.state) || this.groupOfTarget.get(a.dwell_target) !== si) return;
+    const k = kitchenParams(this.w.config), use = stepsOf(this.w.mv.svc.groupOf(si)!.kind === 'drink' ? k.drink_s : k.heat_s, this.w.dt);
+    if (n - a.dwell_t0 < use) return;
+    endDwell(this.w, a, n);
+    const held = seatClaims(this.live);
+    ev.seats[0] = this.w.plan.targets.findIndex((t, i) => t.room === this.w.plan.rooms[ev.room].id && t.fixture === undefined && !held.has(i));
+    ev.point = null;
+    if (ev.kind === 'cafe-kitchen') ev.duration_steps = Math.max(0, ev.duration_steps - use);
+  }
+
   /** A space event starts when every participant dwells at it; t0 = the last arrival (§13 P3). */
   private gather(ev: SimEvent, n: number) {
     const w = this.w;
+    // §9.1 C5: a drink or heating use comes first; the event starts at the café place (a wc use is the event itself).
+    if (ev.kind !== 'wc' && ev.seats[0] >= 0 && this.groupOfTarget.has(ev.seats[0])) return;
     const present = ev.participants.filter((id) => !hasLeft(this.actors[id]));
     if (present.length < ev.participants.length) {
       for (const id of ev.participants) if (!present.includes(id)) w.warnings.push(`W_EVENT_PARTICIPANT_LEFT event ${ev.id} (${ev.kind}) actor ${id} at t=${timeAt(n, w.dt)}`);

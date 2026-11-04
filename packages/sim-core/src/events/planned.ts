@@ -5,6 +5,7 @@ import { ceilingCapacity } from '../population/occupancy';
 import { programmeZones } from '../plan/zones';
 import { pointInPolygon, type Pt } from '../geom';
 import { candidates, freePlace } from './destination';
+import { fixtureGroups } from '../plan/fixtures';
 import type { SimEvent } from './types';
 
 /** Participants of active events per room (claims count against a room's capacity). */
@@ -26,7 +27,7 @@ export function seatClaims(events: Iterable<SimEvent>): Set<number> {
  * rooms are not held by another event, occupancy claims + n ≤ capacity. Returns the room index and one seat per participant
  * (−1 = room centroid when seats run out). null when no room qualifies.
  */
-export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>, ev: SimEvent): { room: number; seats: number[]; point?: Pt } | null {
+export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>, ev: SimEvent, roomOk?: (i: number) => boolean): { room: number; seats: number[]; point?: Pt } | null {
   const q = ev.space!, n = ev.participants.length;
   const parts = ev.participants.map((id) => actors[id]);
   const access = Math.min(...parts.map((a) => a.access));
@@ -37,11 +38,14 @@ export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>
   const masks = parts.map((a) => (1 << a.access) | a.groups);
   const admitted = (i: number) => masks.every((m) => (w.router.roomMask(i) & m) !== 0);
   let best = -1, bestCost = Infinity;
+  // §9.1 C5 (owner 2026-11-03, A): the 62.1 ceiling does not refuse a room with fixture groups (the line is unbounded).
+  const grouped = new Set(fixtureGroups(w.plan).map((g) => g.room));
   w.plan.rooms.forEach((r, i) => {
     if (r.tag !== q.tag || !admitted(i)) return;
+    if (roomOk && !roomOk(i)) return;
     const claimed = claims.get(i) ?? 0;
     if (r.bookable && claimed > 0) return;
-    const cap = r.bookable ? r.capacity : ceilingCapacity(r);
+    const cap = r.bookable ? r.capacity : grouped.has(i) ? Infinity : ceilingCapacity(r);
     if (claimed + n > cap || cap < (q.capacity ?? 0)) return;
     const cost = from < 0 ? 0 : w.router.graphCost(from, i, opts);
     if (cost < bestCost) { best = i; bestCost = cost; }
@@ -67,7 +71,8 @@ export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>
     }
   }
   if (best < 0) return null;
-  const free = w.plan.targets.map((t, i) => (t.room === w.plan.rooms[best].id && !held.has(i) ? i : -1)).filter((i) => i >= 0);
+  // A fixture target is never a seat (§9.1 C5); plans without fixtures keep every target.
+  const free = w.plan.targets.map((t, i) => (t.room === w.plan.rooms[best].id && !held.has(i) && t.fixture === undefined ? i : -1)).filter((i) => i >= 0);
   return { room: best, seats: ev.participants.map((_, k) => free[k] ?? -1) };
 }
 

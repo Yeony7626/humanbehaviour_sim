@@ -78,7 +78,15 @@ const activities: ActivityRecord[] = [
   // §2.1 intermediate.* (S20). The first activity to "wc" is the wc trip rate (the library-invalid fixtures patch it).
   { id: 'wc', to: 'wc', label: 'intermediate.per_day wc', timing: 'constant-rate',
     per_day: src(2.8, 'visits/person/day', 'S20 Table 9.5 p. 122', { note: 'sd 1.14; Dutch office workers c. 2006–08, transfer to Vancouver A' }),
-    min_gap_s: asm(3600, 's', 'S20 pp. 58, 81, 201', { note: 'mindistance read as minutes (A)' }), read_by: ['sim', 'config', 'diagnosis'], legacy: true },
+    min_gap_s: asm(3600, 's', 'S20 pp. 58, 81, 201', { note: 'mindistance read as minutes (A)' }),
+    // Washroom use (owner 2026-11-03, model fixes §2, §9.1 C5): parameters.wc defaults (stated-only overrides).
+    params: {
+      women_share: src(0.5, 'share', 'WK1 WK2', { read: 'v', note: 'VBBL 2019 / NBC 3.7.2.2.(1): equal division when unknown' }),
+      women_factor: src(1.22, '× dwell_per_visit.wc', 'T17', { note: "a women's-use visit = 155 s × 1.22 (the base reading A)" }),
+      urinal_share: asm(0.57, "share of men's-use visits", 'WK6', { note: 'D: 0.800 ÷ (0.600 + 0.800), SHASE-S206 office arrival rates; tentative mapping' }),
+      urinal_s: asm(45, 's', 'WK6', { note: 'SHASE-S206 urinal occupancy, tentative mapping' }),
+    },
+    read_by: ['sim', 'config', 'diagnosis'], legacy: true },
   { id: 'cafe-kitchen', to: 'cafe-kitchen', label: 'intermediate.per_day cafe-kitchen + intermediate.cafe_urge', timing: 'urge',
     per_day: src(3.8, 'visits/person/day', 'S20 Table 9.6 p. 123', { note: 'drink trips only, sd 1.37' }),
     params: { first_mean_s: asm(3600, 's', 'S20 pp. 51–57, 135', { note: 'shape A (decisions.md)' }), gamma_shape: asm(3, '1', 'S20 pp. 51–57, 135', { note: 'shape A (decisions.md)' }) },
@@ -94,6 +102,13 @@ const activities: ActivityRecord[] = [
       duration_clip_s: asm([480, 2880], 's', undefined, { note: 'truncation ± 2 sd' }),
       location_desk: asm(0.45, 'share'), location_cafe_kitchen: asm(0.3, 'share'), location_out: asm(0.25, 'share', undefined, { note: 'bounded by Dalhousie 2017 and OfficeTeam 2018 press surveys' }),
     }, read_by: ['sim', 'config', 'diagnosis', 'robustness'], legacy: true },
+  // Kitchen appliances (owner 2026-11-03, model fixes §2, §9.1 C5): parameters.kitchen defaults (stated-only overrides).
+  { id: 'kitchen', to: 'cafe-kitchen', label: 'kitchen (drink and microwave fixtures)', timing: 'window',
+    params: {
+      drink_s: asm(30, 's', 'WK10', { note: 'machine cycle ≥ 16 s per cup plus cup handling; no occupancy source' }),
+      heat_share: asm(0.5, 'share of café lunchers', undefined, { note: 'brief §2c K2: no source' }),
+      heat_s: asm(150, 's', 'WK13', { note: '≈ 2.5 min per person (informal)' }),
+    }, read_by: CFG },
   { id: 'meetings', to: 'meeting', label: 'meeting', timing: 'meeting',
     params: { duration_s: src(3600, 's', 'S16'), size: src([3, 7], 'people', 'S16'), random_window: src([32400, 41400], 's (clock)', 'S16', { note: '09:00–11:30' }), fixed_s: src(50400, 's (clock)', 'S16', { note: '14:00' }) },
     read_by: CFG, legacy: true },

@@ -61,6 +61,8 @@ export interface ScriptedActor {
   population?: string;
   /** Step 3 (§1.4): room ids the actor holds an invitation for (a residential visitor's host unit). */
   invited?: string[];
+  /** §9.1 C5 (owner 2026-11-03): the washroom this person uses (a facility need, never a body attribute); else drawn (§5). */
+  wc_use?: 'women' | 'men';
 }
 
 /** One §9 residential activity, visitor or courier in the resolved config (§2.3 `residential`; values from the library). */
@@ -130,6 +132,9 @@ export interface RunConfig {
     /** §2.1 `desk.hot_desk_score` (read only with `occupancy.desk_policy` "hot-desk"): weights of the window-side and
      *  away-from-circulation terms (each normalised to [0, 1] within the anchor room) and the scale of the Gumbel noise. */
     desk: { hot_desk_score: { w_window: number; w_quiet: number; noise_scale: number } };
+    /** §2, §9.1 C5 (owner 2026-11-03): stated-only overrides of the library office Vals (absent unless the partial states them). */
+    wc?: Partial<WcParams>;
+    kitchen?: Partial<KitchenParams>;
   };
   profiles: Profile[];
   scenario: {
@@ -265,6 +270,19 @@ export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary =
  * Model-fix values (owner 2026-11-03, spec §2 "New run-config fields", §9.1): each is a stated-only override; unstated, the
  * sim reads the built-in library's value (§2.6 rule 2), which `build_hash` covers, so no existing config.hash moves.
  */
+export interface WcParams { women_share: number; women_factor: number; urinal_share: number; urinal_s: number }
+export interface KitchenParams { drink_s: number; heat_share: number; heat_s: number }
+/** `parameters.wc` (§2): each key stated, else the library office record `wc` (params). */
+export function wcParams(c: RunConfig): WcParams {
+  const st = c.parameters.wc ?? {}, L = (k: string) => num(paramOf(LIBRARY, 'office', 'wc', k));
+  return { women_share: st.women_share ?? L('women_share'), women_factor: st.women_factor ?? L('women_factor'), urinal_share: st.urinal_share ?? L('urinal_share'), urinal_s: st.urinal_s ?? L('urinal_s') };
+}
+/** `parameters.kitchen` (§2): each key stated, else the library office record `kitchen`. */
+export function kitchenParams(c: RunConfig): KitchenParams {
+  const st = c.parameters.kitchen ?? {}, L = (k: string) => num(paramOf(LIBRARY, 'office', 'kitchen', k));
+  return { drink_s: st.drink_s ?? L('drink_s'), heat_share: st.heat_share ?? L('heat_share'), heat_s: st.heat_s ?? L('heat_s') };
+}
+
 export function meetingRate(c: RunConfig): number {
   return c.parameters.meeting.per_person_day ?? num(activityOf(LIBRARY, 'office', 'meeting_visits_per_day').per_day);
 }

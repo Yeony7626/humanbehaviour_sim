@@ -2,7 +2,7 @@
 // D1–D10, step 1 — kept as stated, rule 13, read through plan/thresholds.ts).
 import { area, centroid, distPointSeg, edges, pointInPolygon, segLength, segOnSeg, type Pt, type Seg } from '../geom';
 import {
-  ACCESS_CLASSES, ACCESS_GROUPS, AUTO_TARGET_TAGS, PROGRAMME_TAGS, ZONE_TAGS,
+  ACCESS_CLASSES, ACCESS_GROUPS, AUTO_TARGET_TAGS, FIXTURE_KINDS, PROGRAMME_TAGS, WC_USES, ZONE_TAGS,
   type Door, type ElevatorSpec, type StatedGroups, type Entrance, type LoaderError, type Plan, type ProgrammeTag, type Room,
   type Target, type VerticalLink,
 } from './schema';
@@ -109,10 +109,13 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
       if (!Number.isInteger(b) || b < 0) { err('E_UNIT', `rooms/${r.id}: unit.bedrooms (integer ≥ 0) required`); continue; }
       capacity = b === 0 ? 1 : 2 + (b - 1);
     }
+    // §1.2 (owner 2026-11-03, model fixes C5): `wc_use` only on a wc room; kept only when stated.
+    if (r.wc_use !== undefined && (tag !== 'wc' || !WC_USES.includes(r.wc_use))) { err('E_WC_USE', `rooms/${r.id}.wc_use: ${tag !== 'wc' ? `only on a wc room (this room is ${tag})` : `must be one of ${WC_USES.join(', ')}`}`); continue; }
     rooms.push({
       id: r.id, level: r.level, polygon: r.polygon, label: r.label, tag, area_m2: a, capacity,
       access: Array.isArray(r.access) ? [...r.access] as StatedGroups : r.access ?? d.access, is_circulation: r.is_circulation ?? d.circ, bookable: r.bookable ?? d.bookable,
       unit: r.unit, density_m2_per_person: r.density_m2_per_person, ceiling_m2_per_person: r.ceiling_m2_per_person,
+      ...(r.wc_use !== undefined ? { wc_use: r.wc_use } : {}),
     });
   }
   const roomAt = (level: string, p: Pt) => rooms.find((r) => r.level === level && pointInPolygon(p, r.polygon))?.id;
@@ -242,7 +245,14 @@ export function loadPlan(json: unknown, libOrOptions: ProgrammeLibrary | LoadOpt
   for (const t of j.targets) {
     const room = rooms.find((r) => r.id === (t.room ?? roomAt(t.level, t.point)));
     if (!isPt(t.point) || !room) { err('E_TARGET_OUTSIDE', `targets/${t.id}: point is in no room`); continue; }
-    targets.push({ id: t.id, level: t.level, point: t.point, room: room.id, type: t.type, assignment: t.assignment, heading_deg: t.heading_deg ?? heading(t.point, room) });
+    // §1.2 (owner 2026-11-03, model fixes C5): a fixture is an equipment target; wc / urinal / lavatory in a wc room,
+    // drink / microwave in a cafe-kitchen room; kept only when stated.
+    if (t.fixture !== undefined) {
+      const okKind = FIXTURE_KINDS.includes(t.fixture);
+      const okRoom = okKind && (['wc', 'urinal', 'lavatory'].includes(t.fixture) ? room.tag === 'wc' : room.tag === 'cafe-kitchen');
+      if (!okKind || t.type !== 'equipment' || !okRoom) { err('E_FIXTURE', `targets/${t.id}.fixture: ${!okKind ? `unknown fixture "${t.fixture}"` : t.type !== 'equipment' ? `only on an equipment target (this one is ${t.type})` : `a ${t.fixture} fixture cannot be in a ${room.tag} room`}`); continue; }
+    }
+    targets.push({ id: t.id, level: t.level, point: t.point, room: room.id, type: t.type, assignment: t.assignment, heading_deg: t.heading_deg ?? heading(t.point, room), ...(t.fixture !== undefined ? { fixture: t.fixture } : {}) });
   }
   for (const r of rooms) {
     if (!AUTO_TARGET_TAGS.includes(r.tag) || targets.some((t) => t.room === r.id)) continue;

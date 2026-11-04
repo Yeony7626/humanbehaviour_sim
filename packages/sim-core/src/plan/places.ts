@@ -7,7 +7,10 @@ import { area, centroid, pointInPolygon, type Pt } from '../geom';
 import type { Plan, ProgrammeTag, TargetType } from './schema';
 import { hexLattice } from './targets';
 import { LIBRARY } from '../programmes/library';
-import { placeM2, tagDefaults } from '../programmes/views';
+import { ceilings, placeM2, tagDefaults } from '../programmes/views';
+
+/** WC lattice place area (§1.2, A): the library's WC ceiling, "one fixture per 5–10 m²". */
+export const WC_PLACE_M2: number = ceilings(LIBRARY).wc ?? 5;
 
 export type SpaceRef = { kind: 'room' | 'zone'; id: string };
 /** One place: its point, its target id when it is a target, its type. */
@@ -33,6 +36,9 @@ function compute(plan: Plan, space: SpaceRef): PlaceOf[] {
   if (space.kind === 'room') {
     const r = plan.rooms.find((x) => x.id === space.id);
     if (!r) return [];
+    // §1.2 (owner 2026-11-03, model fixes C5): a wc room with no stated wc / urinal fixture gets max(1, ⌊area ÷ 5⌋)
+    // lattice places (WC_PLACE_M2, A), type equipment, standing; derived only.
+    if (r.tag === 'wc' && !plan.targets.some((t) => t.room === r.id && (t.fixture === 'wc' || t.fixture === 'urinal'))) return lattice(r.polygon, WC_PLACE_M2, 'equipment');
     const ts = plan.targets.filter((t) => t.room === r.id).map((t): PlaceOf => ({ point: t.point, target: t.id, type: t.type }));
     if (ts.length || !LATTICE_TAGS.has(r.tag)) return ts;
     return lattice(r.polygon, placeM2(LIBRARY, r.tag), 'equipment');
