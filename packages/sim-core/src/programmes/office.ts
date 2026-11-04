@@ -108,7 +108,7 @@ const activities: ActivityRecord[] = [
       drink_s: asm(30, 's', 'WK10', { note: 'machine cycle ≥ 16 s per cup plus cup handling; no occupancy source' }),
       heat_share: asm(0.5, 'share of café lunchers', undefined, { note: 'brief §2c K2: no source' }),
       heat_s: asm(150, 's', 'WK13', { note: '≈ 2.5 min per person (informal)' }),
-    }, read_by: CFG },
+    }, read_by: CFG, legacy: true }, // legacy: read by the sim like every other office record (A; the office entry stays valid without its status)
   { id: 'meetings', to: 'meeting', label: 'meeting', timing: 'meeting',
     params: { duration_s: src(3600, 's', 'S16'), size: src([3, 7], 'people', 'S16'), random_window: src([32400, 41400], 's (clock)', 'S16', { note: '09:00–11:30' }), fixed_s: src(50400, 's (clock)', 'S16', { note: '14:00' }) },
     read_by: CFG, legacy: true },
