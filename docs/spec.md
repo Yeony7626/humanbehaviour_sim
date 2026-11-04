@@ -637,7 +637,9 @@ Without `headcount` (owner Q3 "yes", 2026-11-03), the `k_meas` path drops the pe
 - **Kitchen.** In a café with a stated `drink` fixture, a drink trip queues for it, stands there `kitchen.drink_s`, then spends the rest of its §2.1 visit (166 s in all) at a free café place, as built. In a café with a stated `microwave`, a café luncher heats with p = `kitchen.heat_share` for `kitchen.heat_s` before its lunch dwell. Without stated appliances, café visits are as built.
 - **Privacy** (**A**). An actor located in a `wc` room is skipped by the encounter detector (§10: no record of any kind) and by `gazeSamples` (§11.1); stalls are not drawn as elements. The P6 Q4 design headline already counts encounters outside WC rooms only.
 
-**Unchanged:** event priorities and the conflict rule; trip rates and timers; desk assignment; visitor flow; movement, doors, lifts and ramps; the residential population; stated `service_points`.
+**Fixture pre-emption** (owner 2026-11-03, "Keep, add spec line"). When a higher-priority event takes an actor whose `wc` event is still gathering but who already dwells at its stated `wc` / `urinal` fixture, that event is first started (t0 = the arrival, as any gather) and then cut: its `event` record is written with `interrupted: true`, not dropped with `W_EVENT_DROPPED` and no record. A user still in the line or walking to the fixture, and every other event, keeps the conflict rule unchanged.
+
+**Unchanged:** event priorities and the conflict rule (but for the fixture pre-emption above); trip rates and timers; desk assignment; visitor flow; movement, doors, lifts and ramps; the residential population; stated `service_points`.
 
 **Not in this amendment:** `W_GRIDLOCK` "entered a full cell after 30 s" fires 133 times on that day, spread over desks, café, print and WC goals; it is a separate investigation.
 
