@@ -135,7 +135,7 @@ export class NativeClient {
   constructor(connection: NativeConnection, private request: typeof fetch = fetch, private timeoutMs = 75_000) {
     this.connection = validateConnection(connection);
   }
-  private async call(path: '/v1/status' | '/v1/snapshot', body: unknown, signal?: AbortSignal): Promise<unknown> {
+  private async call(path: '/v1/status' | '/v1/snapshot' | '/v1/ai-read', body: unknown, signal?: AbortSignal): Promise<unknown> {
     const controller = new AbortController(); let timedOut = false;
     const abort = () => controller.abort();
     if (signal?.aborted) controller.abort();
@@ -166,6 +166,12 @@ export class NativeClient {
   }
   async status(signal?: AbortSignal): Promise<NativeStatus> {
     const status = validateStatus(await this.call('/v1/status', undefined, signal)); this.protocol = status.protocol; return status;
+  }
+  /** AI read at import (spec §11.9, AI1): the local bridge holds the key and forwards the one request; the browser never sees it. */
+  async aiRead(request: unknown, signal?: AbortSignal): Promise<string> {
+    const value = await this.call('/v1/ai-read', request, signal);
+    if (!object(value) || typeof value.text !== 'string' || value.text.length > 1_000_000) return invalid('The AI read response from the connector is unreadable.');
+    return value.text;
   }
   async snapshot(documentId: string, levelId: string, signal?: AbortSignal): Promise<NativeCandidate> {
     return validateSnapshot(await this.call('/v1/snapshot', { documentId, levelId }, signal), { documentId, levelId, protocol: this.protocol });

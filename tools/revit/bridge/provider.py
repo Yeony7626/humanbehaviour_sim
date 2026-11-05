@@ -83,4 +83,8 @@ class RevitProvider:
         finally: self.lock.release()
 
     def status(self): return build_status(self._capture())
+    def ai_read(self, request):
+        """AI read at import (spec §11.9 AI1): forwarded with the bridge's own key; no capture is read."""
+        from .ai_read import forward
+        return forward(request)
     def snapshot(self, document_id, level_id): return build_snapshot(self._capture(), document_id, level_id)
