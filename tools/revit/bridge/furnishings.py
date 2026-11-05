@@ -21,7 +21,10 @@ def simple_parts(shape):
     pending=[shape] if shape.geom_type=='Polygon' else list(getattr(shape,'geoms',[]));parts=[]
     while pending:
         part=pending.pop()
-        if part.geom_type!='Polygon' or part.area<=1e-6:continue
+        # Pieces under the review's minimum outline (0.001 m², review.ts polygon()) are
+        # dropped: the review would reject the whole draft for them, and they sit far
+        # below the 0.25 m walk grid.
+        if part.geom_type!='Polygon' or part.area<1e-3:continue
         if not part.is_valid:raise ValueError('Invalid native silhouette')
         if not part.interiors:parts.append(part);continue
         # Split through the actual hole. The resulting simple polygons preserve
