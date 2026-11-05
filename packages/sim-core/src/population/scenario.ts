@@ -27,7 +27,13 @@ export function arrivalShares(plan: Plan, config: RunConfig): { entrance: Entran
   } else if (es.every((e) => e.auto_generated)) {
     shares = splitPromotedShares(es.map((e) => e.kind as 'stair' | 'elevator'), config.parameters.vertical.stair_share.up['1'] ?? 0.5);
   } else if (config.preset === 'mixed-use' && es.every((e) => MIXED_USE_ENTRANCE_SHARE[e.kind] !== undefined)) {
-    shares = es.map((e) => MIXED_USE_ENTRANCE_SHARE[e.kind]);
+    // A kind's share is spread over the entrances of that kind present, then the kinds present are renormalised (owner
+    // 2026-11-04, whole-building Snowdon, §11.8 W5 / WB2: a building with street entrances only keeps preset "mixed-use"). With
+    // one entrance per kind and the three kinds present this is today's value, bit for bit.
+    const n = (k: string) => es.filter((e) => e.kind === k).length;
+    shares = es.map((e) => MIXED_USE_ENTRANCE_SHARE[e.kind] / n(e.kind));
+    const kinds = shares.reduce((s, x) => s + x, 0);
+    if (kinds > 0 && Math.abs(kinds - 1) > 1e-6) shares = shares.map((x) => x / kinds);
   } else {
     shares = es.map((e) => e.arrival_share);
   }

@@ -36,9 +36,12 @@ export interface Goal {
  * shape when the list is empty. `entrance` defaults to the first plan entrance; `depart` defaults to true.
  */
 export interface ScriptedActor {
-  role?: 'occupant' | 'visitor' | 'staff';
+  /** `customer` (§11.8 W5): a public-room customer (access public, no profile). */
+  role?: 'occupant' | 'visitor' | 'staff' | 'customer';
   arrive_s: number;
   entrance?: string;
+  /** §11.8 W5 (A): the entrance of the final departure when it differs from `entrance` (a customer leaves by the nearest one). */
+  leave_by?: string;
   agenda: Goal[];
   depart?: boolean;
   /** Fixed free speed [m/s]; when absent it is drawn from speed.free_mean/sd on the `movement` stream. */
@@ -162,10 +165,40 @@ export interface RunConfig {
   gaze: GazeConfig;
   /** §2.3 (step 3): present only when the preset record's entries include residential; absent for office (hash unchanged). */
   residential?: ResidentialConfig;
+  /**
+   * §11.8 W5 (owner 2026-11-03, whole-building Snowdon): the public population block, kept as stated (the §2.5 model-fix
+   * pattern): present only when the partial config states `public` (`{}` gives every default), so no existing config.hash moves.
+   */
+  public?: PublicConfig;
+}
+
+/** §11.8 W5 run-config block `public` (values: the retail-food library Vals, §11.5). Schedules are NECB letters (WB11). */
+export interface PublicConfig {
+  cafe: { arrivals_per_m2_h: number; takeaway_share: number; takeaway_s: number; dine_in_s: number; staff: number; schedule: string };
+  retail: { m2_per_person: number; k: number; dwell_s: number; m2_per_staff: number; schedule: string };
+}
+
+/** The §11.8 W5 defaults of the `public` block, read from the retail-food entry of the library (§11.5). */
+export function publicDefaults(lib: ProgrammeLibrary = LIBRARY): PublicConfig {
+  const R = (id: string, k: string) => num(paramOf(lib, 'retail-food', id, k));
+  const cafeSpace = lib.entries.find((e) => e.id === 'retail-food')?.what_where.spaces.find((s) => s.tag === null && s.step2_tag === 'other');
+  const shop = lib.entries.find((e) => e.id === 'retail-food')?.what_where.spaces.find((s) => s.tag === 'retail');
+  const arrivals = activityOf(lib, 'retail-food', 'cafe-arrivals');
+  return {
+    cafe: {
+      arrivals_per_m2_h: num(arrivals.per_m2_h), takeaway_share: R('cafe-takeaway', 'takeaway_share'),
+      takeaway_s: R('cafe-takeaway', 'dwell_takeaway_s'), dine_in_s: R('cafe-takeaway', 'dwell_dine_in_s'),
+      staff: R('cafe-staff', 'staff'), schedule: cafeSpace?.schedule ?? 'B',
+    },
+    retail: {
+      m2_per_person: R('shop-occupancy', 'density_m2_per_person'), k: R('shop-occupancy', 'k'), dwell_s: R('shop-dwell', 'dwell_s'),
+      m2_per_staff: R('shop-staff', 'm2_per_staff'), schedule: shop?.schedule ?? 'C',
+    },
+  };
 }
 
 type Deep<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? Deep<T[K]> : T[K] };
-export type PartialRunConfig = Deep<RunConfig> & { run: { seed: number } & Deep<RunConfig['run']> };
+export type PartialRunConfig = Omit<Deep<RunConfig>, 'public'> & { public?: Deep<PublicConfig> } & { run: { seed: number } & Deep<RunConfig['run']> };
 
 /**
  * Defaults per spec §2.1–2.6 (sources cited there). Owner 2026-10-22, D1–D10, step 2: the programme values come from the
@@ -250,6 +283,8 @@ export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary =
   // A preset without the residential block (office) ignores a stated one, so its config.hash is unchanged (§2.3, A).
   const over = base.residential === undefined && (partial as any).residential !== undefined ? (({ residential: _r, ...rest }) => rest)(partial as any) : partial;
   const c = merge(base, over);
+  // §11.8 W5: the `public` block only when stated; `{}` gives every default, a stated leaf replaces its default.
+  if (partial.public !== undefined) c.public = merge(publicDefaults(lib), partial.public);
   if (partial.profiles) c.profiles = partial.profiles as Profile[]; // arrays replace, never merge by index
   // An explicitly empty `intermediate.per_day` silences every trip incl. the café urge (spec §9 "per_day is emptied"); a
   // non-empty one still merges over the defaults (A).
