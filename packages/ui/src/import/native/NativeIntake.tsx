@@ -85,7 +85,7 @@ export function NativeIntake({ onOpen, onCancel, onPdf }: {
         <NativeDiagnostics items={status.diagnostics}/>
         {!status.floors.length ? <section className="native-empty"><h2>No floor definitions found.</h2><p>Check room definitions and the selected level and phase in your model, then refresh. A floor also needs doors and arrival access.</p><button onClick={() => client.current && void connect(client.current.connection)} disabled={!!busy}>Refresh connection</button></section>
           : <section className="native-floor-controls" aria-label="Choose a floor"><label>Floor<select value={floorId} disabled={!!busy} onChange={event => { setFloorId(event.target.value); setCandidate(null); setError(''); setNotice(''); }}>{status.floors.map(floor => <option key={floor.id} value={floor.id}>{floor.name} · {floor.roomCount} {status.application === 'Revit' ? 'native rooms' : 'rooms'}</option>)}</select></label><button className="native-primary" onClick={() => void sync()} disabled={!!busy || !status.ready || !floorId}>Sync floor</button><button onClick={() => client.current && void connect(client.current.connection)} disabled={!!busy}>Refresh connection</button></section>}
-        {candidate && <NativeReview candidate={candidate} busy={!!busy} onOpen={opened => void open(opened)} />}
+        {candidate && <NativeReview candidate={candidate} busy={!!busy} onOpen={opened => void open(opened)} aiSend={client.current ? request => client.current!.aiRead(request) : undefined} />}
       </>}
       <div className="native-feedback" aria-live="polite">{busy || notice}{busy && !busy.startsWith('Opening') && <button onClick={cancelRequest}>Cancel</button>}</div>
     </main>

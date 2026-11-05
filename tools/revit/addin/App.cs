@@ -402,8 +402,9 @@ public class App : IExternalApplication
                 var point=fixture.Location is LocationPoint fp ? fp.Point : null;
                 var box=fixture.get_BoundingBox(null);
                 if(box==null || box.Max.Z < level.Elevation || box.Min.Z > level.Elevation+3/.3048) continue;
+                // facing: the native FacingOrientation (spec §11.8 W3: a fixture target lies 0.6 m along it).
                 fixtures.Add(new {id=fixture.UniqueId,category=category.ToString(),name=fixture.Name,family=fixture.Symbol.FamilyName,
-                    point=point==null ? null : XY(point),zM=point?.Z*.3048,
+                    point=point==null ? null : XY(point),zM=point?.Z*.3048,facing=new[]{fixture.FacingOrientation.X,fixture.FacingOrientation.Y},
                     bounds=new[]{new[]{box.Min.X*.3048,box.Min.Y*.3048,box.Min.Z*.3048},new[]{box.Max.X*.3048,box.Max.Y*.3048,box.Max.Z*.3048}}});
             }
             var viewIds=new FilteredElementCollector(doc).OfClass(typeof(ViewPlan)).Cast<ViewPlan>().Where(view=>view.GenLevel?.Id==level.Id && view.get_Parameter(BuiltInParameter.VIEW_PHASE)?.AsElementId()==phase.Id).Select(view=>view.Id).ToHashSet();
@@ -411,12 +412,34 @@ public class App : IExternalApplication
             enclosureGeometry.Add(new{levelId=level.UniqueId,phaseId=phase.UniqueId,floorElevationM=level.Elevation*.3048,sectionElevationM=level.Elevation*.3048+1.2,
                 floorSectionElevationM=level.Elevation*.3048-.005,materialCategories=categories.Select(c=>c.ToString()).ToArray(),materials,cutouts,fixtures,annotations});
         }
+        // stairs[] (spec §11.8 W2): one row per native stair element and phase, its vertical extent (bounds z) and its runs
+        // (path length, actual run width, absolute base / top elevation), so a stair link serves exactly the levels it spans.
+        var stairs=new List<object>();
+        foreach(var stair in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Stairs).WhereElementIsNotElementType().OfType<Stairs>())
+        foreach(var phase in phases)
+        {
+            var status=stair.GetPhaseStatus(phase.Id);
+            if(status!=ElementOnPhaseStatus.Existing && status!=ElementOnPhaseStatus.New) continue;
+            var box=stair.get_BoundingBox(null);
+            if(box==null) continue;
+            var runs=new List<object>();
+            foreach(var runId in stair.GetStairsRuns())
+            {
+                if(doc.GetElement(runId) is not StairsRun run) continue;
+                double length=0;
+                try { length=run.GetStairsPath().Sum(curve=>curve.Length)*.3048; } catch(Exception) { length=0; }
+                runs.Add(new {id=run.UniqueId,lengthM=length>0 ? length : (double?)null,widthM=run.ActualRunWidth>0 ? run.ActualRunWidth*.3048 : (double?)null,
+                    baseElevationM=(stair.BaseElevation+run.BaseElevation)*.3048,topElevationM=(stair.BaseElevation+run.TopElevation)*.3048});
+            }
+            stairs.Add(new {id=stair.UniqueId,name=stair.Name,category="OST_Stairs",phaseId=phase.UniqueId,
+                bounds=new[]{new[]{box.Min.X*.3048,box.Min.Y*.3048,box.Min.Z*.3048},new[]{box.Max.X*.3048,box.Max.Y*.3048,box.Max.Z*.3048}},runs});
+        }
         if (doc.IsModified != modifiedBefore) throw new InvalidOperationException("Read-only capture changed the document modified state.");
         Atomic("capture.json", new { requestId, capturedAt = DateTime.UtcNow.ToString("O"), applicationVersion = doc.Application.VersionNumber,
             document = new { id = doc.ProjectInformation.UniqueId, name = Path.GetFileName(doc.PathName), unitSystem = "Metres (converted from Revit internal feet)" },
             persistentProjectId = doc.ProjectInformation.UniqueId, sectionMode="walking-height",
             sourcePath = doc.PathName, modifiedBefore, modifiedAfter = doc.IsModified, elementCount = new FilteredElementCollector(doc).WhereElementIsNotElementType().GetElementCount(),
-            levels, phases = phases.Select(phase => new { id = phase.UniqueId, name = phase.Name }).ToArray(), rooms, doors, furnishings, furnitureMeshes=furnitureMeshes.Values.ToArray(), enclosureGeometry, groundGeometry, captureVersion=7, diagnostics });
+            levels, phases = phases.Select(phase => new { id = phase.UniqueId, name = phase.Name }).ToArray(), rooms, doors, furnishings, furnitureMeshes=furnitureMeshes.Values.ToArray(), enclosureGeometry, groundGeometry, stairs, captureVersion=7, diagnostics });
     }
 
     static List<object> CaptureGroundGeometry(Document doc,Level[] levels,Phase[] phases,List<object> diagnostics)

@@ -129,15 +129,21 @@ export function collisionText(w: SynonymAmbiguous, lib: ProgrammeLibrary = LIBRA
 /** The plan-level synonym entry that stores a one-time collision choice: `"^‹escaped label›$": tag` (§11.5). */
 export const choiceEntry = (label: string, tag: ProgrammeTag): [string, ProgrammeTag] => [`^${label.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, tag];
 
+/** §11.8 W5: a public room is a `retail` room, or a `cafe-kitchen` room whose stated access is "public". */
+export const isPublicRoom = (r: { tag: string; access?: unknown }) => r.tag === 'retail' || (r.tag === 'cafe-kitchen' && r.access === 'public');
+
 /**
  * `programmesOf(plan, config)` (§11.5): the entries owning an anchor tag of a room on `levels_in_run` (all levels when
  * empty), in library order, ∪ the preset record's entries.
  */
-export function programmesOf(plan: { rooms: readonly { level: string; tag: string }[] }, config: { preset?: string; scenario?: { levels_in_run?: readonly string[] } } = {}, lib: ProgrammeLibrary = LIBRARY): EntryId[] {
+export function programmesOf(plan: { rooms: readonly { level: string; tag: string; access?: unknown }[] }, config: { preset?: string; scenario?: { levels_in_run?: readonly string[] } } = {}, lib: ProgrammeLibrary = LIBRARY): EntryId[] {
   const lv = config.scenario?.levels_in_run ?? [], on = (l: string) => !lv.length || lv.includes(l);
   const tags = new Set(plan.rooms.filter((r) => on(r.level)).map((r) => r.tag));
   const preset = (lib.presets as Record<string, { entries: EntryId[] }>)[config.preset ?? 'office'];
   const want = new Set<EntryId>(preset?.entries ?? []);
   for (const e of lib.entries) if (e.what_where.spaces.some((s) => s.tag !== null && s.role === 'anchor' && tags.has(s.tag))) want.add(e.id);
+  // §11.8 W5: retail-food owns no anchor tag; it applies iff the plan has a public room (a retail room, or a cafe-kitchen room
+  // whose stated access is "public").
+  if (lib.entries.some((e) => e.id === 'retail-food') && plan.rooms.some((r) => on(r.level) && isPublicRoom(r))) want.add('retail-food');
   return lib.entries.map((e) => e.id).filter((id) => want.has(id));
 }

@@ -7,6 +7,8 @@ import { nativeApplication, type NativeCandidate } from './client';
 import { applyDraftEdit, boundaryRooms, checkDoorEdit, editNativeRoom, nativeArrivalSources, nativeServiceFixtures, nativeFurnitureSources, nativeWalkingSurfaces, prepareNativeReview, setArrival, type ArrivalEdit, type NativeDoor, type NativeDraft, type NativeRoom } from './review';
 import { proposeNativeDoor,type DoorProposal } from './doorPlacement';
 import {isPublicStudyRoom,publicStudyDefaults,type PublicStudySettings} from './publicStudy';
+import { AiReadPanel } from '../ai/AiReadPanel';
+import type { AiReadRequest } from '../ai/request';
 
 type Selection = { kind: 'room' | 'door' | 'arrival'; id: string };
 type Mode = 'select' | 'door' | 'door-endpoints' | 'arrival';
@@ -102,7 +104,7 @@ function RoomEditor({ room, onApply, onDirty, application }: { room: NativeRoom;
   </form>;
 }
 
-export function NativeReview({ candidate, busy, onOpen }: { candidate: NativeCandidate; busy: boolean; onOpen: (opened: OpenedPlan) => void }) {
+export function NativeReview({ candidate, busy, onOpen, aiSend }: { candidate: NativeCandidate; busy: boolean; onOpen: (opened: OpenedPlan) => void; aiSend?: (request: AiReadRequest) => Promise<string> }) {
   const application = nativeApplication(candidate.snapshot.protocol);
   const [draft, setDraft] = useState(candidate.draft), [selection, setSelection] = useState<Selection | null>({ kind: 'room', id: candidate.draft.rooms[0].id });
   const publicFloor=(draft.levels[0].kind==='ground'||draft.levels[0].grade)&&draft.rooms.some(isPublicStudyRoom)&&!draft.rooms.some(r=>r.tag==='unit'||r.tag==='open-plan'||r.tag==='cellular');
@@ -237,6 +239,8 @@ export function NativeReview({ candidate, busy, onOpen }: { candidate: NativeCan
       <label className="native-confirm"><input type="checkbox" checked={checked} disabled={dirty || !ready.opened} onChange={event => setChecked(event.target.checked)} />I checked room uses, capacity, native furniture, inferred approach targets and access.</label>
       <button className="native-primary native-open" disabled={!checked || dirty || !ready.opened || busy} onClick={() => ready.opened && onOpen(ready.opened)}>Open and run</button>
       <p className="native-run-note">{dirty ? 'Apply the correction before confirming the review.' : 'Run settings and occupancy schedules can be adjusted in the studio.'}</p>
+      {/* AI read (spec §11.9): optional, off by default, after the rules-only review controls. */}
+      <AiReadPanel draft={draft} send={aiSend} onDraft={next => { setDraft(next); setChecked(false); setRevision(value => value + 1); }} />
     </div>
   </section>;
 }

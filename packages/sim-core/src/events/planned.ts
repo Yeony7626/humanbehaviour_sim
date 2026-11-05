@@ -40,8 +40,12 @@ export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>
   let best = -1, bestCost = Infinity;
   // §9.1 C5 (owner 2026-11-03, A): the 62.1 ceiling does not refuse a room with fixture groups (the line is unbounded).
   const grouped = new Set(fixtureGroups(w.plan).map((g) => g.room));
+  // §11.8 WB7 (owner 2026-11-04): a drink trip (`cafe-kitchen` event) goes only to a non-public cafe-kitchen; lunch may use a
+  // public café. Plans without a public café take none of this.
+  const drink = ev.kind === 'cafe-kitchen';
+  const publicCafe = (i: number) => drink && w.plan.rooms[i].tag === 'cafe-kitchen' && w.plan.rooms[i].access === 'public';
   w.plan.rooms.forEach((r, i) => {
-    if (r.tag !== q.tag || !admitted(i)) return;
+    if (r.tag !== q.tag || !admitted(i) || publicCafe(i)) return;
     if (roomOk && !roomOk(i)) return;
     const claimed = claims.get(i) ?? 0;
     if (r.bookable && claimed > 0) return;
@@ -59,7 +63,7 @@ export function resolveSpace(w: World, actors: Actor[], live: Iterable<SimEvent>
       if (e.point && e.guest < 0) pts.push({ room: e.room, p: e.point.p });
       for (const t of e.seats) if (t >= 0) pts.push({ room: w.plan.rooms.findIndex((r) => r.id === w.plan.targets[t].room), p: w.plan.targets[t].point });
     }
-    for (const c of candidates(w, q.tag, from, at, opts, admitted)) {
+    for (const c of candidates(w, q.tag, from, at, opts, (i) => admitted(i) && !publicCafe(i))) {
       if (c.zone < 0) { if (best >= 0 && c.room === best) break; continue; } // the chosen room is reached first: rooms keep their legacy choice
       if (best >= 0 && c.cost >= bestCost) break;
       const load = pts.filter((x) => x.room === c.room && pointInPolygon(x.p, c.poly!)).length + w.agendaLoad(c.room, c.poly!);

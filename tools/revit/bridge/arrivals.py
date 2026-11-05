@@ -7,7 +7,9 @@ from .enclosures import section_material,failed_material_regions
 from tools.rhino.bridge.model import diagnostic
 
 
-def discover_arrivals(source,level,phase,plan):
+def discover_arrivals(source,level,phase,plan,keep_links=False):
+    """keep_links (whole-building assembly, spec §11.8 W2): a grade level keeps its stair / lift landings too; the assembly
+    joins them into multi-stop links from source evidence only."""
     result={'links':[],'entrances':[],'provenance':[],'shafts':[],'diagnostics':[]}
     # A validated exterior threshold on an explicit grade level needs no invented spawn point.
     ground=plan['levels'][0]['kind']=='ground' or plan['levels'][0].get('grade')
@@ -115,7 +117,7 @@ def discover_arrivals(source,level,phase,plan):
                 a,b=list(edge.coords); found=landing(core,[anchor.x,anchor.y],[b[0]-a[0],b[1]-a[1]])
                 if found: candidates.append((*found,fixture['id']))
             if add(core,'elevator',candidates) and core not in result['shafts']: result['shafts'].append(core)
-    if ground:
+    if ground and not keep_links:
         result['links']=[]
         result['provenance']=[row for row in result['provenance'] if row['type']=='street']
     return result

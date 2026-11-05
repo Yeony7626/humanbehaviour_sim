@@ -66,12 +66,19 @@ export function readNativeDraft(value: unknown, levelId: string): NativeDraft {
   if (!record(value) || value.schema_version !== '1.0' || !text(value.id) || value.units !== 'm' || value.frame !== 'rhino-world-xy-zup')
     return fail('The snapshot is not a supported plan in metres.');
   const source = record(value.native_source) ? value.native_source : null;
-  const assembly = source && record(source.groundAssembly) ? source.groundAssembly : null;
+  const ground = source && record(source.groundAssembly) ? source.groundAssembly : null;
   const levels = Array.isArray(value.levels) ? value.levels : [];
-  if (assembly && (assembly.id !== levelId || !text(assembly.phaseId) || assembly.id !== 'ground:'+assembly.phaseId ||
-    !Array.isArray(assembly.levelIds) || assembly.levelIds.length !== 3 || new Set(assembly.levelIds).size !== 3 || levels.length !== 3 ||
-    !assembly.levelIds.every(id => text(id) && levels.some(l => record(l) && l.id === id+':'+assembly.phaseId && (l.kind === 'ground' || l.grade === true)))))
+  if (ground && (ground.id !== levelId || !text(ground.phaseId) || ground.id !== 'ground:'+ground.phaseId ||
+    !Array.isArray(ground.levelIds) || ground.levelIds.length !== 3 || new Set(ground.levelIds).size !== 3 || levels.length !== 3 ||
+    !ground.levelIds.every(id => text(id) && levels.some(l => record(l) && l.id === id+':'+ground.phaseId && (l.kind === 'ground' || l.grade === true)))))
     return fail('The ground assembly needs exactly its three native ground levels and one matching phase.');
+  // Whole-building assembly (spec §11.8 W1): every native level of one phase with rooms, each id `<native id>:<phase id>`.
+  const building = !ground && source && record(source.buildingAssembly) ? source.buildingAssembly : null;
+  if (building && (building.id !== levelId || !text(building.phaseId) || building.id !== 'building:'+building.phaseId ||
+    !Array.isArray(building.levelIds) || building.levelIds.length < 2 || building.levelIds.length > 200 || new Set(building.levelIds).size !== building.levelIds.length ||
+    levels.length !== building.levelIds.length || !building.levelIds.every(id => text(id) && levels.some(l => record(l) && l.id === id+':'+building.phaseId))))
+    return fail('The building assembly needs each of its native levels once and one matching phase.');
+  const assembly = ground ?? building;
   const allowedLevels = new Set(assembly ? (assembly.levelIds as string[]).map(id=>id+':'+assembly.phaseId) : [levelId]);
   for (const key of arrays) {
     const rows = value[key];
@@ -85,9 +92,11 @@ export function readNativeDraft(value: unknown, levelId: string): NativeDraft {
   }
   const draft = structuredClone(value) as unknown as NativeDraft;
   if (!assembly && (draft.levels.length !== 1 || draft.levels[0].id !== levelId)) return fail('The received plan does not contain only the selected floor.');
-  const level = draft.levels[0];
-  if (!finite(level.elevation_m) || !['ground', 'typical', 'parkade', 'roof'].includes(level.kind)) return fail('The floor needs its source elevation and floor type.');
-  if (!draft.rooms.length || draft.rooms.length > 300) return fail('The snapshot needs between 1 and 300 supported room outlines.');
+  for (const level of building ? draft.levels : [draft.levels[0]])
+    if (!finite(level.elevation_m) || !['ground', 'typical', 'parkade', 'roof'].includes(level.kind)) return fail('The floor needs its source elevation and floor type.');
+  // A whole building may hold up to 300 room outlines per level (A); a floor or the ground assembly up to 300.
+  const maxRooms = building ? 300 * draft.levels.length : 300;
+  if (!draft.rooms.length || draft.rooms.length > maxRooms) return fail(`The snapshot needs between 1 and ${maxRooms} supported room outlines.`);
   const roomIds = new Set(draft.rooms.map(room => room.id));
   let points = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const room of draft.rooms) {
@@ -103,7 +112,7 @@ export function readNativeDraft(value: unknown, levelId: string): NativeDraft {
     if (room.density_m2_per_person !== undefined && !positive(room.density_m2_per_person)) return fail('Office area per person must be greater than zero.');
     if (room.label !== undefined && !text(room.label)) return fail('A room name cannot be empty.');
   }
-  if (points > 20_000 || maxX - minX > 2000 || maxY - minY > 2000) return fail('This floor is too large for review. Select one smaller floor.');
+  if (points > (building ? 20_000 * draft.levels.length : 20_000) || maxX - minX > 2000 || maxY - minY > 2000) return fail('This floor is too large for review. Select one smaller floor.');
   for (let a = 0; a < draft.rooms.length; a++) for (let b = a + 1; b < draft.rooms.length; b++)
     if (draft.rooms[a].level === draft.rooms[b].level && overlapArea(draft.rooms[a].polygon, draft.rooms[b].polygon) > .0001) return fail(`Room outlines ${draft.rooms[a].label || draft.rooms[a].id} and ${draft.rooms[b].label || draft.rooms[b].id} overlap. Correct them in the source model.`);
   for (const door of draft.doors) {
@@ -131,13 +140,24 @@ export function readNativeDraft(value: unknown, levelId: string): NativeDraft {
 
 export function nativeSelectionId(draft: NativeDraft): string {
   const source = draft.native_source;
-  return record(source) && record(source.groundAssembly) && text(source.groundAssembly.id) ? source.groundAssembly.id : draft.levels[0].id;
+  if (record(source) && record(source.groundAssembly) && text(source.groundAssembly.id)) return source.groundAssembly.id;
+  if (record(source) && record(source.buildingAssembly) && text(source.buildingAssembly.id)) return source.buildingAssembly.id;
+  return draft.levels[0].id;
 }
 
 export function applyDraftEdit(draft: NativeDraft, edit: (next: NativeDraft) => void): NativeDraft {
   const next = structuredClone(draft); edit(next); return readNativeDraft(next, nativeSelectionId(draft));
 }
 const shaftObstacleId = (roomId: string) => `web-review-lift-shaft-${roomId}`;
+/** A whole-building draft (spec §11.8): `native_source.buildingAssembly`. */
+export const isBuildingDraft = (draft: NativeDraft): boolean => record(draft.native_source) && record(draft.native_source.buildingAssembly) && !record(draft.native_source.groundAssembly);
+/** Open AI-read proposals of a draft (spec §11.9): each blocks the run as a missing detail does until decided. */
+export function openAiProposals(draft: NativeDraft): { id: string; path: string; label: string }[] {
+  const source = draft.native_source;
+  if (!record(source) || !Array.isArray(source.ai_proposals)) return [];
+  return source.ai_proposals.filter((p): p is { id: string; path: string; label?: string; state: string } => record(p) && text(p.id) && text(p.path) && p.state === 'open')
+    .map(p => ({ id: p.id, path: p.path, label: typeof p.label === 'string' ? p.label : p.path }));
+}
 /** Called inside applyDraftEdit so role, programme and blocking geometry change together. */
 export function editNativeRoom(draft: NativeDraft, id: string, change: Partial<NativeRoom>): void {
   const room = draft.rooms.find(item => item.id === id);
@@ -149,7 +169,8 @@ export function editNativeRoom(draft: NativeDraft, id: string, change: Partial<N
   if (room.tag !== 'unit') delete room.unit;
   if (room.reviewRole === 'elevator-shaft') {
     room.tag = 'other'; room.capacity = 0; delete room.unit;
-    draft.obstacles.push({ id: obstacleId, level: room.level, polygon: structuredClone(room.polygon), walk: 'blocks', height_m: draft.levels[0].floor_to_floor_m ?? 3, name: 'Lift / elevator shaft (web review)' });
+    const level = isBuildingDraft(draft) ? draft.levels.find(l => l.id === room.level) ?? draft.levels[0] : draft.levels[0];
+    draft.obstacles.push({ id: obstacleId, level: room.level, polygon: structuredClone(room.polygon), walk: 'blocks', height_m: level.floor_to_floor_m ?? 3, name: 'Lift / elevator shaft (web review)' });
   }
   if (room.reviewRole==='upper-unit-volume') { room.tag='other';room.capacity=0;delete room.unit; }
 }
@@ -178,7 +199,7 @@ export function boundaryRooms(draft: NativeDraft, segment: Seg, level?: string):
 export function checkDoorEdit(draft: NativeDraft, door: NativeDoor): void {
   const next = applyDraftEdit(draft, value => { value.doors = [...value.doors.filter(item => item.id !== door.id), door]; });
   const connected = door.rooms ?? boundaryRooms(next, door.segment, door.level);
-  if (connected.length !== 2 || connected.includes('outside') && !(next.levels[0].grade || next.levels[0].kind === 'ground')) fail('Choose two rooms on this upper floor. Arrival is placed separately as a stair or lift.');
+  if (connected.length !== 2 || connected.includes('outside') && !((next.levels.find(l => l.id === door.level) ?? next.levels[0]).grade || (next.levels.find(l => l.id === door.level) ?? next.levels[0]).kind === 'ground')) fail('Choose two rooms on this upper floor. Arrival is placed separately as a stair or lift.');
   const on = boundaryRooms(next, door.segment, door.level), expected = connected.filter(id => id !== 'outside');
   if (on.length !== expected.length || expected.some(id => !on.includes(id)))
     fail('Both endpoints must lie on the same shared boundary edge of the chosen rooms. Place the opening on that boundary; its position cannot create a connection across a wall gap.');
@@ -193,6 +214,7 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
     if (!room.tag && room.sourceUse?.kind === 'office') issues.push(`Choose the office layout for ${room.label || room.id}: open plan or cellular.`);
   }
   if (liftRooms.length) issues.push(`Confirm lift lobby or shaft for ${liftRooms.map(room => room.label || room.id).join(', ')}.`);
+  for (const p of openAiProposals(draft)) issues.push(`Decide the AI suggestion for ${p.label}: accept, edit or reject it.`);
   if (!draft.entrances.length && !draft.vertical_links.length) issues.push(draft.levels[0].kind==='ground' || draft.levels[0].grade
     ? 'No verified outdoor entrance was found. Review the exterior door and ground-level information in the source model.'
     : 'No supported stair or lift arrival was found. Review the source connection or add an arrival in the Arrival tab.');
@@ -232,8 +254,14 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
     if (entrance.vertical_link) plan.vertical_links.find(link => link.id === entrance.vertical_link)?.stops.forEach(stop => reached.add(stop.room));
   }
   const queue = [...reached];
-  for (const id of queue) for (const door of plan.doors.filter(door => isPassable(door) && door.rooms.includes(id))) for (const other of door.rooms)
-    if (other !== 'outside' && !reached.has(other)) { reached.add(other); queue.push(other); }
+  // A whole building is reached through its source vertical links too (spec §11.8 W2): a reached stop room reaches every stop.
+  const follow = isBuildingDraft(draft);
+  for (const id of queue) {
+    for (const door of plan.doors.filter(door => isPassable(door) && door.rooms.includes(id))) for (const other of door.rooms)
+      if (other !== 'outside' && !reached.has(other)) { reached.add(other); queue.push(other); }
+    if (follow) for (const link of plan.vertical_links.filter(link => link.stops.some(stop => stop.room === id))) for (const stop of link.stops)
+      if (!reached.has(stop.room)) { reached.add(stop.room); queue.push(stop.room); }
+  }
   const unreachable = (study ? [] : occupied).filter(room => !reached.has(room.id));
   if (unreachable.length) issues.push(`Arrival cannot reach ${unreachable.map(room => room.label || room.id).join(', ')}. Review connecting doors.`);
   const noTargets = (study ? [] : occupied).filter(room => !plan.targets.some(target => target.room === room.id && target.assignment === 'assigned' && !blocked(target.point,target.level)));
@@ -245,5 +273,13 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
   if(inferredFurniture.length)warnings.push(inferredFurniture.length+' furniture destinations use reviewed inferred clear approach positions beside native solid footprints, not measured seated poses, seating capacity or service queues. Source anchors and orientation remain in native provenance.');
   if(study)warnings.push(`Scripted public visit study: ${study.visitsPerHour} visits/hour per public room, ${study.dwellMinutes} minutes dwell, ${study.durationHours} hours. Demand and dwell are assumptions; estimated destinations are not measured furniture. Staff settings: ${study.cafeStaff??0} per cafe, ${study.shopStaff??0} per shop. Staff journeys require source-supported destinations. Purchase/service queues, takeaway demand and staffing forecasts are not modeled.`);
   if (estimates.length) warnings.push('Destinations are estimates from room uses and capacity, not measured furniture seats. Office population uses area per person and the run scenario.');
+  // Whole building (spec §11.8 W5): preset mixed-use when offices and homes share the building, and the stated `public: {}`
+  // block (every W5 default) when it has a public room. A public visit study keeps its own config.
+  if (!runConfig && isBuildingDraft(draft)) {
+    const office = plan.rooms.some(room => room.tag === 'open-plan' || room.tag === 'cellular'), homes = plan.rooms.some(room => room.tag === 'unit');
+    const publicRoom = plan.rooms.some(room => room.tag === 'retail' || (room.tag === 'cafe-kitchen' && room.access === 'public'));
+    const building: OpenedPlan['runConfig'] = { preset: office && homes ? 'mixed-use' : homes ? 'residential' : 'office', run: { seed: 1, walk_cell_m: .25, snapshot_every_s: 900, snapshot_offset_s: 450 }, ...(publicRoom ? { public: {} } : {}) };
+    return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings, runConfig: building, runLabel: 'whole-building day' }, issues, population };
+  }
   return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings,...(runConfig?{runConfig,runLabel:'public visit study'}:{}) }, issues, population };
 }

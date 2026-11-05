@@ -11,6 +11,10 @@ from urllib.parse import quote, urlsplit
 from .model import BridgeError, canonical
 
 MAX_BODY = 8192
+# AI read at import (spec §11.9, AI1): an optional provider endpoint; the request is the bounded one-per-import message
+# (AI4: <= 200 k input tokens), forwarded by the provider with a key the browser never sees.
+AI_PATH = "/v1/ai-read"
+MAX_AI_BODY = 1_200_000
 MAX_RESPONSE = 16 * 1024 * 1024
 
 
@@ -65,6 +69,10 @@ class BridgeService:
         self._thread = None
         self._stopped = False
 
+    def ai_read_enabled(self):
+        """The AI read route exists only for a provider that implements it (spec §11.9, AI1)."""
+        return callable(getattr(self.provider, "ai_read", None))
+
     def _handler(self):
         service = self
 
@@ -116,7 +124,7 @@ class BridgeService:
                     raise BridgeError("ORIGIN_DENIED", "This web app is not paired with the Rhino connector.", 403)
                 if token and not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + service.token):
                     raise BridgeError("PAIRING_REQUIRED", "Reconnect using the current link from Rhino.", 401)
-                if self.path not in ("/v1/status", "/v1/snapshot"):
+                if self.path not in ("/v1/status", "/v1/snapshot") and not (self.path == AI_PATH and service.ai_read_enabled()):
                     raise BridgeError("NOT_FOUND", "This connector endpoint does not exist.", 404)
 
             def do_OPTIONS(self):
@@ -130,7 +138,8 @@ class BridgeService:
                     self.reply(204, preflight=True)
                 except BridgeError as error: self.reply(error.status, error.payload())
 
-            def body(self):
+            def body(self, ai=False):
+                limit = MAX_AI_BODY if ai else MAX_BODY
                 if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length", [])) != 1:
                     raise BridgeError("BAD_REQUEST", "Use a bounded JSON request body.", 400)
                 if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
@@ -138,14 +147,17 @@ class BridgeService:
                 try: length = int(self.headers["Content-Length"])
                 except (ValueError, TypeError): raise BridgeError("BAD_REQUEST", "Invalid request length.", 400)
                 if length < 1: raise BridgeError("BAD_REQUEST", "The snapshot request is empty.", 400)
-                if length > MAX_BODY: raise BridgeError("REQUEST_TOO_LARGE", "The snapshot request exceeds its size limit.", 413)
+                if length > limit: raise BridgeError("REQUEST_TOO_LARGE", "The snapshot request exceeds its size limit.", 413)
                 try:
                     self._body_read = True
-                    raw = self.read_bounded(length,3)
+                    raw = self.read_bounded(length,10 if ai else 3)
                     if len(raw) != length: raise ValueError("Incomplete body")
                     data = json.loads(raw.decode("utf-8"))
                 except socket.timeout: raise BridgeError("REQUEST_TIMEOUT", "The snapshot request timed out.", 408)
                 except (ValueError, UnicodeDecodeError): raise BridgeError("BAD_JSON", "The snapshot request is not valid JSON.", 400)
+                if ai:
+                    if not isinstance(data, dict): raise BridgeError("BAD_REQUEST", "Provide the AI read request.", 400)
+                    return data
                 if not isinstance(data, dict) or set(data) != {"documentId", "levelId"} or not all(isinstance(data[key], str) and 0 < len(data[key]) <= 200 for key in data):
                     raise BridgeError("BAD_REQUEST", "Provide documentId and levelId only.", 400)
                 return data
@@ -181,11 +193,12 @@ class BridgeService:
                 acquired = False
                 try:
                     self.authorize()
-                    if (method, self.path) not in (("GET", "/v1/status"), ("POST", "/v1/snapshot")):
+                    if (method, self.path) not in (("GET", "/v1/status"), ("POST", "/v1/snapshot"), ("POST", AI_PATH)):
                         raise BridgeError("METHOD_NOT_ALLOWED", "This method is not supported.", 405)
                     acquired = service._slots.acquire(blocking=False)
                     if not acquired: raise BridgeError("CONNECTOR_BUSY", "The connector is busy. Try syncing again.", 503)
                     if method == "GET": result = service.provider.status()
+                    elif self.path == AI_PATH: result = service.provider.ai_read(self.body(ai=True))
                     else:
                         request = self.body()
                         result = service.provider.snapshot(request["documentId"], request["levelId"])
