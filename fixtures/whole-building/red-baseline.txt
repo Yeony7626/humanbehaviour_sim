@@ -1,6 +1,6 @@
 Whole-building Snowdon + AI read gates (spec §13 P6 "Whole-building Snowdon" and "AI read at import"; spec OK 2026-11-04,
 "Spec OK both, defaults"), gate-author red baseline.
-Code under test: phase-1 @ 284086e (no whole-building or AI-read build). Node v24.19.0, vitest 5.0.5, Python 3.13.3 (py), shapely 2.1.1.
+Code under test: phase-1 @ 284086e (no whole-building or AI-read build); amendment run on phase-1 @ a38affd (spec-only change, src identical). Node v24.19.0, vitest 5.0.5, Python 3.13.3 (py), shapely 2.1.1.
 Commands: py -m unittest discover -s tools/revit/bridge -t . (repo root; 94 tests, the 92 existing pass);
   npx vitest run test/p6-whole-building.test.ts (sim-core); npx vitest run test/p6-native-building.test.ts test/p6-ai-read.test.ts (ui);
   npx vitest run test/p6-library.test.ts -t library.schema_valid (sim-core, the amended invalid case).
@@ -14,8 +14,9 @@ Whole-building Snowdon (9 lines):
   public.staff_from_source_only                RED    RangeError "arrival shares sum to 1.2, not 1" (scenario.ts:35)  (see note 1)
   building.mixed_population_one_run            RED    same RangeError  (note 1)
   building.deterministic_and_restorable        RED    same RangeError  (note 1)
-  building.untouched_unchanged                 GREEN  (pins recorded at this commit; they must still hold after the build)
-                                               TODO   zero-rate clause on mixed-small.json: OWNER NEEDED (mixed-small.json meta.zero_rate)
+  building.untouched_unchanged                 RED    clauses (a)–(c) pass (pins recorded at 5e67462; they must still hold after the build);
+                                                      clause (d), zero rates on mixed-small.json (owner 2026-11-04 "No staff if no demand",
+                                                      spec a38affd; mixed-small.json meta.zero_rate), hits the RangeError of note 1
   building.review_prefills_editable            RED    readNativeDraft(meta.plan, 'building:ph'): "rooms/a-lobby is not on the selected floor."
 
 AI read at import (5 lines):

@@ -408,9 +408,16 @@ describe('P6 whole-building Snowdon (spec §13 P6 "Whole-building Snowdon")', ()
       expect(isErrors(r), `${f}: loads`).toBe(false);
       expect([hashOf(r as Plan), walkHash(r as Plan)], `${f}: plan.hash, walkHash`).toEqual([pin.plan_hash, pin.walk_hash]);
     }
+    // (d) mixed-small.json: `public` stated with every rate 0 gives frames + events equal to the run without it; only
+    // config.hash differs (owner 2026-11-04 "No staff if no demand", spec §11.8 W5 a38affd: no demand → no customer, no staff).
+    const Z = M.zero_rate, plan = MS_PLAN();
+    const s0 = runAll(createSim(plan, withSeed(Z.unstated, 1))), s1 = runAll(createSim(MS_PLAN(), withSeed(Z.config, 1)));
+    expect(Buffer.compare(Buffer.from(s1.log.bytes()), Buffer.from(s0.log.bytes())), `zero rates: frames (${Z.why})`).toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(s1.events)), Buffer.from(JSON.stringify(s0.events))), 'zero rates: events').toBe(0);
+    const rec0 = JSON.parse(canonRecord(s0)), rec1 = JSON.parse(canonRecord(s1));
+    expect(rec1.config.hash, 'zero rates: config.hash differs').not.toBe(rec0.config.hash);
+    delete rec0.config.hash; delete rec1.config.hash;
+    expect(rec1, 'zero rates: run record apart from config.hash').toEqual(rec0);
+    expect(configHash(resolveConfig(withSeed(Z.config, 1))), 'zero rates: configHash differs').not.toBe(configHash(resolveConfig(withSeed(Z.unstated, 1))));
   });
-  // The last clause of building.untouched_unchanged ("on mixed-small.json, public stated with every rate 0 gives frames +
-  // events equal to the run without it, and only config.hash differs") is OWNER NEEDED (mixed-small.json meta.zero_rate):
-  // §11.8 W5 gives every shop ⌈A ÷ m2_per_staff⌉ ≥ 1 staff whatever the rates. Not written until the owner answers.
-  it.todo('building.untouched_unchanged — zero-rate clause on mixed-small.json (OWNER NEEDED, meta.zero_rate)');
 });

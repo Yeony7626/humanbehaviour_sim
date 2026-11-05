@@ -149,7 +149,7 @@
     "late_depart_sim_s": 52200,
     "why": "⌈150 ÷ 75⌉ = 2 (≥ 1); first s_C > 0 hour 8 → 07:30 = sim 1800 s; base window last s_C > 0 hour 18 → 19:30, after the end; late window last s_C > 0 hour 20 (s_C(21) = 0) → 21:00 + 1800 s = 21:30 = sim 52200 s."
    },
-   "reading": "'leave 1800 s after its last' (hour with s > 0) is read as 1800 s after the END of that hour (staffed span = trading hours ± 30 min), gate-author reading A."
+   "reading": "'leave 1800 s after the end of its last such hour': spec §11.8 W5 as amended in a38affd (owner 2026-11-04, \"After closing\"); 19:30 in the default window."
   },
   "backroom": {
    "g-cafe": "g-kitchen (cafe-kitchen, access staff, target kitchen-bench, reachable both ways by d-kitchen) → one 60 s visit every 1800 s",
@@ -215,7 +215,23 @@
    "d-street-w",
    "d-street-e"
   ],
-  "zero_rate": "OWNER NEEDED (gate author, 2026-11-04): §13 building.untouched_unchanged asks that `public` stated with every rate 0 give frames + events equal to the run without it, but §11.8 W5 gives every shop ⌈A_r ÷ m2_per_staff⌉ ≥ 1 staff whatever the rates, so a stated public block always brings the 2 shop staff. Not written as a test until the owner says which rule gives way."
+  "zero_rate": {
+   "config": {
+    "preset": "mixed-use",
+    "public": {
+     "cafe": {
+      "arrivals_per_m2_h": 0
+     },
+     "retail": {
+      "k": 0
+     }
+    }
+   },
+   "unstated": {
+    "preset": "mixed-use"
+   },
+   "why": "building.untouched_unchanged, last clause; owner 2026-11-04 \"No staff if no demand\" (spec a38affd): every rate of the public block 0 (café arrivals_per_m2_h, retail k) gives λ_r(h) = 0 in every hour for both public rooms → no customer and no staff → frames + events equal the run without `public`; only config.hash differs. Seed 1, default window 07:00–19:00."
+  }
  },
  "levels": [
   {
