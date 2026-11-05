@@ -1,3 +1,4 @@
+from shapely.validation import make_valid
 """Measured native furniture silhouettes and explicitly inferred approach targets."""
 import math
 import re
@@ -26,6 +27,19 @@ def simple_parts(shape):
         # below the 0.25 m walk grid.
         if part.geom_type!='Polygon' or part.area<1e-3:continue
         if not part.is_valid:raise ValueError('Invalid native silhouette')
+        ring=[(round(x,8),round(y,8)) for x,y in list(part.exterior.coords)[:-1]]
+        deduped=[pt for i,pt in enumerate(ring) if pt!=ring[i-1]]
+        if len(deduped)<len(ring) and not part.interiors:
+            # Consecutive vertices that coincide at output precision (8 decimals).
+            part=Polygon(deduped);ring=deduped
+            if part.area<1e-3 or not part.is_valid:continue
+        if len(set(ring))<len(ring):
+            # At output precision the ring touches itself at a vertex, which the review
+            # rejects (geom.ts isSimplePolygon). Split it there into valid parts.
+            fixed=make_valid(Polygon(ring))
+            pieces=[g for g in getattr(fixed,'geoms',[fixed]) if g.geom_type=='Polygon']
+            if len(pieces)<2 or len(parts)+len(pending)+len(pieces)>256:raise ValueError('Native silhouette pinch decomposition failed')
+            pending.extend(pieces);continue
         if not part.interiors:parts.append(part);continue
         # Split through the actual hole. The resulting simple polygons preserve
         # its empty area; they do not replace the furniture by a filled hull.
