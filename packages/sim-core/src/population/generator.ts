@@ -13,6 +13,7 @@ import { anchorPopulation, density, expectedOccupancy, isAnchor, isOfficeAnchor,
 import { fraction } from './schedules';
 import { clockToSim, hourToSim, resolveScenario, type Scenario } from './scenario';
 import { generateResidential, type ResidentialReport } from './residential';
+import { generatePublic } from './public';
 
 export const VISIT_DWELL_S = 1800; // A: a visitor stands at the host's desk for 30 min
 const PERCH_CLEAR_M = 0.6; // A: a perch point keeps this distance from every target and obstacle
@@ -120,12 +121,16 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   events.push(...lunches(plan, config, actors, P, events, gen));
   // Step 3 (§9, §5): residential trips, visitors and couriers, drawn last from their own sub-streams; new actors take ids
   // after every legacy actor. Absent block (office preset) = nothing drawn.
+  let residential: ResidentialReport | undefined;
   if (config.residential) {
     const res = generateResidential(plan, config, actors, anchors.filter((r) => r.tag === 'unit'), windowLen, warnings);
     actors.push(...res.actors);
-    return { actors, events, warnings, residential: res.report };
+    residential = res.report;
   }
-  return { actors, events, warnings };
+  // §11.8 W5 (whole-building): customers and public staff from the "pub:" sub-streams, ids after every residential visitor
+  // and courier. Absent `public` block = nothing drawn.
+  if (config.public) actors.push(...generatePublic(plan, config, { shares: sc.shares }, warnings));
+  return residential ? { actors, events, warnings, residential } : { actors, events, warnings };
 }
 
 /**

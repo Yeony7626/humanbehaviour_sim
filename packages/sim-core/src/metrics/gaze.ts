@@ -37,7 +37,7 @@ import { wcLocator } from '../plan/fixtures';
 /** One viewer at a sample tick (§11.1): the §3.1 frame record (level as its level id) + role, lead point, route left. */
 export interface GazeSample {
   id: number; x: number; y: number; level: string; heading_rad: number; state: number;
-  role: 'occupant' | 'visitor' | 'staff';
+  role: 'occupant' | 'visitor' | 'staff' | 'customer';
   /** States 1–2: the route point walk.lead_s × speed ahead (the position when the route is done). */
   lead_xy?: [number, number];
   /** Route length left to the current goal [m]. */

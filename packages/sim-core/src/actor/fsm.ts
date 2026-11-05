@@ -15,6 +15,7 @@ import { stairFreeSpeed } from '../movement/stairs';
 import { QUEUE_SPACING_M } from '../movement/service';
 import { groupMask, populationGroups } from '../plan/access';
 import { zoneAt, type Destination } from '../events/destination';
+import { ceilingCapacity } from '../population/occupancy';
 
 /** Frame state codes (spec §3.1). */
 export const STATE = { inactive: 0, routing: 1, moving: 2, queued: 3, riding: 4, stair: 5, sitting: 6, standing: 7, ramp: 8 } as const;
@@ -102,7 +103,7 @@ export function makeActor(w: World, id: number, script: ScriptedActor): Actor {
   const entrance = script.entrance ? w.plan.entrances.find((e) => e.id === script.entrance) : w.plan.entrances[0];
   if (!entrance) throw new RangeError(`actor ${id}: entrance ${script.entrance ?? '(none)'} not in plan`);
   const role = script.role ?? 'occupant';
-  const access = script.access ?? w.config.profiles.find((p) => p.role === role)?.access ?? (role === 'visitor' ? 'public' : role);
+  const access = script.access ?? w.config.profiles.find((p) => p.role === role)?.access ?? (role === 'visitor' || role === 'customer' ? 'public' : role);
   return {
     id, script, entrance, arrive_step: stepsOf(script.arrive_s, w.dt),
     state: STATE.inactive, level: 0, x: NaN, y: NaN, speed: 0, heading: 0, free_speed: 0,
@@ -138,9 +139,17 @@ function chooseVertical(w: World, a: Actor, from: number, to: number) {
   a.route_mode=(share>=1 || (share>0 && w.drawChoice()<share)) ? 1 : 2;
 }
 
+/**
+ * Entrance of the final departure: the script's `leave_by` (§11.8 W5, a customer leaves by the nearest public street entrance)
+ * once the agenda is done, else the actor's own entrance. Derived from the script and `goal_i`; nothing is keyframed.
+ */
+export function leavingEntrance(w: World, a: Actor): Entrance {
+  if (a.script.leave_by === undefined || a.goal_i < a.script.agenda.length) return a.entrance;
+  return w.plan.entrances.find((e) => e.id === a.script.leave_by) ?? a.entrance;
+}
+
 /** Arrival / departure point: door midpoint, or the link stop on the entrance level (typical floor). */
-export function spawnPlace(w: World, a: Actor): Place {
-  const e = a.entrance;
+export function spawnPlace(w: World, a: Actor, e: Entrance = a.entrance): Place {
   if (e.door) { const d = w.plan.doors.find((x) => x.id === e.door)!; return { level: levelIndex(w.plan, d.level), p: doorMid(d) }; }
   const link = w.plan.vertical_links.find((v) => v.id === e.vertical_link)!;
   const stop = link.stops.find((s) => s.level === e.level) ?? link.stops[0];
@@ -171,7 +180,7 @@ export function placeGoal(w: World, target: number, room: number, posture?: Post
 export function goalOf(w: World, a: Actor): ResolvedGoal {
   if (a.event >= 0) { const g = w.eventGoal(a); if (g) return g; }
   const g = a.script.agenda[a.goal_i];
-  if (!g) return { place: spawnPlace(w, a), room: -1, target: -1, posture: 'standing', dwell_steps: 0, depart: true };
+  if (!g) return { place: spawnPlace(w, a, leavingEntrance(w, a)), room: -1, target: -1, posture: 'standing', dwell_steps: 0, depart: true };
   const until_step = g.until_s === undefined ? undefined : stepsOf(g.until_s, w.dt);
   if (g.exit) return { place: spawnPlace(w, a), room: -1, target: -1, posture: 'standing', dwell_steps: 0, depart: false, exit: true, until_step };
   let place: Place, room: number, target = -1, t: Target | undefined;
@@ -360,11 +369,11 @@ function serviceGoal(w: World, a: Actor, target: number): number {
 }
 
 /** Elevator stop of an elevator-kind entrance on its level (−1 for doors and stairs). */
-function carStop(w: World, a: Actor): number {
-  const link = a.entrance.vertical_link;
+function carStop(w: World, a: Actor, e: Entrance = a.entrance): number {
+  const link = e.vertical_link;
   if (link === undefined) return -1;
   const li = w.mv.linkIndex.get(link)!;
-  return w.plan.vertical_links[li].type === 'elevator' ? w.mv.elev.stopOf(li, levelIndex(w.plan, a.entrance.level)) : -1;
+  return w.plan.vertical_links[li].type === 'elevator' ? w.mv.elev.stopOf(li, levelIndex(w.plan, e.level)) : -1;
 }
 
 /**
@@ -542,13 +551,13 @@ function recordCrossing(w: World, a: Actor, door: number, p1: Pt, step: number) 
 /** End of the route: join a service queue, pass the entrance door on the way out (token), else arrive. */
 function finishRoute(w: World, a: Actor, step: number) {
   if (a.svc_goal >= 0 && a.q_kind !== Q.served) { hold(a, Q.service, a.svc_goal, step); return; }
-  const goal = goalOf(w, a);
-  if ((goal.depart || goal.exit) && a.entrance.door) {
-    const di = w.mv.doors.index(a.entrance.door);
+  const goal = goalOf(w, a), out = goal.depart ? leavingEntrance(w, a) : a.entrance;
+  if ((goal.depart || goal.exit) && out.door) {
+    const di = w.mv.doors.index(out.door);
     if (!w.mv.doors.tryPass([di])) { hold(a, Q.door, di, step); return; }
   }
   // Leaving by elevator (typical floor): wait at the stop until a car boards the actor, then leave with it.
-  const car = goal.depart || goal.exit ? carStop(w, a) : -1;
+  const car = goal.depart || goal.exit ? carStop(w, a, out) : -1;
   if (car >= 0 && a.q_kind !== Q.riding) {
     if (a.q_kind !== Q.elevator) { a.elevator_to_level=-1; hold(a, Q.elevator, car, step); w.mv.relocate(a); }
     a.state = STATE.queued; a.speed = 0;
@@ -561,12 +570,24 @@ function finishRoute(w: World, a: Actor, step: number) {
 function arrive(w: World, a: Actor, step: number, goal: ResolvedGoal) {
   a.route = null; a.speed = 0;
   if (goal.depart || goal.exit) {
-    if (a.entrance.door) w.events.push({ kind: 'door_crossing', door: a.entrance.door, actor: a.id, t: timeAt(step, w.dt), dir: 'ab' });
+    const out = goal.depart ? leavingEntrance(w, a) : a.entrance;
+    if (out.door) w.events.push({ kind: 'door_crossing', door: out.door, actor: a.id, t: timeAt(step, w.dt), dir: 'ab' });
     a.state = STATE.inactive; a.q_kind = Q.none; a.q_ref = -1; w.counts.departed++;
     a.arrive_step = goal.exit ? Math.max(step + 1, goal.until_step ?? step + 1) : Infinity;
     if (goal.exit) a.goal_i++;
     w.mv.relocate(a);
     return;
+  }
+  // §11.8 W5: a customer refused by the room's 62.1 ceiling (everyone dwelling there counts, A) leaves; turned-away demand is
+  // reported (shared rooms judged at peak). Only `goal_i` and the warning count carry it, both keyframed.
+  if (a.script.role === 'customer' && a.event < 0 && goal.room >= 0) {
+    let n = 0;
+    for (const x of w.actors) if (x !== a && isDwelling(x.state) && x.dwell_room === goal.room) n++;
+    if (n >= ceilingCapacity(w.plan.rooms[goal.room])) {
+      w.warnings.push(`W_PUBLIC_TURNED_AWAY rooms/${w.plan.rooms[goal.room].id} actor ${a.id} t=${timeAt(step, w.dt)}: the room is at its ceiling`);
+      a.goal_i = a.script.agenda.length; a.state = STATE.routing;
+      return;
+    }
   }
   a.state = goal.posture === 'sitting' ? STATE.sitting : STATE.standing;
   if (goal.target >= 0) a.heading = (w.plan.targets[goal.target].heading_deg * Math.PI) / 180;
