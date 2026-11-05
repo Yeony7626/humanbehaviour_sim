@@ -16,14 +16,16 @@ from .arrivals import discover_arrivals
 PROTOCOL = 'behavior-sim-revit/1'
 
 
-def selections(source):
+def selections(source, building=False):
+    """Room-bearing level selections. building=True (spec §11.8 W1): a grade level also keeps the sections of multistorey
+    rooms based on another level (lift cars, stairs), which the whole-building assembly renames per level."""
     for level in sorted(source['levels'], key=lambda l: (l['elevationM'], l['id'])):
         if not any(r.get('levelId') == level['id'] and r.get('areaM2',0) > .001 and r.get('loops') for r in source['rooms']): continue
         for phase in source['phases']:
             rooms = []
             for room in source['rooms']:
                 if room.get('phaseId') != phase['id'] or room.get('areaM2',0) <= .001: continue
-                if level.get('grade') is True and room.get('levelId') != level['id']: continue
+                if level.get('grade') is True and room.get('levelId') != level['id'] and not building: continue
                 if source.get('sectionMode') != 'walking-height' and room.get('levelId') == level['id'] and room.get('loops'): rooms.append(room)
                 else:
                     section = next((s for s in room.get('sections',[]) if s['levelId'] == level['id']),None)
@@ -50,7 +52,8 @@ def build_status(source):
     floors = [{'id': key, 'name': level['name'] + ' · ' + phase['name'] + (' · '+source['selectionLabel'] if source.get('selectionLabel') else ''), 'elevationM': level['elevationM'], 'roomCount': len(rooms),
                'furnitureCount': sum(f.get('levelId') == level['id'] and f.get('phaseId',phase['id'])==phase['id'] for f in source.get('furnishings', []))} for key, level, phase, rooms in selections(source)]
     from .assembly import assembly_choices
-    floors=assembly_choices(source)+floors
+    from .building import building_choices
+    floors=assembly_choices(source)+building_choices(source)+floors
     return {'protocol': PROTOCOL, 'application': 'Revit', 'applicationVersion': source['applicationVersion'], 'document': source['document'],
             'floors': floors, 'ready': bool(floors), 'diagnostics': list(source.get('diagnostics', [])) + [diagnostic('REVIEW_REQUIRED', 'Native Revit room names and finish boundaries. Review room uses, door widths and arrival access before running.'), diagnostic('HOST_DOCUMENT_ONLY', 'Reading the architectural document only. Linked-model contents are not imported.')]}
 
@@ -173,12 +176,15 @@ def _aperture(door, a, b, elevation, *, allow_raised=False):
     return result, segment
 
 
-def build_snapshot(source, document_id, level_id):
+def build_snapshot(source, document_id, level_id, building=False):
     if source['document']['id'] != document_id: raise BridgeError('DOCUMENT_CHANGED', 'The active Revit document changed. Reconnect.', 409)
     if level_id.startswith('ground:'):
         from .assembly import build_assembly
         return build_assembly(source,document_id,level_id)
-    selection = next((row for row in selections(source) if row[0] == level_id), None)
+    if level_id.startswith('building:'):
+        from .building import build_building
+        return build_building(source,document_id,level_id)
+    selection = next((row for row in selections(source, building) if row[0] == level_id), None)
     if selection is None: raise BridgeError('UNKNOWN_LEVEL', 'The selected Revit level and phase are unavailable.', 404)
     _, level, phase, native_rooms = selection
     grade=level.get('grade') is True or level.get('name','').strip().lower() in ('ground','ground floor','ground level')
@@ -291,9 +297,10 @@ def build_snapshot(source, document_id, level_id):
                 'unreadableStructuralBounds':None if failed_regions is None else [list(region.bounds) for region in failed_regions],
                 'furnishingLocations':[{k:v for k,v in f.items() if k not in ('solidTriangles',)} for f in source.get('furnishings',[]) if f.get('levelId')==level['id'] and f.get('phaseId')==phase['id']],
                 'groundGeometry':[g for g in source.get('groundGeometry',[]) if g.get('phaseId')==phase['id']]}}
-    arrivals=discover_arrivals(source,level,phase,plan)
+    arrivals=discover_arrivals(source,level,phase,plan,keep_links=building)
     plan['vertical_links']=arrivals['links'];plan['entrances']=arrivals['entrances']
     plan['native_source']['arrivalProvenance']=arrivals['provenance']
+    if building: plan['native_source']['arrivalShafts']=list(arrivals['shafts'])
     diagnostics.extend(arrivals['diagnostics'])
     for rid in arrivals['shafts']:
         room=next(r for r in plan['rooms'] if r['id']==rid)
