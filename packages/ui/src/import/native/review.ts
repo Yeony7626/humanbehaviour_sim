@@ -205,7 +205,7 @@ export function checkDoorEdit(draft: NativeDraft, door: NativeDoor): void {
     fail('Both endpoints must lie on the same shared boundary edge of the chosen rooms. Place the opening on that boundary; its position cannot create a connection across a wall gap.');
 }
 
-export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarnings: string[] = [],study?:PublicStudySettings): { opened: OpenedPlan | null; issues: string[]; population: number } {
+export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarnings: string[] = [],study?:PublicStudySettings): { opened: OpenedPlan | null; issues: string[]; population: number; arrival?: { entrances: number; reaching: number } } {
   const issues: string[] = [];
   if (draft.vertical_links.some(link => link.stops.some(stop => draft.rooms.some(room => room.level === stop.level && room.reviewRole === 'elevator-shaft' && pointInPolygon(stop.point, room.polygon)))))
     issues.push('Move the arrival out of the lift shaft and into its lobby or landing.');
@@ -248,25 +248,44 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
     runConfig=publicStudyConfig(plan,roomIds,{...study,diningRoomIds});population=runConfig.population!.actors!.length;
   }catch(error){issues.push((error as Error).message);}
   if (!population&&!study) issues.push('Assign an occupied office or unit and its occupancy assumptions. This plan currently generates no occupants.');
-  const reached = new Set<string>();
-  for (const entrance of plan.entrances) {
-    if (entrance.door) plan.doors.find(door => door.id === entrance.door)?.rooms.filter(id => id !== 'outside').forEach(id => reached.add(id));
-    if (entrance.vertical_link) plan.vertical_links.find(link => link.id === entrance.vertical_link)?.stops.forEach(stop => reached.add(stop.room));
-  }
-  const queue = [...reached];
   // A whole building is reached through its source vertical links too (spec §11.8 W2): a reached stop room reaches every stop.
   const follow = isBuildingDraft(draft);
-  for (const id of queue) {
-    for (const door of plan.doors.filter(door => isPassable(door) && door.rooms.includes(id))) for (const other of door.rooms)
-      if (other !== 'outside' && !reached.has(other)) { reached.add(other); queue.push(other); }
-    if (follow) for (const link of plan.vertical_links.filter(link => link.stops.some(stop => stop.room === id))) for (const stop of link.stops)
-      if (!reached.has(stop.room)) { reached.add(stop.room); queue.push(stop.room); }
-  }
+  const reachFrom = (entrances: typeof plan.entrances): Set<string> => {
+    const reached = new Set<string>();
+    for (const entrance of entrances) {
+      if (entrance.door) plan.doors.find(door => door.id === entrance.door)?.rooms.filter(id => id !== 'outside').forEach(id => reached.add(id));
+      if (entrance.vertical_link) plan.vertical_links.find(link => link.id === entrance.vertical_link)?.stops.forEach(stop => reached.add(stop.room));
+    }
+    const queue = [...reached];
+    for (const id of queue) {
+      for (const door of plan.doors.filter(door => isPassable(door) && door.rooms.includes(id))) for (const other of door.rooms)
+        if (other !== 'outside' && !reached.has(other)) { reached.add(other); queue.push(other); }
+      if (follow) for (const link of plan.vertical_links.filter(link => link.stops.some(stop => stop.room === id))) for (const stop of link.stops)
+        if (!reached.has(stop.room)) { reached.add(stop.room); queue.push(stop.room); }
+    }
+    return reached;
+  };
+  const reached = reachFrom(plan.entrances);
   const unreachable = (study ? [] : occupied).filter(room => !reached.has(room.id));
+  // Occupants draw their entrance from every entrance by arrival share (spec §2.3; the generator does not filter by reach),
+  // so an entrance that reaches no occupied room sends its share of offices / homes into W_NO_ROUTE: they leave the run.
+  // Reported per entrance (the union above can pass while most entrances are dead ends; Snowdon 2026-11-05: 8 of 10).
+  const deadEnds = study || !occupied.length || unreachable.length ? [] : plan.entrances.filter(entrance => { const r = reachFrom([entrance]); return occupied.some(room => !r.has(room.id)); });
+  const arrival = { entrances: plan.entrances.length, reaching: plan.entrances.length - deadEnds.length };
+  const entranceName = (entrance: (typeof plan.entrances)[number]): string => {
+    const room = entrance.door ? plan.doors.find(door => door.id === entrance.door)?.rooms.find(id => id !== 'outside') : plan.vertical_links.find(link => link.id === entrance.vertical_link)?.stops[0]?.room;
+    const r = plan.rooms.find(item => item.id === room);
+    return r ? r.label || r.id : entrance.id;
+  };
+  const tally = (names: string[]): string => [...new Set(names)].map(name => { const n = names.filter(x => x === name).length; return n > 1 ? `${name} ×${n}` : name; }).join(', ');
   if (unreachable.length) issues.push(`Arrival cannot reach ${unreachable.map(room => room.label || room.id).join(', ')}. Review connecting doors.`);
   const noTargets = (study ? [] : occupied).filter(room => !plan.targets.some(target => target.room === room.id && target.assignment === 'assigned' && !blocked(target.point,target.level)));
   if (noTargets.length) issues.push(`Add destination capacity for ${noTargets.map(room => room.label || room.id).join(', ')}. Occupants need an available desk or home destination.`);
   const warnings = [...sourceWarnings, ...result.warnings];
+  if (deadEnds.length) warnings.push(`${deadEnds.length} of ${plan.entrances.length} entrances cannot reach every occupied room: ${tally(deadEnds.map(entranceName))}. ` +
+    'Occupants are spread over all entrances by arrival share, so those who arrive by one of these cannot route there (W_NO_ROUTE) and leave the run; fewer people appear than estimated. ' +
+    (arrival.reaching ? `Entrances that reach every occupied room: ${tally(plan.entrances.filter(entrance => !deadEnds.includes(entrance)).map(entranceName))}. ` : '') +
+    'Check the source for a missing door, stair or ramp (for example between ground blocks).');
   if(study?.venueRoomIds){const excluded=draft.rooms.filter(isPublicStudyRoom).filter(r=>!study.venueRoomIds!.includes(r.id));if(excluded.length)warnings.push('Explicitly excluded from customer/staff demand, retained as source context: '+excluded.map(r=>r.label||r.id).join(', ')+'. Exclusion does not verify a walking surface or a connected whole-floor study.');}
   if(study?.includeOutdoorDining===false)warnings.push('Onward dining journeys explicitly excluded; dining remains visible and no independent dining population is generated.');
   const inferredFurniture = nativeFurnitureSources(draft).filter(item=>item.targetId);
@@ -279,7 +298,7 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
     const office = plan.rooms.some(room => room.tag === 'open-plan' || room.tag === 'cellular'), homes = plan.rooms.some(room => room.tag === 'unit');
     const publicRoom = plan.rooms.some(room => room.tag === 'retail' || (room.tag === 'cafe-kitchen' && room.access === 'public'));
     const building: OpenedPlan['runConfig'] = { preset: office && homes ? 'mixed-use' : homes ? 'residential' : 'office', run: { seed: 1, walk_cell_m: .25, snapshot_every_s: 900, snapshot_offset_s: 450 }, ...(publicRoom ? { public: {} } : {}) };
-    return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings, runConfig: building, runLabel: 'whole-building day' }, issues, population };
+    return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings, runConfig: building, runLabel: 'whole-building day' }, issues, population, arrival };
   }
-  return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings,...(runConfig?{runConfig,runLabel:'public visit study'}:{}) }, issues, population };
+  return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings,...(runConfig?{runConfig,runLabel:'public visit study'}:{}) }, issues, population, arrival };
 }
