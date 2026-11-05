@@ -1,0 +1,1515 @@
+{
+ "schema_version": "1.0",
+ "id": "mixed-small",
+ "name": "Mixed-use small (whole-building gate)",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "meta": {
+  "gate": "spec §13 P6 \"Whole-building Snowdon\" (owner 2026-11-03; spec OK 2026-11-04): fixture mixed-small.json for building.loads_and_routes_across_levels, public.customers_match_rates, public.staff_from_source_only, building.mixed_population_one_run, building.deterministic_and_restorable and building.untouched_unchanged (packages/sim-core/test/p6-whole-building.test.ts). Gate-author fixture (test agent); hand values below.",
+  "layout": "G (ground, 0 m): Lobby y 0..4 x 0..40 with street doors d-street-w (x = 0) and d-street-e (x = 40), entrances e-west / e-east (street, 0.5 each); north of it Retail x 0..15 y 4..14 (150 m², no target), Café x 15..23 (80 m², access public: counters cafe-counter-1 / -2, 8 seats), Kitchen x 23..27 y 8..14 (cafe-kitchen, access staff, target kitchen-bench; its only door d-kitchen joins the café), Washroom x 23..27 y 4..8 (wc stall wc-stall, lavatory wc-lavatory), Stair x 27..31, Elevator Lobby x 31..37 y 4..10. L2 (4 m): Corridor, Open Office x 0..27 (open-plan, 270 m², 12 assigned desks), Stair, Elevator Lobby. L3 (8 m): Corridor, six units 4.5 x 10 m (u1 2 bedrooms, u2 1, u3–u6 0), Stair, Elevator Lobby. One stair (links stair-g-2, stair-2-3, two stops each, rise 4 m from the elevations) and a two-car lift bank lift-a / lift-b (stops G, L2, L3, same landing rooms; car_capacity 8; interval_s omitted = the mixed-use preset value). Every room states its tag.",
+  "configs": {
+   "base": {
+    "preset": "mixed-use",
+    "public": {}
+   },
+   "base_why": "§13: preset mixed-use, public: {} (every §11.8 W5 default), window 07:00–19:00 (the default scenario window, start_s 25200, end_s 68400), walk_cell_m 0.5 (default), day weekday wed (default).",
+   "late": {
+    "preset": "mixed-use",
+    "public": {},
+    "scenario": {
+     "window": {
+      "start_s": 25200,
+      "end_s": 79200
+     }
+    },
+    "run": {
+     "duration_s": 54000
+    }
+   },
+   "late_why": "07:00–22:00, so that the shop staff departure (21:30) lies inside the run (public.staff_from_source_only).",
+   "turned_away": {
+    "preset": "mixed-use",
+    "public": {
+     "retail": {
+      "k": 5
+     }
+    },
+    "scenario": {
+     "window": {
+      "start_s": 39600,
+      "end_s": 43200
+     }
+    },
+    "run": {
+     "duration_s": 3600
+    }
+   },
+   "turned_away_why": "11:00–12:00 with retail k 5: λ = 150 ÷ 30 × 0.5 × 5 ÷ 600 × 3600 = 75 customers/h, Little 75 × 600 ÷ 3600 = 12.5 present on average vs the retail ceiling max(1, ⌊150 ÷ 30⌋) = 5 (no 62.1 row for retail: the NECB density, ceilingCapacity) → customers are refused (W_PUBLIC_TURNED_AWAY g-retail)."
+  },
+  "customer_seeds": [
+   1,
+   12
+  ],
+  "customer_seeds_why": "Generation only (all public draws are at generation, §11.8 W5 'Draws and state'): Σ over seeds 1–12 of the customers per room is ≥ 1000 for both rooms (below).",
+  "sim_seed": 1,
+  "sim_seed_why": "One simulated base day (seed 1, shared with building.mixed_population_one_run and building.deterministic_and_restorable) for the dwell, entrance and access clauses: about 206 customers (91.5 + 114.7).",
+  "schedules": {
+   "C": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.1,
+    0.2,
+    0.5,
+    0.5,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.8,
+    0.7,
+    0.5,
+    0.3,
+    0.3,
+    0,
+    0,
+    0
+   ],
+   "B": [
+    0.3,
+    0.1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.1,
+    0.2,
+    0.5,
+    0.9,
+    0.8,
+    0.5,
+    0.2,
+    0.2,
+    0.3,
+    0.6,
+    0.9,
+    0.9,
+    0.9,
+    0.6,
+    0.4
+   ],
+   "why": "NECB C and B, every day type (packages/sim-core/src/population/schedules.ts, spec §8, T9); §11.8 W5 / WB11: café B, retail C."
+  },
+  "lambda": {
+   "g-retail": {
+    "per_hour": "150 ÷ 30 × s_C(h) × 0.5 ÷ 600 × 3600 = 15 × s_C(h)",
+    "window_hours": [
+     7,
+     18
+    ],
+    "sum_s": 6.1,
+    "per_day": 91.5,
+    "seeds_12": 1098
+   },
+   "g-cafe": {
+    "per_hour": "0.3 × 80 × s_B(h) ÷ max_h s_B = 0.3 × 80 × s_B(h) ÷ 0.9 = 26.667 × s_B(h)",
+    "window_hours": [
+     7,
+     18
+    ],
+    "sum_s": 4.3,
+    "per_day": 114.6667,
+    "seeds_12": 1376
+   },
+   "why": "hours 7..18 of the window: Σ s_C = 0 + .1 + .2 + .5 + .5 + .7 + .7 + .7 + .7 + .8 + .7 + .5 = 6.1; Σ s_B = 0 + 0 + .1 + .2 + .5 + .9 + .8 + .5 + .2 + .2 + .3 + .6 = 4.3; max_h s_B = 0.9 (h 12, also 19–21)."
+  },
+  "takeaway_share": 0.65,
+  "staff": {
+   "g-cafe": {
+    "count": 3,
+    "arrive_sim_s": 5400,
+    "depart_clock_s": 70200,
+    "why": "café staff 3 (W5); first café hour with s_B > 0 in the window is 9 → arrive 09:00 − 1800 s = 08:30 = sim 5400 s; last hour with s_B > 0 in the window is 18 (18:00–19:00) → leave 19:00 + 1800 s = 19:30 (sim 45000 s), after the window end (sim 43200 s): present at the end of the base run. In the late window (07:00–22:00) the last café hour is 21 → 22:30, again after the end."
+   },
+   "g-retail": {
+    "count": 2,
+    "arrive_sim_s": 1800,
+    "depart_clock_s": 70200,
+    "late_depart_sim_s": 52200,
+    "why": "⌈150 ÷ 75⌉ = 2 (≥ 1); first s_C > 0 hour 8 → 07:30 = sim 1800 s; base window last s_C > 0 hour 18 → 19:30, after the end; late window last s_C > 0 hour 20 (s_C(21) = 0) → 21:00 + 1800 s = 21:30 = sim 52200 s."
+   },
+   "reading": "'leave 1800 s after the end of its last such hour': spec §11.8 W5 as amended in a38affd (owner 2026-11-04, \"After closing\"); 19:30 in the default window."
+  },
+  "backroom": {
+   "g-cafe": "g-kitchen (cafe-kitchen, access staff, target kitchen-bench, reachable both ways by d-kitchen) → one 60 s visit every 1800 s",
+   "g-retail": "no storage room with access staff → W_PUBLIC_NO_BACKROOM g-retail, no visit"
+  },
+  "office": {
+   "room": "l2-office",
+   "count": 6,
+   "why": "§9.1 C4 without headcount: P_o = ⌊Σ x_r + 0.5⌋, x = 270 m² × (1 ÷ 20 m²/p, open-plan default) × k_meas 0.41 (default) × m_d 1 (wed) × k_user 1 × scenarioFactor 1 = 5.535 → ⌊6.035⌋ = 6"
+  },
+  "residents": {
+   "u1": 3,
+   "u2": 2,
+   "u3": 1,
+   "u4": 1,
+   "u5": 1,
+   "u6": 1,
+   "total": 9,
+   "why": "CoV EMG (loader rule 8): 2 for the first bedroom + 1 per additional, studio 1: 2 bedrooms 3, 1 bedroom 2, 0 bedrooms 1"
+  },
+  "wc": {
+   "room": "g-wc",
+   "queues": [
+    "g-wc/wc",
+    "g-wc/lavatory"
+   ],
+   "why": "C5 fixture groups '<room id>/<kind>' of the stated fixtures"
+  },
+  "public_reach": {
+   "e-west": [
+    "g-lobby",
+    "g-retail",
+    "g-cafe",
+    "g-stair",
+    "g-liftlobby",
+    "l2-corr",
+    "l2-stair",
+    "l2-liftlobby",
+    "l3-corr",
+    "l3-stair",
+    "l3-liftlobby"
+   ],
+   "e-east": [
+    "g-lobby",
+    "g-retail",
+    "g-cafe",
+    "g-stair",
+    "g-liftlobby",
+    "l2-corr",
+    "l2-stair",
+    "l2-liftlobby",
+    "l3-corr",
+    "l3-stair",
+    "l3-liftlobby"
+   ],
+   "why": "rooms admitting public (lobby, retail, café stated public, stair, elevator-lobby, corridor) connected by doors and the plan's links; kitchen (staff), wc (occupant), office (occupant) and units (invited) are not."
+  },
+  "public_rooms": [
+   "g-retail",
+   "g-cafe"
+  ],
+  "street_doors": [
+   "d-street-w",
+   "d-street-e"
+  ],
+  "zero_rate": {
+   "config": {
+    "preset": "mixed-use",
+    "public": {
+     "cafe": {
+      "arrivals_per_m2_h": 0
+     },
+     "retail": {
+      "k": 0
+     }
+    }
+   },
+   "unstated": {
+    "preset": "mixed-use"
+   },
+   "why": "building.untouched_unchanged, last clause; owner 2026-11-04 \"No staff if no demand\" (spec a38affd): every rate of the public block 0 (café arrivals_per_m2_h, retail k) gives λ_r(h) = 0 in every hour for both public rooms → no customer and no staff → frames + events equal the run without `public`; only config.hash differs. Seed 1, default window 07:00–19:00."
+  }
+ },
+ "levels": [
+  {
+   "id": "G",
+   "name": "Ground",
+   "elevation_m": 0,
+   "floor_to_floor_m": 4,
+   "kind": "ground"
+  },
+  {
+   "id": "L2",
+   "name": "Level 2",
+   "elevation_m": 4,
+   "floor_to_floor_m": 4,
+   "kind": "typical"
+  },
+  {
+   "id": "L3",
+   "name": "Level 3",
+   "elevation_m": 8,
+   "floor_to_floor_m": 4,
+   "kind": "typical"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "g-lobby",
+   "level": "G",
+   "label": "Lobby",
+   "tag": "lobby",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     40,
+     0
+    ],
+    [
+     40,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "g-retail",
+   "level": "G",
+   "label": "Retail",
+   "tag": "retail",
+   "polygon": [
+    [
+     0,
+     4
+    ],
+    [
+     15,
+     4
+    ],
+    [
+     15,
+     14
+    ],
+    [
+     0,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "g-cafe",
+   "level": "G",
+   "label": "Café",
+   "tag": "cafe-kitchen",
+   "polygon": [
+    [
+     15,
+     4
+    ],
+    [
+     23,
+     4
+    ],
+    [
+     23,
+     14
+    ],
+    [
+     15,
+     14
+    ]
+   ],
+   "access": "public"
+  },
+  {
+   "id": "g-kitchen",
+   "level": "G",
+   "label": "Kitchen",
+   "tag": "cafe-kitchen",
+   "polygon": [
+    [
+     23,
+     8
+    ],
+    [
+     27,
+     8
+    ],
+    [
+     27,
+     14
+    ],
+    [
+     23,
+     14
+    ]
+   ],
+   "access": "staff"
+  },
+  {
+   "id": "g-wc",
+   "level": "G",
+   "label": "Washroom",
+   "tag": "wc",
+   "polygon": [
+    [
+     23,
+     4
+    ],
+    [
+     27,
+     4
+    ],
+    [
+     27,
+     8
+    ],
+    [
+     23,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "g-stair",
+   "level": "G",
+   "label": "Stair",
+   "tag": "stair",
+   "polygon": [
+    [
+     27,
+     4
+    ],
+    [
+     31,
+     4
+    ],
+    [
+     31,
+     14
+    ],
+    [
+     27,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "g-liftlobby",
+   "level": "G",
+   "label": "Elevator Lobby",
+   "tag": "elevator-lobby",
+   "polygon": [
+    [
+     31,
+     4
+    ],
+    [
+     37,
+     4
+    ],
+    [
+     37,
+     10
+    ],
+    [
+     31,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "l2-corr",
+   "level": "L2",
+   "label": "Corridor",
+   "tag": "corridor",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     40,
+     0
+    ],
+    [
+     40,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "l2-office",
+   "level": "L2",
+   "label": "Open Office",
+   "tag": "open-plan",
+   "polygon": [
+    [
+     0,
+     4
+    ],
+    [
+     27,
+     4
+    ],
+    [
+     27,
+     14
+    ],
+    [
+     0,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "l2-stair",
+   "level": "L2",
+   "label": "Stair",
+   "tag": "stair",
+   "polygon": [
+    [
+     27,
+     4
+    ],
+    [
+     31,
+     4
+    ],
+    [
+     31,
+     14
+    ],
+    [
+     27,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "l2-liftlobby",
+   "level": "L2",
+   "label": "Elevator Lobby",
+   "tag": "elevator-lobby",
+   "polygon": [
+    [
+     31,
+     4
+    ],
+    [
+     37,
+     4
+    ],
+    [
+     37,
+     10
+    ],
+    [
+     31,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "l3-corr",
+   "level": "L3",
+   "label": "Corridor",
+   "tag": "corridor",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     40,
+     0
+    ],
+    [
+     40,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "u1",
+   "level": "L3",
+   "label": "Unit 301",
+   "tag": "unit",
+   "polygon": [
+    [
+     0.0,
+     4
+    ],
+    [
+     4.5,
+     4
+    ],
+    [
+     4.5,
+     14
+    ],
+    [
+     0.0,
+     14
+    ]
+   ],
+   "unit": {
+    "bedrooms": 2
+   }
+  },
+  {
+   "id": "u2",
+   "level": "L3",
+   "label": "Unit 302",
+   "tag": "unit",
+   "polygon": [
+    [
+     4.5,
+     4
+    ],
+    [
+     9.0,
+     4
+    ],
+    [
+     9.0,
+     14
+    ],
+    [
+     4.5,
+     14
+    ]
+   ],
+   "unit": {
+    "bedrooms": 1
+   }
+  },
+  {
+   "id": "u3",
+   "level": "L3",
+   "label": "Unit 303",
+   "tag": "unit",
+   "polygon": [
+    [
+     9.0,
+     4
+    ],
+    [
+     13.5,
+     4
+    ],
+    [
+     13.5,
+     14
+    ],
+    [
+     9.0,
+     14
+    ]
+   ],
+   "unit": {
+    "bedrooms": 0
+   }
+  },
+  {
+   "id": "u4",
+   "level": "L3",
+   "label": "Unit 304",
+   "tag": "unit",
+   "polygon": [
+    [
+     13.5,
+     4
+    ],
+    [
+     18.0,
+     4
+    ],
+    [
+     18.0,
+     14
+    ],
+    [
+     13.5,
+     14
+    ]
+   ],
+   "unit": {
+    "bedrooms": 0
+   }
+  },
+  {
+   "id": "u5",
+   "level": "L3",
+   "label": "Unit 305",
+   "tag": "unit",
+   "polygon": [
+    [
+     18.0,
+     4
+    ],
+    [
+     22.5,
+     4
+    ],
+    [
+     22.5,
+     14
+    ],
+    [
+     18.0,
+     14
+    ]
+   ],
+   "unit": {
+    "bedrooms": 0
+   }
+  },
+  {
+   "id": "u6",
+   "level": "L3",
+   "label": "Unit 306",
+   "tag": "unit",
+   "polygon": [
+    [
+     22.5,
+     4
+    ],
+    [
+     27.0,
+     4
+    ],
+    [
+     27.0,
+     14
+    ],
+    [
+     22.5,
+     14
+    ]
+   ],
+   "unit": {
+    "bedrooms": 0
+   }
+  },
+  {
+   "id": "l3-stair",
+   "level": "L3",
+   "label": "Stair",
+   "tag": "stair",
+   "polygon": [
+    [
+     27,
+     4
+    ],
+    [
+     31,
+     4
+    ],
+    [
+     31,
+     14
+    ],
+    [
+     27,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "l3-liftlobby",
+   "level": "L3",
+   "label": "Elevator Lobby",
+   "tag": "elevator-lobby",
+   "polygon": [
+    [
+     31,
+     4
+    ],
+    [
+     37,
+     4
+    ],
+    [
+     37,
+     10
+    ],
+    [
+     31,
+     10
+    ]
+   ]
+  }
+ ],
+ "zones": [],
+ "targets": [
+  {
+   "id": "cafe-counter-1",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    22,
+    12.5
+   ],
+   "type": "counter",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-counter-2",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    22,
+    10.5
+   ],
+   "type": "counter",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-1",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    17,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-2",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    19,
+    7
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-3",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    17,
+    9
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-4",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    19,
+    9
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-5",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    17,
+    11
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-6",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    19,
+    11
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-7",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    17,
+    12.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-8",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    19,
+    12.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "kitchen-bench",
+   "level": "G",
+   "room": "g-kitchen",
+   "point": [
+    25,
+    12
+   ],
+   "type": "equipment",
+   "assignment": "shared"
+  },
+  {
+   "id": "wc-stall",
+   "level": "G",
+   "room": "g-wc",
+   "point": [
+    26,
+    7
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "wc"
+  },
+  {
+   "id": "wc-lavatory",
+   "level": "G",
+   "room": "g-wc",
+   "point": [
+    24,
+    7
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "lavatory"
+  },
+  {
+   "id": "desk-01",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    3,
+    8
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-02",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    3,
+    11
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-03",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    7,
+    8
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-04",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    7,
+    11
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-05",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    11,
+    8
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-06",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    11,
+    11
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-07",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    15,
+    8
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-08",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    15,
+    11
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-09",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    19,
+    8
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-10",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    19,
+    11
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-11",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    23,
+    8
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-12",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    23,
+    11
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  }
+ ],
+ "obstacles": [],
+ "doors": [
+  {
+   "id": "d-street-w",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "outside"
+   ],
+   "segment": [
+    [
+     0,
+     1.5
+    ],
+    [
+     0,
+     2.5
+    ]
+   ]
+  },
+  {
+   "id": "d-street-e",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "outside"
+   ],
+   "segment": [
+    [
+     40,
+     1.5
+    ],
+    [
+     40,
+     2.5
+    ]
+   ]
+  },
+  {
+   "id": "d-retail",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "g-retail"
+   ],
+   "segment": [
+    [
+     7,
+     4
+    ],
+    [
+     8,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-cafe",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "g-cafe"
+   ],
+   "segment": [
+    [
+     18,
+     4
+    ],
+    [
+     19,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-kitchen",
+   "level": "G",
+   "rooms": [
+    "g-cafe",
+    "g-kitchen"
+   ],
+   "segment": [
+    [
+     23,
+     10
+    ],
+    [
+     23,
+     11
+    ]
+   ]
+  },
+  {
+   "id": "d-wc",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "g-wc"
+   ],
+   "segment": [
+    [
+     24.5,
+     4
+    ],
+    [
+     25.5,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-stair-g",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "g-stair"
+   ],
+   "segment": [
+    [
+     28.5,
+     4
+    ],
+    [
+     29.5,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-lift-g",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "g-liftlobby"
+   ],
+   "segment": [
+    [
+     33.5,
+     4
+    ],
+    [
+     34.5,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-office",
+   "level": "L2",
+   "rooms": [
+    "l2-corr",
+    "l2-office"
+   ],
+   "segment": [
+    [
+     13,
+     4
+    ],
+    [
+     14,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-stair-2",
+   "level": "L2",
+   "rooms": [
+    "l2-corr",
+    "l2-stair"
+   ],
+   "segment": [
+    [
+     28.5,
+     4
+    ],
+    [
+     29.5,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-lift-2",
+   "level": "L2",
+   "rooms": [
+    "l2-corr",
+    "l2-liftlobby"
+   ],
+   "segment": [
+    [
+     33.5,
+     4
+    ],
+    [
+     34.5,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-u1",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u1"
+   ],
+   "segment": [
+    [
+     1.75,
+     4
+    ],
+    [
+     2.75,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-u2",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u2"
+   ],
+   "segment": [
+    [
+     6.25,
+     4
+    ],
+    [
+     7.25,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-u3",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u3"
+   ],
+   "segment": [
+    [
+     10.75,
+     4
+    ],
+    [
+     11.75,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-u4",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u4"
+   ],
+   "segment": [
+    [
+     15.25,
+     4
+    ],
+    [
+     16.25,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-u5",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u5"
+   ],
+   "segment": [
+    [
+     19.75,
+     4
+    ],
+    [
+     20.75,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-u6",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u6"
+   ],
+   "segment": [
+    [
+     24.25,
+     4
+    ],
+    [
+     25.25,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-stair-3",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "l3-stair"
+   ],
+   "segment": [
+    [
+     28.5,
+     4
+    ],
+    [
+     29.5,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-lift-3",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "l3-liftlobby"
+   ],
+   "segment": [
+    [
+     33.5,
+     4
+    ],
+    [
+     34.5,
+     4
+    ]
+   ]
+  }
+ ],
+ "entrances": [
+  {
+   "id": "e-west",
+   "level": "G",
+   "door": "d-street-w",
+   "kind": "street",
+   "arrival_share": 0.5
+  },
+  {
+   "id": "e-east",
+   "level": "G",
+   "door": "d-street-e",
+   "kind": "street",
+   "arrival_share": 0.5
+  }
+ ],
+ "service_points": [],
+ "vertical_links": [
+  {
+   "id": "stair-g-2",
+   "level": "G",
+   "type": "stair",
+   "stops": [
+    {
+     "level": "G",
+     "point": [
+      29,
+      9
+     ]
+    },
+    {
+     "level": "L2",
+     "point": [
+      29,
+      9
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.2
+   }
+  },
+  {
+   "id": "stair-2-3",
+   "level": "L2",
+   "type": "stair",
+   "stops": [
+    {
+     "level": "L2",
+     "point": [
+      29,
+      9
+     ]
+    },
+    {
+     "level": "L3",
+     "point": [
+      29,
+      9
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.2
+   }
+  },
+  {
+   "id": "lift-a",
+   "level": "G",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "G",
+     "point": [
+      33,
+      8
+     ]
+    },
+    {
+     "level": "L2",
+     "point": [
+      33,
+      8
+     ]
+    },
+    {
+     "level": "L3",
+     "point": [
+      33,
+      8
+     ]
+    }
+   ],
+   "elevator": {
+    "car_capacity": 8
+   }
+  },
+  {
+   "id": "lift-b",
+   "level": "G",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "G",
+     "point": [
+      35,
+      8
+     ]
+    },
+    {
+     "level": "L2",
+     "point": [
+      35,
+      8
+     ]
+    },
+    {
+     "level": "L3",
+     "point": [
+      35,
+      8
+     ]
+    }
+   ],
+   "elevator": {
+    "car_capacity": 8
+   }
+  }
+ ]
+}

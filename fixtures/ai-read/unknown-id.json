@@ -1,0 +1,4 @@
+{
+ "meta": {"gate": "spec §13 P6 \"AI read at import\": recorded response naming a room id that is not in the plan. Dropped with AI_PROPOSAL_REJECTED.", "rejected": 1},
+ "text": "{\"proposals\":[{\"id\":\"u-room\",\"path\":\"rooms/no-such-room.tag\",\"value\":\"open-plan\",\"reason\":\"An office on the floor.\",\"evidence\":[\"no-such-room\"]}]}"
+}

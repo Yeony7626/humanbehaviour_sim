@@ -1,0 +1,10 @@
+{
+ "meta": {
+  "gate": "spec §13 P6 \"AI read at import\" (owner 2026-11-04, \"Yes, add AI read\"; spec OK 2026-11-04): recorded response, valid. Proposals for fixtures/whole-building/native-capture.json meta.plan; every path is on the §11.9 whitelist, every id exists, every value is in range. `text` is the response body exactly as the model returns it (README.md).",
+  "proposals": 4,
+  "decisions": {"ai-office": {"decision": "accepted"}, "ai-u301": {"decision": "edited", "value": 2}, "ai-u205": {"decision": "rejected"}, "ai-retail": {"decision": "accepted"}},
+  "finals": {"rooms/w2-office.tag": "cellular", "rooms/u301.unit.bedrooms": 2, "rooms/u205.unit.bedrooms": 0, "rooms/b-retail.capacity": 12},
+  "finals_why": "accepted → the proposed value; edited → the user's value; rejected → the rules-only value of meta.plan (u205 bedrooms 0, the studio prefill)."
+ },
+ "text": "{\"proposals\":[{\"id\":\"ai-office\",\"path\":\"rooms/w2-office.tag\",\"value\":\"cellular\",\"reason\":\"The source name says Office Unit and no open-office furniture is listed for the room.\",\"evidence\":[\"w2-office\"]},{\"id\":\"ai-u301\",\"path\":\"rooms/u301.unit.bedrooms\",\"value\":1,\"reason\":\"Unit 301 has the area of a one-bedroom unit on this floor.\",\"evidence\":[\"u301\"]},{\"id\":\"ai-u205\",\"path\":\"rooms/u205.unit.bedrooms\",\"value\":2,\"reason\":\"Two Story Unit 205 has an upper level, usually holding bedrooms.\",\"evidence\":[\"u205\",\"st-u205\"]},{\"id\":\"ai-retail\",\"path\":\"rooms/b-retail.capacity\",\"value\":12,\"reason\":\"A shop front at the lobby.\",\"evidence\":[\"b-retail\",\"d-b-retail\"]}]}"
+}

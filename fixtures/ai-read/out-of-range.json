@@ -1,0 +1,4 @@
+{
+ "meta": {"gate": "spec §13 P6 \"AI read at import\": recorded response with out-of-range values (unit.bedrooms an integer ≥ 0 and capacity an integer ≥ 0, §1.2; tag a §1.4 programme tag; access a §1.4 access class). Each is dropped with AI_PROPOSAL_REJECTED.", "rejected": 4},
+ "text": "{\"proposals\":[{\"id\":\"r-bed\",\"path\":\"rooms/u301.unit.bedrooms\",\"value\":-2,\"reason\":\"Negative.\",\"evidence\":[\"u301\"]},{\"id\":\"r-tag\",\"path\":\"rooms/w2-office.tag\",\"value\":\"spaceship\",\"reason\":\"Unknown tag.\",\"evidence\":[\"w2-office\"]},{\"id\":\"r-cap\",\"path\":\"rooms/b-retail.capacity\",\"value\":2.5,\"reason\":\"Fractional.\",\"evidence\":[\"b-retail\"]},{\"id\":\"r-access\",\"path\":\"rooms/b-kitchen.access\",\"value\":\"everyone\",\"reason\":\"Unknown class.\",\"evidence\":[\"b-kitchen\"]}]}"
+}

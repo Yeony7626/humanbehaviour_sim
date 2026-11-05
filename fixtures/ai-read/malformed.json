@@ -1,0 +1,4 @@
+{
+ "meta": {"gate": "spec §13 P6 \"AI read at import\": recorded response whose text is not valid JSON (cut off mid-proposal). It gives one review note and no proposal.", "notes": 1},
+ "text": "{\"proposals\":[{\"id\":\"m-1\",\"path\":\"rooms/w2-office.tag\",\"value\":\"open-pl"
+}

@@ -1,0 +1,420 @@
+{
+ "meta": {
+  "gate": "spec §13 P6 \"Whole-building Snowdon\", building.untouched_unchanged: the pins recorded at this gate-author commit (test agent, 2026-11-04), on the src of phase-1 284086e (no whole-building build).",
+  "recorded_with": "packages/sim-core src at 284086e, Node v24.19.0, V8 (cross-engine identity not promised, spec §5). Values are outputs of the unchanged code, recorded so that the build can be checked not to move them.",
+  "resolved": "resolved_sha256 = SHA-256 of canonicalJson(resolveConfig(partial)); config_hash = configHash(resolveConfig(partial)). Partial configs: the three preset pins and the seven run configs of fixtures/programmes/pins.json, plus residential-floor in its legacy-equivalent form (spec §2.3, as model_fixes.untouched_unchanged).",
+  "runs": "seed 1, 1 h (the run configs of fixtures/programmes/pins.json; residential-floor legacy-equivalent): SHA-256 of sim.log.bytes(), of JSON.stringify(sim.events), and of canonicalJson(runRecord()) without run_id, started_at, finished_at, build_hash, engine.",
+  "plans": "hashOf(loadPlan(file)) and walkHash for every fixtures/plans/*.json (a loader error list for a plan that does not load)."
+ },
+ "configs": {
+  "preset:office": {
+   "partial": {
+    "preset": "office",
+    "run": {
+     "seed": 1
+    }
+   },
+   "resolved_sha256": "24ef01dbf5ae2396a04ca1bcf6e8470b8625588bfbb083062b0c9b6bd9253f63",
+   "config_hash": "d0005a79b6d19b5e1e02ee0a90b7725b1e9c058a02da74c129fa0a874fcc49ae"
+  },
+  "preset:residential": {
+   "partial": {
+    "preset": "residential",
+    "run": {
+     "seed": 1
+    }
+   },
+   "resolved_sha256": "1b738e882e7754e44062770abf4654a18fcacac1e65b6afdfacf4b34112ee6fa",
+   "config_hash": "b5ba5adb32e9b2b842842e3c9b25abd99bc7c0b0cb816610870a971af881f069"
+  },
+  "preset:mixed-use": {
+   "partial": {
+    "preset": "mixed-use",
+    "run": {
+     "seed": 1
+    }
+   },
+   "resolved_sha256": "c2e8efad6c332e55cdb469b2c3ea92ea676b86cf876962ddca078ad58499ad31",
+   "config_hash": "7eb3f3f83b82673452863e6d8335521547c04b851365aafafb373002e7ce8c43"
+  },
+  "run:office-floor.json": {
+   "partial": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    },
+    "occupancy": {
+     "k_meas": {
+      "default": 1,
+      "peak": 1
+     },
+     "k_user": {
+      "L01-work": 1.5,
+      "L01-office": 2.6666666666666665
+     }
+    }
+   },
+   "resolved_sha256": "c495c1700d40cef3ad842e257f47aa7df6d31484dd53103c4b205d765211c7b1",
+   "config_hash": "67463816057cd81deb5cef29b40e03cacae3092107b66aa5069c1fc2abce5d8f"
+  },
+  "run:office-floor-cafe-moved.json": {
+   "partial": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    },
+    "occupancy": {
+     "k_meas": {
+      "default": 1,
+      "peak": 1
+     },
+     "k_user": {
+      "L01-work": 1.5,
+      "L01-office": 2.6666666666666665
+     }
+    }
+   },
+   "resolved_sha256": "c495c1700d40cef3ad842e257f47aa7df6d31484dd53103c4b205d765211c7b1",
+   "config_hash": "67463816057cd81deb5cef29b40e03cacae3092107b66aa5069c1fc2abce5d8f"
+  },
+  "run:typical-floor-no-entrance.json": {
+   "partial": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "resolved_sha256": "ed9bef13562c392bd6654da1c662b98a5caaed5ac99c7ac49043b091f03951bf",
+   "config_hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201"
+  },
+  "run:typical-floor-single.json": {
+   "partial": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "resolved_sha256": "ed9bef13562c392bd6654da1c662b98a5caaed5ac99c7ac49043b091f03951bf",
+   "config_hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201"
+  },
+  "run:arch540-a-private-offices.json": {
+   "partial": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "resolved_sha256": "ed9bef13562c392bd6654da1c662b98a5caaed5ac99c7ac49043b091f03951bf",
+   "config_hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201"
+  },
+  "run:arch540-b-open-benching.json": {
+   "partial": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "resolved_sha256": "ed9bef13562c392bd6654da1c662b98a5caaed5ac99c7ac49043b091f03951bf",
+   "config_hash": "8c797aea2fe64136ef646f4a47a2795dba9a80a2b88d658b0f130be3c5493201"
+  },
+  "run:residential-floor.json": {
+   "partial": {
+    "preset": "residential",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 61200,
+      "end_s": 64800
+     }
+    }
+   },
+   "resolved_sha256": "60819fcdfa24d4aa2f81f03f6af806d28c0f6ad17482bdd585f88a600c6cc87b",
+   "config_hash": "a6201340a48b922c5efcf2711017a768f9d12969c3cbbbf2c8b334305024e8c9"
+  },
+  "run:residential-floor.json (legacy-equivalent)": {
+   "partial": {
+    "preset": "residential",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 61200,
+      "end_s": 64800
+     }
+    },
+    "residential": {
+     "activities": {
+      "parcel-pickup": {
+       "per_unit_day": 0
+      },
+      "mail-check": {
+       "per_unit_day": 0
+      },
+      "garbage": {
+       "per_unit_day": 0
+      },
+      "laundry": {
+       "per_unit_day": 0
+      },
+      "gym": {
+       "per_unit_day": 0
+      },
+      "amenity-lounge": {
+       "per_unit_day": 0
+      },
+      "bike": {
+       "per_unit_day": 0
+      }
+     },
+     "visitors": {
+      "social-visitor": {
+       "per_unit_day": 0
+      },
+      "service-visitor": {
+       "per_unit_day": 0
+      }
+     },
+     "couriers": {
+      "food-courier": {
+       "per_unit_day": 0
+      },
+      "parcel-courier": {
+       "per_unit_day": 0
+      }
+     },
+     "start_at_home": false
+    }
+   },
+   "resolved_sha256": "8ede966bc3c4affb4933e15393e1f3fa0314e493dd2e442ced1bc30f987df7ce",
+   "config_hash": "357963a8feb441f16e45a714396ff5598b5aacb083fd380c4232faea76476766"
+  }
+ },
+ "runs": {
+  "typical-floor-single.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    }
+   },
+   "frames_sha256": "80ea6ef09facfee8a43891bb3c7deb0ef5811b3d444cd4d28cee6eb1e220f700",
+   "events_sha256": "af604d29ec9060664893bbd99606277fcf023f900177e0c551a053f3bd3eb19c",
+   "run_record_sha256": "15818d680ae4a17b5365d50ba42848fc6b8fdf9560bf02dfd162b7299e6fe342"
+  },
+  "residential-floor.json": {
+   "config": {
+    "preset": "residential",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 61200,
+      "end_s": 64800
+     }
+    },
+    "residential": {
+     "activities": {
+      "parcel-pickup": {
+       "per_unit_day": 0
+      },
+      "mail-check": {
+       "per_unit_day": 0
+      },
+      "garbage": {
+       "per_unit_day": 0
+      },
+      "laundry": {
+       "per_unit_day": 0
+      },
+      "gym": {
+       "per_unit_day": 0
+      },
+      "amenity-lounge": {
+       "per_unit_day": 0
+      },
+      "bike": {
+       "per_unit_day": 0
+      }
+     },
+     "visitors": {
+      "social-visitor": {
+       "per_unit_day": 0
+      },
+      "service-visitor": {
+       "per_unit_day": 0
+      }
+     },
+     "couriers": {
+      "food-courier": {
+       "per_unit_day": 0
+      },
+      "parcel-courier": {
+       "per_unit_day": 0
+      }
+     },
+     "start_at_home": false
+    }
+   },
+   "frames_sha256": "4ae37c6c0e9881b351ae72f17e572e5d12600a4a41a3e723369e7a81d0f85310",
+   "events_sha256": "891f7dc31b988047e80b63837aa4b648e5946d284692e75fe4370d115a738cb9",
+   "run_record_sha256": "5c74e990738895ecf887c720259c9fade6ade02deed2d65b2b4c658f7dbfa644"
+  },
+  "office-floor.json": {
+   "config": {
+    "preset": "office",
+    "run": {
+     "seed": 1,
+     "dt_s": 0.1,
+     "walk_cell_m": 0.25,
+     "record_every_steps": 5
+    },
+    "scenario": {
+     "window": {
+      "start_s": 32400,
+      "end_s": 36000
+     }
+    },
+    "occupancy": {
+     "k_meas": {
+      "default": 1,
+      "peak": 1
+     },
+     "k_user": {
+      "L01-work": 1.5,
+      "L01-office": 2.6666666666666665
+     }
+    }
+   },
+   "frames_sha256": "c67be4cff281f510e62610a4a7e63de3d7fbfa4c6d6a35eebd5c686bb047207b",
+   "events_sha256": "8a148499e83c43cdd3006242b5d9b1e77df00f5b9cdac18b22d9bf99965852cb",
+   "run_record_sha256": "40dadf923ea4ed27d770ca6bace4c0ccb787c1a465f555d06114ebd33c156271"
+  }
+ },
+ "plans": {
+  "arch540-a-private-offices.json": {
+   "plan_hash": "dc7a8a3ae33ef33240e371614ab01fb09c33aa51a1a97c0578c09f4c7cbb22ab",
+   "walk_hash": "5995a5b8869db62c0b557e908ddc0e4983c71f1bbbc5021e508392904d24a1c0"
+  },
+  "arch540-b-open-benching.json": {
+   "plan_hash": "8f5387a76629a975b22f8f657b2311c227d662e7654cedf3bdd3ba13c531872c",
+   "walk_hash": "b7c1d86bb2e8352cc8ba5ef9f2f7596909fff8d04e584d1c783e03211ce2d75a"
+  },
+  "corridor-pinch.json": {
+   "plan_hash": "90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b",
+   "walk_hash": "2f6be37643d905734e38a4fda92ddc1c11b7d2251c5e4446e3b37232a42de25a"
+  },
+  "doorframe-near-wall.json": {
+   "plan_hash": "042698e22df4201537a0a978778accfb79063806bb3625314cdb95769f2d4842",
+   "walk_hash": "bf1cd88c87d22f7e09b76a6f21900cd727d348c2d9e1c71e8d6c468167e0b699"
+  },
+  "no-entrance.json": {
+   "errors": [
+    "E_NO_ENTRANCE"
+   ]
+  },
+  "office-floor-cafe-moved.json": {
+   "plan_hash": "942b18f7a73b421f4fee7356c1c13f512be03e43b7727da4ab4ec0755e64c173",
+   "walk_hash": "c14e3c245385121e638cd482da7f017d507e55604aa9367de5b04b57f1c66c9d"
+  },
+  "office-floor.json": {
+   "plan_hash": "b2fcbaa4e6fb4105c8693de8cc7250b292192af07dc154a9c800e645060e393a",
+   "walk_hash": "0200343a88092db5c0017790efaeff89704df4c9d68537235c9e469d2d7b9533"
+  },
+  "residential-floor.json": {
+   "plan_hash": "448bc094e1d031cbc13c9a6f4a776f187ff7273ea600516a1e23904f645af944",
+   "walk_hash": "d2b3ba0de5d3234e6ae82251e9f980ab2e1d5275d5f3093f6dfc931327d9f728"
+  },
+  "two-levels-one-stair.json": {
+   "plan_hash": "559ebc967ce53862315425fb8356eea329a85554da5435cec91f4d6a71548921",
+   "walk_hash": "e549c957c422000ea18541e3961cb5869ef4a4af29bd7103216537b8d104e19c"
+  },
+  "two-rooms-one-door.json": {
+   "plan_hash": "003d519e939b0b36664130b082d5f4177c30b99176bde697f8ef0c5d8ee31b39",
+   "walk_hash": "47e101e180a78522982d2af40e5ef28bf5779fc9c4c1644076c25e36c5d6c4e1"
+  },
+  "typical-floor-no-entrance.json": {
+   "plan_hash": "768091dd33ae2326579918df67d3b73fa89e093ff954f6958f68216c6ce96fcd",
+   "walk_hash": "1283162baaf4e5f58b282763c5e4eeb8ecbb960fa0e662a387d2087812a2e787"
+  },
+  "typical-floor-single.json": {
+   "plan_hash": "87dc18f13521c2edc8891a84cef6a432fd41c055da14081918588db180c45589",
+   "walk_hash": "e171c084356e3b5ace06358149699865fe0944f8751c296b5e6cfdee3cb6876b"
+  }
+ }
+}
