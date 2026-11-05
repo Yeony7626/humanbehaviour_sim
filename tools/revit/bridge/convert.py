@@ -283,6 +283,12 @@ def build_snapshot(source, document_id, level_id, building=False):
                 owner_level=next((l['name'] for l in source.get('referenceLevels',source['levels']) if l['id']==row['levelId']),'another level')
                 programme={'tag':'other','capacity':0,'reviewRole':'upper-unit-volume','sourceUse':{'kind':'upper-unit-volume','label':'Upper part of unit — entry on '+owner_level,'evidence':'Native Room belongs to '+owner_level+'. This section is context on the selected floor; it creates no second household or independent entry requirement.'}}
                 diagnostics.append(diagnostic('UPPER_UNIT_CONTEXT',row['name']+' belongs to '+owner_level+'; upper section retained as context, with no independent household on this floor.',[rid]))
+        elif building and row.get('levelId') and row['levelId']!=level['id'] and (programme.get('sourceUse') or {}).get('kind') not in ('stair','elevator','elevator-shaft'):
+            # Spec §11.8 W1 (whole building): a room's volume section on another level is not a second room. Same
+            # rule as the upper part of a unit: context only, no demand, so a café or shop is simulated once, on its own level.
+            owner_level=next((l['name'] for l in source.get('referenceLevels',source['levels']) if l['id']==row['levelId']),'another level')
+            programme={'tag':'other','capacity':0,'reviewRole':'upper-unit-volume','sourceUse':{'kind':'upper-unit-volume','label':'Upper part of room — floor on '+owner_level,'evidence':'Native Room belongs to '+owner_level+'. This section of its volume is context on this level, with no destination or demand of its own.'}}
+            diagnostics.append(diagnostic('UPPER_ROOM_CONTEXT',row['name']+' belongs to '+owner_level+'; its section here is context only, with no demand.',[rid]))
         rooms.append({'id':rid,'level':level_id,'label':(row.get('number','')+' · '+row['name']).strip(' ·'),'polygon':_coords(poly),**programme,**row.get('programme',{})})
     diagnostics.append(diagnostic('NOMINAL_DOOR_WIDTH', 'Door spans use the smaller of the native wall cutout and nominal family Width. Check clear jamb width; door frames/leaf clearance are not measured.', [d['id'] for d in doors]))
     diagnostics.append(diagnostic('ESTIMATED_DESTINATIONS', 'Native furniture is inventoried but footprints/seating are not imported. Review programmes and occupancy; generated destinations are estimates.'))
