@@ -26,7 +26,7 @@ public class App : IExternalApplication
         modelPath = config.TryGetProperty("modelPath", out var path) ? path.GetString() : null;
         enclosureLevelId = config.TryGetProperty("enclosureLevelId", out var enclosureLevel) ? enclosureLevel.GetString() : null;
         enclosureLevelIds = config.TryGetProperty("enclosureLevelIds", out var enclosureLevels) ? enclosureLevels.EnumerateArray().Select(value=>value.GetString()!).Distinct().ToArray() : enclosureLevelId==null ? Array.Empty<string>() : new[]{enclosureLevelId};
-        if(enclosureLevelIds.Length>4) throw new InvalidOperationException("Select at most four structural capture levels.");
+        if(enclosureLevelIds.Length>24) throw new InvalidOperationException("Select at most 24 structural capture levels.");
         gradeLevelIds = config.TryGetProperty("gradeLevelIds", out var gradeLevels) ? gradeLevels.EnumerateArray().Select(value=>value.GetString()!).ToHashSet() : new();
         if(gradeLevelIds.Count>4) throw new InvalidOperationException("Select at most four explicitly reviewed ground levels.");
         Directory.CreateDirectory(SessionRoot);

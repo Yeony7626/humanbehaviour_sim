@@ -28,7 +28,7 @@ Unreadable structure retains its warning. Native bounds veto affected proposed r
 
 Trash/chute equipment appears as a source service marker, with native identity and positive vertical overlap above the selected floor. It does not create a walkable room or a simulated destination automatically. Proposed rooms and connections still require review. Nominal doorway spans do not establish accessibility compliance.
 
-Expanded captures can take tens of seconds. The Revit bridge waits up to 60 seconds; the browser allows 75 seconds and keeps cancellation available. No stale capture is substituted after a timeout.
+Expanded captures can take tens of seconds; a whole-building capture (every level with rooms as an enclosure level, up to 24) can take minutes. The Revit bridge waits up to 9 minutes; the browser allows 10 minutes and keeps cancellation available. No stale capture is substituted after a timeout.
 
 ### Automatic arrivals
 

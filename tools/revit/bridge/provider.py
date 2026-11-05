@@ -44,7 +44,7 @@ def select_source(source, *, level_id=None, phase_id=None, room_ids=(), label=No
 
 
 class RevitProvider:
-    def __init__(self, session_root, *, timeout=60, level_id=None, phase_id=None, room_ids=(), label=None, hints=None,ground_only=False):
+    def __init__(self, session_root, *, timeout=540, level_id=None, phase_id=None, room_ids=(), label=None, hints=None,ground_only=False):
         self.root = Path(session_root).resolve()
         if not self.root.is_dir(): raise ValueError('The configured Revit session folder does not exist.')
         self.timeout = timeout

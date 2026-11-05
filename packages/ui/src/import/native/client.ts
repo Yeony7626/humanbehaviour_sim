@@ -132,7 +132,7 @@ async function readJson(response: Response): Promise<unknown> {
 export class NativeClient {
   private protocol?: NativeProtocol;
   readonly connection: NativeConnection;
-  constructor(connection: NativeConnection, private request: typeof fetch = fetch, private timeoutMs = 75_000) {
+  constructor(connection: NativeConnection, private request: typeof fetch = fetch, private timeoutMs = 600_000) {
     this.connection = validateConnection(connection);
   }
   private async call(path: '/v1/status' | '/v1/snapshot' | '/v1/ai-read', body: unknown, signal?: AbortSignal): Promise<unknown> {
