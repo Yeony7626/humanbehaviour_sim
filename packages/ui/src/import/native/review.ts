@@ -188,7 +188,7 @@ export function publicSpaceStatus(draft: NativeDraft): PublicSpaceRow[] {
     const use = r.sourceUse?.kind === 'outdoor' ? r.sourceUse.outdoorUse : undefined;
     if (use !== 'dining' && use !== 'open-space') continue;
     const name = r.label || r.id;
-    const base = { room: r.id, roomLabel: name, use, evidence: `${r.sourceUse!.evidence} Use from the room name (spec §11.8 W8), editable.` };
+    const base = { room: r.id, roomLabel: name, use, evidence: `${r.sourceUse!.evidence} Use from the room name, editable.` };
     if (!isGradeLevel(draft, r.level)) { rows.push({ ...base, reason: 'not on a grade level', label: `${name}: not used: not on a grade level` }); continue; }
     if (use === 'dining') {
       const c = nearestCafe(r.id);
@@ -239,7 +239,7 @@ export function nativeOpenEdges(draft: NativeDraft): NativeOpenEdge[] {
     const evidence = [`Separation line ${text(row.nativeBoundaryId) ? row.nativeBoundaryId : '(unknown)'}, open run ${meters(run)}.`,
       spans.length ? `Blocked parts removed: ${spans.map(([a, b]) => `${meters(b - a)} (at ${meters(a)}–${meters(b)} along the line)`).join(', ')}.` : 'No blocked part removed.',
       ...(shorts.length ? [`Open edge < 1.0 m, no entrance: ${shorts.map(([a, b]) => meters(b - a)).join(', ')}.`] : [])].join(' ');
-    out.push({ door: door.id, entrance: draft.entrances.find(e => e.door === door.id)?.id, room, label: 'Street entrance from the room boundary: no wall (spec §11.8 W10)', evidence });
+    out.push({ door: door.id, entrance: draft.entrances.find(e => e.door === door.id)?.id, room, label: 'Street entrance from the room boundary: no wall', evidence });
   }
   return out;
 }
@@ -446,7 +446,7 @@ function prepareReview(draft: NativeDraft, file: string, sourceWarnings: string[
   if (noTargets.length) issues.push(`Add destination capacity for ${noTargets.map(room => room.label || room.id).join(', ')}. Occupants need an available desk or home destination.`);
   const warnings = [...sourceWarnings, ...result.warnings, ...(opening?.notes ?? []), ...(context?.notes ?? []), ...notes];
   if (context && coreNoGrade.length && runAnyway(draft)) warnings.push(`Run anyway (CORE_NO_GRADE): ${coreNoGrade.map(room => room.label || room.id).join(', ')} has no route from a street entrance; its office occupants get W_NO_ROUTE.`);
-  if (context?.rooms.length) warnings.push(`Residential (not simulated): ${context.rooms.length} rooms and ${context.links.length} links are drawn as context, from the stops served (spec §11.8 W11)${context.levels.length ? `; floors ${context.levels.map(levelName).join(', ')}` : ''}. Residential stairs are not simulated, so they are not counted as exits.`);
+  if (context?.rooms.length) warnings.push(`Residential (not simulated): ${context.rooms.length} rooms and ${context.links.length} links are drawn as context, from the stops served${context.levels.length ? `; floors ${context.levels.map(levelName).join(', ')}` : ''}. Residential stairs are not simulated, so they are not counted as exits.`);
   if (deadEnds.length) warnings.push(`${deadEnds.length} of ${plan.entrances.length} entrances cannot reach every occupied room: ${tally(deadEnds.map(entranceName))}. ` +
     'Office workers and residents arrive only by entrances that reach their room; residential visitors, couriers and office visitors are not filtered and may still fail to route there (W_NO_ROUTE). ' +
     (arrival.reaching ? `Entrances that reach every occupied room: ${tally(plan.entrances.filter(entrance => !deadEnds.includes(entrance)).map(entranceName))}. ` : '') +

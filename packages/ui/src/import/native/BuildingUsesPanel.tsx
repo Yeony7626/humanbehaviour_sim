@@ -28,7 +28,7 @@ export function BuildingUsesPanel(p: { draft: NativeDraft; ready: NativeReviewRe
       <strong>{name(row.room)}</strong> · {row.door}: {row.label}. <span className="muted">{row.evidence}</span> Edit its kind (steps / ramp) or ends in the Openings tab.{' '}
       <button className="link" onClick={() => run(() => removeOpenEdge(draft, row.door))}>Remove entrance</button></li>)}</ul></details>}
     {ctx.reasons.length > 0 && <details className="native-diagnostics"><summary>{CONTEXT_LABEL} · {ctx.rooms.length} rooms, {ctx.links.length} links{ctx.levels.length ? ` · floors ${ctx.levels.map((l) => draft.levels.find((x) => x.id === l)?.name ?? l).join(', ')}` : ''}</summary>
-      <p>Drawn hatched in every view; nobody walks there and no finding names it. From the stops served (spec §11.8 W11).</p>
+      <p>Drawn hatched in every view; nobody walks there and no finding names it. From the stops served.</p>
       <ul>{ctx.reasons.map((r) => <li key={r.id}><strong>{name(r.id)}</strong> · rule {r.rule}: {r.evidence}</li>)}</ul>
       {ctx.notes.map((n, i) => <p key={i} className="native-field-note">{n}</p>)}</details>}
     {coreNoGrade && <p className="native-field-note">An office has no route from a street entrance. Fix the source or add the door / stop, or{' '}
