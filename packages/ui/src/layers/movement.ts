@@ -329,17 +329,20 @@ export function crossesWall(W: WallIndex, ax: number, ay: number, bx: number, by
 interface CellFlow { cell: number; k: number; n: number; p: Pt; ux: number; uy: number }
 const DIRS: [number, number][] = Array.from({ length: SECTORS }, (_, k) => [Math.round(Math.cos((k * Math.PI) / 4)), Math.round(Math.sin((k * Math.PI) / 4))]);
 const near = (a: number, b: number, d = 1) => { const x = Math.abs(a - b) % SECTORS; return Math.min(x, SECTORS - x) <= d; };
-const roomCache = new WeakMap<Float32Array, Int32Array>();
+/** Per level view and plan: the same flow view is drawn on the session plan and on a split floor's drawing plan, whose
+ *  room lists differ (live check 2026-11-05: indices of one read through the other threw). */
+const roomCache = new WeakMap<Float32Array, WeakMap<Plan, Int32Array>>();
 /** Room index (in plan.rooms of the level) of each cell's walked centre, cached per level view (−1 = none). */
 function cellRooms(plan: Plan, L: FlowLevelView, rooms: Plan['rooms']): Int32Array {
-  let r = roomCache.get(L.pos);
+  const byPlan = roomCache.get(L.pos) ?? roomCache.set(L.pos, new WeakMap()).get(L.pos)!;
+  let r = byPlan.get(plan);
   if (r) return r;
   r = new Int32Array(L.cols * L.rows).fill(-1);
   for (let c = 0; c < L.cols * L.rows; c++) {
     const x = L.x0 + ((c % L.cols) + 0.5) * L.cell, y = L.y0 + (Math.floor(c / L.cols) + 0.5) * L.cell;
     r[c] = rooms.findIndex((q) => inPoly(q.polygon, x, y));
   }
-  roomCache.set(L.pos, r);
+  byPlan.set(plan, r);
   return r;
 }
 export interface Route { pts: number[]; n: number[] }

@@ -201,9 +201,13 @@ export class PlanRenderer {
       this.compositeLevels = null;
       const src = this.plan ?? this.session?.plan;
       this.floorPass = { levels: levels.map((i) => src?.levels[i]?.id ?? ''), avoid: [] };
-      for (let i=0;i<levels.length;i++) { this.level=levels[i]; this.render(i>0); hits.push(...this.hits); keys.push(...this.roomKey); this.floorPass.avoid.push(...calloutRects); }
-      this.floorPass = null;
-      this.level=original; this.compositeLevels=levels; this.hits=hits; this.roomKey=keys;
+      // Restored whatever a member's layer throws: one failing layer must not leave the view on a single level.
+      try {
+        for (let i=0;i<levels.length;i++) { this.level=levels[i]; this.render(i>0); hits.push(...this.hits); keys.push(...this.roomKey); this.floorPass.avoid.push(...calloutRects); }
+      } finally {
+        this.floorPass = null;
+        this.level=original; this.compositeLevels=levels; this.hits=hits; this.roomKey=keys;
+      }
       return;
     }
     const ctx = this.canvas.getContext('2d')!;

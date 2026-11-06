@@ -82,6 +82,7 @@ export function PlanView(props: {
   const [roomKey, setRoomKey] = useState({ text: '', count: 0 });
   const syncKey = () => { const k = r.current?.roomKey ?? []; const text = k.map((x) => `${x.n} ${x.name}`).join(' · '); setRoomKey((o) => (o.text === text && o.count === k.length ? o : { text, count: k.length })); };
   const atFit = useRef(true);
+  const drawnKeyRef = useRef(props.compositeLevels?.join(',') ?? '');
   /** Report whether the view is at fit (R4-FIX1b), only on a change. */
   const report = () => {
     const ren = r.current, lv = planNow()?.levels[level];
@@ -147,7 +148,9 @@ export function PlanView(props: {
       const el = box.current, lv = planNow()?.levels[level];
       if (!alive || !el || !cv.current) return;
       ren.resize(el.clientWidth, el.clientHeight); setW(el.clientWidth);
-      if (lv) ren.view = fitBox(ren, lv.id);
+      // A resize fit wins over a fit animation still running toward the old size (a gutter refit started before the
+      // canvas grew, e.g. all levels to one floor, live check 2026-11-05).
+      if (lv) { cancelAnimationFrame(anim.current); ren.view = fitBox(ren, lv.id); }
       fitted.current = !!lv;
       ren.render();
       // A fresh fit (mount, resize, back from 3D) reports itself, so the "not at whole-plan view" chip goes (R5-FIX4b).
@@ -169,7 +172,10 @@ export function PlanView(props: {
     const had = ren.title.length > 0;
     ren.title = props.title ?? [];
     // A title strip appearing or going changes the fit area: refit when the view was at fit.
-    if (had !== ren.title.length > 0 && atFit.current && fitted.current) { const lv = planNow()?.levels[level]; if (lv) ren.view = fitBox(ren, lv.id); }
+    // So do the levels drawn (a split floor's members, owner 2026-11-05): refit to the floor when the view was at fit.
+    const drawnKey = props.compositeLevels?.join(',') ?? '', drawnChanged = drawnKeyRef.current !== drawnKey;
+    drawnKeyRef.current = drawnKey;
+    if ((had !== ren.title.length > 0 || drawnChanged) && atFit.current && fitted.current) { const lv = planNow()?.levels[level]; if (lv) ren.view = fitBox(ren, lv.id); }
     paint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.layers, props.highlightRoom, props.vga, props.version, props.design, session, level, props.title?.join('|'), props.peopleTicks, props.plan, props.compositeLevels?.join(',')]);

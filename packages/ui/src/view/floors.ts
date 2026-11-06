@@ -65,10 +65,16 @@ export function floorNameOf(plan: Plan, level: string | number): string {
 
 const planCache = new WeakMap<Plan, Map<string, Plan>>();
 
-/** Drawing plan of a floor with these member level ids, level ids kept: context sections drawn once per room. */
+/** Level of the context sections a floor does not draw: no view draws it, and every room id still resolves (the flow,
+ *  trails and question layers look rooms up by id; live check 2026-11-05: a removed section threw in the flow routes). */
+export const HIDDEN_LEVEL = '(not drawn: section shown on another level of the floor)';
+
+/** Drawing plan of a floor with these member level ids, level ids kept: context sections drawn once per room. The
+ *  sections not drawn stay in the plan on HIDDEN_LEVEL (with their lift-shaft voids); doors and targets are kept as
+ *  they are, so every record of the run still finds its room and door. */
 export function floorPlan(plan: Plan, members: readonly string[]): Plan {
   if (members.length < 2) return plan;
-  const key = members.join('\n');
+  const key = members.join('|');
   let byKey = planCache.get(plan);
   const hit = byKey?.get(key);
   if (hit) return hit;
@@ -77,21 +83,19 @@ export function floorPlan(plan: Plan, members: readonly string[]): Plan {
   // One section per room: its own one when a member is its level, else the first context section (a lift shaft or
   // stair passing through, which keeps its core poché).
   const own = new Set(plan.rooms.filter((r) => m.has(r.level) && !ctx(r.id)).map((r) => r.id)), seen = new Set<string>();
-  const rooms = plan.rooms.filter((r) => {
-    if (!m.has(r.level) || !ctx(r.id)) return true;
-    if (own.has(base(r.id)) || seen.has(base(r.id))) return false;
-    seen.add(base(r.id)); return true;
-  });
+  const hidden = new Set(plan.rooms.filter((r) => {
+    if (!m.has(r.level) || !ctx(r.id)) return false;
+    if (own.has(base(r.id)) || seen.has(base(r.id))) return true;
+    seen.add(base(r.id)); return false;
+  }).map((r) => r.id));
   let out = plan;
-  if (rooms.length !== plan.rooms.length) {
-    const ids = new Set(rooms.map((r) => r.id)), kept = rooms.filter((r) => ctx(r.id)).map((r) => r.id);
-    const keepObstacle = (id: string) => !ctx(id) || kept.some((r) => id.includes(r));
+  if (hidden.size) {
+    const kept = plan.rooms.filter((r) => m.has(r.level) && ctx(r.id) && !hidden.has(r.id)).map((r) => r.id);
+    const hideObstacle = (id: string) => ctx(id) && !kept.some((r) => id.includes(r));
     out = {
       ...plan,
-      rooms,
-      doors: plan.doors.filter((d) => !m.has(d.level) || d.rooms.every((r) => r === 'outside' || ids.has(r))),
-      obstacles: plan.obstacles.filter((o) => !m.has(o.level) || keepObstacle(o.id)),
-      targets: plan.targets.filter((t) => !t.room || ids.has(t.room)),
+      rooms: plan.rooms.map((r) => (hidden.has(r.id) ? { ...r, level: HIDDEN_LEVEL } : r)),
+      obstacles: plan.obstacles.map((o) => (m.has(o.level) && hideObstacle(o.id) ? { ...o, level: HIDDEN_LEVEL } : o)),
     };
   }
   if (!byKey) { byKey = new Map(); planCache.set(plan, byKey); }
@@ -137,12 +141,12 @@ export function floorsOf(plan: Plan): Floor[] {
   return floorGroups(plan).map(({ name, members }) => {
     if (members.length === 1) return { name, level: members[0], plan, members };
     const into = members[0], m = new Set(members), on = (lv: string) => (m.has(lv) ? into : lv);
-    const p = floorPlan(plan, members), ids = new Set(p.rooms.map((r) => r.id));
+    const p = floorPlan(plan, members), shown = p.rooms.filter((r) => r.level !== HIDDEN_LEVEL), ids = new Set(shown.map((r) => r.id));
     const merged: Plan = {
       ...p,
-      rooms: p.rooms.map((r) => ({ ...r, level: on(r.level) })),
-      doors: p.doors.map((d) => ({ ...d, level: on(d.level) })),
-      obstacles: p.obstacles.map((o) => ({ ...o, level: on(o.level) })),
+      rooms: shown.map((r) => ({ ...r, level: on(r.level) })),
+      doors: p.doors.filter((d) => !m.has(d.level) || d.rooms.every((r) => r === 'outside' || ids.has(r))).map((d) => ({ ...d, level: on(d.level) })),
+      obstacles: p.obstacles.filter((o) => o.level !== HIDDEN_LEVEL).map((o) => ({ ...o, level: on(o.level) })),
       targets: p.targets.filter((t) => !t.room || ids.has(t.room)).map((t) => ({ ...t, level: on(t.level) })),
       vertical_links: plan.vertical_links.map((v) => ({ ...v, stops: v.stops.map((s) => ({ ...s, level: on(s.level) })) })),
     };

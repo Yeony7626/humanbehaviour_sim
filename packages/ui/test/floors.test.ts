@@ -2,7 +2,8 @@
 // with no split levels draw exactly as before (the same plan object, one floor per level).
 import { describe, expect, it } from 'vitest';
 import type { Plan } from '@behavior-sim/sim-core';
-import { floorGroups, floorIndexOf, floorNameOf, floorPlan, floorsOf, levelAtPoint, pairedFloors } from '../src/view/floors';
+import { floorGroups, floorIndexOf, floorNameOf, floorPlan, floorsOf, HIDDEN_LEVEL, levelAtPoint, pairedFloors } from '../src/view/floors';
+import { levelBox } from '../src/view/transform';
 
 const sq = (x: number): [number, number][] => [[x, 0], [x + 4, 0], [x + 4, 4], [x, 4]];
 const room = (id: string, level: string, x: number) => ({ id, level, polygon: sq(x), tag: 'office', name: id, area_m2: 16, capacity: 0, is_circulation: false });
@@ -49,11 +50,16 @@ describe('floors', () => {
 
   it('a split floor draws each room once and keeps every level id (data layers stay keyed by level)', () => {
     const p = split(), before = JSON.stringify(p), fp = floorPlan(p, ['a', 'b', 'c']);
-    expect(fp.rooms.map((r) => r.id)).toEqual(['ra', 'rb', 'rc', 'rd', 'rd@a']);
-    expect(fp.rooms.map((r) => r.level)).toEqual(['a', 'b', 'c', 'd', 'a']);
-    expect(fp.doors.map((d) => d.id)).toEqual(['d2']);
-    expect(fp.targets.map((t) => t.id)).toEqual(['t2']);
+    // Drawn: each member's own rooms on their own level, one section of the shaft; the duplicate section is not drawn
+    // (HIDDEN_LEVEL) but still resolves by id, as do every door and target of the run (live check 2026-11-05).
+    expect(fp.rooms.map((r) => `${r.id}:${r.level}`)).toEqual(['ra:a', 'rb:b', 'rc:c', 'rd:d', `rb@a:${HIDDEN_LEVEL}`, 'rd@a:a', `rd@c:${HIDDEN_LEVEL}`]);
+    const ids = new Set(fp.rooms.map((r) => r.id));
+    expect(fp.doors.flatMap((d) => d.rooms).every((r) => r === 'outside' || ids.has(r))).toBe(true);
+    expect(fp.targets.every((t) => !t.room || ids.has(t.room))).toBe(true);
+    expect(fp.doors).toBe(p.doors); expect(fp.targets).toBe(p.targets);
     expect(fp.levels).toBe(p.levels);
+    // The fit box of the floor is the union of the members' own rooms (the kept shaft section lies inside it here).
+    expect(levelBox(fp, ['a', 'b', 'c'])).toEqual({ x0: 0, y0: 0, x1: 24, y1: 4 });
     expect(floorPlan(p, ['a', 'b', 'c'])).toBe(fp); // cached: stable for React deps
     expect(JSON.stringify(p)).toBe(before);
   });

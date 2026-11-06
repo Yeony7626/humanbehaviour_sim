@@ -387,9 +387,11 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const allGround = !!plan && plan.levels.length > 1 && plan.levels.every((l) => l.kind === 'ground' || l.grade);
   // The 2D canvases: one per shown floor (a split floor composites its members on one view, each room drawn once);
   // an all-ground assembly keeps its composite of the shown levels as before.
-  const canvases: { i: number; composite?: number[]; plan?: Plan; name: string }[] = !plan ? []
+  // The corner label is the floor name ("L1", "L3") on a plan with split floors; other plans keep the level id and name.
+  const splitFloors = floors.some((f) => f.members.length > 1);
+  const canvases: { i: number; composite?: number[]; plan?: Plan; name: string; label?: string }[] = !plan ? []
     : allGround ? levels.map((i) => ({ i, composite: levels, name: plan.levels[i].id }))
-    : shownFloors.map((f) => f.indices.length > 1 ? { i: f.indices[0], composite: f.indices, plan: floorPlan(plan, f.members), name: f.name } : { i: f.indices[0], name: plan.levels[f.indices[0]].id });
+    : shownFloors.map((f) => f.indices.length > 1 ? { i: f.indices[0], composite: f.indices, plan: floorPlan(plan, f.members), name: f.name, label: f.name } : { i: f.indices[0], name: plan.levels[f.indices[0]].id, label: splitFloors ? f.name : undefined });
   const setL = (p: Partial<LayerState>) => setLayers((l) => ({ ...l, ...p }));
   // One trail length on Replay and Flow (R3-FIX6a): the Flow clock's trailS.
   const trailSpan = flowCtl?.trailS() ?? 20;
@@ -916,8 +918,8 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                   overlay={view === 'flow' && flowCtl ? <FlowClock c={flowCtl} start_s={start_s} /> : undefined} />
               </Suspense>
             ) : <div className={`plans n${allGround?1:canvases.length}`}>
-              {canvases.map(({ i, composite, plan: drawn, name }) => (
-                <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} compositeLevels={composite} plan={drawn} label={drawn ? name : undefined} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
+              {canvases.map(({ i, composite, plan: drawn, label }) => (
+                <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} compositeLevels={composite} plan={drawn} label={label} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
                   height={plan.levels.every(l=>l.kind==='ground'||l.grade)?620:canvases.length > 1 ? 380 : 620} onLegend={i === canvases[0].i ? setLegend : undefined} design={overlay} focus={focus} fitKey={fitKey} onPick={pickId}
                   onCore={(k) => setHiCore((h) => (h === k ? null : k))} onFit={() => { setFocusOn(null); setSpotLabel(null); }} onViewChange={setAtFit} title={titleFor(i)} peopleTicks={q !== null}
                   gutter={canvases.length === 1 &&((view === 'flow' && (flowCtl?.show.doors || flowCtl?.show.ribbons)) || q === 2) ? CALLOUT_GUTTER_PX : 0}
