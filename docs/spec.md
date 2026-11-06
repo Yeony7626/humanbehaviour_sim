@@ -1191,6 +1191,28 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
 - **Egress** (§11 exit distances) ignores `core`: the rule governs daily use, not escape (**A**, WB27).
 - **Untouched**: ARCH540 A / B, `office-floor`, `residential-floor` and every fixture without `core` give identical populations, frames and events.
 
+**W10 Open edges of outdoor rooms are street entrances** (owner 2026-11-05, verbatim, on Snowdon L1 - Block 35: "the yellow part is outdoor. and the pink arrow is the entry to office core.so no walls here. it is just covered outdoor from the level 2 storey"). **Status: draft, awaiting owner spec OK.** Additive to W8; W6–W9 text unchanged. No contract-1 field, no loader rule, no config key, no stream, no worker message; keyframe **v7**. Owner questions WB29–WB35 below.
+
+- **Why.** After bridge commit `8f38b3a`, S11B is the door from Pocket Park 104 into the office-core vestibule S11A (→ stair S1, lift E1 landing), not a street door. L1 - Block 35 then has no street entrance (the 9 imported entrances are all on Blocks 37 / 43), so Café 101, Park 104, Outdoor Covered Dining 103 and the office core are unreachable from the street. **Correction to the W6–W8 text, by reference only:** "Park 104 ↔ outside (S11B …)" in the Snowdon topology and "(on Snowdon: S11B)" in W6 read "the park's W10 entrances"; the W8 line "Snowdon today" holds once W10 gives 104 its entrances.
+- **Carrier: a stated threshold, as contract 1 already allows.** Each open run becomes one `doors[]` entry `kind: "opening"`, `rooms: [<outdoor room>, "outside"]` (rule 6: a passable one-room threshold on a grade level), `segment` = the whole run, and one `entrances[]` entry `kind: "street"` naming it. `exit` is not written: it resolves to true for `street` (§1.2), so egress (§11) counts the edge. Arrivals and departures use the threshold midpoint (`spawnPlace`, as for every door entrance). Ids: `revit-open-edge-<separation-line native id>-<k>` (k = 1, 2, … along the line's native direction) and `revit-street-<opening id>`, the `arrivals.py` pattern. Everything is written into the **stated** plan.json at import (§1.3 rule 12), so `loadPlan` and sim-core are unchanged and no existing plan file, `plan.hash`, `walkHash` or `configHash` moves.
+- **Open edge, from native data only** (bridge, `building:` mode, beside `verified_open_boundaries` in `assembly.py`). On a grade level (`kind: "ground"` or `grade: true`), for each room with `sourceUse.kind: "outdoor"` (the bridge record of W8 and the four names matched before it; **not** the UI's drawing-only `isOutdoorRoom` label list):
+  1. candidates are the parts of the room's boundary segments of category `OST_RoomSeparationLines` that lie within `epsilon_m` of no other room's boundary on that level (this covers the one-owner separators that `verified_open_boundaries` skips today, and a line that bounds two rooms along one stretch and faces outside along another). A wall-bounded segment is never a candidate. **Unverified:** that Park 104's and Dining 103's street-facing edges are separation lines in the Snowdon capture (no capture snapshot in the repo shows their segment categories). The builder records them; if they are another category, W10 gives Snowdon nothing and the owner is told;
+  2. from each candidate, remove the parts whose 0.2 m flat-capped strip (both sides) meets the level's blocked set as `verified_open_boundaries` builds it: captured sections of `OST_Walls`, `OST_Columns`, `OST_StructuralColumns`, `OST_CurtainWallPanels`, `OST_CurtainWallMullions`, `OST_Railings`, failed material regions and `GROUND_GEOMETRY_UNSUPPORTED` bounds (area > 1e-8 m², projected onto the segment); also remove the span of any existing threshold on it (± `epsilon_m`);
+  3. each remaining contiguous part ≥ 1.0 m (**A**, WB29) is an open run. Shorter parts are listed in the review as "open edge < 1.0 m, no entrance" and get nothing.
+  - Sections are cut at the level, so a floor or slab overhead never blocks: covered outdoor space under an upper storey counts as open (owner, Snowdon). A railing blocks. Columns of an overhang split a run.
+  - An **unroomed** outdoor area (e.g. the strip west of Café 101 under the L2 overhang, if no room is drawn there) is `outside`: it is not walkable, gets no entrance itself, and a door from a room into it is a street entrance only under today's exterior-host rule (`arrivals.py`). Drawing a recognised outdoor room there brings it under W10.
+  - **No floor-support test** at the level elevation (**A**, WB33): Park 104 and Dining 103 carry `NATIVE_FLOOR_DATUM_MISMATCH` (W6–W8 topology), so the `verified_open_boundaries` support test would reject the case W10 is written for. The room's own accepted section stands for its floor.
+  - A level whose capture lacks the enclosure data, or (capture version ≥ 5) lacks the curtain-panel, mullion and railing categories, gives no open run and one `OPEN_EDGE_UNVERIFIED {room}` per recognised outdoor room on it. This is a non-blocking review note; the room falls under the W8 "not used" rule.
+- **Arrival shares.** A W10 entrance joins the existing equal split of street entrances (`arrivals.py`: equal per entrance, **A**, WB31), and the `building:` assembly renormalises over all levels as built (W1). On Snowdon every other street entrance's share falls from 1/9 to 1/(9 + n). The scenario's `arrival_share` override is unchanged.
+- **Consequences under existing rules (no new rule).**
+  - W5 customers: a W10 entrance with a public route to a public room (Café 101 through 101D) is in that room's entrance set.
+  - W7 people stopping: a W10 entrance is one of the room's **own** street entrances (`kind: "street"`, its door joins the room to `outside`). This satisfies W8's "≥ 1 own street entrance" and WB19, and the W8 "not used: no street door" reason keeps its wording (a W10 opening is a street door in the contract). Outdoor diners and seated takeaway customers leave by the nearest one.
+  - W5 occupant entrance reach: office anchors reached through park → S11B → vestibule → S1 / E1 have the W10 entrances in `entrancesReaching`.
+  - W9: grade rooms are never prefilled (WB26), so park and vestibule stay open to the commercial group. Whether `CORE_NO_GRADE {commercial}` clears on Snowdon depends on the S1 / E1 stops on L1 (the builder records it).
+  - Residents reach only through entrances whose routes reach their anchors. They never draw an unreachable W10 entrance while another entrance reaches them.
+- **Review** (W4 / W8 pattern, `building:` mode). Each W10 opening and entrance is listed, labelled "from the room boundary: no wall", with its evidence (separation-line id, run length, blocked parts removed). It is editable through the existing door edit (segment, `kind` → `steps` / `ramp`) and removable; removing it deletes the threshold and its entrance and renormalises the equal split. The W8 checks run on the draft after W10 and after every such edit. Prefills change no polygon, other door, link, stop, target or fixture.
+- **Off elsewhere.** `ground:` / single-level imports, `publicStudy.ts`, hand-written plans and every fixture under `fixtures/` are unchanged: the rule exists only in the bridge's `building:` path (WB34). A capture with no recognised outdoor room on a grade level gives byte-identical `building:` output.
+
 **Café 101 diagnosis (gap 3; read, not changed).** `native-actual-ground.test.ts` fails at `publicStudy.ts:40` on the untracked `whole-ground-v7-assembly.json`. The data: Café 101 (`…-000ca45c`) has two source counter targets (`revit-approach-8b7e8681-…-00115569`, `…-0011556a`) and `access: "public"`; Café Kitchen 102 (`…-000ca463`) has one source counter target but **no stated `access`** (the converter writes `access` only for public cafés and outdoor areas, `programme.py:23–25`), so it loads with the tag default `occupant`, and `publicStudy.ts:38` keeps only `access === "staff"` backrooms. The study therefore finds no backroom. What the source lacks is a **semantic fact** (the kitchen is staff-only), not geometry; no counter or room is missing. Whether the 0.25 m staff route counter → kitchen exists was not run (unverified). Resolution: WB6. The principle "no service point or backroom is invented" stands.
 
 **Owner questions (architect's defaults in bold).**
@@ -1226,6 +1248,15 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
 - **WB26** Rooms restricted with the core: **non-grade stop rooms with no door to the other use's anchors; grade lobbies never.** Alternative: links only.
 - **WB27** Fire exit: **the rule governs daily use only; egress (§11) is unchanged and ignores `core`.**
 - **WB28** Entrance reach for residential visitors and couriers: **not extended in this amendment** (they keep the unfiltered W5 draw). Alternative: extend entrance reach to them on plans that state `core`.
+
+**Owner questions, open edges W10 (draft 2026-11-05; defaults in bold, all A).**
+- **WB29** Shortest open run that gets an entrance: **1.0 m.** Alternative: 0.9 m (a door leaf).
+- **WB30** Entrances per run: **one, threshold = the whole run, people arrive and leave at its midpoint.** Alternative: one per 6 m of run (a long colonnade edge spreads arrivals).
+- **WB31** Share weighting: **equal per entrance, as every other imported street entrance.** Alternative: each outdoor room's runs together weigh as one entrance (columns that split an edge then add no weight).
+- **WB32** Covered outdoor under an upper storey counts as open: **yes** (owner, Snowdon). A railing blocks; a column splits the run.
+- **WB33** Floor support along the edge: **not tested** (Snowdon's park and dining fail the level-elevation test). Alternative: test against the room's own floor top.
+- **WB34** Scope: **`building:` imports only.** Alternative: also `ground:` imports (changes their gated output).
+- **WB35** Threshold kind: **`opening`, editable to `steps` / `ramp`.** The street grade is not captured.
 
 ### 11.9 AI read at import (owner 2026-11-04, "Yes, add AI read"; separate OK)
 
@@ -1675,6 +1706,35 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
     - A stated `core: "retail"` gives `E_CORE`.
     - ARCH540 A / B, `office-floor` and `residential-floor`: `populationHash`, and the seed-1, 1 h frames + events, equal the pins recorded at this gate-author commit from the pre-amendment build.
     - `entrancesReaching` on every `fixtures/plans/*.json` is unchanged, and the `building.untouched_unchanged` pins hold. No pin is retired.
+  - **Open edges of outdoor rooms (owner 2026-11-05; §11.8 W10). Draft, awaiting spec OK.** Test files: new `tools/revit/bridge/test_open_edges.py`; new `describe` blocks in `p6-whole-building.test.ts` and `p6-native-building.test.ts`. Fixtures `fixtures/whole-building/*`, hand-written, expected values in `meta`:
+    - `native-open-edge.json` (bridge input, capture version ≥ 5 with every material category). Grade level G (`kind: "ground"`), two blocks with no door between them:
+      - Block 1: "Pocket Park" 12 × 10 m. Its west side (10 m) is a one-owner room-separation line, clear. Its south side (12 m) is a one-owner separation line with a 0.4 m structural column 0.6 m from its east end. A captured upper floor slab covers the park. North is a wall shared with "Café" (public, two counter targets, seats, no exterior door; a `steps` door café ↔ park). East is a wall with door "S11B" into "Vestibule", which has a door to stair room "S1" (stair G–L2).
+      - Block 1 also holds: "Courtyard", walled on every side, with a door from the café; "Plaza", bounded only by separation lines, each along a captured railing; "Patio" (an unrecognised name) with one clear one-owner separation line.
+      - Block 2: "Lobby B" with exterior-host door "E-B" and "Unit B1" off it.
+      - Level L2: an open-plan office reached by S1 only, and "Courtyard 2" with one clear one-owner separation line.
+      - `meta` also gives the variant with `OST_Railings` removed from `materialCategories`.
+    - `open-edge.json` (plan.json, the expected `building:` result of the above): street entrances `E-B`, `E-park-west` and `E-park-south` (openings on the west run and the long south run, both after the W10 strip test, segments in `meta`), each share 1/3.
+    - `open-edge-walled.json`: the same plan without the two openings and entrances, with `E-B` share 1 (Snowdon before W10).
+    - Runs use preset `mixed-use`, seed 1, 07:00–19:00, `public` with `open_space.rooms` [{room: Pocket Park, cafe: Café}].
+  - `building.open_edge_entrances_from_source` (python, `native-open-edge.json`, `building:` assembly).
+    - The park gets exactly two `opening` thresholds, `rooms` [park, `outside`]: the west run and the long south run, segments as `meta` ≤ 1e-6 m. Each has one `street` entrance naming it, with no `exit` key, ids as §11.8 W10.
+    - The short south part gets no threshold and is listed "open edge < 1.0 m".
+    - Shares: `E-B`, west and south 1/3 each ± 1e-9, summing to 1.
+    - None is written for the café–park and park–vestibule edges, "Courtyard", "Plaza" (railings), "Patio" (not recognised) or "Courtyard 2" (not grade).
+    - The railing-less variant gives no park opening and one `OPEN_EDGE_UNVERIFIED` per recognised outdoor room on G.
+    - Two calls give byte-identical canonical output.
+  - `building.open_edge_review` (ui, the native draft of `native-open-edge.json`, `building:` mode).
+    - Both entrances are listed "from the room boundary: no wall" with their evidence, are editable through the door edit and are removable, and change no polygon, other door, link, stop, target or fixture.
+    - The park is prefilled as an open space linked to Café (W8), not "not used". After one removal the remaining shares are equal again (1/2 each); with both removed the park reads "not used: no street door". "Courtyard" reads "not used: no street door".
+  - `public.open_edge_reach` (sim-core, `open-edge.json` and `open-edge-walled.json`).
+    - `open-edge.json` loads with no error. `entrancesReaching` of the L2 office = {`E-park-south`, `E-park-west`}, and of Unit B1 = {`E-B`}; `isExit` is true for both park entrances.
+    - Every office occupant drew a park entrance, and in 07:00–09:00 none logs `W_NO_ROUTE`; each one's route to S1 passes "Vestibule" through S11B. Every resident drew `E-B`.
+    - No `W_NO_PUBLIC_ENTRANCE` for the café or the park. Every café customer arrives and leaves by a park entrance. People stopping arrive by each park entrance 0.5 ± 0.05 (seeds in `meta`, ≥ 1000 arrivals).
+    - Control, `open-edge-walled.json`: office occupants log `W_NO_ROUTE`, and the café and the park log `W_NO_PUBLIC_ENTRANCE`.
+    - Two runs give byte-identical frames + events; keyframe version 7.
+  - `building.open_edge_untouched` (python + sim-core).
+    - The `building:` assembly of `native-capture.json`, and the `ground:` conversion of `native-open-edge.json`, are byte-equal to the pins recorded at this gate-author commit from the pre-amendment build.
+    - The pins of `building.untouched_unchanged`, `population.occupant_entrance_unchanged_when_all_reach`, `public.public_space_off_unless_stated` and `core.absent_unchanged` hold (ARCH540 A / B, `office-floor`, `residential-floor`, `mixed-small.json`, `entrance-reach*.json`, `public-space.json`, `two-cores*.json`). No pin is retired.
 - **AI read at import (owner 2026-11-04; §11.9). Spec OK 2026-11-04.** Test file `packages/ui/test/p6-ai-read.test.ts`; fixtures `fixtures/ai-read/*` (recorded responses: a valid one, one naming a geometry path, one with an unknown id, one out of range, one malformed). `fetch` is stubbed to throw in every test; no test needs a key or the network.
   - `ai_read.off_path_unchanged`: with AI read off, the review draft and the exported plan of `native-capture.json`'s `meta` plan are deep-equal / byte-equal to the rules-only path, and no request is built.
   - `ai_read.never_alters_geometry`: applying every proposal of every recorded response (accept all) leaves every polygon, segment, point, door, link, stop, level, target, fixture, obstacle and entrance deep-equal; the geometry-path, unknown-id and out-of-range proposals are dropped with `AI_PROPOSAL_REJECTED`; the malformed response gives one review note and no proposal.
@@ -1731,6 +1791,11 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
   - Sim-core: `src/plan/{schema,loader}.ts` (`core`, `E_CORE`), a core mask beside `plan/access.ts`, read by `actor/route.ts`, `actor/verticalChoice.ts`, `events/{planned,destination}.ts` and `population/public.ts` (`entrancesReaching`).
   - UI: `import/native/review.ts` (prefill, `CORE_NO_GRADE`).
   - Process as for public space; separate gate-author commit allowed.
+- **Amendment, open edges** (owner 2026-11-05; §11.8 W10; draft).
+  - Bridge: `assembly.py` (open runs beside `verified_open_boundaries`, `building:` path only), `arrivals.py` (W10 entrances join the equal split).
+  - UI: `import/native/review.ts` (listing, evidence, removal, W8 re-check order).
+  - Sim-core: none.
+  - Process: owner spec OK → gate-author commit of the four §13 "Open edges" lines, fixtures and pre-amendment pins → build → fresh gate-run, after the W6–W8 build (the review and reach lines assert W7 / W8 behaviour) → live Snowdon re-run.
 
 **Scope addition, AI read** (owner 2026-11-04; §11.9; separate spec OK): `ui/src/import/ai/{request,parse,proposals,freeze}.ts`, the review's proposal layer, and the bridge endpoint if AI1 is answered "local bridge". No sim-core change. Process as above with the §13 "AI read" block.
 
@@ -1814,6 +1879,15 @@ Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one o
     - grade rooms are never restricted;
     - egress ignores `core`;
     - `CORE_NO_GRADE` blocks the run, with no silent fallback.
+- **Open edges amendment (owner 2026-11-05, "the yellow part is outdoor … so no walls here"; §11.8 W10): draft, awaiting owner spec OK.**
+  - Owner questions WB29–WB35. Four new §13 lines.
+  - Assumptions:
+    - an open edge is a one-owner room-separation line on a recognised outdoor room on a grade level, clear of captured walls, columns, curtain panels, mullions and railings;
+    - it is carried by a stated `opening` threshold + `street` entrance, so no contract, loader or hash change;
+    - no floor-support test (Snowdon's datum mismatch);
+    - equal share per entrance;
+    - `building:` mode only.
+  - W6–W8 Snowdon references to S11B as a street door are corrected by reference in W10 (after `8f38b3a`).
 
 - **Brief vs diagram conflicts, brief chosen**: (a) `02-build-process.mermaid` P5 still lists "chance encounters / person-hour" as a deliverable — spec demotes it to secondary (brief §5); (b) `fixtures/plans/README.md` states corridor-pinch throughput 0.8–1.2 p/s — spec uses 2.0–2.25 (brief §5 gate revisions); (c) appendix contract 1 has access classes `public/staff/private` — spec uses the brief's four classes `public · occupant · invited · staff`; P3 gate "visitor never enters private" is read as "rooms with access occupant or staff, without invitation"; (d) `CLAUDE.md` elevator "interval/2" → spec uses 0.5–0.6 × interval, default 0.55 (brief §5); (e) review-log loop 2 #20 stair 0.6–0.8 m/s → 0.48 (brief §5).
 - **Settled by the Architect (assumptions)**: §15 items 1–3; `record_every_steps` 5; density grid 1.0 m over a 3 × 3 block; snapshot tick at minute 07:30; `travel_s_per_level` 1.5 s; elevator interval 25 s office / 60 s residential; `p_recruit` 0 (v1) / 0.10 (v2); `impaired_share` 0; `other` tag, `waiting-area` zone tag; auto-target lattice offset 0.6 m; default queue strip 1.0 × 6 m; dwell-per-visit and intermediate-trip values marked A in §2.1; mixed-use entrance shares 0.6 / 0.3 / 0.1; transient-room sanity band ± 50 %; reception peak queue k = 3 (retired 2026-10-17, see §13 P4); "interacting" = stationary pair in any encounter kind.
