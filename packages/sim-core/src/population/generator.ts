@@ -13,7 +13,7 @@ import { anchorPopulation, density, expectedOccupancy, isAnchor, isOfficeAnchor,
 import { fraction } from './schedules';
 import { clockToSim, hourToSim, resolveScenario, type Scenario } from './scenario';
 import { generateResidential, type ResidentialReport } from './residential';
-import { generatePublic } from './public';
+import { entrancesReaching, generatePublic } from './public';
 
 export const VISIT_DWELL_S = 1800; // A: a visitor stands at the host's desk for 30 min
 const PERCH_CLEAR_M = 0.6; // A: a perch point keeps this distance from every target and obstacle
@@ -38,6 +38,8 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   for (const [i, n] of office.pop) pop[i] = n;
   const present = hours.map((h) => allocate(anchors.map((r, i) => (office.pop.has(i) ? (pop[i] * fraction(config, r.tag, h)) / office.sMax : Math.min(pop[i], expectedOccupancy(r, config, h)))), pop));
 
+  const reachMemo = new Map<string, Set<string>>();
+  const reachOf = (r: Room) => reachMemo.get(r.id) ?? reachMemo.set(r.id, entrancesReaching(plan, r)).get(r.id)!;
   const actors: ScriptedActor[] = [];
   anchors.forEach((r, ri) => {
     const targets = plan.targets.filter((t) => t.room === r.id && t.assignment === 'assigned').concat(plan.targets.filter((t) => t.room === r.id && t.assignment !== 'assigned'));
@@ -51,7 +53,7 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
       const { arrive_s, agenda, depart } = buildAgenda(office ? '' : targets[i % targets.length].id, sched, hours, config, arr);
       // Never present in the window (rank ≥ max presence): still part of the population P, arrives after the run ends.
       actors.push({
-        role: 'occupant', arrive_s: agenda.length ? arrive_s : windowLen + config.run.dt_s, entrance: drawEntrance(sc, arr), agenda, depart, anchor: r.id,
+        role: 'occupant', arrive_s: agenda.length ? arrive_s : windowLen + config.run.dt_s, entrance: drawEntrance(sc, arr, reachOf(r)), agenda, depart, anchor: r.id,
         impaired: gen.float() < occ.mobility.impaired_share, access: r.tag === 'unit' ? 'invited' : occ.access,
       });
     }
@@ -419,10 +421,13 @@ export function presentAt(a: ScriptedActor, t: number): boolean {
   return false;
 }
 
-function drawEntrance(sc: Scenario, arr: Xoshiro128): string {
-  let u = arr.float();
-  for (const { entrance, share } of sc.shares) { u -= share; if (u < 0) return entrance.id; }
-  return sc.shares[sc.shares.length - 1].entrance.id;
+function drawEntrance(sc: Scenario, arr: Xoshiro128, ok?: Set<string>): string {
+  // PROTOTYPE (not spec): renormalise over the entrances that reach the anchor; identical draw when every entrance reaches it.
+  const narrow = !!ok && sc.shares.some((s) => ok.has(s.entrance.id) && s.share > 0) && sc.shares.some((s) => !ok.has(s.entrance.id));
+  const shares = narrow ? sc.shares.filter((s) => ok!.has(s.entrance.id)) : sc.shares;
+  let u = narrow ? arr.float() * shares.reduce((t, s) => t + s.share, 0) : arr.float();
+  for (const { entrance, share } of shares) { u -= share; if (u < 0) return entrance.id; }
+  return shares[shares.length - 1].entrance.id;
 }
 
 function publicPoint(plan: Plan): Goal | null {
