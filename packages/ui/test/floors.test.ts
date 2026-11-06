@@ -2,7 +2,7 @@
 // with no split levels draw exactly as before (the same plan object, one floor per level).
 import { describe, expect, it } from 'vitest';
 import type { Plan } from '@behavior-sim/sim-core';
-import { floorGroups, floorIndexOf, floorNameOf, floorPlan, floorsOf } from '../src/view/floors';
+import { floorGroups, floorIndexOf, floorNameOf, floorPlan, floorsOf, levelAtPoint, pairedFloors } from '../src/view/floors';
 
 const sq = (x: number): [number, number][] => [[x, 0], [x + 4, 0], [x + 4, 4], [x, 4]];
 const room = (id: string, level: string, x: number) => ({ id, level, polygon: sq(x), tag: 'office', name: id, area_m2: 16, capacity: 0, is_circulation: false });
@@ -56,6 +56,21 @@ describe('floors', () => {
     expect(fp.levels).toBe(p.levels);
     expect(floorPlan(p, ['a', 'b', 'c'])).toBe(fp); // cached: stable for React deps
     expect(JSON.stringify(p)).toBe(before);
+  });
+
+  it('Compare pairs a non-split plan by level id as before, a split floor by name with the union of members', () => {
+    const a = plain(), b = { ...plain(), levels: [{ id: 'x', name: 'Ground (B)' }, { id: 'y', name: 'Upper' }] } as unknown as Plan;
+    expect(pairedFloors([a, b]).map((f) => [f.key, f.members])).toEqual([['x', ['x']], ['y', ['y']]]);
+    const s = split(), one = { ...plain(), levels: [{ id: 'a', name: 'L1 - Block 35 · New Construction' }] } as unknown as Plan;
+    expect(pairedFloors([s, one]).map((f) => [f.key, f.name, f.members])).toEqual([['L1', 'L1', ['a', 'b', 'c']], ['d', 'L3', ['d']], ['a', 'L1 - Block 35', ['a']]]);
+  });
+
+  it('an edit on a split floor goes to the member whose own room holds the point', () => {
+    const p = split();
+    expect(levelAtPoint(p, ['a', 'b', 'c'], [12, 2])).toBe('b'); // rb (own, level b) wins over rb@a (context on a)
+    expect(levelAtPoint(p, ['a', 'b', 'c'], [22, 2])).toBe('c');
+    expect(levelAtPoint(p, ['a', 'b', 'c'], [99, 99])).toBe('a');
+    expect(levelAtPoint(p, ['d'], [12, 2])).toBe('d');
   });
 
   it('floorsOf (quiet Plan tab) relabels the members to the first member level', () => {
