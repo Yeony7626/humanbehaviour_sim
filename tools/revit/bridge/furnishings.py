@@ -87,8 +87,20 @@ def import_furnishings(source,level,phase,plan):
             result['provenance'].append(proof)
         except (ValueError,TypeError,KeyError,GEOSException) as error:
             result['diagnostics'].append(diagnostic('NATIVE_FURNITURE_GEOMETRY_UNVERIFIED','Native furniture retained in inventory but no footprint/target imported: '+str(error),[identifier]))
-    support=unary_union([Polygon([[p[0],p[1]] for p in triangle]) for geometry in source.get('groundGeometry',[]) if geometry.get('phaseId')==phase['id']
-        for surface in geometry.get('surfaces',[]) for triangle in surface.get('triangles',[]) if all(abs(p[2]-elevation)<=.05 for p in triangle)])
+    def support_at(datum):
+        return unary_union([Polygon([[p[0],p[1]] for p in triangle]) for geometry in source.get('groundGeometry',[]) if geometry.get('phaseId')==phase['id']
+            for surface in geometry.get('surfaces',[]) for triangle in surface.get('triangles',[]) if all(abs(p[2]-datum)<=.05 for p in triangle)])
+    support=support_at(elevation)
+    # Spec §11.8 W8 "Seats on the room's own floor" (amendment (e), 2026-11-06): a disk owned by a room whose walking-surface
+    # audit row is not `supported` and has a top is tested against the triangles at that top (the room's own floor datum).
+    audit={row['roomId']:row for row in (plan.get('native_source') or {}).get('walkingSurfaceAudit',[]) if isinstance(row,dict) and row.get('roomId')}
+    supports={}
+    def room_support(rid):
+        row=audit.get(rid)
+        if not row or row.get('status')=='supported' or not row.get('topElevations_m'):return support
+        top=max(row['topElevations_m'])
+        if top not in supports:supports[top]=support_at(top)
+        return supports[top]
     blocked=[Polygon(o['polygon']) for o in [*plan['obstacles'],*result['obstacles']] if o.get('polygon') and o.get('walk')!='passable']
     failed=failed_material_regions(source,level['id'],phase['id'])
     if failed is None:return result
@@ -110,7 +122,7 @@ def import_furnishings(source,level,phase,plan):
         family=row.get('family') or ''
         kind='seat' if re.search(r'\bchair\b',family,re.I) else 'counter' if row.get('category')=='OST_Casework' and re.search(r'\bcounter\b',family,re.I) else None
         heading=proof['heading_deg'];anchor=row.get('point')
-        if kind is None or heading is None or not anchor or support.is_empty:continue
+        if kind is None or heading is None or not anchor:continue
         angle=math.radians(heading);center=shape.representative_point()
         # Source-facing side first, then the opposite side. These are editable
         # approach assumptions and never presented as native seat/service poses.
@@ -123,7 +135,7 @@ def import_furnishings(source,level,phase,plan):
             distance=max(math.hypot(x-center.x,y-center.y) for line in lines for x,y in line.coords)+.35
             point=[round(center.x+direction[0]*distance,8),round(center.y+direction[1]*distance,8)]
             disk=Point(point).buffer(.2);owners=[rid for rid,p in rooms.items() if p.covers(disk)]
-            if len(owners)!=1 or not support.buffer(1e-6).covers(disk) or blocked.intersects(disk):continue
+            if len(owners)!=1 or not room_support(owners[0]).buffer(1e-6).covers(disk) or blocked.intersects(disk):continue
             target_id='revit-approach-'+identifier
             result['targets'].append({'id':target_id,'level':plan_level,'point':point,'room':owners[0],'type':kind,'assignment':'shared','heading_deg':(heading+180)%360})
             proof.update(targetId=target_id,approachPoint=point,targetType=kind)
