@@ -34,7 +34,8 @@ def selections(source, building=False):
                     if loops is None:
                         lines = [LineString([(round(p[0],6),round(p[1],6)) for p in segment]) for segment in section['segments']]
                         polygons, cuts, dangles, invalid = polygonize_full(unary_union(lines))
-                        shapes = sorted(polygons.geoms,key=lambda p:-p.area)
+                        # Zero-area slivers of the section linework (Snowdon Green Roof R100) are below the review's 0.001 m² minimum.
+                        shapes = sorted((p for p in polygons.geoms if p.area >= 1e-3),key=lambda p:-p.area)
                         if not shapes or any(not item.is_empty for item in (cuts,dangles,invalid)):
                             rooms.append({**room,'loops':[], 'sectionError':'Incomplete or invalid native room section linework'})
                             continue
