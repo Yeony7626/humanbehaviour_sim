@@ -10,6 +10,7 @@ import { fmt } from '../charts/format';
 import { ConfidenceChip } from '../app/ConfidenceChip';
 import { fitView, levelBox } from '../view/transform';
 import { floorGroups, floorPlan } from '../view/floors';
+import { levelName } from '../app/names';
 import { PLAN, RAMPS } from '../view/theme';
 import { drawScaleBar } from '../layers/design';
 import { drawElevation, drawGazeE, drawGazeG } from '../layers/gaze';
@@ -187,7 +188,7 @@ export function GazeRail({ run, out, plan, levels, runSetSeeds, onFocus }: { run
         {run.restored && out && <p className="sub">Restored from an earlier session (same plan, settings and build): not simulated again.</p>}
         {!out && <p className="muted">Not computed yet: press "Compute where people look" on the left.</p>}
         {shown.flatMap((l) => gazeFindings(l, plan)).map((f) => (
-          <p key={`${f.level}-${f.id}`} className="answerline"><b>{f.map} · {f.level} · Found:</b> {f.found}. <span className="arrow">→</span> <b>Change:</b> {f.change}. {f.point && onFocus && <button className="ghost inline" onClick={() => onFocus(f)}>show</button>}</p>
+          <p key={`${f.level}-${f.id}`} className="answerline"><b>{f.map} · {levelName(plan, f.level)} · Found:</b> {f.found}. <span className="arrow">→</span> <b>Change:</b> {f.change}. {f.point && onFocus && <button className="ghost inline" onClick={() => onFocus(f)}>show</button>}</p>
         ))}
         <p className="muted" data-testid="gaze-stage">{out ? `${gazeStageText(done.length, runSetSeeds.length || 1)} · ${done.length} simulated day${done.length > 1 ? 's' : ''} · ${shown.map((l) => `${l.id}: ${fmt(personHours(l), 0)} hours of people sampled`).join(' · ')} · two separate maps (G, E), never one score` : ''}</p>
       </section>

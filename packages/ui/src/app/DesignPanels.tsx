@@ -9,7 +9,7 @@ import { formatMeanCI } from '../charts/format';
 import { OVER_NOTE, overUtilised } from '../charts/MetricTiles';
 import { CATCH, catchLetter, coreGroupLines, coreGroups, MAX_TINTED, q2Radius, WALK_BINS_S, walkScaleFor, walkValues } from '../layers/design';
 import { RAMPS } from '../view/theme';
-import { displayName } from './names';
+import { displayName, levelName } from './names';
 import { clockOf, exitWords, perRun, pinLabel, PS, whyText, type Finding } from './design/findings';
 import { Glossed } from './Glossary';
 import { ConfidenceChip } from './ConfidenceChip';
@@ -177,7 +177,7 @@ export function QuestionPanel({ model, q, tier, waiting = WAITING }: { model: De
           return [l.level, `${fmt(l.exit_m!.mean, 1)} m`, `${fmt(l.exit_m!.p90, 1)} m`, `${fmt(l.exit_m!.max, 1)} m`, <span className={o45 ? 'flag' : ''}>{o45}{o45 ? ' ⚠' : ' ✓'}</span>, over(THRESHOLDS.egress_travel_m.value)]; })} />}
       {/* Levels without desks rank every dwell place (spec §11, step 1): one row per level, then each place. */}
       {q === 1 && (model.static.places ?? []).some((p) => p.exit) && <Table head={['level · dwell place (no desks on the level)', `to ${exitWords(model.plan)}`, 'via', `over ${THRESHOLDS.egress_travel_m_sprinklered.value} m`]}
-        rows={(model.static.places ?? []).filter((p) => p.exit).sort((a, b) => b.exit!.m - a.exit!.m).map((p) => [`${p.level} · ${p.target} (${p.type})`, `${fmt(p.exit!.m, 1)} m`, `${p.exit!.ref} · ${p.exit!.door}`, p.exit!.m > THRESHOLDS.egress_travel_m_sprinklered.value ? <span className="flag">over ⚠</span> : '✓'])} />}
+        rows={(model.static.places ?? []).filter((p) => p.exit).sort((a, b) => b.exit!.m - a.exit!.m).map((p) => [`${levelName(model.plan, p.level)} · ${p.target} (${p.type})`, `${fmt(p.exit!.m, 1)} m`, `${p.exit!.ref} · ${p.exit!.door}`, p.exit!.m > THRESHOLDS.egress_travel_m_sprinklered.value ? <span className="flag">over ⚠</span> : '✓'])} />}
       {q === 1 && model.static.core.levels.some((l) => l.exit_m?.n) && <p className="sub">Travel distance = walk-grid route from each desk (each dwell place on a level without desks) to the nearest exit — a door of an exit stair, or a street exit (an entrance with exit on, the default for a street entrance) — compared with NBC / VBBL 3.4.2.5: {THRESHOLDS.egress_travel_m_sprinklered.value} m in a sprinklered building (the verdict; sprinklered assumed) and {THRESHOLDS.egress_travel_m.value} m without. Desks over the limit are ringed on the plan.</p>}
       {q === 2 && geo && <p className="muted waitingsim">Queues and time held in a crowd: {waiting}.</p>}
       {q === 2 && !geo && (model.elements.length

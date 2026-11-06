@@ -5,7 +5,7 @@
 import { deskZones, SECTORS, type Plan, type Pt } from '@behavior-sim/sim-core';
 import { doorGeom, smoothedRoutes, type MovementShow } from '../../layers/movement';
 import { fmt } from '../../charts/format';
-import { displayName } from '../names';
+import { displayName, levelName } from '../names';
 import type { FlowView } from './model';
 
 export interface Link { n: number; level: string; li: number; j: number; p: Pt }
@@ -71,14 +71,14 @@ export function doorNear(plan: Plan, level: string, p: Pt, within = 2.5): { id: 
 export function linkName(plan: Plan, level: string, p: Pt): string {
   const door = doorNear(plan, level, p);
   const room = plan.rooms.find((r) => r.level === level && inPoly(r.polygon, p));
-  const tag = plan.levels.length > 1 ? ` (${level})` : '';
+  const tag = plan.levels.length > 1 ? ` (${levelName(plan, level)})` : '';
   if (door) {
     const what = door.open ? `open edge ${door.code} (${door.between})` : `door ${door.code} (${door.between})`;
     if (room?.is_circulation || !room) return `corridor at ${what}${tag}`;
     return room.id === door.roomId && door.between === door.name ? `${displayName(room)} at its door ${door.code}${tag}` : `${what}${tag}`;
   }
   if (room) return room.is_circulation ? `corridor (${displayName(room)})${tag}` : `${displayName(room)}${tag}`;
-  return `${level} (outside the rooms)`;
+  return `${levelName(plan, level)} (outside the rooms)`;
 }
 
 /** What sets the line scale top (R3-FIX4a; lines only since R4-FIX4b): "line: corridor at door D-17 (…)". */
@@ -111,7 +111,7 @@ function spaceAt(plan: Plan, level: string, p: Pt): Plan['rooms'][number] | unde
  *  corridor to Men's WC", "the walk through Open Plan (east wing, north)"; never a door code. */
 export function corridorName(plan: Plan, level: string, p: Pt, route: readonly Pt[]): { name: string; rooms: string[] } {
   const room = plan.rooms.find((r) => r.level === level && inPolyPt(r.polygon, p[0], p[1]));
-  const tag = plan.levels.length > 1 ? ` (${level})` : '';
+  const tag = plan.levels.length > 1 ? ` (${levelName(plan, level)})` : '';
   if (room && !room.is_circulation) return { name: `the walk through ${displayName(room)}${tag}`, rooms: [room.id] };
   const ends = route.length > 1 ? [route[0], route[route.length - 1]] : [];
   const sp = [...new Map(ends.map((e) => spaceAt(plan, level, e)).filter((r): r is Plan['rooms'][number] => !!r).map((r) => [r.id, r])).values()];

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Plan, RunRecord } from '@behavior-sim/sim-core';
 import { INK, RAMPS } from '../view/theme';
 import { ChartFrame, FONT, fmt, linear, niceTicks, useWidth } from './core';
-import { displayName } from '../app/names';
+import { displayName, levelName } from '../app/names';
 
 const MEASURES = {
   mean_occupancy: { label: 'mean occupancy', unit: 'people', get: (s: Row) => s.mean_occupancy },
@@ -54,5 +54,5 @@ export function roomLabel(plan: Plan, id: string): string {
   const r = plan.rooms.find((x) => x.id === id);
   if (!r) return id;
   const name = displayName(r);
-  return plan.rooms.filter((x) => displayName(x) === name).length > 1 ? `${name} · ${r.level}` : name;
+  return plan.rooms.filter((x) => displayName(x) === name).length > 1 ? `${name} · ${levelName(plan, r.level)}` : name;
 }

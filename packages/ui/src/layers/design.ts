@@ -13,7 +13,7 @@ import { CATCH_GREYS, HALO, INK, luminance, OVER, PLAN, RAMPS, rgb, rampAt, SELE
 import { toScreen, type View } from '../view/transform';
 import { fmt } from '../charts/core';
 import { THRESHOLDS } from '../app/design/thresholds';
-import { carName, deskName, displayName, roomName, verticalName } from '../app/names';
+import { carName, deskName, displayName, levelName, roomName, verticalName } from '../app/names';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -529,7 +529,7 @@ export function encCellLines(m: DesignModel, c: DesignModel['enc'][number], kind
   const room = m.plan.rooms.find((r) => r.level === c.level && inPolyPt(r.polygon, c.x0 + ENC_CELL_M / 2, c.y0 + ENC_CELL_M / 2));
   const per = aRun(m.config), n = m.n > 1 ? ` (mean of ${m.n} seeds)` : '';
   const head = kinds === 'pc' ? `This 1 m spot: ${fmt(c.planned + c.chance, 1)} encounters ${per} (planned ${fmt(c.planned, 1)}, chance ${fmt(c.chance, 1)})` : `This 1 m spot: ${fmt(c.copresence, 1)} sitting-near encounters ${per}`;
-  return [head, `${room ? roomName(m.plan, room.id) : c.level}${n}`];
+  return [head, `${room ? roomName(m.plan, room.id) : levelName(m.plan, c.level)}${n}`];
 }
 function inPolyPt(p: readonly (readonly [number, number])[], x: number, y: number): boolean {
   let c = false;

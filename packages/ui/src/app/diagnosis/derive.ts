@@ -35,7 +35,7 @@ import { THRESHOLDS as T, liftInterval, material } from '../design/thresholds';
 import { statOf } from '../design/stats';
 import { rowVerdict, type Row } from '../../ab/scorecard';
 import { ASSUMPTIONS, type RowRobustness } from '../../ab/robustness';
-import { displayName, roomName } from '../names';
+import { displayName, levelName, roomName } from '../names';
 import { residentialProblems } from './residential';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -432,7 +432,7 @@ export function diagnose(input: DiagInput): Diagnosis {
     const oc = om ? statOf(om.static.core.rows.filter((r) => r.core).map((r) => r.core!.s)).mean : NaN;
     out.push(base({ id: `core-${lv.level}`, kind: 'core', findings: [f.id], title: `${cap(zone)} ${/ and /.test(zone) ? 'are' : 'is'} farthest from a stair or lift`,
       tag: 'Far from a stair', short: `${zone} ${/ and /.test(zone) ? 'are' : 'is'} far from a stair or lift`,
-      where: `${group.length} ${plural(group.length, one, noun)} in ${zone} (shaded)${m.plan.levels.length > 1 ? ` on ${lv.level}` : ''}`,
+      where: `${group.length} ${plural(group.length, one, noun)} in ${zone} (shaded)${m.plan.levels.length > 1 ? ` on ${levelName(m.plan, lv.level)}` : ''}`,
       why: `About **${fx(g)} s** to the nearest stair or lift, against **${fx(avg)} s** on average.${codeOk ? ` A comfort cost, not a code one: the farthest ${one} is **${fx(eg!.max, 1)} m** from ${exitWords(m.plan)}.` : ''}`,
       people: group.length, perPerson_s: dt, score: dt * group.length, code: false, rankBasis: `${fx(coreWalks, 2)} walks a day through a stair or lift: ${core.source}`,
       bench: [...(eg ? [codeLine(eg.over.length > 0)] : []), `Floor average: ${fx(avg)} s`, ...(om ? [`${other!.name}: ${fx(oc)} s average${oeg ? `, farthest exit ${fx(oeg.max, 1)} m` : ''}`] : [])],

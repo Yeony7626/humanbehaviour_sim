@@ -15,7 +15,7 @@ import { cardWording, stageLabel, type Instability } from '../../fidelity/wordin
 import { meterOf } from '../../fidelity/meter';
 import { MeterChip, StageLabel, UnstableFlag } from '../../fidelity/FidelityChips';
 import { hasEmptyPopulation } from './population';
-import { floorGroups } from '../../view/floors';
+import { floorGroups, floorNameOf } from '../../view/floors';
 
 /** Stage of the numbers shown (fidelity dial, §11.6): k simulated days of the level's target. */
 export interface DiagStage { k: number; target: number }
@@ -80,7 +80,7 @@ export function ProblemCard({ p, selected, onSelect, onFocus, onTest, start_s, d
   const [move, ...otherMoves] = p.moves;
   return (
     <article className={`dcard${selected ? ' sel' : ''}`} data-rank={p.rank} data-testid={`diag-card-${p.rank}`} aria-label={`Problem ${p.rank}: ${p.title}`}>
-      <p className="finding-location"><span className="location-mark" aria-hidden="true" />{p.tag} · {p.level}</p>
+      <p className="finding-location"><span className="location-mark" aria-hidden="true" />{p.tag} · {plan ? floorNameOf(plan, p.level) : p.level}</p>
       <h3 className="move-title">{move?.title ?? 'Inspect this part of the plan'}</h3>
       {move?.effect && <p className="move-effect">{move.effect}</p>}
       <button className="study" onClick={() => (onFocus ?? onSelect)(p.id)}>Show me the area <span aria-hidden="true">→</span></button>

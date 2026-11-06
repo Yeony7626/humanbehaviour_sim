@@ -12,7 +12,7 @@ import { queuesAt } from '../view/PlanRenderer';
 import type { RunSession } from './session';
 import type { FlowController } from './flow/controller';
 import type { FlowView } from './flow/model';
-import { roomName } from './names';
+import { levelName, roomName } from './names';
 import { QUESTIONS, type Question } from './design/model';
 import { elementName } from './design/model';
 import { busyText, doorNear, topZones } from './flow/links';
@@ -90,7 +90,7 @@ export function busiestSpots(plan: Plan, v: FlowView, cfg: RunConfig, n = 5, k =
     const g = geo.get(id), door = plan.doors.find((x) => x.id === id);
     if (!g || !door || g.open || !(g.width > 0)) continue;
     const q = (d.ab.mean + d.ba.mean) / (k || 1) / 60 / g.width;
-    rows.push({ label: `${g.code}${plan.levels.length > 1 ? ` (${door.level})` : ''} · ${g.between} door`, value: q, los: flowLos(q, cfg), spot: { level: door.level, point: g.m, label: `door ${g.code} (${g.between})`, door: id, pts: [g.m] } });
+    rows.push({ label: `${g.code}${plan.levels.length > 1 ? ` (${levelName(plan, door.level)})` : ''} · ${g.between} door`, value: q, los: flowLos(q, cfg), spot: { level: door.level, point: g.m, label: `door ${g.code} (${g.between})`, door: id, pts: [g.m] } });
   }
   for (const L of v.levels) {
     const rooms = plan.rooms.filter((r) => r.level === L.id && r.is_circulation);
@@ -104,7 +104,7 @@ export function busiestSpots(plan: Plan, v: FlowView, cfg: RunConfig, n = 5, k =
       if (!room) continue;
       const q = s / (k || 1) / 60 / L.cell;
       // A corridor cell is named by its room and the door it is next to, never by a door code (R5-FIX5).
-      const near = doorNear(plan, L.id, p), name = `${displayName(room)}${near ? ` near the ${near.between} door` : ''}${plan.levels.length > 1 ? ` (${L.id})` : ''}`;
+      const near = doorNear(plan, L.id, p), name = `${displayName(room)}${near ? ` near the ${near.between} door` : ''}${plan.levels.length > 1 ? ` (${levelName(plan, L.id)})` : ''}`;
       rows.push({ label: `${name} (2 m cell)`, value: q, los: flowLos(q, cfg), spot: { level: L.id, point: p, label: name, pts: [p] } });
     }
   }

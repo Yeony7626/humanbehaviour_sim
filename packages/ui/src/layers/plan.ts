@@ -24,6 +24,9 @@ export interface LabelOpts {
   /** Round 5 (R5-FIX7), plan views only (never the render-gate page): after the full name and the code, the short tag
    *  (MTG, CONF, RECEP, COPY, OPEN, PO), then a numbered 12 px key circle listed in the "Rooms" key strip. */
   keyTiers?: boolean;
+  /** Vertical-link stops by their short tag only (a lift car "A1"; a stair is named by its room), never the raw link id
+   *  (owner 2026-11-06: no Revit ids on the What-if maps); implied by `keyTiers`. */
+  stopTags?: boolean;
   /** Rooms that must carry a label or a key number (named by a callout, pin, Answer line or ring; priority Infinity):
    *  placed first, they ignore the desk dots and draw over them on the halo. */
   must?: ReadonlySet<string>;
@@ -526,7 +529,7 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
   // views a lift car reads "A1" (never "el-a1"); a stair is named by its room (R5-FIX7).
   ctx.font = `10px ${FONT}`; ctx.textAlign = 'left';
   for (const [id0, x, y] of stops) {
-    const id = lo.keyTiers ? stopTag(plan, id0) : id0;
+    const id = lo.keyTiers || lo.stopTags ? stopTag(plan, id0) : id0;
     if (!id) continue;
     const w = ctx.measureText(id).width + 2, rect: Rect = [x + 7, y - 6, x + 7 + w, y + 6];
     if (placed.some((p) => hit(p, rect))) continue;

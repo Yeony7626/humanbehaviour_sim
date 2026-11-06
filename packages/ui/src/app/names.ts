@@ -1,9 +1,26 @@
 // Display names (P6 visual review round 2, R2F10b/d): one name per room, used by the plan labels, findings, ribbons,
 // door callouts and popovers; plain-language room lists grouped into zones, and plain side / direction words.
 import type { Plan, Room } from '@behavior-sim/sim-core';
+import { floorNameOf } from '../view/floors';
 
 /** The label as drawn, without "Proposed" (the raw source of every name below). */
-export const rawLabel = (r: Pick<Room, 'id' | 'label'>) => (r.label ?? r.id).replace(/^Proposed\s+/i, '').trim();
+export const rawLabel = (r: Pick<Room, 'id' | 'label'>) => (r.label ?? idName(r.id)).replace(/^Proposed\s+/i, '').trim();
+
+/** A level as named in finding and table text: a level id carrying a source GUID (a Revit import) reads as its short
+ *  floor name ("L1", "Parking"; owner 2026-11-06, no raw ids as text); a hand-written id ("L00") is kept as it is, so the
+ *  pinned diagnosis texts of the fixture plans (P6 gates) do not move. */
+export const levelName = (plan: Plan, level: string): string => (GUID.test(level) ? floorNameOf(plan, level) : level);
+
+/** A source GUID in an id ("stair-96412cdb-0c3a-…", a Revit element or level id). */
+const GUID = /[0-9a-f]{8}-[0-9a-f]{4}-/i;
+/** Name of an unlabelled room from its id (owner 2026-11-06, no raw Revit ids as text): an id carrying a source GUID
+ *  reads as its leading words ("stair-96412cdb-…" → "Stair", "Room" when none); any other id is kept as it is. */
+export function idName(id: string): string {
+  const m = GUID.exec(id);
+  if (!m) return id;
+  const head = id.slice(0, m.index).replace(/[-_:@\s]+/g, ' ').trim();
+  return head ? head[0].toUpperCase() + head.slice(1) : 'Room';
+}
 
 /** Short tag of a room kind in a code ("PO-EN-N4"): only rooms that carry a number code get one. */
 const KIND_CODE: [RegExp, string][] = [

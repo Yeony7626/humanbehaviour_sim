@@ -108,7 +108,7 @@ function SideCanvas({ plan, levelIds, ls, map, scale, delta, w, h, ctl, editable
     if (editable && drag?.kind === 'edge') { const t = edgeReadout(ctl, drag); ctx.font = '600 12px system-ui, sans-serif'; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(8, 8, tw + 12, 20); ctx.fillStyle = '#1f3d5c'; ctx.fillText(t, 14, 22); }
     // Room names on both maps (R7c) and the ring of a table row (R7b).
     const named = multi ? floorPlan(plan, levelIds) : plan;
-    for (const id of levelIds) drawPlanLabels(ctx, view, named, id, { halo: true });
+    for (const id of levelIds) drawPlanLabels(ctx, view, named, id, { halo: true, stopTags: true });
     for (const id of levelIds) drawFocusRing(ctx, view, id, focus, pulse);
   });
   const at = (e: React.PointerEvent): [number, number] => { const r = cv.current!.getBoundingClientRect(); const p = toWorld(view, e.clientX - r.left, e.clientY - r.top); return [p[0], p[1]]; };
@@ -228,7 +228,7 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
           <button role="radio" aria-checked={m === 'E'} className={m === 'E' ? 'on' : ''} onClick={() => { setPicked(true); setMap('E'); }} title="who is seen by passers: desks, offices, meeting rooms, lounge cells">E · who is seen</button>
           <button role="radio" aria-checked={m === 'dG'} className={m === 'dG' ? 'on' : ''} disabled={!delta} onClick={() => { setPicked(true); setMap('dG'); }} title={delta ? 'Variant − Base on the floor: the element\'s effect alone (same walks)' : undefined}>Difference (Variant − Base){!delta && <span className="why"> ({!ctl.variant.edits.length ? 'make an edit first' : tier1 ? 'when both sides are computed' : 'only for sight-only changes: this one moves people'})</span>}</button>
         </div>
-        <span className="muted">{ctl.ev.cls ? tierText(ctl.ev.cls) : 'variant does not apply'} · level {levelIds.length > 1 ? floorNameOf(ctl.base, levelId) : levelId}</span>
+        <span className="muted">{ctl.ev.cls ? tierText(ctl.ev.cls) : 'variant does not apply'} · {floorNameOf(ctl.base, levelId)}</span>
       </div>
       {st.phase === 'running' && <div className="gazeprogress" role="status"><span>Base: where people look, simulated day {st.running}: {Math.round(100 * st.progress)} %</span><progress max={100} value={Math.round(100 * st.progress)} /></div>}
       {r?.phase === 'running' && <div className="gazeprogress" role="status"><span>Variant: {r.message}</span></div>}

@@ -3,7 +3,8 @@
 .app:has(> .quiet) { display: flex; flex-direction: column; height: 100vh; }
 .quiet {
   --q-ink: #2b2f2a; --q-ink2: #7a7f74; --q-paper: #fbfaf7; --q-line: #e4e2db; --q-ochre: #c28a3a; --q-pencil: #5d6470;
-  flex: 1 1 auto; min-height: 560px; display: grid; grid-template-rows: 46px minmax(0, 1fr) auto;
+  flex: 1 1 auto; min-height: 560px; display: grid; grid-template-rows: minmax(46px, auto) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr); min-width: 0; /* never wider than its column (narrow panes, 2026-11-06) */
   background: var(--q-paper); color: var(--q-ink); font-size: 14px;
 }
 .app .quiet button { min-height: 0; }
@@ -12,14 +13,17 @@
 .quiet .sub { color: var(--q-ink2); font-size: 12px; }
 .quiet .fine { color: var(--q-ink2); font-size: 11px; margin: 8px 0 0; }
 
-.qbar { display: flex; align-items: center; gap: 14px; padding: 0 22px; border-bottom: 1px solid var(--q-line); font-size: 13px; color: var(--q-ink2); min-width: 0; }
-.qbar b { color: var(--q-ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 22px; border-bottom: 1px solid var(--q-line); font-size: 13px; color: var(--q-ink2); min-width: 0; }
+/* A narrow pane wraps the bar onto more rows rather than squeezing its items (2026-11-06); only the title shortens. */
+.qbar > * { flex-shrink: 0; }
+.qbar .link { white-space: nowrap; }
+.qbar b { flex-shrink: 1; min-width: 6em; max-width: 100%; color: var(--q-ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qbar .sp { flex: 1; }
 .app .qbar .chip { border: 1px solid var(--q-line); border-radius: 14px; padding: 2px 10px; color: var(--q-ink); background: #fff; white-space: nowrap; font-size: 13px; }
 .qbar button.chip { cursor: pointer; }
 .qbar button.chip:disabled { color: var(--q-ink2); cursor: default; }
-.qlevels { display: inline-flex; gap: 4px; }
-.app .qlevels button { border: 0; background: none; color: var(--q-ink2); padding: 2px 8px; border-radius: 12px; cursor: pointer; font-size: 12px; }
+.qlevels { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.app .qlevels button { white-space: nowrap; border: 0; background: none; color: var(--q-ink2); padding: 2px 8px; border-radius: 12px; cursor: pointer; font-size: 12px; }
 .app .qlevels button.on { background: var(--q-ink); color: #fff; }
 
 .qstage { position: relative; overflow: hidden; }

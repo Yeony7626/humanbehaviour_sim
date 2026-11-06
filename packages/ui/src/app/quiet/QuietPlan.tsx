@@ -15,6 +15,7 @@ import { displayName, roomLabel } from '../names';
 import type { RunSession } from '../session';
 import { DayStories } from './DayStories';
 import { floorsOf } from './floors';
+import { streetFloorIndex } from '../../view/streetFloor';
 import { howLong, quietDay, roomAt, stayLevels, type RoomDay } from './derive';
 import { gazeTop, paintNames, paintOutline, paintQuietPlan } from './draw';
 import { pencilNotes, type Note } from './notes';
@@ -41,6 +42,8 @@ export interface QuietPlanProps {
   title: string;
   /** The A/B partner's short name, when the plan has one. */
   partner?: string;
+  /** Floor to open on (index in `floorsOf`): a floor the user chose elsewhere; default the street floor. */
+  floor?: number;
   gaze: GazeOutput | null;
   /** 0–1 while the gaze pass runs, else null. */
   gazeProgress: number | null;
@@ -99,7 +102,11 @@ export function QuietPlan(p: QuietPlanProps) {
   const day = cfg.scenario.day_type === 'weekday' ? WEEKDAY[cfg.scenario.weekday] ?? 'Weekday' : cfg.scenario.day_type === 'saturday' ? 'Saturday' : 'Sunday';
   const [layer, setLayer] = useState<QuietLayer>(p.layer ?? 'stay');
   useEffect(() => { if (p.layer) setLayer(p.layer); }, [p.layer]);
-  const [li, setLi] = useState(0);
+  // Opens on the street floor (owner 2026-11-06), or the floor the host says the user chose; a pick here is kept until
+  // another plan is shown.
+  const [li, setLi] = useState(() => p.floor ?? streetFloorIndex(plan));
+  const [liPlan, setLiPlan] = useState(plan);
+  if (liPlan !== plan) { setLiPlan(plan); setLi(p.floor ?? streetFloorIndex(plan)); }
   // Floors as drawn: split levels sharing a name (L1 - Block 35 / 37 / 43) are one floor (owner 2026-11-05).
   const floors = useMemo(() => floorsOf(plan), [plan]);
   const floor = floors[Math.min(li, floors.length - 1)], level = floor.level, fp = floor.plan;

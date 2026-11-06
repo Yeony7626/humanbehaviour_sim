@@ -8,7 +8,7 @@ import { fmt, fmtNum, formatMeanCI } from '../../charts/format';
 import { amenityLabel, CHIP_PITCH, designElements, PER_PH, heldZones, isWc, QUESTIONS, seatedTag, seatsOf, worstElement, type DesignElement, type DesignModel, type Question } from './model';
 import { statOf, type Stat } from './stats';
 import { liftInterval, material, Q4_INTERIM, Q4_VERDICT_BASIS, THRESHOLDS as T, type ThresholdKey } from './thresholds';
-import { carName, displayName, planSide, roomList, roomName, withType } from '../names';
+import { carName, displayName, levelName, planSide, roomList, roomName, withType } from '../names';
 
 // The lift-bank grouping lives with the element model (R5-FIX1); re-exported for the plan layers.
 export { GROUP_M, linkGroups, shortId, bankName } from './model';
@@ -180,7 +180,7 @@ export function findings(m: DesignModel): Finding[] {
     const g = group.reduce((s, r) => s + r.core!.s, 0) / group.length, gm = group.reduce((s, r) => s + r.core!.m, 0) / group.length;
     const ratio = g / mean, pin = deskPin(plan, lv.level, group);
     if (ratio >= T.core_far_ratio.value && g >= T.core_far_min_s.value) {
-      const where = `${zonesOf(plan, group.map((r) => r.room))}${m.plan.levels.length > 1 ? ` (${lv.level})` : ''}`;
+      const where = `${zonesOf(plan, group.map((r) => r.room))}${m.plan.levels.length > 1 ? ` (${levelName(m.plan, lv.level)})` : ''}`;
       // Template headline (R4-FIX2c): "<n> desks in <zone> and <zone> walk <t> s to the nearest stair or lift".
       out.push({ id: `core-far-${lv.level}`, q: 1, severity: ratio / T.core_far_ratio.value, certainty: 'geometry',
         text: `${group.length} ${nounN(group.length, noun)} in ${where} walk ${s1(g)} s (${s1(gm)} m) to the nearest stair or lift, ${fmt(ratio, 1)} times the floor average of ${s1(mean)} s.`,
@@ -194,7 +194,7 @@ export function findings(m: DesignModel): Finding[] {
       const cp = crossing.length ? deskPin(plan, lv.level, crossing) : meanPt(rows.map((r) => r.point));
       const coreAt = meanPt(rows.map((r) => plan.vertical_links.find((v) => v.id === r.core!.ref)?.stops.find((s) => s.level === lv.level)?.point ?? r.point));
       out.push({ id: `core-cross-${lv.level}`, q: 1, severity: lv.crosses_plate_share / T.plate_cross_share.value, certainty: 'geometry',
-        text: `${crossing.length} of ${rows.length} ${nounN(rows.length, noun)} on ${lv.level} (${pct(lv.crosses_plate_share)}) walk more than half the plate (over ${s1(lv.plate_len_m / 2)} m) to the nearest stair or lift, which sits at the ${sideOf(plan, lv.level, coreAt)}.`,
+        text: `${crossing.length} of ${rows.length} ${nounN(rows.length, noun)} on ${levelName(m.plan, lv.level)} (${pct(lv.crosses_plate_share)}) walk more than half the plate (over ${s1(lv.plate_len_m / 2)} m) to the nearest stair or lift, which sits at the ${sideOf(plan, lv.level, coreAt)}.`,
         found: `${crossing.length} of ${rows.length} ${nounN(rows.length, noun)} (${pct(lv.crosses_plate_share)}) walk more than half the plate, over ${s1(lv.plate_len_m / 2)} m, to the nearest stair or lift`,
         number: `${pct(lv.crosses_plate_share)} (from the drawing)`, pin: { level: lv.level, point: cp }, extent: crossing.map((r) => r.point), rooms: uniq(crossing.map((r) => r.room)),
         lever: `A central core, or a second stair at the ${sideOf(plan, lv.level, cp)}, would shorten these routes.`, thresholds: ['plate_cross', 'plate_cross_share'], evidence: 'ev-core',

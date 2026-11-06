@@ -28,7 +28,8 @@ import { computeVga, type VgaResult } from '../layers/syntaxOverlay';
 import { Timeline } from '../replay/Timeline';
 import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, type Legend, type PlanRenderer } from '../view/PlanRenderer';
 import { PlanView, type Focus } from '../view/PlanView';
-import { floorGroups, floorIndexOf, floorPlan } from '../view/floors';
+import { floorGroups, floorIndexOf, floorNameOf, floorPlan } from '../view/floors';
+import { streetFloorIndex } from '../view/streetFloor';
 import { isContextLevel } from '../view/residentialContext';
 import { ENCOUNTER_STYLE, LOS_COLOUR, RAMPS, STATE_GROUPS } from '../view/theme';
 import { fmt, hhmm } from '../charts/core';
@@ -402,6 +403,11 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const floors = plan ? floorGroups(plan) : [];
   const shownFloors = levelSel === 'all' ? floors : floors[levelSel] ? [floors[levelSel]] : floors;
   const levels = shownFloors.flatMap((f) => f.indices);
+  // The one floor of the single-floor views (Maps previews, What-if, the quiet plan) while "all levels" is chosen: the
+  // street floor, not the lowest level (owner 2026-11-06); a floor the user chose is kept.
+  const oneFloor = !plan ? undefined : levelSel === 'all' ? floors[streetFloorIndex(plan)] : shownFloors[0];
+  const oneFloorLevels = oneFloor?.indices ?? levels;
+  const pickedFloor = levelSel === 'all' ? undefined : levelSel;
   const allGround = !!plan && plan.levels.length > 1 && plan.levels.every((l) => l.kind === 'ground' || l.grade);
   // The 2D canvases: one per shown floor (a split floor composites its members on one view, each room drawn once);
   // an all-ground assembly keeps its composite of the shown levels as before.
@@ -525,7 +531,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   // Review floors (owner 2026-11-05, "Yes, all tabs"): the floor choice of the Plan tab; a split floor is one drawing.
   const diagFloors = diagSide ? floorGroups(diagSide.model.plan) : [];
   const findingLevel = diagSide ? floorIndexOf(diagSide.model.plan, diagProblems.find(x => x.id === diagSelId)?.level ?? '') : 0;
-  const shownDiagLevel = Math.min(Math.max(0, diagFloors.length - 1), diagLevel ?? Math.max(0, findingLevel));
+  const shownDiagLevel = Math.min(Math.max(0, diagFloors.length - 1), diagLevel ?? (findingLevel >= 0 ? findingLevel : diagSide ? streetFloorIndex(diagSide.model.plan) : 0));
   const diagHi = useMemo(() => highlightOf(diagProblems.find((x) => x.id === diagSelId)), [diagProblems, diagSelId]);
   // "Test this →" (owner 2026-10-22): an element move is placed in the What-if variant; any other move opens the What-if
   // with the tier-2 note. A move of the partner plan first opens that plan in Design review (cache restore), then applies.
@@ -859,7 +865,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       {tab === 'review' && session && plan && activePlace === 'read' && (
         <main className="run read" data-testid="read-place">
           <div className="readplan">
-            <QuietPlan session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
+            <QuietPlan session={session} floor={pickedFloor} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
               partner={pair ? otherName : undefined} onCompare={pair ? () => goPlace({ place: 'change', change: 'compare' }) : undefined}
               gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
               layer="off" notes showLayers={false} showCaveats={false} onNotes={setQuietNotes}
@@ -894,7 +900,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                   <PlanView key={`diag-${diagShown}-${session.client.runId}-${i}`} session={session} plan={more.length ? floorPlan(diagShown === 'other' ? diagSide.model.plan : session.plan, members) : diagShown === 'other' ? diagSide.model.plan : undefined} level={i}
                     compositeLevels={more.length ? [i, ...more] : undefined} label={more.length ? name : undefined} layers={{ ...effLayers, actors: false }} highlightRoom={null} vga={vga} version={vga.size}
                     height={570} design={overlay} focus={focus} fitKey={fitKey} onPick={(id) => { setDiagSel(id); setDiagLevel(null); }}
-                    title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, more.length ? name : diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
+                    title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, more.length ? name : floorNameOf(diagSide.model.plan, i), 'Plan diagnosis', diagSide.diag.seeds]} />
                 ))}</div>}<p className="muted small">Core locations follow the supplied plan. Stair treads are schematic; stair rise is not reconstructed.</p></>}
                 diagPlan={diagSide.model.plan}
                 onTest={testMove} onDetails={() => goPlace({ place: 'maps', map: null })} onWhatIf={() => goPlace({ place: 'change', change: 'draw' })}
@@ -923,10 +929,15 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       {/* Maps (owner 2026-11-03): the gallery, or the open map under a crumb back to it. */}
       {tab === 'review' && activePlace === 'maps' && (where.map === null && view === 'plan'
         ? <MapsGallery ready={simulated} gazeReady={!!gazeOut} usedBy={mapsUsedBy} onOpen={(m) => goPlace({ place: 'maps', map: m })}
-          preview={session ? (m) => <PlanView session={session} level={levels[0] ?? 0} layers={{ ...effLayers, ...MAP_PREVIEW[m] }} highlightRoom={null} vga={vga} version={vga.size} height={150} /> : undefined} />
+          preview={session && plan ? (m) => <>
+            <PlanView session={session} level={oneFloorLevels[0] ?? 0} compositeLevels={oneFloor && oneFloor.indices.length > 1 ? oneFloor.indices : undefined}
+              plan={oneFloor && oneFloor.indices.length > 1 ? floorPlan(plan, oneFloor.members) : undefined} label=""
+              layers={{ ...effLayers, ...MAP_PREVIEW[m] }} highlightRoom={null} vga={vga} version={vga.size} height={132} />
+            {floors.length > 1 && oneFloor && <small className="mapthumb-floor">{oneFloor.name}</small>}
+          </> : undefined} />
         : <div className="mapcrumb"><button className="ghost" onClick={() => goPlace({ place: 'maps', map: null })} data-testid="all-maps">← all maps</button><h2>{openMapTitle}</h2></div>)}
       {tab === 'review' && session && plan && activePlace === 'maps' && view === 'plan' && where.map !== null && (
-        <QuietPlan key={where.map} session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
+        <QuietPlan key={where.map} session={session} floor={pickedFloor} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
           gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
           layer={mapView(where.map).layer ?? 'off'} showLayers={false} openStory={mapView(where.map).story}
           onSee={(ts) => { void session.replay.seek(ts); goPlace({ place: 'maps', map: 'play' }); }}
@@ -995,7 +1006,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             {view === 'flow' && flowCtl && dim === '2d' && <FlowClock c={flowCtl} start_s={start_s} />}
             {/* The focus chip on every tab whenever the 2D view is not at fit (R4-FIX1b). */}
             {dim === '2d' && view !== 'gaze' && view !== 'whatif' && (!atFit || (spotLabel && view === 'flow')) && <div className="focuschip" role="status">{chipText} · <button className="ghost inline" onClick={wholePlan}>Esc = whole plan</button></div>}
-            {view === 'whatif' && whatIf && dim !== '3d' ? <WhatIfMain ctl={whatIf} levels={levels} height={560} />
+            {view === 'whatif' && whatIf && dim !== '3d' ? <WhatIfMain ctl={whatIf} levels={oneFloorLevels} height={560} />
             : view === 'gaze' && gazeRun ? <GazeMain run={gazeRun} out={gazeOut} plan={plan} levels={levels} dim={dim} session={session} height={620} onCompute={computeGaze} estimate={gazeEst} />
             : dim === '3d' ? (
               <Suspense fallback={<p className="muted pad">loading 3D view…</p>}>

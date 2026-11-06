@@ -800,5 +800,8 @@ details.numbers .seg { margin-top: 6px; flex-wrap: wrap; }
 .changecard b { font-size: 15px; }
 .changecard span { font-size: 13px; opacity: .7; }
 .mapthumb { display: block; height: 150px; margin: -14px -16px 6px; border-bottom: 1px solid var(--line, #e4e2db); border-radius: 10px 10px 0 0; overflow: hidden; pointer-events: none; background: var(--paper, #fbfaf7); }
-.mapthumb button, .mapthumb .navhint, .mapthumb .planhead { display: none !important; }
+.mapthumb button, .mapthumb .navhint, .mapthumb .planhead, .mapthumb .planview-tl, .mapthumb .roomkey, .mapthumb .planview-label { display: none !important; }
+/* The floor a preview draws, small under the drawing (owner 2026-11-06: no level text over the plan). */
+.mapthumb .mapthumb-floor { position: absolute; left: 10px; bottom: 2px; font-size: 11px; line-height: 14px; color: var(--ink-3, #8a877f); }
+.mapthumb { position: relative; }
 .mapcard { min-height: 0; }

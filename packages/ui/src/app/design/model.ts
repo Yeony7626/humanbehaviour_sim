@@ -3,7 +3,7 @@
 import { LIBRARY, TAG_DEFAULTS, type DesignRun, type DesignStatic, type ElementDelay, type Plan, type Pt, type RunConfig, type RunRecord } from '@behavior-sim/sim-core';
 import { exactStat, statOf, type Stat } from './stats';
 import { Q4_INTERIM, Q4_VERDICT_BASIS, THRESHOLDS } from './thresholds';
-import { carName, displayName, roomName, verticalName } from '../names';
+import { carName, displayName, levelName, roomName, verticalName } from '../names';
 
 /** WC rooms (R3-FIX7): masked on the encounter maps by default, a model artefact (no stall targets). */
 export const isWc = (tag: string) => tag === 'wc';
@@ -213,7 +213,7 @@ export function designElements(m: Pick<DesignModel, 'plan' | 'elements' | 'runs'
     const ps = members.length > 1 ? perSeed(ids) : m.runs.map((r) => r.delays.find((d) => d.id === e0.id)?.delay_ps ?? 0);
     const longest = members.reduce((b, e) => (e.worst_queue > b.worst_queue ? e : b), e0);
     const bank = bankName(members.map((e) => e.id));
-    const name = members.length > 1 ? `lift bank${bank ? ` ${bank}` : ` (${members.length} cars)`}${m.plan.levels.length > 1 && at ? ` on ${at.level}` : ''}` : elementName(m.plan, e0);
+    const name = members.length > 1 ? `lift bank${bank ? ` ${bank}` : ` (${members.length} cars)`}${m.plan.levels.length > 1 && at ? ` on ${levelName(m.plan, at.level)}` : ''}` : elementName(m.plan, e0);
     const pts = members.map((e) => e.at[0]?.point ?? [0, 0]);
     return { id: members.length > 1 ? `bank:${members.map((e) => e.id).join('+')}` : e0.id, kind: e0.kind, name, level: at?.level ?? '', point: [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length],
       perSeed: ps, delay: m.runs.length ? statOf(ps) : e0.delay, members: [...members].sort((a, b) => b.delay.mean - a.delay.mean), worst_queue: longest.worst_queue, worst_queue_t: longest.worst_queue_t };
@@ -377,7 +377,7 @@ export function heldZones(m: Pick<DesignModel, 'plan' | 'runs' | 'people'>): Hel
   return [...keys.values()].map((k) => {
     const perSeed = m.runs.map((r) => r.held!.rooms.find((z) => z.room === k.room && z.level === k.level)?.s ?? 0);
     const room = k.room ? m.plan.rooms.find((x) => x.id === k.room) : undefined;
-    return { ...k, name: room ? displayName(room) : `outside the rooms (${k.level})`, perSeed, stat: statOf(perSeed), perPerson: statOf(perSeed.map((s, i) => (arr[i] > 0 ? s / arr[i] : NaN))) };
+    return { ...k, name: room ? displayName(room) : `outside the rooms (${levelName(m.plan, k.level)})`, perSeed, stat: statOf(perSeed), perPerson: statOf(perSeed.map((s, i) => (arr[i] > 0 ? s / arr[i] : NaN))) };
   }).sort((a, b) => b.stat.mean - a.stat.mean || ((a.room ?? '') < (b.room ?? '') ? -1 : 1));
 }
 

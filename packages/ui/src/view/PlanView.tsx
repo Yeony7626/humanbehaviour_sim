@@ -16,6 +16,7 @@ import { EMPTY_MOVEMENT } from '../layers/movement';
 import { dispatchClick, hitAt } from './interact';
 import { attachPlanPointer } from './pointer';
 import { PlanTips, usePlanTips } from './PlanTips';
+import { levelShort } from './floors';
 
 export interface Focus { level: string; point: [number, number]; key: number; /** Points the frame must include (finding members). */ extent?: readonly Pt[] }
 
@@ -261,14 +262,16 @@ export function PlanView(props: {
   }, [session, level]);
 
   const lv = planNow()?.levels[level];
+  // Corner label: the short floor name ("L1", "Parking"), never the Revit level id (owner 2026-11-06); '' = none.
+  const floorLabel = props.label ?? (lv ? levelShort(lv.name, lv.id) : '');
   return (
     <div className="planview-outer">
       <div className="planview" style={{ height: props.height }}>
         <div className="planview-tl">
           <button className="fitbtn" onClick={() => fit(true)} title="Fit the whole level (Esc, double-click)">Fit plan</button>
-          <span className="planview-label">{props.label ?? (lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : '')}</span>
+          {floorLabel && <span className="planview-label">{floorLabel}</span>}
         </div>
-        <div ref={box} className="planview-box"><canvas ref={cv} role="img" aria-label={lv ? `Plan of ${props.label ?? `${lv.id}${lv.name ? ` (${lv.name})` : ''}`}: ${planNow()?.rooms.filter((x) => props.label ? showsLevel(x.level) : x.level === lv.id).length ?? 0} rooms, ${planNow()?.targets.filter((x) => (props.label ? showsLevel(x.level) : x.level === lv.id) && x.type === 'desk').length ?? 0} desks. The findings list and the tables in the evidence drawer reach the same places by keyboard.` : 'plan'} /></div>
+        <div ref={box} className="planview-box"><canvas ref={cv} role="img" aria-label={lv ? `Plan of ${props.label || levelShort(lv.name, lv.id)}: ${planNow()?.rooms.filter((x) => showsLevel(x.level)).length ?? 0} rooms, ${planNow()?.targets.filter((x) => showsLevel(x.level) && x.type === 'desk').length ?? 0} desks. The findings list and the tables in the evidence drawer reach the same places by keyboard.` : 'plan'} /></div>
         <PlanTips t={tips} width={w} />
       </div>
       {/* The numbered room key under the title block (R5-FIX7): rooms whose name did not fit carry a number on the plan. */}
