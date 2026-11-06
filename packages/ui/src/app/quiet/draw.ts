@@ -3,7 +3,7 @@
 import type { GazeLevel, Plan } from '@behavior-sim/sim-core';
 import { floorPerM2 } from '../../gaze/derive';
 import { CORE_TAGS, drawPlan, drawWalls, labelAnchor } from '../../layers/plan';
-import { hex, PLAN, QUIET, WHITE, withAlpha } from '../../view/theme';
+import { hex, QUIET, WHITE, withAlpha } from '../../view/theme';
 import { toScreen, type View } from '../../view/transform';
 
 /** Tint of the four "where people stay" steps (the approved mockup's alphas). */
@@ -25,31 +25,9 @@ export const polyPath = (ctx: CanvasRenderingContext2D, v: View, poly: readonly 
   ctx.closePath();
 };
 
-/** Half the widest gap between rooms drawn as solid wall [m]: room outlines are finish faces, so the wall is the gap
- *  between neighbouring rooms (owner 2026-11-05, "it is missing the walls"). Exterior walls are drawn this deep outside
- *  the outer rooms (A: the plan carries no wall solids); gaps wider than twice this stay open (shafts, voids). */
-export const WALL_FILL_M = 0.3;
-
-/** Solid wall mass under the rooms: every room outline stroked WALL_FILL_M deep, cut at doors; the white room fills drawn
- *  after it leave only the gaps between rooms and a band outside the outer walls. */
-export function paintWallMass(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string) {
-  const d = 2 * WALL_FILL_M * v.scale;
-  ctx.save(); ctx.lineJoin = 'miter'; ctx.miterLimit = 2; ctx.strokeStyle = PLAN.poche; ctx.lineWidth = d;
-  for (const r of plan.rooms) if (r.level === level) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
-  ctx.strokeStyle = QUIET.paper; ctx.lineCap = 'butt'; ctx.lineWidth = d + 2;
-  for (const door of plan.doors) if (door.level === level) {
-    const [a, b] = [toScreen(v, door.segment[0][0], door.segment[0][1]), toScreen(v, door.segment[1][0], door.segment[1][1])];
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * (d / 2 + 1), ny = (b[0] - a[0]) / L * (d / 2 + 1);
-    ctx.beginPath(); ctx.moveTo(a[0] + nx, a[1] + ny); ctx.lineTo(a[0] - nx, a[1] - ny); ctx.lineTo(b[0] - nx, b[1] - ny); ctx.lineTo(b[0] + nx, b[1] + ny); ctx.closePath();
-    ctx.fillStyle = QUIET.paper; ctx.fill();
-  }
-  ctx.restore();
-}
-
-/** Paper, wall mass, room fills, the one layer, walls. */
+/** Paper, room fills (over the wall mass drawPlan lays down), the one layer, walls. */
 export function paintQuietPlan(ctx: CanvasRenderingContext2D, v: View, w: number, h: number, plan: Plan, level: string, p: QuietLayerPaint = {}) {
   ctx.fillStyle = QUIET.paper; ctx.fillRect(0, 0, w, h);
-  paintWallMass(ctx, v, plan, level);
   drawPlan(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
   // White rooms on paper (the mockup), so the faintest tint still reads; cores keep their poché.
   ctx.fillStyle = WHITE;

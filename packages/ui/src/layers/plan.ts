@@ -30,6 +30,9 @@ export interface LabelResult { labelled: Set<string>; keyed: { n: number; id: st
 
 /** Wall weights of the drawing conventions [px] (R4-FIX8a). */
 export const WALL_PX = { exterior: 2.0, core: 2.0, demising: 1.2, partition: 0.8, open: 0.5, furniture: 0.5 } as const;
+/** Wall thickness at true scale [m] (owner 2026-11-05, "keep the drawing standard across the tool"): plans whose rooms share
+ *  edges (ARCH540) draw their walls as thick as a model whose rooms stop at the wall faces (Revit); WALL_PX stays the minimum. */
+export const WALL_M = { exterior: 0.3, core: 0.25, demising: 0.2, partition: 0.12 } as const;
 /** Rooms drawn as core poché (stairs, shafts, lift cars). */
 export const CORE_TAGS = new Set(['stair', 'elevator', 'shaft', 'riser']);
 const OPEN_EDGE = 3;
@@ -78,8 +81,30 @@ function hatch(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number
   ctx.stroke();
 }
 
+/** Half the widest gap between rooms drawn as solid wall [m]: room outlines are finish faces, so the wall is the gap
+ *  between neighbouring rooms (owner 2026-11-05, "it is missing the walls"; one drawing standard in every view, "keep the drawing standard across the tool"). Exterior walls are drawn this deep outside
+ *  the outer rooms (A: the plan carries no wall solids); gaps wider than twice this stay open (shafts, voids). */
+export const WALL_FILL_M = 0.3;
+
+/** Solid wall mass under the rooms: every room outline stroked WALL_FILL_M deep, cut at doors; the white room fills drawn
+ *  after it leave only the gaps between rooms and a band outside the outer walls. */
+export function drawWallMass(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string) {
+  const d = 2 * WALL_FILL_M * v.scale;
+  ctx.save(); ctx.lineJoin = 'miter'; ctx.miterLimit = 2; ctx.strokeStyle = PLAN.poche; ctx.lineWidth = d;
+  for (const r of plan.rooms) if (r.level === level) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
+  ctx.strokeStyle = PLAN.background; ctx.lineCap = 'butt'; ctx.lineWidth = d + 2;
+  for (const door of plan.doors) if (door.level === level) {
+    const [a, b] = [toScreen(v, door.segment[0][0], door.segment[0][1]), toScreen(v, door.segment[1][0], door.segment[1][1])];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * (d / 2 + 1), ny = (b[0] - a[0]) / L * (d / 2 + 1);
+    ctx.beginPath(); ctx.moveTo(a[0] + nx, a[1] + ny); ctx.lineTo(a[0] - nx, a[1] - ny); ctx.lineTo(b[0] - nx, b[1] - ny); ctx.lineTo(b[0] + nx, b[1] + ny); ctx.closePath();
+    ctx.fillStyle = PLAN.background; ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: PlanLayerOpts) {
   const traced = referenceCores(plan, levelId);
+  if (o.conventions) drawWallMass(ctx, v, plan, levelId);
   const rooms = plan.rooms.filter((r) => r.level === levelId);
   for (const r of rooms) {
     polyPath(ctx, v, r.polygon);
@@ -110,7 +135,7 @@ export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, lev
 /** Wall class of every room edge of a level (R4-FIX8a): exterior (no room on the other side), core (a stair or shaft),
  *  demising (circulation on one side), partition (rooms on both sides). Cached per plan and level. */
 type EdgeClass = 'exterior' | 'core' | 'demising' | 'partition';
-const edgeCache = new WeakMap<Plan, Map<string, { a: [number, number]; b: [number, number]; k: EdgeClass }[]>>();
+const edgeCache = new WeakMap<Plan, Map<string, { a: [number, number]; b: [number, number]; k: EdgeClass; shared: boolean }[]>>();
 export function wallEdges(plan: Plan, levelId: string) {
   const m = edgeCache.get(plan) ?? edgeCache.set(plan, new Map()).get(plan)!;
   const hit = m.get(levelId);
@@ -129,7 +154,7 @@ export function wallEdges(plan: Plan, levelId: string) {
     });
     const me = rooms[e.ri], them = other ? rooms[other.ri] : undefined;
     const k: EdgeClass = CORE_TAGS.has(me.tag) || (them && CORE_TAGS.has(them.tag)) ? 'core' : !them ? 'exterior' : me.is_circulation || them.is_circulation ? 'demising' : 'partition';
-    return { a: e.a, b: e.b, k };
+    return { a: e.a, b: e.b, k, shared: !!them };
   });
   m.set(levelId, out);
   return out;
@@ -146,9 +171,13 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
     const trace = referenceCores(plan, levelId);
     const es = trace ? cutCoreDoors(wallEdges(plan, levelId), trace) : wallEdges(plan, levelId);
     for (const k of ['partition', 'demising', 'exterior', 'core'] as const) {
-      ctx.lineWidth = WALL_PX[k]; ctx.lineCap = 'square'; ctx.beginPath();
-      for (const e of es) if (e.k === k) { const [a, b] = [S(e.a[0], e.a[1]), S(e.b[0], e.b[1])]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-      ctx.stroke();
+      // A shared edge is a wall with no drawn thickness: true-scale weight. An unshared edge is a finish face whose wall is
+      // the gap / band drawWallMass fills: the minimum weight, so the wall is not drawn thicker than it is.
+      for (const shared of [false, true]) {
+        ctx.lineWidth = shared ? Math.max(WALL_PX[k], WALL_M[k] * v.scale) : WALL_PX[k]; ctx.lineCap = 'square'; ctx.beginPath();
+        for (const e of es) if (e.k === k && e.shared === shared) { const [a, b] = [S(e.a[0], e.a[1]), S(e.b[0], e.b[1])]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        ctx.stroke();
+      }
     }
     ctx.lineCap = 'butt';
   } else {
