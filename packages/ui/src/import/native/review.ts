@@ -216,7 +216,8 @@ export function publicSpaceStatus(draft: NativeDraft): PublicSpaceRow[] {
 function chairsIn(draft: NativeDraft, room: NativeRoom): number {
   const ns = draft.native_source;
   if (!record(ns) || !Array.isArray(ns.furnishingLocations)) return 0;
-  return ns.furnishingLocations.filter(f => record(f) && /chair|seat|bench|stool/i.test(`${f.family ?? ''} ${f.name ?? ''}`) &&
+  const native = room.level.split(':')[0]; // the room's native level (`<native id>:<phase id>`)
+  return ns.furnishingLocations.filter(f => record(f) && (f.levelId === undefined || f.levelId === native) && /chair|seat|bench|stool/i.test(`${f.family ?? ''} ${f.name ?? ''}`) &&
     Array.isArray(f.point) && f.point.length >= 2 && finitePoint([Number(f.point[0]), Number(f.point[1])]) && pointInPolygon([Number(f.point[0]), Number(f.point[1])], room.polygon)).length;
 }
 
