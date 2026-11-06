@@ -4,6 +4,7 @@
 // Node. Nothing here names a plan, room or level; everything is found by tag, type or keyword.
 import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
+import { liftShaft } from '../drawing/liftShaft';
 
 /** Owner-confirmed heights (decisions row "ARCH540 3D model: furniture as blocks and heights"; browser use = A). */
 export const CEILING_M = 2.75;
@@ -185,8 +186,12 @@ export function coreBlocks(plan: Plan, levelId: string, ftf: number): Prism[] {
       }
       continue;
     }
+    const shaft = liftShaft(plan, s.level, s.point);
     const e = room ? nearestEdge(room.polygon, s.point) : null;
-    if (e && e.dist < 1.5 && room) {
+    if (shaft) {
+      // Native import: the source shaft outline (the stop point is the landing outside the lift door).
+      out.push({ id: l.id, polygon: shaft, z0: 0, z1: ftf, kind: 'elevator' });
+    } else if (e && e.dist < 1.5 && room) {
       let ux = e.b[0] - e.a[0], uy = e.b[1] - e.a[1];
       const n = Math.hypot(ux, uy); ux /= n; uy /= n;
       // Normal pointing away from the room interior (test a point just past the edge against the room centroid side).

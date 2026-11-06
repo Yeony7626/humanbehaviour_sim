@@ -4,6 +4,7 @@ import { PLAN } from '../view/theme';
 import { toScreen, type View } from '../view/transform';
 import { roomLabel } from '../app/names';
 import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
+import { liftShaft } from '../drawing/liftShaft';
 
 export interface PlanLayerOpts {
   labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number;
@@ -182,7 +183,21 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
     const [x, y] = S(s.point[0], s.point[1]);
     ctx.strokeStyle = PLAN.stop; ctx.lineWidth = 1.5;
     if (l.type === 'elevator') {
-      if (o.conventions) {
+      const shaft = o.conventions ? liftShaft(plan, levelId, s.point) : null;
+      if (shaft) {
+        // Native import: poché the source shaft outline. The stop point is the landing outside the lift door, so a
+        // square centred on it falls half outside the core walls (owner 2026-11-05, Snowdon E1 / E2).
+        const pts = shaft.map((p) => S(p[0], p[1]));
+        const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+        const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        ctx.save(); polyPath(ctx, v, shaft); ctx.clip();
+        ctx.globalAlpha = 0.35; ctx.fillStyle = PLAN.poche; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.globalAlpha = 1;
+        ctx.strokeStyle = PLAN.poche; ctx.lineWidth = 0.6; hatch(ctx, x0, y0, x1, y1);
+        ctx.strokeStyle = PLAN.wall; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x1, y0); ctx.lineTo(x0, y1); ctx.stroke();
+        ctx.restore();
+        ctx.strokeStyle = PLAN.wall; ctx.lineWidth = WALL_PX.core; polyPath(ctx, v, shaft); ctx.stroke();
+        placed.push([x0, y0, x1, y1]);
+      } else if (o.conventions) {
         // Lift car as core poché (A: a 1.8 m car centred on the stop; contract 1 has no shaft polygon).
         const h = Math.max(5, 0.9 * v.scale);
         ctx.save(); ctx.beginPath(); ctx.rect(x - h, y - h, 2 * h, 2 * h); ctx.clip();
