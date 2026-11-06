@@ -14,6 +14,7 @@ import { elementName } from '../design/model';
 import { displayName, roomLabel } from '../names';
 import type { RunSession } from '../session';
 import { DayStories } from './DayStories';
+import { floorsOf } from './floors';
 import { howLong, quietDay, roomAt, stayLevels, type RoomDay } from './derive';
 import { gazeTop, paintNames, paintOutline, paintQuietPlan } from './draw';
 import { pencilNotes, type Note } from './notes';
@@ -80,7 +81,9 @@ export function QuietPlan(p: QuietPlanProps) {
   const day = cfg.scenario.day_type === 'weekday' ? WEEKDAY[cfg.scenario.weekday] ?? 'Weekday' : cfg.scenario.day_type === 'saturday' ? 'Saturday' : 'Sunday';
   const [layer, setLayer] = useState<QuietLayer>('stay');
   const [li, setLi] = useState(0);
-  const level = plan.levels[Math.min(li, plan.levels.length - 1)].id;
+  // Floors as drawn: split levels sharing a name (L1 - Block 35 / 37 / 43) are one floor (owner 2026-11-05).
+  const floors = useMemo(() => floorsOf(plan), [plan]);
+  const floor = floors[Math.min(li, floors.length - 1)], level = floor.level, fp = floor.plan;
   const [sel, setSel] = useState<Sel | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [story, setStory] = useState<{ room?: string; person?: number } | null>(null);
@@ -108,26 +111,26 @@ export function QuietPlan(p: QuietPlanProps) {
     return () => ro.disconnect();
   }, []);
   // Pencil notes (owner 2026-11-03, "Four, scaled by people"): on every layer but "Plan only", in margins kept free.
-  const pencil = useMemo(() => (facts ? pencilNotes(plan, facts.day, session.events, level, facts.came) : []), [facts, plan, session, level]);
+  const pencil = useMemo(() => (facts ? pencilNotes(fp, facts.day, session.events, level, facts.came) : []), [facts, fp, session, level]);
   const showNotes = layer !== 'off' && pencil.length > 0;
   const gutter = showNotes && size.w >= 900 ? NOTE_W + 34 : 0;
   const view = useMemo(() => {
     if (!(size.w > 2 * gutter && size.h > 0)) return null;
-    const v = fitView(levelBox(plan, level), size.w - 2 * gutter, size.h, 1.5);
+    const v = fitView(levelBox(fp, level), size.w - 2 * gutter, size.h, 1.5);
     return { ...v, ox: v.ox - gutter / v.scale };
-  }, [plan, level, size, gutter]);
-  const placed = useMemo(() => (view && showNotes ? placeNotes(plan, pencil, view, size.w, size.h) : []), [plan, pencil, view, showNotes, size]);
+  }, [fp, level, size, gutter]);
+  const placed = useMemo(() => (view && showNotes ? placeNotes(fp, pencil, view, size.w, size.h) : []), [fp, pencil, view, showNotes, size]);
 
-  const stay = useMemo(() => (facts && layer === 'stay' ? stayLevels(plan, facts.day, level) : undefined), [facts, layer, plan, level]);
+  const stay = useMemo(() => (facts && layer === 'stay' ? stayLevels(fp, facts.day, level) : undefined), [facts, layer, fp, level]);
   const doors = useMemo(() => {
     if (!facts || layer !== 'go') return undefined;
-    const ds = plan.doors.filter((d) => d.level === level).map((d) => ({ d, n: facts.day.doors.get(d.id) ?? 0 })).filter((x) => x.n > 0);
+    const ds = fp.doors.filter((d) => d.level === level).map((d) => ({ d, n: facts.day.doors.get(d.id) ?? 0 })).filter((x) => x.n > 0);
     const mx = Math.max(1, ...ds.map((x) => x.n));
     return ds.map((x) => ({ id: x.d.id, seg: x.d.segment, share: Math.sqrt(x.n / mx) }));
-  }, [facts, layer, plan, level]);
+  }, [facts, layer, fp, level]);
   const gazeLevel = p.gaze?.levels.find((l) => l.id === level) ?? null;
   const gaze = useMemo(() => (layer === 'eyes' && gazeLevel ? { level: gazeLevel, max: gazeTop(gazeLevel) } : undefined), [layer, gazeLevel]);
-  const names = useMemo(() => plan.rooms.filter((r) => r.level === level && NAMED.has(r.tag)).map((r) => ({ room: r.id, text: shortName(r) })).filter((n) => n.text), [plan, level]);
+  const names = useMemo(() => fp.rooms.filter((r) => r.level === level && NAMED.has(r.tag)).map((r) => ({ room: r.id, text: shortName(r) })).filter((n) => n.text), [fp, level]);
 
   useEffect(() => {
     const c = cv.current;
@@ -136,14 +139,14 @@ export function QuietPlan(p: QuietPlanProps) {
     c.width = Math.round(size.w * dpr); c.height = Math.round(size.h * dpr);
     const ctx = c.getContext('2d')!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintQuietPlan(ctx, view, size.w, size.h, plan, level, { stay, doors, gaze });
-    paintNames(ctx, view, plan, names);
-    if (hover && hover !== sel?.id) paintOutline(ctx, view, plan, hover, false);
-    if (sel?.kind === 'room') paintOutline(ctx, view, plan, sel.id, true);
-  }, [view, size, plan, level, stay, doors, gaze, names, hover, sel]);
+    paintQuietPlan(ctx, view, size.w, size.h, fp, level, { stay, doors, gaze });
+    paintNames(ctx, view, fp, names);
+    if (hover && hover !== sel?.id) paintOutline(ctx, view, fp, hover, false);
+    if (sel?.kind === 'room') paintOutline(ctx, view, fp, sel.id, true);
+  }, [view, size, fp, level, stay, doors, gaze, names, hover, sel]);
 
   const local = (e: React.MouseEvent): [number, number] => { const r = cv.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const roomHit = (px: number, py: number) => (view ? roomAt(plan, level, ...toWorld(view, px, py))?.id ?? null : null);
+  const roomHit = (px: number, py: number) => (view ? roomAt(fp, level, ...toWorld(view, px, py))?.id ?? null : null);
   const doorHit = (px: number, py: number) => (view && doors ? doors.find((d) => segDist([...toScreen(view, d.seg[0][0], d.seg[0][1]), ...toScreen(view, d.seg[1][0], d.seg[1][1])], px, py) <= 6 + 4.5 * d.share)?.id ?? null : null);
   const click = (e: React.MouseEvent) => {
     if (!facts) return;
@@ -163,14 +166,14 @@ export function QuietPlan(p: QuietPlanProps) {
   }, [sel, view, plan]);
   const cardPos = anchor ? { left: Math.max(8, Math.min(anchor[0] + 28, size.w - 288)), top: Math.max(8, Math.min(anchor[1] - 110, size.h - 330)) } : undefined;
 
-  const levelName = (i: number) => plan.levels[i]?.name?.replaceAll('::', ' · ') || plan.levels[i]?.id;
+  const levelName = (i: number) => floors[i]?.name ?? '';
   const read = LAYERS.find((l) => l.id === layer)!.read;
   return (
     <div className="quiet" data-testid="quiet-plan">
       <div className="qbar">
         <b>{p.title}</b>
-        {plan.levels.length > 1
-          ? <span className="qlevels" role="group" aria-label="floor">{plan.levels.map((l, i) => <button key={l.id} className={i === li ? 'on' : ''} aria-pressed={i === li} onClick={() => { setLi(i); setSel(null); }}>{levelName(i)}</button>)}</span>
+        {floors.length > 1
+          ? <span className="qlevels" role="group" aria-label="floor">{floors.map((f, i) => <button key={f.level} className={i === li ? 'on' : ''} aria-pressed={i === li} title={f.members.length > 1 ? `${f.members.length} split levels drawn together; simulated as separate levels` : undefined} onClick={() => { setLi(i); setSel(null); }}>{f.name}</button>)}</span>
           : <span>{levelName(0)}</span>}
         <span className="sp" />
         <span className="chip" data-testid="quiet-day">{day} · {facts ? `${facts.came} people · ${facts.atDesks} at desks` : `simulating the day · ${Math.round((100 * session.state.t_s) / duration)} %`}</span>
