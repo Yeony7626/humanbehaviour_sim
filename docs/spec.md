@@ -125,7 +125,7 @@ Top level
 - `stair: { rise_m?: number, length_m?: number, width_m: number }` (req for stairs; `rise_m` default = |Δelevation| of the two stops; `length_m` default = 1.6 × rise, **D**, appendix)
 - `elevator: { interval_s: number, car_capacity: integer, door_open_s: 2, door_close_s: 3, board_s: 1.2, alight_s: 1.0, travel_s_per_level: 1.5 }` (req for elevators; the four timing defaults are S12; `travel_s_per_level` is **A**; `interval_s` default from preset §2.3). (owner 2026-10-24, lift bank + stairs; correction to ca51906) `interval_s` is the **whole-bank interval** a waiting passenger sees (the S10/S11/S12 group interval); in a bank of N cars each car arrives every N × `interval_s` on average (§7.1)
 - `exit: boolean` (opt, stairs only, default true) — an exit stair is a legal typical-floor entrance
-- `core: "residential" | "commercial"` (opt, kept as stated; absent = shared; draft, owner 2026-11-05, §11.8 W9). The same optional field on `rooms[]`. Other value → `E_CORE`
+- ~~`core: "residential" | "commercial"` (opt, kept as stated; absent = shared; draft, owner 2026-11-05, §11.8 W9). The same optional field on `rooms[]`. Other value → `E_CORE`~~ Superseded 2026-11-05 by §11.8 W11 before it was built: no `core` field, no `E_CORE`; contract 1 is unchanged.
 
 **Cross-level ramps (owner 2026-11-02, whole-ground-floor design; additive Phase 6 amendment).** `vertical_links[].type` also accepts `"ramp"`. A ramp has exactly two stops on different levels with different elevations; the one-stop typical-floor exception never applies. Existing stop fields remain: `level`, `point: [x,y]`, optional `zone`; the loader derives `room` from the landing point. An explicitly stated `room` on a ramp stop must match that room. Both landings must be inside their rooms under the existing stop rule (`E_LINK_STOP`); the link's `level` names its first stop's level. Required `ramp: { rise_m: number, length_m: number, width_m: number, speed_factor: number, path: [number,number,number][] }` has metres in native world XYZ. All numbers must be finite; rise, length and width are > 0; `speed_factor` is in (0,1] (editable proposal 0.9, **A**, as same-level ramp thresholds). No ramp geometry or speed default is inferred by the loader. `path` has ≥ 2 vertices, no zero-length consecutive segment, and is ordered from stop 0 to stop 1. Its first/last XYZ must match the corresponding stop XY and level elevation within `epsilon_m` in 3D Euclidean distance; `rise_m` must equal absolute stop-elevation difference and `length_m` the sum of 3D segment lengths within `epsilon_m` in absolute difference. Geometry is not snapped or replaced with inferred straight-line/slope defaults. Missing/wrong geometry, stop count, same-level stops, mismatched stated stop room, or stair/elevator payload or `exit: true` on a ramp → `E_LINK` (invalid landing → `E_LINK_STOP`). Loaded ramps retain the stated `ramp` fields, derive `exit: false`, and never acquire a stair/elevator payload. Native capture/review retains the source path, footprint/clear width, supported landings and source-element provenance; unknown support/clearance/geometry remains an unresolved review item rather than an accepted baseline ramp. Proposed geometry is an explicitly reviewed variant. Numeric validation alone asserts no building-code accessibility compliance.
 
@@ -1093,7 +1093,7 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
 
 ### 11.8 Whole-building native assembly and mixed population (owner 2026-11-03, Snowdon; owner order step 2)
 
-**Status: spec OK (owner 2026-11-04, "Spec OK both, defaults"); built, gate PASS on `e1eea8a` (2026-11-05). W6–W9 (2026-11-05) below: spec OK (owner 2026-11-05, "Spec OK, defaults"; WB14–WB28 at the drafted defaults).** Owner, verbatim (2026-11-03): "i want this to be as whole building simulation, and office can be open plan"; units with no bedroom count: "Studio (0)". Source: `Snowdon Towers Sample Architectural.rvt` (SHA-256 `33271010…5e44a1`, `packages/ui/REVIT-CONNECTION-VALIDATION.md`). Additive: no contract-1 field, no keyframe field, no stream, no worker message. Owner questions WB1–WB13 below; every value marked **A** waits for them.
+**Status: spec OK (owner 2026-11-04, "Spec OK both, defaults"); built, gate PASS on `e1eea8a` (2026-11-05). W6–W9 (2026-11-05) below: spec OK (owner 2026-11-05, "Spec OK, defaults"; WB14–WB28 at the drafted defaults). W9 superseded the same day, before build, by W11 "Residential as context" (draft, awaiting owner spec OK; WB36–WB43).** Owner, verbatim (2026-11-03): "i want this to be as whole building simulation, and office can be open plan"; units with no bedroom count: "Studio (0)". Source: `Snowdon Towers Sample Architectural.rvt` (SHA-256 `33271010…5e44a1`, `packages/ui/REVIT-CONNECTION-VALIDATION.md`). Additive: no contract-1 field, no keyframe field, no stream, no worker message. Owner questions WB1–WB13 below; every value marked **A** waits for them.
 
 **What comes under spec.** The Revit connector (`tools/revit/addin/*`, `tools/revit/bridge/*`, `packages/ui/src/import/native/*`, commit `83474f3`) had no spec text. Only the parts a whole-building run depends on are specified here: level selection (W1), vertical links (W2), fixtures and counters (W3), review prefills (W4), the public population (W5). Transport, pairing, enclosure recovery and the review UI stay as built and documented, and are not gated by this amendment. The connector's output is a **stated plan.json** (§1, schema unchanged) plus its `native_source` provenance, which no model code reads (the `name` / `category` rule, §1.2). Everything the run uses passes through `loadPlan` and the review, so determinism (§5) and the stated-file substrate (§1.3 rule 12) hold.
 
@@ -1167,29 +1167,20 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
 
 **Draws, ids, keyframe.** Everything is drawn at generation. W5 actors keep their ids, order and `"pub:"` draws; W6 / W7 change only the dine-in seat goal and append the sit goal. People stopping take ids after every W5 actor, rooms in `open_space.rooms` order and arrivals in time order. The new sub-streams `"pubout:"` and `"pubsit:"` are hashed generation streams like `"pub:"`, not run streams. No keyframed field is added (the turned-away path reuses `goal_i`), so keyframe stays **v7** and restore follows §3.2.
 
-**W9 Cores by use: a residential core is not shared** (owner 2026-11-05, verbatim, on the Snowdon L5 Movement view: "ONE THING YOU SHOULD BE AWARE IS RESIDENTIAL CORE DO NOT GET SHARED WITH OTHER USES"; marked on L5: west = commercial, i.e. Office Unit 501, stair S1, lift E1; east = residential, i.e. stairs S2 and S3, lift E2, units). **Status: Spec OK 2026-11-05 (owner, "Spec OK, defaults").** This part is separate from W6–W8. Today office workers on L5 leave by E2 through Corridor 502 ("leave via 502 · Corridor 502").
+**Superseded (owner 2026-11-05, "no, no scope. just resi. as context.").** W9 below was spec OK in the morning and replaced by W11 the same day, before any build; its §13 lines were never written. Kept struck through for history. Only its link prefill reading and its `CORE_NO_GRADE` item live on, re-homed in W11. Nothing else below is built or gated.
 
-- **Why not access groups.** `admits` (§1.4) cannot express the rule: an office visitor holds {`public`}, a residential visitor {`public`, `visitor`}, a courier {`public`, `courier`}. Any group list that admits office visitors to a commercial core also admits residential visitors and couriers. So W9 adds a second filter beside `admits`; it does not replace it. `admits`, the room groups and `access_controlled` doors are unchanged, and both checks must pass.
-- **Contract 1, additive, kept as stated** (§1.3 rule 13 pattern): `vertical_links[].core?: "residential" | "commercial"` and `rooms[].core?: "residential" | "commercial"`. Both are optional; absent = shared, which is today's behaviour. Any other value → `E_CORE`. The loader writes the field only when the file states it, so a plan that states none loads byte-identically and keeps its `plan.hash` / `walkHash`.
-- **Actor core group** (by population, **A**):
-  - `residential`: residents, residential visitors, couriers;
-  - `commercial`: office occupants, office visitors, office reception staff;
-  - `none`: W5 customers and public staff, and scripted actors without a population. They use unassigned links and rooms only (they stay at grade, W5).
-- **Rule.** An actor may ride or walk a link, or enter a room, whose `core` is stated only if the value equals its group. Unassigned links and rooms stay open to everyone. The filter is applied wherever `admits` is: routing feasibility and the A* / portal graph, §7.1 vertical choice (masked cars and stairs drop out; banks and stair shares are renormalised over the allowed links, **A**), §9 `space_query` destination choice, and `entrancesReaching` (below). No draw count or order changes. The mask is derived from the plan and is static, so no keyframed field is added: keyframe **v7**.
-- **Prefill at import** (`building:` mode only; W4 style: labelled "from the stops served", editable per link and per room, with an option "shared").
-  - For each anchor room (office anchor or `unit`) on a non-grade level, find the link stop nearest to it by walking on its own level. Distance is measured on the `public.ts` portal graph, ties go to plan order.
-  - A link whose served anchors are all units → `residential`; all office anchors → `commercial`; both, or none → shared, with the review note "‹link› serves both uses: ‹rooms›".
-  - Cars of one §7.1 bank take one value; if they disagree, every car is left shared and the review notes it.
-  - A non-grade stop room (stair room, lift lobby, corridor where the link lands) takes its link's value if it has no door to an anchor room of the other group. Grade-level rooms are never prefilled (**A**), so street lobbies stay reachable.
-  - Snowdon expected: E2, S2, S3 → residential; E1, S1 → commercial (the builder records the actual result).
-- **A group with no core to grade.** A group whose assigned links, together with the shared links, do not join any of its anchor levels to a grade level gets a review item `CORE_NO_GRADE {group, links, missing}`. The item names each gap, e.g. "E1 stops L3–L5 only; S1 has no captured door on L1".
-  - It is a missing detail and blocks the run until the user picks one of: (1) fix it, by a source re-sync or the existing door / stop edit; (2) mark a core "shared" (explicit, labelled); (3) run anyway.
-  - In case (3) the group's occupants get `W_NO_ROUTE` as today. There is **never** a silent fallback to the other group's core (WB24).
-  - Snowdon today: commercial, because of the known capture gap (decisions.md row "Snowdon near-empty offices").
-- **Occupant entrance reach** (W5) respects the filter. `entrancesReaching(plan, r)` walks the portal graph with the anchor's group mask: links and rooms of the other core are not crossed. With no `core` stated, it is identical to today. An anchor that no entrance reaches under the mask keeps today's unfiltered draw (as W5) and gets `W_NO_ROUTE`. Residential visitors and couriers keep the unfiltered W5 draw, so one may draw an entrance that its group cannot use and log `W_NO_ROUTE` (WB28).
-- **Route cache.** The §7 route cache key carries the actor's core group, as it carries the groups mask, so a route found for one group is never reused for another.
-- **Egress** (§11 exit distances) ignores `core`: the rule governs daily use, not escape (**A**, WB27).
-- **Untouched**: ARCH540 A / B, `office-floor`, `residential-floor` and every fixture without `core` give identical populations, frames and events.
+~~**W9 Cores by use: a residential core is not shared** (owner 2026-11-05, verbatim, on the Snowdon L5 Movement view: "ONE THING YOU SHOULD BE AWARE IS RESIDENTIAL CORE DO NOT GET SHARED WITH OTHER USES"; marked on L5: west = commercial, i.e. Office Unit 501, stair S1, lift E1; east = residential, i.e. stairs S2 and S3, lift E2, units). **Status: Spec OK 2026-11-05 (owner, "Spec OK, defaults").** This part is separate from W6–W8. Today office workers on L5 leave by E2 through Corridor 502 ("leave via 502 · Corridor 502").~~
+
+- ~~**Why not access groups.** `admits` (§1.4) cannot express the rule: an office visitor holds {`public`}, a residential visitor {`public`, `visitor`}, a courier {`public`, `courier`}. Any group list that admits office visitors to a commercial core also admits residential visitors and couriers. So W9 adds a second filter beside `admits`; it does not replace it. `admits`, the room groups and `access_controlled` doors are unchanged, and both checks must pass.~~
+- ~~**Contract 1, additive, kept as stated** (§1.3 rule 13 pattern): `vertical_links[].core?: "residential" | "commercial"` and `rooms[].core?: "residential" | "commercial"`. Both are optional; absent = shared, which is today's behaviour. Any other value → `E_CORE`. The loader writes the field only when the file states it, so a plan that states none loads byte-identically and keeps its `plan.hash` / `walkHash`.~~
+- ~~**Actor core group** (by population, **A**): `residential`: residents, residential visitors, couriers; `commercial`: office occupants, office visitors, office reception staff; `none`: W5 customers and public staff, and scripted actors without a population. They use unassigned links and rooms only (they stay at grade, W5).~~
+- ~~**Rule.** An actor may ride or walk a link, or enter a room, whose `core` is stated only if the value equals its group. Unassigned links and rooms stay open to everyone. The filter is applied wherever `admits` is: routing feasibility and the A* / portal graph, §7.1 vertical choice (masked cars and stairs drop out; banks and stair shares are renormalised over the allowed links, **A**), §9 `space_query` destination choice, and `entrancesReaching` (below). No draw count or order changes. The mask is derived from the plan and is static, so no keyframed field is added: keyframe **v7**.~~
+- ~~**Prefill at import** (`building:` mode only; W4 style: labelled "from the stops served", editable per link and per room, with an option "shared"). For each anchor room (office anchor or `unit`) on a non-grade level, find the link stop nearest to it by walking on its own level. Distance is measured on the `public.ts` portal graph, ties go to plan order. A link whose served anchors are all units → `residential`; all office anchors → `commercial`; both, or none → shared, with the review note "‹link› serves both uses: ‹rooms›". Cars of one §7.1 bank take one value; if they disagree, every car is left shared and the review notes it. A non-grade stop room (stair room, lift lobby, corridor where the link lands) takes its link's value if it has no door to an anchor room of the other group. Grade-level rooms are never prefilled (**A**), so street lobbies stay reachable. Snowdon expected: E2, S2, S3 → residential; E1, S1 → commercial (the builder records the actual result).~~
+- ~~**A group with no core to grade.** A group whose assigned links, together with the shared links, do not join any of its anchor levels to a grade level gets a review item `CORE_NO_GRADE {group, links, missing}`. The item names each gap, e.g. "E1 stops L3–L5 only; S1 has no captured door on L1". It is a missing detail and blocks the run until the user picks one of: (1) fix it, by a source re-sync or the existing door / stop edit; (2) mark a core "shared" (explicit, labelled); (3) run anyway. In case (3) the group's occupants get `W_NO_ROUTE` as today. There is **never** a silent fallback to the other group's core (WB24). Snowdon today: commercial, because of the known capture gap (decisions.md row "Snowdon near-empty offices").~~
+- ~~**Occupant entrance reach** (W5) respects the filter. `entrancesReaching(plan, r)` walks the portal graph with the anchor's group mask: links and rooms of the other core are not crossed. With no `core` stated, it is identical to today. An anchor that no entrance reaches under the mask keeps today's unfiltered draw (as W5) and gets `W_NO_ROUTE`. Residential visitors and couriers keep the unfiltered W5 draw, so one may draw an entrance that its group cannot use and log `W_NO_ROUTE` (WB28).~~
+- ~~**Route cache.** The §7 route cache key carries the actor's core group, as it carries the groups mask, so a route found for one group is never reused for another.~~
+- ~~**Egress** (§11 exit distances) ignores `core`: the rule governs daily use, not escape (**A**, WB27).~~
+- ~~**Untouched**: ARCH540 A / B, `office-floor`, `residential-floor` and every fixture without `core` give identical populations, frames and events.~~
 
 **W10 Open edges of outdoor rooms are street entrances** (owner 2026-11-05, verbatim, on Snowdon L1 - Block 35: "the yellow part is outdoor. and the pink arrow is the entry to office core.so no walls here. it is just covered outdoor from the level 2 storey"). **Status: Spec OK 2026-11-05 (owner, "Spec OK, defaults").** Additive to W8; W6–W9 text unchanged. No contract-1 field, no loader rule, no config key, no stream, no worker message; keyframe **v7**. Owner questions WB29–WB35 below.
 
@@ -1212,6 +1203,75 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
   - Residents reach only through entrances whose routes reach their anchors. They never draw an unreachable W10 entrance while another entrance reaches them.
 - **Review** (W4 / W8 pattern, `building:` mode). Each W10 opening and entrance is listed, labelled "from the room boundary: no wall", with its evidence (separation-line id, run length, blocked parts removed). It is editable through the existing door edit (segment, `kind` → `steps` / `ramp`) and removable; removing it deletes the threshold and its entrance and renormalises the equal split. The W8 checks run on the draft after W10 and after every such edit. Prefills change no polygon, other door, link, stop, target or fixture.
 - **Off elsewhere.** `ground:` / single-level imports, `publicStudy.ts`, hand-written plans and every fixture under `fixtures/` are unchanged: the rule exists only in the bridge's `building:` path (WB34). A capture with no recognised outdoor room on a grade level gives byte-identical `building:` output.
+
+**W11 Residential as context** (owner 2026-11-05, verbatim, in two steps: "second thought, should we leave the residential part out of it? so for this case, we just lightly hatch and show it as residential and we focus on other uses."; then, to a proposed per-building choice "simulate" / "show as context": "no, no scope. just resi. as context."). **Status: draft, awaiting owner spec OK** (new behaviour and new **A** drawing values, so not a proxy decision). **Replaces W9** (superseded before build). No contract-1 field, no loader rule, no sim-core change, no bridge change, no config key, no stream, no worker message; keyframe **v7**. Owner questions WB36–WB43 below.
+
+- **When.** In the review of a `building:` draft (the WB34 pattern) that has ≥ 1 `unit` room **and** ≥ 1 non-residential use: an office anchor (`open-plan`, `cellular`), a public room (W5) or a recognised outdoor room (W8, `sourceUse.kind: "outdoor"`). It always applies: there is no switch per building, level or run (owner). A residential-only building, `ground:` / single-level imports, hand-written plans, `publicStudy.ts` and every file under `fixtures/plans/` are untouched, and the `residential` preset and `residential-floor` fixture behave as today.
+- **What is residential context.** It is derived in the review from the draft, after W10 and W8. Each element is labelled "Residential (not simulated)", with its rule number and evidence ("from the stops served"). Evaluation runs in this order:
+  - **(i) Stop reading** (the W9 prefill reading, kept).
+    - For each anchor room (office anchor or `unit`) on a non-grade level, the link stop nearest to it, walking on its own level (the `public.ts` portal graph; ties in plan order), **serves** it. An **office stop** serves ≥ 1 office anchor.
+    - A link is **residential** iff it serves ≥ 1 anchor and every anchor it serves is a unit.
+    - Cars of one §7.1 bank take one reading. If they disagree, no car of the bank is residential, and the review notes "‹bank› serves both uses".
+  - **(ii) Kept rooms (never context).** Kept rooms are not crossed in (iii). They are:
+    - office anchors, public rooms (W5) and recognised outdoor rooms (W8);
+    - every room holding an office stop;
+    - every stair room of a stair one of whose flights has an office stop. Flights chain through the stair room on every floor they pass (W2), so removing it would cut the stair above. This is the Snowdon S1 case on residential floors.
+  - **(iii) Rooms.**
+    1. Every `unit` room, on any level (Live/Work included, WB5, WB39).
+    2. *(links, step iv)*
+    3. The shaft rooms (W4 shaft role) of a residential car, on every level.
+    4. Circulation by component. On each level, the rooms that are neither anchors nor kept, joined by passable thresholds (anchors, kept rooms and `outside` not crossed), form components. A component is context iff:
+       - it serves ≥ 1 unit (a door from a unit into it, or a stop of a residential link in it);
+       - no office anchor has a door into it;
+       - it holds no office stop.
+
+       This applies on grade levels too. A grade residential lobby is context only if it is cut off from every kept room and office stop, so a lobby that is the only way to an office core stays simulated (WB37). Parcel rooms, bike rooms and amenity rooms off a context lobby are context by this rule.
+    5. In a component that is not context because an office anchor has a door into it (a mixed corridor), a stop room of a residential link is context iff it has no door to an office anchor. This is the W9 rule: the residential landing is cut off from the office side.
+  - **(iv) Links (rule 2).**
+    - Every residential link is context.
+    - A link serving no anchor (e.g. one flight of a residential stair whose landings are nearer a lift) is context iff all its stops land in context rooms.
+    - Any other link keeps its stops whose landing room is simulated ("Links serving both uses", below).
+- **Context means.**
+  - **Carrier: removal from the stated plan, with the outlines kept as drawing.** The draft keeps everything, including the W4 prefills on units, so the review can be reopened. At open / export the review drops from the plan:
+    - every context room;
+    - every door with a context room in `rooms` (context ↔ context, context ↔ simulated, context ↔ `outside`);
+    - every residential link;
+    - every entrance that names a removed door or link;
+    - every target, zone and service point in a context room, and every obstacle whose footprint centroid lies in one.
+  - **Links serving both uses, and pass-through.** A link that is not context keeps only its stops whose landing room is simulated. A lift passes a context floor with no stop there; a stair keeps its flights through kept stair rooms. A link left with < 2 stops is removed with the review note `LINK_CONTEXT_ONLY {link}`. Like `OPEN_EDGE_UNVERIFIED`, that note never enters the blocking `issues`.
+  - **Nothing else is edited.** Every kept entity deep-equals the draft's.
+  - **Shares.** The remaining street entrances take the equal split again (the W10 removal rule; `arrivals.py` equal per entrance). The residential share of street arrivals is removed with its entrances, not moved (WB40).
+  - **Levels.** A **context level** is a level with no simulated room other than kept stair rooms (ii). It stays in `levels[]`, holding only those stair rooms, or no room. §7.1 represented levels and lift travel (`spatial/vertical.ts`, by level order) therefore still count the real floors. It is listed as a context level.
+  - **Drawing record.** The removed elements are written to `native_source.residential_context = { levels: id[], rooms: {id, level, label, polygon}[], doors: {id, level, kind, segment}[], links: {id, type, stops: {level, point}[]}[], entrances: id[], reasons: {id, rule: 1–5, evidence}[] }`, values copied from the draft. Only UI drawing code reads it; no model code reads `native_source` (§11.8 "What comes under spec").
+  - **Hence, by existing rules:**
+    - nobody may walk any context element;
+    - no residents, residential visitors or couriers are generated (all are generated per unit, §8, §9);
+    - `programmesOf` (§11.5) selects no residential entry, so there is no residential card, question or robustness variant;
+    - no finding, §11.7 peak, flow, lift wait or design metric names a context element.
+- **Drawing: one standard in every view** (2D plan, Movement, heat / flow / gaze layers, A/B, 3D). The values are **A** (WB42) and are shown as a mockup before the build.
+  - Each context room is filled with a light 45° hatch in the plan's pencil colour at 25 % opacity, 6 px spacing, under its outline. Context doors are drawn as plan doors with no arrow.
+  - Each contiguous context area per level gets one label, "Residential (not simulated)".
+  - No person, layer value or card is drawn on context. A click shows only the label and the rule.
+  - In 3D the same hatch is laid on the floor and the walls are drawn in light grey, with no people.
+  - A partly residential floor shows its simulated rooms as usual and the rest hatched.
+- **Floors** (WB36). A context level gets no floor button and no findings. The Plan tab shows one note line under the floor buttons: "Residential (not simulated): ‹level names›". The 3D / axonometric stack shows those floors hatched. Their kept stair rooms are drawn plan-style, not hatched, in 3D only. Stair use through them is reported on the stair's own card, not on a floor.
+- **Office reach** (`CORE_NO_GRADE`, re-homed from W9).
+  - After removal, each office anchor r whose `entrancesReaching(plan, r)` (W5, on the opened plan) is empty gets `CORE_NO_GRADE {group: "commercial", links, missing}`. It names each remaining link that stops on r's level and its gap, e.g. "E1: no stop on a grade level", "S1: no captured door on L1".
+  - It is a missing detail and blocks the run. Answers: (1) fix it, by a source re-sync or the existing door / stop edit; (2) run anyway, and the office occupants get `W_NO_ROUTE`.
+  - There is no "shared" answer: an office route never passes through context. Only a misread correction (WB38) turns a context element back into a simulated one.
+  - **Snowdon expected** (the builder records the actual result):
+    - E2, S2, S3, their shafts, the units and the residential corridors and lobbies (incl. the L1 lobbies on Blocks 37 / 43 with their street entrances) are context;
+    - E1, S1, vestibule S11A, Pocket Park 104, Outdoor Dining 103, Café 101 and the office units are simulated, as are S1's stair rooms on residential floors (kept, (ii)). E1 has no stop on a context floor;
+    - office workers reach their floors only through the park's W10 entrances → S11B → S11A → S1 / E1. Whether `CORE_NO_GRADE` clears depends on the S1 / E1 stops on L1.
+- **Interactions.**
+  - W5 public population: the rule is unchanged. Customers' entrance sets lose only the removed residential entrances.
+  - W5 occupant entrance reach: the rule is unchanged; only office occupants remain.
+  - W6–W8: unchanged. Public and outdoor rooms are never context, and the W8 checks run on the draft after W11.
+  - W10: unchanged; its entrances are on outdoor rooms and are never removed. **Correction by reference:** the W10 line "W9: grade rooms are never prefilled (WB26), so park and vestibule stay open to the commercial group" reads "W11: park and vestibule are not context (a recognised outdoor room; the stop room of S1 / E1)".
+  - `mixed-use` preset: config and `configHash` are unchanged. Remaining population: office occupants (C4), office visitors, reception staff, W5 customers and public staff, and W6 / W7 public-space people. The `residential` block resolves as today and generates nobody.
+  - Egress (§11): context stairs are not in the plan, so they are not counted. The exit card notes "residential stairs not simulated" (WB41).
+  - Moot: W9, WB23–WB28, the WB3 residential-interval alternative, WB13 and the Unit 204 note in W4.
+  - Earlier Snowdon results (decisions.md rows with residents, "leave via 502", "Snowdon near-empty offices") are history and not comparable. A plan exported before W11 keeps its content (stated file); reopening its draft in the review applies W11. The live Snowdon re-run after the build is shown to the owner; it is not a gate.
 
 **Café 101 diagnosis (gap 3; read, not changed).** `native-actual-ground.test.ts` fails at `publicStudy.ts:40` on the untracked `whole-ground-v7-assembly.json`. The data: Café 101 (`…-000ca45c`) has two source counter targets (`revit-approach-8b7e8681-…-00115569`, `…-0011556a`) and `access: "public"`; Café Kitchen 102 (`…-000ca463`) has one source counter target but **no stated `access`** (the converter writes `access` only for public cafés and outdoor areas, `programme.py:23–25`), so it loads with the tag default `occupant`, and `publicStudy.ts:38` keeps only `access === "staff"` backrooms. The study therefore finds no backroom. What the source lacks is a **semantic fact** (the kitchen is staff-only), not geometry; no counter or room is missing. Whether the 0.25 m staff route counter → kitchen exists was not run (unverified). Resolution: WB6. The principle "no service point or backroom is invented" stands.
 
@@ -1241,7 +1301,7 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
 - **WB21** Ceiling prefill on recognised outdoor rooms: **`ceiling_m2_per_person` 1.5.**
 - **WB22** Outdoor diners order at the counter first: **no, as indoor diners today.** Alternative: both sides order first (changes W5 café runs).
 
-**Owner questions, cores by use W9 (draft 2026-11-05; defaults in bold).**
+**Owner questions, cores by use W9 (superseded 2026-11-05 by W11; kept for history; WB24's blocking rule lives on in W11 without the "shared" answer).**
 - **WB23** Groups: **residential = residents, residential visitors, couriers; commercial = office workers, office visitors, reception staff; café / shop customers and staff use neither assigned core.** Alternative: couriers may use either core.
 - **WB24** A group with no core to grade (Snowdon commercial today): **blocking review item with three answers (fix; mark shared; run anyway → `W_NO_ROUTE`), never a silent fallback.** Alternative: warn only and run.
 - **WB25** Prefill by nearest served anchors: **yes; mixed or unclear → shared, with a note.** Alternative: ask for every link.
@@ -1257,6 +1317,16 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
 - **WB33** Floor support along the edge: **not tested** (Snowdon's park and dining fail the level-elevation test). Alternative: test against the room's own floor top.
 - **WB34** Scope: **`building:` imports only.** Alternative: also `ground:` imports (changes their gated output).
 - **WB35** Threshold kind: **`opening`, editable to `steps` / `ramp`.** The street grade is not captured.
+
+**Owner questions, residential as context W11 (draft 2026-11-05; defaults in bold, all A).**
+- **WB36** Floors that are entirely residential: **no floor button; one note line in the Plan tab, "Residential (not simulated): ‹levels›"; drawn hatched in the 3D stack.** Alternative: a greyed floor button that opens the hatched drawing only, with no findings.
+- **WB37** A residential lobby at grade: **context, unless its component touches a simulated room or a non-residential link (then it stays simulated and walkable under its access, as today).** Alternative: always simulated as a public pass-through.
+- **WB38** Correcting a misread: **per element, labelled "corrected by user", for rules 2–5 only (a `unit` stays context); no switch per building, level or run.** Alternative: no correction in the review; the fix is a source re-sync.
+- **WB39** Live/Work units: **context (they are `unit`, WB5).** Alternative: simulate them as office.
+- **WB40** Residential share of street arrivals: **removed with its entrances; the remaining entrances take the equal split again.**
+- **WB41** Egress: **residential stairs are not counted (they are not in the plan); the exit card notes "residential stairs not simulated".** Alternative: keep residential exit stairs as egress-only links (needs a contract rule).
+- **WB42** Drawing: **45° hatch, plan pencil colour at 25 %, 6 px spacing; one label per contiguous area per level; mockup before the build.**
+- **WB43** Scope: **`building:` imports only** (as WB34). Alternative: also `ground:` imports.
 
 ### 11.9 AI read at import (owner 2026-11-04, "Yes, add AI read"; separate OK)
 
@@ -1686,26 +1756,7 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
     - On `public-space.json` with `public: {}`, `populationHash` and the seed-1, 1 h frames + events equal the pins recorded at this gate-author commit from the pre-amendment build.
     - The `public.customers_match_rates`, `building.untouched_unchanged` and `population.occupant_entrance_unchanged_when_all_reach` pins hold (ARCH540 A / B, `office-floor`, `residential-floor`). No pin is retired.
   - `public.public_space_deterministic_and_restorable` (sim-core, the linked seed-1 run): two runs give byte-identical frames + events. Keyframes taken while a person stopping dwells in the park, while a diner sits outdoors and while a takeaway customer walks café → park, restored into a same-prefix `Sim` (§3.2), continue equal to the continuous run. Keyframe version 7.
-  - **Cores by use (owner 2026-11-05; §11.8 W9). Spec OK 2026-11-05 ("Spec OK, defaults").** Test files: new `describe` blocks in `p6-whole-building.test.ts` and `p6-native-building.test.ts`. Fixtures `fixtures/whole-building/*`, hand-written, expected values in `meta`:
-    - `two-cores.json` (plan.json; preset `mixed-use`, seed 1, 07:00–19:00, no `public` key). Grade G has two unconnected lobbies, each with its own street entrance: `E-res` into the residential lobby, `E-com` into the commercial lobby.
-      - Residential core: lift R (G, L2, L3) and stair RS (G–L2), stated `core: "residential"`.
-      - Commercial core: lift C (G, L2, L3), stated `core: "commercial"`.
-      - L2 and L3: an open-plan office beside C's landing and two units beside R's landing, joined by one corridor. Without the rule, office workers could reach R.
-      - Rooms with stated `core`: R's L2 / L3 landing lobbies `residential`, C's `commercial`. The shared corridors and both grade lobbies have none.
-      - Stair M (G–L2), with no `core`: its L2 stop is equally near an office desk area and a unit (the mixed case of the prefill).
-    - `two-cores-shared.json`: the same plan with no `core` field anywhere.
-    - `two-cores-gap.json`: `two-cores.json` with C having no G stop.
-    - Each of the three carries its native draft in `meta`, as `native-capture.json` does, for the ui lines.
-  - `core.groups_keep_to_own_core` (sim-core, `two-cores.json`). No office occupant, office visitor or reception staff member rides R, walks RS or enters a room stated `core: "residential"`. No resident, residential visitor or courier rides C or enters a `commercial` room. No office occupant or resident logs `W_NO_ROUTE` (residential visitors and couriers keep the unfiltered W5 draw, WB28). Every office occupant drew `E-com` and every resident `E-res`, which equal `entrancesReaching` under the mask. On `two-cores-shared.json` office occupants draw both entrances (the control). Two runs are byte-identical; keyframe version 7.
-  - `core.no_grade_reported_not_bypassed` (sim-core + ui, `two-cores-gap.json`):
-    - sim-core: no commercial-group actor rides R or walks RS, and the office occupants log `W_NO_ROUTE`;
-    - ui (the review of the fixture's native draft): `CORE_NO_GRADE {group: "commercial"}` names C and "no stop on G" and blocks the run. Each of the three answers clears it as stated: "shared" writes no `core` on C.
-  - `core.review_prefill` (ui, the native draft of `two-cores-shared.json`). R and RS → `residential` and C → `commercial`, from the stops served, labelled and editable. Stair M is left shared with the "serves both uses" note. Grade lobbies get no `core`. No geometry changes.
-  - `core.absent_unchanged` (sim-core).
-    - `two-cores-shared.json` loads with no `core` key, and its `plan.hash` / `walkHash` equal the pins recorded at this gate-author commit.
-    - A stated `core: "retail"` gives `E_CORE`.
-    - ARCH540 A / B, `office-floor` and `residential-floor`: `populationHash`, and the seed-1, 1 h frames + events, equal the pins recorded at this gate-author commit from the pre-amendment build.
-    - `entrancesReaching` on every `fixtures/plans/*.json` is unchanged, and the `building.untouched_unchanged` pins hold. No pin is retired.
+  - ~~**Cores by use (owner 2026-11-05; §11.8 W9). Spec OK 2026-11-05 ("Spec OK, defaults").**~~ **Superseded 2026-11-05 by "Residential as context" (§11.8 W11, below the open-edges block) before any gate-author commit.** The lines `core.groups_keep_to_own_core`, `core.no_grade_reported_not_bypassed`, `core.review_prefill` and `core.absent_unchanged`, and the fixtures `two-cores*.json`, are not gates and are never written (text: git `66cf0b2`). In `building.open_edge_untouched` the reference to `core.absent_unchanged` / `two-cores*.json` reads as void (no such pins exist). That line is not edited.
   - **Open edges of outdoor rooms (owner 2026-11-05; §11.8 W10). Spec OK 2026-11-05 ("Spec OK, defaults", second).** Test files: new `tools/revit/bridge/test_open_edges.py`; new `describe` blocks in `p6-whole-building.test.ts` and `p6-native-building.test.ts`. Fixtures `fixtures/whole-building/*`, hand-written, expected values in `meta`:
     - `native-open-edge.json` (bridge input, capture version ≥ 5 with every material category). Grade level G (`kind: "ground"`), two blocks with no door between them:
       - Block 1: "Pocket Park" 12 × 10 m. Its west side (10 m) is a one-owner room-separation line, clear. Its south side (12 m) is a one-owner separation line with a 0.4 m structural column 0.6 m from its east end. A captured upper floor slab covers the park. North is a wall shared with "Café" (public, two counter targets, seats, no exterior door; a `steps` door café ↔ park). East is a wall with door "S11B" into "Vestibule", which has a door to stair room "S1" (stair G–L2).
@@ -1735,6 +1786,59 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
   - `building.open_edge_untouched` (python + sim-core).
     - The `building:` assembly of `native-capture.json`, and the `ground:` conversion of `native-open-edge.json`, are byte-equal to the pins recorded at this gate-author commit from the pre-amendment build.
     - The pins of `building.untouched_unchanged`, `population.occupant_entrance_unchanged_when_all_reach`, `public.public_space_off_unless_stated` and `core.absent_unchanged` hold (ARCH540 A / B, `office-floor`, `residential-floor`, `mixed-small.json`, `entrance-reach*.json`, `public-space.json`, `two-cores*.json`). No pin is retired.
+  - **Residential as context (owner 2026-11-05, "no, no scope. just resi. as context."; §11.8 W11). Draft, awaiting owner spec OK.** Test files: new `describe` blocks in `packages/ui/test/p6-native-building.test.ts` and `packages/sim-core/test/p6-whole-building.test.ts`. Fixtures `fixtures/whole-building/*`, hand-written, expected values in `meta`:
+    - `resi-context.json`: a native draft in `meta.plan` (`building:` selection, as `native-capture.json`).
+      - Grade G (`kind: "ground"`):
+        - "Café": public `cafe-kitchen` with two counter targets, seats and street entrance `E-cafe`, joined by a door to "Lobby";
+        - "Lobby": street entrance `E-lobby`, stops of lift C and stair CS;
+        - "Residential Lobby": street entrance `E-res`, no door to Lobby or Café, stops of lift R and stair RS, with "Parcel Room" off it;
+        - R's shaft rooms on G, L2 and L3.
+      - L2 (`typical`):
+        - "Office" (open-plan, desks) off "Office Landing" (the C and CS stops);
+        - "Residential Corridor 2" (the R and RS stops, Units 201 and 202), joined to Office Landing by door `D-short`, the shortcut W9 was written against;
+        - stair M (G–L2) from Lobby to Residential Corridor 2, nearest to no anchor.
+      - L3 (`typical`), units only: "Residential Corridor 3" (the R and RS stops, and a C stop that is nearest to no unit), Units 301 and 302.
+      - So C stops on G, L2 and L3.
+      - Draft street-entrance shares are 1/3 each.
+    - `resi-context-open.json` (plan.json): the expected opened plan of the above.
+    - `resi-context-gap.json`: `resi-context.json` with no CS, and C's G stop in "C Hall", a G room with no door (the Snowdon "no captured door on L1" case; C keeps two stops, so the draft stays valid).
+    - `resi-only.json`: `resi-context.json` without Café, Lobby, Office Landing, Office, C, CS, M, `E-cafe` or `E-lobby`.
+  - `context.classified_from_stops_served` (ui, `resi-context.json`).
+    - Context = exactly: Units 201, 202, 301 and 302; Residential Lobby; Parcel Room; Residential Corridors 2 and 3; R's shaft rooms; R; and both RS flights. Context levels = [L3].
+    - Not context: Café, Lobby, Office Landing, Office, C, CS and M.
+    - Each context element carries its W11 rule number and evidence, labelled "Residential (not simulated)".
+    - The draft (rooms, doors, links, stops, targets, obstacles, levels, entrances and W4 prefills) is deep-equal before and after classification.
+    - The review offers no switch per building, level or run.
+  - `context.opened_plan_drops_residential` (ui, `prepareNativeReview` of `resi-context.json`).
+    - `opened` deep-equals `resi-context-open.json`. No room, door, link, stop, target, zone, obstacle, service point or entrance in it names a context id. `D-short` and `E-res` are absent.
+    - C keeps its G and L2 stops; its L3 stop is dropped (the lift passes L3).
+    - M is removed with one `LINK_CONTEXT_ONLY {M}` note. It is the only such note, and `issues` is `[]`.
+    - `E-cafe` and `E-lobby` have share 1/2 each ± 1e-9.
+    - `levels` = G, L2, L3, with no room on L3. Every kept entity deep-equals the draft's.
+    - `native_source.residential_context` lists every context element with polygon / segment / stops deep-equal to the draft's, and `levels: ["L3"]`.
+    - `loadPlan` returns no error.
+  - `context.no_residents_no_crossing` (sim-core, `resi-context-open.json`, preset `mixed-use`, `public: {}`, seed 1, 07:00–19:00).
+    - No actor of population resident, residential visitor or courier. Office occupants = the §9.1 C4 count. Café customers and staff are present.
+    - Every office occupant's `entrance` is `E-cafe` or `E-lobby` and ∈ `entrancesReaching` of Office. None logs `W_NO_ROUTE` in 07:00–09:00.
+    - In no frame does an actor's position lie inside a room polygon of `native_source.residential_context`.
+    - Two runs give byte-identical frames + events; keyframe version 7.
+  - `context.no_grade_reported_not_bypassed` (ui + sim-core, `resi-context-gap.json`).
+    - ui: `CORE_NO_GRADE {group: "commercial"}` names C and "no captured door on G" and blocks the run (`opened` null). Adding a door C Hall ↔ Lobby with the existing door edit clears it.
+    - ui: "run anyway" opens a plan with no R, RS, `D-short` or context room.
+    - sim-core, on that plan (seed 1, 07:00–09:00): every office occupant logs `W_NO_ROUTE`, and no actor is ever on L2.
+  - `context.views_and_findings_skip_context` (ui, the opened plan of `resi-context.json` and its seed-1 run).
+    - The floor list is [G, L2]. The Plan tab note reads "Residential (not simulated): L3".
+    - The context draw list of G and L2 holds each context room once, with the one hatch style. One "Residential (not simulated)" label per contiguous context area (G: 1, L2: 1), and the same style object in the 2D plan, Movement and 3D views.
+    - Findings, §11.7 room peaks, flows and cards name no context id. `programmesOf` holds no residential entry.
+  - `context.untouched_unchanged` (ui + sim-core).
+    - `resi-only.json`: the opened plan has no `residential_context` key and is byte-equal to the pin recorded at this gate-author commit from the pre-amendment build.
+    - A `ground:` draft (`native-open-edge.json`) opens with no `residential_context` key.
+    - `building.review_prefills_editable` passes unchanged.
+    - `resolveConfig` / `configHash` of every preset are unchanged, and these pins hold: `building.untouched_unchanged`, `population.occupant_entrance_unchanged_when_all_reach`, `public.public_space_off_unless_stated` and `building.open_edge_untouched` (ARCH540 A / B, `office-floor`, `residential-floor`, `mixed-small.json`, `entrance-reach*.json`, `public-space.json`, `open-edge*.json`). None of these plans passes through the review, so they are unchanged by construction; the line asserts it.
+    - No pin is retired.
+  - **Gate-author checks due with this block** (recorded on line 4):
+    1. Open `native-capture.json`'s draft through the new review. If it now raises `CORE_NO_GRADE` or any other issue, `building.review_prefills_editable` would fail; that is reported to the architect as a spec defect, not fixed by editing the test.
+    2. Grep the existing gates for any assertion on that opened plan's contents (expected none). Any hit is listed; no pin is retired without the owner.
 - **AI read at import (owner 2026-11-04; §11.9). Spec OK 2026-11-04.** Test file `packages/ui/test/p6-ai-read.test.ts`; fixtures `fixtures/ai-read/*` (recorded responses: a valid one, one naming a geometry path, one with an unknown id, one out of range, one malformed). `fetch` is stubbed to throw in every test; no test needs a key or the network.
   - `ai_read.off_path_unchanged`: with AI read off, the review draft and the exported plan of `native-capture.json`'s `meta` plan are deep-equal / byte-equal to the rules-only path, and no request is built.
   - `ai_read.never_alters_geometry`: applying every proposal of every recorded response (accept all) leaves every polygon, segment, point, door, link, stop, level, target, fixture, obstacle and entrance deep-equal; the geometry-path, unknown-id and out-of-range proposals are dropped with `AI_PROPOSAL_REJECTED`; the malformed response gives one review note and no proposal.
@@ -1787,15 +1891,16 @@ Fixtures (`fixtures/plans/`): `two-rooms-one-door`, `two-levels-one-stair`, `off
   - UI: `import/native/{review,NativeReview}` (link rule, prefills, `OUTDOOR_SEATS_UNPLACED`, building mode only; `publicStudy.ts` unchanged).
   - Sim-core: `src/config.ts` (two stated-only keys), `src/population/public.ts` (W6 / W7, `"pubout:"` / `"pubsit:"`), `src/programmes/retailFood.ts` (Vals), `src/index.ts`. Not `actor/fsm.ts`.
   - Process: owner spec OK (new behaviour and new **A** values, so not a proxy decision) → gate-author commit of the §13 "Public space" lines, fixtures and pins → build → fresh gate-run → live Snowdon re-run.
-- **Amendment, cores by use** (owner 2026-11-05; §11.8 W9; draft).
-  - Sim-core: `src/plan/{schema,loader}.ts` (`core`, `E_CORE`), a core mask beside `plan/access.ts`, read by `actor/route.ts`, `actor/verticalChoice.ts`, `events/{planned,destination}.ts` and `population/public.ts` (`entrancesReaching`).
-  - UI: `import/native/review.ts` (prefill, `CORE_NO_GRADE`).
-  - Process as for public space; separate gate-author commit allowed.
+- ~~**Amendment, cores by use** (owner 2026-11-05; §11.8 W9; draft). Sim-core: `src/plan/{schema,loader}.ts` (`core`, `E_CORE`), a core mask beside `plan/access.ts`, read by `actor/route.ts`, `actor/verticalChoice.ts`, `events/{planned,destination}.ts` and `population/public.ts` (`entrancesReaching`). UI: `import/native/review.ts` (prefill, `CORE_NO_GRADE`). Process as for public space; separate gate-author commit allowed.~~ Superseded 2026-11-05 by "residential as context", below; nothing was built.
 - **Amendment, open edges** (owner 2026-11-05; §11.8 W10; spec OK 2026-11-05).
   - Bridge: `assembly.py` (open runs beside `verified_open_boundaries`, `building:` path only), `arrivals.py` (W10 entrances join the equal split).
   - UI: `import/native/review.ts` (listing, evidence, removal, W8 re-check order).
   - Sim-core: none.
   - Process: owner spec OK → gate-author commit of the four §13 "Open edges" lines, fixtures and pre-amendment pins → build → fresh gate-run, after the W6–W8 build (the review and reach lines assert W7 / W8 behaviour) → live Snowdon re-run.
+- **Amendment, residential as context** (owner 2026-11-05, "no, no scope. just resi. as context."; §11.8 W11; draft, awaiting owner spec OK).
+  - UI: `import/native/review.ts` (classification rules 1–5, removal at open, equal split, `LINK_CONTEXT_ONLY`, `CORE_NO_GRADE`). A new pure helper `import/native/residentialContext.ts` if the builder wants one. The context hatch and label in `layers/plan.ts`, the Movement / heat / flow / gaze layers, `view3d/*` and the A/B view; the floor buttons, Plan-tab note and findings filter in `app/*` (the builder records the files).
+  - Sim-core: none. Bridge: none. Contract 1: none.
+  - Process: owner spec OK, with the WB42 hatch shown as a mockup first → gate-author commit of the six §13 "Residential as context" lines, fixtures `resi-*.json` and the `resi-only.json` pre-amendment pin, with the two line-4 checks → build, after the W10 build (W11 runs after W10 and W8 in the review) → fresh gate-run → live Snowdon re-run. The hatch's legibility is part of the owner's "visualisation legible" gate.
 
 **Scope addition, AI read** (owner 2026-11-04; §11.9; separate spec OK): `ui/src/import/ai/{request,parse,proposals,freeze}.ts`, the review's proposal layer, and the bridge endpoint if AI1 is answered "local bridge". No sim-core change. Process as above with the §13 "AI read" block.
 
@@ -1888,6 +1993,20 @@ Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one o
     - equal share per entrance;
     - `building:` mode only.
   - W6–W8 Snowdon references to S11B as a street door are corrected by reference in W10 (after `8f38b3a`).
+- **Cores by use (W9) superseded the same day, before build** (owner 2026-11-05: "should we leave the residential part out of it? … we just lightly hatch and show it as residential and we focus on other uses", then "no, no scope. just resi. as context."). No W9 gate was written. Struck through in §1.2 (`core` field), §11.8, §13 and §14.
+- **Residential as context amendment (§11.8 W11): draft, awaiting owner spec OK.**
+  - Owner questions WB36–WB43. Six new §13 lines.
+  - Assumptions:
+    - the carrier is removal from the stated plan at open, with the outlines in `native_source.residential_context` (no contract, loader, sim-core or bridge change);
+    - the W9 link reading is kept, per stop, to decide residential links;
+    - a component rule decides corridors, lobbies and parcel / amenity rooms;
+    - stair rooms of office stairs are kept on every floor (pass-through);
+    - context levels stay in `levels[]` (holding at most kept stair rooms), so lift travel and §7.1 represented levels count the real floors;
+    - removed residential entrances drop out of the equal split;
+    - `CORE_NO_GRADE` is re-homed with no "shared" answer;
+    - the hatch values are **A**;
+    - misread corrections are allowed per element, not per building.
+  - The `building.open_edge_untouched` reference to `core.absent_unchanged` / `two-cores*.json` is void; that line is not edited.
 
 - **Brief vs diagram conflicts, brief chosen**: (a) `02-build-process.mermaid` P5 still lists "chance encounters / person-hour" as a deliverable — spec demotes it to secondary (brief §5); (b) `fixtures/plans/README.md` states corridor-pinch throughput 0.8–1.2 p/s — spec uses 2.0–2.25 (brief §5 gate revisions); (c) appendix contract 1 has access classes `public/staff/private` — spec uses the brief's four classes `public · occupant · invited · staff`; P3 gate "visitor never enters private" is read as "rooms with access occupant or staff, without invitation"; (d) `CLAUDE.md` elevator "interval/2" → spec uses 0.5–0.6 × interval, default 0.55 (brief §5); (e) review-log loop 2 #20 stair 0.6–0.8 m/s → 0.48 (brief §5).
 - **Settled by the Architect (assumptions)**: §15 items 1–3; `record_every_steps` 5; density grid 1.0 m over a 3 × 3 block; snapshot tick at minute 07:30; `travel_s_per_level` 1.5 s; elevator interval 25 s office / 60 s residential; `p_recruit` 0 (v1) / 0.10 (v2); `impaired_share` 0; `other` tag, `waiting-area` zone tag; auto-target lattice offset 0.6 m; default queue strip 1.0 × 6 m; dwell-per-visit and intermediate-trip values marked A in §2.1; mixed-use entrance shares 0.6 / 0.3 / 0.1; transient-room sanity band ± 50 %; reception peak queue k = 3 (retired 2026-10-17, see §13 P4); "interacting" = stationary pair in any encounter kind.
