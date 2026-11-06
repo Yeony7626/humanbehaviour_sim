@@ -1,0 +1,695 @@
+{
+  "meta": {
+    "gate": "spec §13 \"Residential as context\": context.untouched_unchanged (ui): a residential-only building is untouched by W11.",
+    "selection": "building:ph",
+    "layout": "resi-context.json meta.plan without Café, Lobby, Office Landing, Office, lift-C, stair-CS, stair-M, E-cafe, E-lobby; also without the doors that name a removed room (D-cafe-street, D-cafe-lobby, D-lobby-street, D-office, D-short) and the café / office targets, which cannot stand without them; E-res share 1 (the loader needs Σ = 1). Reading (A).",
+    "plan": {
+      "schema_version": "1.0",
+      "id": "resi-only",
+      "name": "Residential as context (native draft)",
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "epsilon_m": 0.01,
+      "levels": [
+        {
+          "id": "G:ph",
+          "name": "G",
+          "elevation_m": 0,
+          "floor_to_floor_m": 4,
+          "kind": "ground"
+        },
+        {
+          "id": "L2:ph",
+          "name": "L2",
+          "elevation_m": 4,
+          "floor_to_floor_m": 4,
+          "kind": "typical"
+        },
+        {
+          "id": "L3:ph",
+          "name": "L3",
+          "elevation_m": 8,
+          "floor_to_floor_m": 4,
+          "kind": "typical"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "res-lobby",
+          "level": "G:ph",
+          "label": "Residential Lobby",
+          "polygon": [
+            [
+              20,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              20,
+              8
+            ]
+          ],
+          "tag": "lobby",
+          "sourceUse": {
+            "kind": "lobby",
+            "label": "Lobby",
+            "evidence": "Revit room name: Residential Lobby"
+          }
+        },
+        {
+          "id": "res-parcel",
+          "level": "G:ph",
+          "label": "Parcel Room",
+          "polygon": [
+            [
+              20,
+              8
+            ],
+            [
+              25,
+              8
+            ],
+            [
+              25,
+              12
+            ],
+            [
+              20,
+              12
+            ]
+          ],
+          "tag": "parcel-room",
+          "sourceUse": {
+            "kind": "parcel-room",
+            "label": "Parcel room",
+            "evidence": "Revit room name: Parcel Room"
+          }
+        },
+        {
+          "id": "res-shaft-g",
+          "level": "G:ph",
+          "label": "Elevator R",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "tag": "other",
+          "capacity": 0,
+          "reviewRole": "elevator-shaft",
+          "sourceUse": {
+            "kind": "elevator-shaft",
+            "label": "Lift / elevator shaft",
+            "evidence": "Native Revit lift car room; shaft footprint on every level it passes."
+          }
+        },
+        {
+          "id": "res-corr-2",
+          "level": "L2:ph",
+          "label": "Residential Corridor 2",
+          "polygon": [
+            [
+              20,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              20,
+              8
+            ]
+          ],
+          "tag": "corridor",
+          "sourceUse": {
+            "kind": "corridor",
+            "label": "Corridor",
+            "evidence": "Revit room name: Residential Corridor 2"
+          }
+        },
+        {
+          "id": "res-unit-201",
+          "level": "L2:ph",
+          "label": "Unit 201",
+          "polygon": [
+            [
+              20,
+              8
+            ],
+            [
+              25,
+              8
+            ],
+            [
+              25,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 201; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-unit-202",
+          "level": "L2:ph",
+          "label": "Unit 202",
+          "polygon": [
+            [
+              25,
+              8
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              30,
+              16
+            ],
+            [
+              25,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 202; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-shaft-2",
+          "level": "L2:ph",
+          "label": "Elevator R",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "tag": "other",
+          "capacity": 0,
+          "reviewRole": "elevator-shaft",
+          "sourceUse": {
+            "kind": "elevator-shaft",
+            "label": "Lift / elevator shaft",
+            "evidence": "Native Revit lift car room; shaft footprint on every level it passes."
+          }
+        },
+        {
+          "id": "res-corr-3",
+          "level": "L3:ph",
+          "label": "Residential Corridor 3",
+          "polygon": [
+            [
+              10,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              10,
+              8
+            ]
+          ],
+          "tag": "corridor",
+          "sourceUse": {
+            "kind": "corridor",
+            "label": "Corridor",
+            "evidence": "Revit room name: Residential Corridor 3"
+          }
+        },
+        {
+          "id": "res-unit-301",
+          "level": "L3:ph",
+          "label": "Unit 301",
+          "polygon": [
+            [
+              20,
+              8
+            ],
+            [
+              25,
+              8
+            ],
+            [
+              25,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 301; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-unit-302",
+          "level": "L3:ph",
+          "label": "Unit 302",
+          "polygon": [
+            [
+              25,
+              8
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              30,
+              16
+            ],
+            [
+              25,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 302; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-shaft-3",
+          "level": "L3:ph",
+          "label": "Elevator R",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "tag": "other",
+          "capacity": 0,
+          "reviewRole": "elevator-shaft",
+          "sourceUse": {
+            "kind": "elevator-shaft",
+            "label": "Lift / elevator shaft",
+            "evidence": "Native Revit lift car room; shaft footprint on every level it passes."
+          }
+        }
+      ],
+      "doors": [
+        {
+          "id": "D-res-street",
+          "level": "G:ph",
+          "kind": "door",
+          "rooms": [
+            "res-lobby",
+            "outside"
+          ],
+          "segment": [
+            [
+              24,
+              0
+            ],
+            [
+              25.5,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "D-parcel",
+          "level": "G:ph",
+          "kind": "door",
+          "rooms": [
+            "res-lobby",
+            "res-parcel"
+          ],
+          "segment": [
+            [
+              22,
+              8
+            ],
+            [
+              23,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-201",
+          "level": "L2:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-2",
+            "res-unit-201"
+          ],
+          "segment": [
+            [
+              23.5,
+              8
+            ],
+            [
+              24.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-202",
+          "level": "L2:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-2",
+            "res-unit-202"
+          ],
+          "segment": [
+            [
+              25.5,
+              8
+            ],
+            [
+              26.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-301",
+          "level": "L3:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-3",
+            "res-unit-301"
+          ],
+          "segment": [
+            [
+              23.5,
+              8
+            ],
+            [
+              24.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-302",
+          "level": "L3:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-3",
+            "res-unit-302"
+          ],
+          "segment": [
+            [
+              25.5,
+              8
+            ],
+            [
+              26.5,
+              8
+            ]
+          ]
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "web-review-lift-shaft-res-shaft-g",
+          "level": "G:ph",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "walk": "blocks",
+          "height_m": 4,
+          "name": "Lift / elevator shaft (source proposal)"
+        },
+        {
+          "id": "web-review-lift-shaft-res-shaft-2",
+          "level": "L2:ph",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "walk": "blocks",
+          "height_m": 4,
+          "name": "Lift / elevator shaft (source proposal)"
+        },
+        {
+          "id": "web-review-lift-shaft-res-shaft-3",
+          "level": "L3:ph",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "walk": "blocks",
+          "height_m": 4,
+          "name": "Lift / elevator shaft (source proposal)"
+        }
+      ],
+      "entrances": [
+        {
+          "id": "E-res",
+          "level": "G:ph",
+          "door": "D-res-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ],
+      "vertical_links": [
+        {
+          "id": "lift-R",
+          "level": "G:ph",
+          "type": "elevator",
+          "exit": false,
+          "elevator": {
+            "car_capacity": 8
+          },
+          "stops": [
+            {
+              "level": "G:ph",
+              "room": "res-lobby",
+              "point": [
+                29,
+                6.5
+              ]
+            },
+            {
+              "level": "L2:ph",
+              "room": "res-corr-2",
+              "point": [
+                29,
+                6.5
+              ]
+            },
+            {
+              "level": "L3:ph",
+              "room": "res-corr-3",
+              "point": [
+                29,
+                6.5
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stair-RS-1",
+          "level": "G:ph",
+          "type": "stair",
+          "stair": {
+            "width_m": 1.2,
+            "rise_m": 4,
+            "length_m": 6.4
+          },
+          "stops": [
+            {
+              "level": "G:ph",
+              "room": "res-lobby",
+              "point": [
+                29.5,
+                0.5
+              ]
+            },
+            {
+              "level": "L2:ph",
+              "room": "res-corr-2",
+              "point": [
+                29.5,
+                0.5
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stair-RS-2",
+          "level": "L2:ph",
+          "type": "stair",
+          "stair": {
+            "width_m": 1.2,
+            "rise_m": 4,
+            "length_m": 6.4
+          },
+          "stops": [
+            {
+              "level": "L2:ph",
+              "room": "res-corr-2",
+              "point": [
+                29.5,
+                0.5
+              ]
+            },
+            {
+              "level": "L3:ph",
+              "room": "res-corr-3",
+              "point": [
+                29.5,
+                0.5
+              ]
+            }
+          ]
+        }
+      ],
+      "targets": [],
+      "zones": [],
+      "service_points": [],
+      "native_source": {
+        "application": "Revit",
+        "documentId": "doc-rc",
+        "phaseId": "ph",
+        "buildingAssembly": {
+          "id": "building:ph",
+          "levelIds": [
+            "G",
+            "L2",
+            "L3"
+          ],
+          "phaseId": "ph"
+        },
+        "excludedLevels": []
+      }
+    },
+    "pins": {
+      "raw_plan_sha256": "63531760612cc6b3796ed6c23711ca62d96c658f40e6e06994c91ee4119022d9",
+      "plan_hash": "bf2437cfa90778121d1e40ca8ebda85501c61067c792da4bdd1b2eeedccdb226",
+      "why": "Pre-amendment build (phase-1 f60b53d src): SHA-256 of JSON.stringify(prepareNativeReview(readNativeDraft(meta.plan, \"building:ph\")).opened.rawPlan) (the stated opened plan, as exported) and opened.hash (plan.hash). Taken at the gate-author commit; a residential-only building is untouched by W11."
+    }
+  }
+}

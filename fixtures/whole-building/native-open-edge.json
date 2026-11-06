@@ -1,0 +1,3918 @@
+{
+  "meta": {
+    "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"Open edges of outdoor rooms\" (owner 2026-11-05; spec OK 2026-11-05, \"Spec OK, defaults\"): building.open_edge_entrances_from_source and building.open_edge_untouched (python, tools/revit/bridge/test_open_edges.py), building.open_edge_review (ui, meta.draft), context.untouched_unchanged (ui, meta.ground_draft).",
+    "layout": "Hand-written capture in the as-built bridge input shape (fixtures/whole-building/README.md), captureVersion 7 with every material category. Two native grade levels, lv-g \"G - Block 1\" (0.0 m) and lv-gb \"G - Block 2\" (0.5 m), with no door or link between them (reading A: §13 says \"Grade level G, two blocks\"; Snowdon's blocks are separate native grade levels, and the `ground:` choice named by building.open_edge_untouched needs two to four grade levels), and Level 2 (4.0 m). Walls 0.2 m with rooms at wall faces, except the park's west and south edges, which are one-owner OST_RoomSeparationLines (sep-park-w drawn (0,10)→(0,0), sep-park-s drawn (0,0)→(12,0)). Pocket Park [0,12]×[0,10]; Café [0,12]×[10.2,18] (public, steps door d-cafe-park, no exterior door); Courtyard [0,12]×[18.2,24] (walled, door from the café); Vestibule [12.2,16]×[0,4] (door S11B from the park); Stair S1 room [12.2,16]×[4.2,10] (stair st-s1, G–L2); Plaza [20,26]×[0,6] (four one-owner separation lines, each along a captured OST_Railings section); Patio [20,26]×[10,16] (one clear one-owner separation line, name not recognised). Block 2: Lobby (number B) with exterior-host door E-B, Unit B1 off it. L2: Office Unit 201 over the park, reached by S1 only (d-2-s1); Courtyard 2 with one clear one-owner separation line. Column col-park-s (OST_StructuralColumns) [11.0,11.4]×[-0.2,0.2]. L2's floor slab covers the park (cut at L2, not at G).",
+    "expected": {
+      "selection": "building:ph",
+      "ground_selection": "ground:ph",
+      "park": "g-park",
+      "park_level": "lv-g:ph",
+      "openings": [
+        {
+          "id": "revit-open-edge-sep-park-w-1",
+          "separator": "sep-park-w",
+          "segment": [
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "length_m": 10.0,
+          "entrance": "revit-street-revit-open-edge-sep-park-w-1"
+        },
+        {
+          "id": "revit-open-edge-sep-park-s-1",
+          "separator": "sep-park-s",
+          "segment": [
+            [
+              0,
+              0
+            ],
+            [
+              11,
+              0
+            ]
+          ],
+          "length_m": 11.0,
+          "entrance": "revit-street-revit-open-edge-sep-park-s-1"
+        }
+      ],
+      "openings_why": "W10 step 1: candidates = the separation-line parts within epsilon of no other room boundary: west (0,10)→(0,0) and south (0,0)→(12,0); the north / east edges are walls (never candidates). Step 2: the 0.2 m flat-capped strip of the south line meets col-park-s over x 11.0–11.4 (area 0.4 × 0.4 > 1e-8 m²) → removed; nothing blocks the west strip (no wall section is captured at G, and the café wall is not a candidate); the L2 slab is cut at L2. Step 3: west run 10.0 m, south runs (0,0)→(11,0) 11.0 m and (11.4,0)→(12,0) 0.6 m < 1.0 m (WB29). Ids revit-open-edge-<separation-line id>-<k>: k = 1 is the first run along each line's native direction (west: one run; south drawn west→east, the 11.0 m run comes first). Entrance ids revit-street-<opening id> (arrivals.py pattern).",
+      "short_part": {
+        "separator": "sep-park-s",
+        "segment": [
+          [
+            11.4,
+            0
+          ],
+          [
+            12,
+            0
+          ]
+        ],
+        "length_m": 0.6,
+        "note": "open edge < 1.0 m"
+      },
+      "street_entrances": [
+        "revit-street-E-B",
+        "revit-street-revit-open-edge-sep-park-w-1",
+        "revit-street-revit-open-edge-sep-park-s-1"
+      ],
+      "share_each": 0.3333333333333333,
+      "share_why": "W10 \"Arrival shares\": equal per street entrance (WB31) across the building: 3 entrances (E-B on Block 2, two park runs on Block 1) → 1/3 each, Σ = 1.",
+      "as_built_doors": [
+        "S11B",
+        "d-cafe-court",
+        "d-cafe-park",
+        "d-vest-s1",
+        "E-B",
+        "d-b-unit",
+        "d-2-s1"
+      ],
+      "as_built_doors_why": "The doors the pre-amendment building: assembly gives for this capture (checked on the as-built bridge, gate author): W10 adds exactly the two openings.",
+      "no_opening_rooms": {
+        "g-court": "walled",
+        "g-plaza": "railings",
+        "g-patio": "not recognised",
+        "l2-court": "not grade",
+        "g-cafe": "café–park edge is a wall",
+        "g-vest": "park–vestibule edge is a wall"
+      },
+      "railingless_unverified_rooms": [
+        "g-court",
+        "g-park",
+        "g-plaza"
+      ],
+      "railingless_why": "OST_Railings removed from materialCategories (capture version 7 ≥ 5): no open run on lv-g and one OPEN_EDGE_UNVERIFIED per recognised outdoor room on it: Pocket Park, Courtyard (\"courtyard\"), Plaza (\"plaza\", W8). Patio is not recognised; Courtyard 2 is on L2."
+    },
+    "draft": {
+      "schema_version": "1.0",
+      "id": "revit-building:ph",
+      "name": "Open edge fixture.rvt · Whole building",
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "epsilon_m": 0.01,
+      "levels": [
+        {
+          "id": "lv-g:ph",
+          "name": "G - Block 1 · New Construction",
+          "elevation_m": 0,
+          "floor_to_floor_m": 0.5,
+          "kind": "ground",
+          "grade": true
+        },
+        {
+          "id": "lv-gb:ph",
+          "name": "G - Block 2 · New Construction",
+          "elevation_m": 0.5,
+          "floor_to_floor_m": 3.5,
+          "kind": "typical",
+          "grade": true
+        },
+        {
+          "id": "lv-2:ph",
+          "name": "Level 2 · New Construction",
+          "elevation_m": 4,
+          "floor_to_floor_m": 3.5,
+          "kind": "typical"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "g-park",
+          "level": "lv-g:ph",
+          "label": "104 · Pocket Park",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ],
+          "tag": "other",
+          "access": "public",
+          "capacity": 0,
+          "sourceUse": {
+            "kind": "outdoor",
+            "label": "Outdoor walking area",
+            "evidence": "Revit room name: Pocket Park; public walking permitted, but no seating count or independent destination demand inferred.",
+            "outdoorUse": "open-space"
+          }
+        },
+        {
+          "id": "g-cafe",
+          "level": "lv-g:ph",
+          "label": "101 · Café",
+          "polygon": [
+            [
+              0,
+              10
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "tag": "cafe-kitchen",
+          "access": "public",
+          "sourceUse": {
+            "kind": "public-cafe",
+            "label": "Public café",
+            "evidence": "Revit room name: Café; public café visit study, distinct from kitchen service."
+          }
+        },
+        {
+          "id": "g-court",
+          "level": "lv-g:ph",
+          "label": "105 · Courtyard",
+          "polygon": [
+            [
+              0,
+              18
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              12,
+              24
+            ],
+            [
+              0,
+              24
+            ]
+          ],
+          "tag": "other",
+          "access": "public",
+          "capacity": 0,
+          "sourceUse": {
+            "kind": "outdoor",
+            "label": "Outdoor walking area",
+            "evidence": "Revit room name: Courtyard; public walking permitted, but no seating count or independent destination demand inferred.",
+            "outdoorUse": "open-space"
+          }
+        },
+        {
+          "id": "g-vest",
+          "level": "lv-g:ph",
+          "label": "S11A · Vestibule",
+          "polygon": [
+            [
+              12,
+              0
+            ],
+            [
+              16,
+              0
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              12,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "s1",
+          "level": "lv-g:ph",
+          "label": "S1 · Stair",
+          "polygon": [
+            [
+              12,
+              4
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              12,
+              10
+            ]
+          ],
+          "tag": "stair",
+          "sourceUse": {
+            "kind": "stair",
+            "label": "Stair",
+            "evidence": "Revit room name: Stair"
+          }
+        },
+        {
+          "id": "g-plaza",
+          "level": "lv-g:ph",
+          "label": "107 · Plaza",
+          "polygon": [
+            [
+              20,
+              0
+            ],
+            [
+              26,
+              0
+            ],
+            [
+              26,
+              6
+            ],
+            [
+              20,
+              6
+            ]
+          ],
+          "tag": "other",
+          "access": "public",
+          "capacity": 0,
+          "sourceUse": {
+            "kind": "outdoor",
+            "label": "Outdoor walking area",
+            "evidence": "Revit room name: Plaza; public walking permitted, but no seating count or independent destination demand inferred.",
+            "outdoorUse": "open-space"
+          }
+        },
+        {
+          "id": "g-patio",
+          "level": "lv-g:ph",
+          "label": "106 · Patio",
+          "polygon": [
+            [
+              20,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              26,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ]
+        },
+        {
+          "id": "b-lobby",
+          "level": "lv-gb:ph",
+          "label": "B · Lobby",
+          "polygon": [
+            [
+              40,
+              0
+            ],
+            [
+              46,
+              0
+            ],
+            [
+              46,
+              6
+            ],
+            [
+              40,
+              6
+            ]
+          ],
+          "tag": "lobby",
+          "sourceUse": {
+            "kind": "lobby",
+            "label": "Lobby",
+            "evidence": "Revit room name: Lobby"
+          }
+        },
+        {
+          "id": "b-unit",
+          "level": "lv-gb:ph",
+          "label": "B1 · Unit",
+          "polygon": [
+            [
+              46,
+              0
+            ],
+            [
+              54,
+              0
+            ],
+            [
+              54,
+              6
+            ],
+            [
+              46,
+              6
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit; No separate bedroom identified; owner default: open plan, 0 bedrooms."
+          }
+        },
+        {
+          "id": "l2-office",
+          "level": "lv-2:ph",
+          "label": "201 · Office Unit",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ],
+          "tag": "open-plan",
+          "sourceUse": {
+            "kind": "office",
+            "label": "Office",
+            "evidence": "Revit room name: Office Unit; prefilled open plan (owner, \"office can be open plan\"), editable."
+          }
+        },
+        {
+          "id": "s1@lv-2",
+          "level": "lv-2:ph",
+          "label": "S1 · Stair",
+          "polygon": [
+            [
+              12,
+              4
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              12,
+              10
+            ]
+          ],
+          "tag": "stair",
+          "sourceUse": {
+            "kind": "stair",
+            "label": "Stair",
+            "evidence": "Revit room name: Stair"
+          }
+        },
+        {
+          "id": "l2-court",
+          "level": "lv-2:ph",
+          "label": "2 · Courtyard 2",
+          "polygon": [
+            [
+              20,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              26,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "tag": "other",
+          "access": "public",
+          "capacity": 0,
+          "sourceUse": {
+            "kind": "outdoor",
+            "label": "Outdoor walking area",
+            "evidence": "Revit room name: Courtyard 2; public walking permitted, but no seating count or independent destination demand inferred.",
+            "outdoorUse": "open-space"
+          }
+        }
+      ],
+      "doors": [
+        {
+          "id": "S11B",
+          "level": "lv-g:ph",
+          "kind": "door",
+          "rooms": [
+            "g-park",
+            "g-vest"
+          ],
+          "segment": [
+            [
+              12,
+              1.5
+            ],
+            [
+              12,
+              2.5
+            ]
+          ]
+        },
+        {
+          "id": "d-cafe-court",
+          "level": "lv-g:ph",
+          "kind": "door",
+          "rooms": [
+            "g-cafe",
+            "g-court"
+          ],
+          "segment": [
+            [
+              5.5,
+              18
+            ],
+            [
+              6.5,
+              18
+            ]
+          ]
+        },
+        {
+          "id": "d-cafe-park",
+          "level": "lv-g:ph",
+          "kind": "steps",
+          "rise_m": 0.0762,
+          "rooms": [
+            "g-cafe",
+            "g-park"
+          ],
+          "segment": [
+            [
+              5.5,
+              10
+            ],
+            [
+              6.5,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "d-vest-s1",
+          "level": "lv-g:ph",
+          "kind": "door",
+          "rooms": [
+            "g-vest",
+            "s1"
+          ],
+          "segment": [
+            [
+              13.5,
+              4
+            ],
+            [
+              14.5,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "revit-open-edge-sep-park-w-1",
+          "level": "lv-g:ph",
+          "kind": "opening",
+          "rooms": [
+            "g-park",
+            "outside"
+          ],
+          "segment": [
+            [
+              0,
+              10
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "revit-open-edge-sep-park-s-1",
+          "level": "lv-g:ph",
+          "kind": "opening",
+          "rooms": [
+            "g-park",
+            "outside"
+          ],
+          "segment": [
+            [
+              0,
+              0
+            ],
+            [
+              11,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "E-B",
+          "level": "lv-gb:ph",
+          "kind": "door",
+          "rooms": [
+            "b-lobby",
+            "outside"
+          ],
+          "segment": [
+            [
+              40,
+              2.5
+            ],
+            [
+              40,
+              3.5
+            ]
+          ]
+        },
+        {
+          "id": "d-b-unit",
+          "level": "lv-gb:ph",
+          "kind": "door",
+          "rooms": [
+            "b-lobby",
+            "b-unit"
+          ],
+          "segment": [
+            [
+              46,
+              2.5
+            ],
+            [
+              46,
+              3.5
+            ]
+          ]
+        },
+        {
+          "id": "d-2-s1",
+          "level": "lv-2:ph",
+          "kind": "door",
+          "rooms": [
+            "l2-office",
+            "s1@lv-2"
+          ],
+          "segment": [
+            [
+              12,
+              6.5
+            ],
+            [
+              12,
+              7.5
+            ]
+          ]
+        }
+      ],
+      "obstacles": [],
+      "entrances": [
+        {
+          "id": "revit-street-E-B",
+          "level": "lv-gb:ph",
+          "door": "E-B",
+          "kind": "street",
+          "arrival_share": 0.3333333333333333
+        },
+        {
+          "id": "revit-street-revit-open-edge-sep-park-w-1",
+          "level": "lv-g:ph",
+          "door": "revit-open-edge-sep-park-w-1",
+          "kind": "street",
+          "arrival_share": 0.3333333333333333
+        },
+        {
+          "id": "revit-street-revit-open-edge-sep-park-s-1",
+          "level": "lv-g:ph",
+          "door": "revit-open-edge-sep-park-s-1",
+          "kind": "street",
+          "arrival_share": 0.3333333333333333
+        }
+      ],
+      "vertical_links": [
+        {
+          "id": "revit-stair-st-s1-lv-g-lv-2",
+          "level": "lv-g:ph",
+          "type": "stair",
+          "stops": [
+            {
+              "level": "lv-g:ph",
+              "room": "s1",
+              "point": [
+                14,
+                7
+              ]
+            },
+            {
+              "level": "lv-2:ph",
+              "room": "s1@lv-2",
+              "point": [
+                14,
+                7
+              ]
+            }
+          ],
+          "exit": true,
+          "stair": {
+            "width_m": 1.2,
+            "rise_m": 4,
+            "length_m": 6.4
+          }
+        }
+      ],
+      "targets": [
+        {
+          "id": "cafe-counter-1",
+          "level": "lv-g:ph",
+          "room": "g-cafe",
+          "point": [
+            10,
+            16
+          ],
+          "type": "counter",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-counter-2",
+          "level": "lv-g:ph",
+          "room": "g-cafe",
+          "point": [
+            10,
+            14
+          ],
+          "type": "counter",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-1",
+          "level": "lv-g:ph",
+          "room": "g-cafe",
+          "point": [
+            2,
+            12
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-2",
+          "level": "lv-g:ph",
+          "room": "g-cafe",
+          "point": [
+            4,
+            12
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-3",
+          "level": "lv-g:ph",
+          "room": "g-cafe",
+          "point": [
+            2,
+            15
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-4",
+          "level": "lv-g:ph",
+          "room": "g-cafe",
+          "point": [
+            4,
+            15
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "office-desk-1",
+          "level": "lv-2:ph",
+          "room": "l2-office",
+          "point": [
+            2,
+            2
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-2",
+          "level": "lv-2:ph",
+          "room": "l2-office",
+          "point": [
+            4,
+            2
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-3",
+          "level": "lv-2:ph",
+          "room": "l2-office",
+          "point": [
+            6,
+            2
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-4",
+          "level": "lv-2:ph",
+          "room": "l2-office",
+          "point": [
+            2,
+            6
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-5",
+          "level": "lv-2:ph",
+          "room": "l2-office",
+          "point": [
+            4,
+            6
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-6",
+          "level": "lv-2:ph",
+          "room": "l2-office",
+          "point": [
+            6,
+            6
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        }
+      ],
+      "zones": [],
+      "service_points": [],
+      "native_source": {
+        "application": "Revit",
+        "documentId": "doc-oe",
+        "phaseId": "ph",
+        "buildingAssembly": {
+          "id": "building:ph",
+          "levelIds": [
+            "lv-g",
+            "lv-gb",
+            "lv-2"
+          ],
+          "phaseId": "ph"
+        },
+        "excludedLevels": [],
+        "doorProvenance": [
+          {
+            "id": "revit-open-edge-sep-park-w-1",
+            "openEdge": true,
+            "nativeBoundaryId": "sep-park-w",
+            "roomId": "g-park",
+            "runLengthM": 10,
+            "removedSpansM": [],
+            "sourceObjectIds": [
+              "sep-park-w",
+              "g-park"
+            ]
+          },
+          {
+            "id": "revit-open-edge-sep-park-s-1",
+            "openEdge": true,
+            "nativeBoundaryId": "sep-park-s",
+            "roomId": "g-park",
+            "runLengthM": 11,
+            "removedSpansM": [
+              [
+                11,
+                11.4
+              ]
+            ],
+            "shortPartsM": [
+              [
+                11.4,
+                12
+              ]
+            ],
+            "sourceObjectIds": [
+              "sep-park-s",
+              "g-park",
+              "col-park-s"
+            ]
+          }
+        ],
+        "arrivalProvenance": [
+          {
+            "id": "revit-street-E-B",
+            "type": "street",
+            "sourceObjectIds": [
+              "E-B"
+            ],
+            "locationEvidence": "Explicit grade level and verified exterior-host door.",
+            "assumptions": [
+              "Multiple exterior entries receive equal initial arrival shares; review access policy."
+            ]
+          },
+          {
+            "id": "revit-street-revit-open-edge-sep-park-w-1",
+            "type": "street",
+            "sourceObjectIds": [
+              "revit-open-edge-sep-park-w-1",
+              "sep-park-w"
+            ],
+            "locationEvidence": "Open edge of a recognised outdoor room on a grade level (W10).",
+            "assumptions": [
+              "Equal share per street entrance (WB31)."
+            ]
+          },
+          {
+            "id": "revit-street-revit-open-edge-sep-park-s-1",
+            "type": "street",
+            "sourceObjectIds": [
+              "revit-open-edge-sep-park-s-1",
+              "sep-park-s"
+            ],
+            "locationEvidence": "Open edge of a recognised outdoor room on a grade level (W10).",
+            "assumptions": [
+              "Equal share per street entrance (WB31)."
+            ]
+          }
+        ]
+      }
+    },
+    "draft_why": "The native draft of this capture as the W10 bridge must give it (hand-written; doors at wall faces with the wall gaps closed, as native-capture.json meta.plan): ids as the bridge (revit-open-edge-*, revit-street-*, s1@lv-2), W4 / W8 source records, shares 1/3. native_source.doorProvenance rows for the two openings carry the review evidence (reading A: {id, openEdge: true, nativeBoundaryId, roomId, runLengthM, removedSpansM, shortPartsM?}); no review prefill yet. Café / office targets stand in for the source furniture (counters, seats, desks).",
+    "review": {
+      "openings": {
+        "revit-open-edge-sep-park-w-1": {
+          "separator": "sep-park-w",
+          "length_m": 10
+        },
+        "revit-open-edge-sep-park-s-1": {
+          "separator": "sep-park-s",
+          "length_m": 11,
+          "removed_m": 0.4
+        }
+      },
+      "label": "from the room boundary: no wall",
+      "park": "g-park",
+      "park_label": "104 · Pocket Park",
+      "cafe": "g-cafe",
+      "courtyard_label": "105 · Courtyard",
+      "not_used_no_street_door": "no street door",
+      "shares_after_one_removal": 0.5,
+      "shares_why": "Draft: 3 street entrances 1/3 each; removing one W10 entrance leaves E-B and the other park entrance, 1/2 each (W10 equal split). After W11 the opened plan drops E-B (Lobby B / Unit B1 are residential context), so there the remaining park entrance alone has share 1 (reading A, recorded)."
+    },
+    "ground_draft": {
+      "schema_version": "1.0",
+      "id": "revit-ground:ph",
+      "name": "Open edge fixture.rvt · Whole ground floor",
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "epsilon_m": 0.01,
+      "levels": [
+        {
+          "id": "lv-g:ph",
+          "name": "G - Block 1 · New Construction",
+          "elevation_m": 0.0,
+          "kind": "ground",
+          "grade": true
+        },
+        {
+          "id": "lv-gb:ph",
+          "name": "G - Block 2 · New Construction",
+          "elevation_m": 0.5,
+          "kind": "typical",
+          "grade": true
+        }
+      ],
+      "rooms": [
+        {
+          "id": "g-cafe",
+          "level": "lv-g:ph",
+          "label": "101 · Café",
+          "polygon": [
+            [
+              12.0,
+              10.2
+            ],
+            [
+              6.5,
+              10.2
+            ],
+            [
+              6.5,
+              10.1
+            ],
+            [
+              5.5,
+              10.1
+            ],
+            [
+              5.5,
+              10.2
+            ],
+            [
+              0.0,
+              10.2
+            ],
+            [
+              0.0,
+              18.0
+            ],
+            [
+              5.5,
+              18.0
+            ],
+            [
+              5.5,
+              18.1
+            ],
+            [
+              6.5,
+              18.1
+            ],
+            [
+              6.5,
+              18.0
+            ],
+            [
+              12.0,
+              18.0
+            ]
+          ],
+          "tag": "cafe-kitchen",
+          "access": "public",
+          "sourceUse": {
+            "kind": "public-cafe",
+            "label": "Public café",
+            "evidence": "Revit room name: Café; public café visit study, distinct from kitchen service."
+          }
+        },
+        {
+          "id": "g-court",
+          "level": "lv-g:ph",
+          "label": "105 · Courtyard",
+          "polygon": [
+            [
+              0.0,
+              18.2
+            ],
+            [
+              0.0,
+              24.0
+            ],
+            [
+              12.0,
+              24.0
+            ],
+            [
+              12.0,
+              18.2
+            ],
+            [
+              6.5,
+              18.2
+            ],
+            [
+              6.5,
+              18.1
+            ],
+            [
+              5.5,
+              18.1
+            ],
+            [
+              5.5,
+              18.2
+            ]
+          ],
+          "tag": "other",
+          "access": "public",
+          "capacity": 0,
+          "sourceUse": {
+            "kind": "outdoor",
+            "label": "Outdoor walking area",
+            "evidence": "Revit room name: Courtyard; public walking permitted, but no seating count or independent destination demand inferred."
+          }
+        },
+        {
+          "id": "g-park",
+          "level": "lv-g:ph",
+          "label": "104 · Pocket Park",
+          "polygon": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              10.0
+            ],
+            [
+              5.5,
+              10.0
+            ],
+            [
+              5.5,
+              10.1
+            ],
+            [
+              6.5,
+              10.1
+            ],
+            [
+              6.5,
+              10.0
+            ],
+            [
+              12.0,
+              10.0
+            ],
+            [
+              12.0,
+              2.5
+            ],
+            [
+              12.1,
+              2.5
+            ],
+            [
+              12.1,
+              1.5
+            ],
+            [
+              12.0,
+              1.5
+            ],
+            [
+              12.0,
+              0.0
+            ]
+          ],
+          "tag": "other",
+          "access": "public",
+          "capacity": 0,
+          "sourceUse": {
+            "kind": "outdoor",
+            "label": "Outdoor walking area",
+            "evidence": "Revit room name: Pocket Park; public walking permitted, but no seating count or independent destination demand inferred."
+          }
+        },
+        {
+          "id": "g-patio",
+          "level": "lv-g:ph",
+          "label": "106 · Patio",
+          "polygon": [
+            [
+              20.0,
+              10.0
+            ],
+            [
+              26.0,
+              10.0
+            ],
+            [
+              26.0,
+              16.0
+            ],
+            [
+              20.0,
+              16.0
+            ]
+          ]
+        },
+        {
+          "id": "g-plaza",
+          "level": "lv-g:ph",
+          "label": "107 · Plaza",
+          "polygon": [
+            [
+              20.0,
+              0.0
+            ],
+            [
+              26.0,
+              0.0
+            ],
+            [
+              26.0,
+              6.0
+            ],
+            [
+              20.0,
+              6.0
+            ]
+          ]
+        },
+        {
+          "id": "g-vest",
+          "level": "lv-g:ph",
+          "label": "S11A · Vestibule",
+          "polygon": [
+            [
+              13.5,
+              4.0
+            ],
+            [
+              13.5,
+              4.1
+            ],
+            [
+              14.5,
+              4.1
+            ],
+            [
+              14.5,
+              4.0
+            ],
+            [
+              16.0,
+              4.0
+            ],
+            [
+              16.0,
+              0.0
+            ],
+            [
+              12.2,
+              0.0
+            ],
+            [
+              12.2,
+              1.5
+            ],
+            [
+              12.1,
+              1.5
+            ],
+            [
+              12.1,
+              2.5
+            ],
+            [
+              12.2,
+              2.5
+            ],
+            [
+              12.2,
+              4.0
+            ]
+          ]
+        },
+        {
+          "id": "s1",
+          "level": "lv-g:ph",
+          "label": "S1 · Stair",
+          "polygon": [
+            [
+              12.2,
+              4.2
+            ],
+            [
+              12.2,
+              10.0
+            ],
+            [
+              16.0,
+              10.0
+            ],
+            [
+              16.0,
+              4.2
+            ],
+            [
+              14.5,
+              4.2
+            ],
+            [
+              14.5,
+              4.1
+            ],
+            [
+              13.5,
+              4.1
+            ],
+            [
+              13.5,
+              4.2
+            ]
+          ],
+          "tag": "stair",
+          "sourceUse": {
+            "kind": "stair",
+            "label": "Stair",
+            "evidence": "Revit room name: Stair"
+          }
+        },
+        {
+          "id": "b-lobby",
+          "level": "lv-gb:ph",
+          "label": "B · Lobby",
+          "polygon": [
+            [
+              45.9,
+              0.1
+            ],
+            [
+              40.1,
+              0.1
+            ],
+            [
+              40.1,
+              5.9
+            ],
+            [
+              45.9,
+              5.9
+            ],
+            [
+              45.9,
+              3.5
+            ],
+            [
+              46.0,
+              3.5
+            ],
+            [
+              46.0,
+              2.5
+            ],
+            [
+              45.9,
+              2.5
+            ]
+          ],
+          "tag": "lobby",
+          "sourceUse": {
+            "kind": "lobby",
+            "label": "Lobby",
+            "evidence": "Revit room name: Lobby"
+          }
+        },
+        {
+          "id": "b-unit",
+          "level": "lv-gb:ph",
+          "label": "B1 · Unit",
+          "polygon": [
+            [
+              46.1,
+              5.9
+            ],
+            [
+              53.9,
+              5.9
+            ],
+            [
+              53.9,
+              0.1
+            ],
+            [
+              46.1,
+              0.1
+            ],
+            [
+              46.1,
+              2.5
+            ],
+            [
+              46.0,
+              2.5
+            ],
+            [
+              46.0,
+              3.5
+            ],
+            [
+              46.1,
+              3.5
+            ]
+          ],
+          "tag": "unit",
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit; No separate bedroom identified; owner default: open plan, 0 bedrooms."
+          },
+          "unit": {
+            "bedrooms": 0
+          }
+        }
+      ],
+      "doors": [
+        {
+          "id": "S11B",
+          "level": "lv-g:ph",
+          "kind": "door",
+          "swing": "into-b",
+          "segment": [
+            [
+              12.1,
+              1.5
+            ],
+            [
+              12.1,
+              2.5
+            ]
+          ],
+          "rooms": [
+            "g-park",
+            "g-vest"
+          ]
+        },
+        {
+          "id": "d-cafe-court",
+          "level": "lv-g:ph",
+          "kind": "door",
+          "swing": "into-a",
+          "segment": [
+            [
+              5.5,
+              18.1
+            ],
+            [
+              6.5,
+              18.1
+            ]
+          ],
+          "rooms": [
+            "g-cafe",
+            "g-court"
+          ]
+        },
+        {
+          "id": "d-cafe-park",
+          "level": "lv-g:ph",
+          "kind": "steps",
+          "rise_m": 0.0762,
+          "segment": [
+            [
+              5.5,
+              10.1
+            ],
+            [
+              6.5,
+              10.1
+            ]
+          ],
+          "rooms": [
+            "g-cafe",
+            "g-park"
+          ],
+          "reviewNote": "Native cutout and floor surfaces show a modeled 76 mm raised threshold; imported as steps. Verify the sill in the model; this is not a level accessible doorway."
+        },
+        {
+          "id": "d-vest-s1",
+          "level": "lv-g:ph",
+          "kind": "door",
+          "swing": "into-a",
+          "segment": [
+            [
+              13.5,
+              4.1
+            ],
+            [
+              14.5,
+              4.1
+            ]
+          ],
+          "rooms": [
+            "g-vest",
+            "s1"
+          ]
+        },
+        {
+          "id": "E-B",
+          "level": "lv-gb:ph",
+          "kind": "door",
+          "swing": "into-a",
+          "segment": [
+            [
+              40.1,
+              2.5
+            ],
+            [
+              40.1,
+              3.5
+            ]
+          ],
+          "rooms": [
+            "b-lobby",
+            "outside"
+          ]
+        },
+        {
+          "id": "d-b-unit",
+          "level": "lv-gb:ph",
+          "kind": "door",
+          "swing": "into-b",
+          "segment": [
+            [
+              46.0,
+              2.5
+            ],
+            [
+              46.0,
+              3.5
+            ]
+          ],
+          "rooms": [
+            "b-lobby",
+            "b-unit"
+          ]
+        }
+      ],
+      "targets": [],
+      "obstacles": [],
+      "entrances": [
+        {
+          "id": "revit-street-E-B",
+          "level": "lv-gb:ph",
+          "door": "E-B",
+          "kind": "street",
+          "arrival_share": 1.0
+        }
+      ],
+      "vertical_links": [],
+      "zones": [],
+      "service_points": [],
+      "native_source": {
+        "application": "Revit",
+        "documentId": "doc-oe",
+        "phaseId": "ph",
+        "groundAssembly": {
+          "id": "ground:ph",
+          "levelIds": [
+            "lv-g",
+            "lv-gb"
+          ],
+          "phaseId": "ph"
+        },
+        "sourceLevelKinds": [
+          {
+            "id": "lv-g:ph",
+            "kind": "ground"
+          },
+          {
+            "id": "lv-gb:ph",
+            "kind": "ground"
+          }
+        ],
+        "levelProvenance": [
+          {
+            "application": "Revit",
+            "documentId": "doc-oe",
+            "levelId": "lv-g",
+            "phaseId": "ph",
+            "selectedRoomIds": null,
+            "doorProvenance": [
+              {
+                "id": "S11B",
+                "cutout": [
+                  [
+                    12.1,
+                    1.5,
+                    0.0
+                  ],
+                  [
+                    12.1,
+                    2.5,
+                    0.0
+                  ],
+                  [
+                    12.1,
+                    2.5,
+                    2.1
+                  ],
+                  [
+                    12.1,
+                    1.5,
+                    2.1
+                  ]
+                ],
+                "nominalWidthM": 1,
+                "hostWidthM": 0.2,
+                "finishFaceGapM": 0.19999999999999574,
+                "widthSource": "DOOR_WIDTH parameter"
+              },
+              {
+                "id": "d-cafe-court",
+                "cutout": [
+                  [
+                    5.5,
+                    18.1,
+                    0.0
+                  ],
+                  [
+                    6.5,
+                    18.1,
+                    0.0
+                  ],
+                  [
+                    6.5,
+                    18.1,
+                    2.1
+                  ],
+                  [
+                    5.5,
+                    18.1,
+                    2.1
+                  ]
+                ],
+                "nominalWidthM": 1,
+                "hostWidthM": 0.2,
+                "finishFaceGapM": 0.19999999999998863,
+                "widthSource": "DOOR_WIDTH parameter"
+              },
+              {
+                "id": "d-cafe-park",
+                "cutout": [
+                  [
+                    5.5,
+                    10.1,
+                    0.0762
+                  ],
+                  [
+                    6.5,
+                    10.1,
+                    0.0762
+                  ],
+                  [
+                    6.5,
+                    10.1,
+                    2.1
+                  ],
+                  [
+                    5.5,
+                    10.1,
+                    2.1
+                  ]
+                ],
+                "nominalWidthM": 1,
+                "hostWidthM": 0.2,
+                "finishFaceGapM": 0.20000000000000284,
+                "widthSource": "DOOR_WIDTH parameter",
+                "floorContacts": [
+                  {
+                    "point": [
+                      6,
+                      9.9
+                    ],
+                    "topM": 0.0
+                  },
+                  {
+                    "point": [
+                      6,
+                      10.3
+                    ],
+                    "topM": 0.0762
+                  }
+                ]
+              },
+              {
+                "id": "d-vest-s1",
+                "cutout": [
+                  [
+                    13.5,
+                    4.1,
+                    0.0
+                  ],
+                  [
+                    14.5,
+                    4.1,
+                    0.0
+                  ],
+                  [
+                    14.5,
+                    4.1,
+                    2.1
+                  ],
+                  [
+                    13.5,
+                    4.1,
+                    2.1
+                  ]
+                ],
+                "nominalWidthM": 1,
+                "hostWidthM": 0.2,
+                "finishFaceGapM": 0.1999999999999993,
+                "widthSource": "DOOR_WIDTH parameter"
+              }
+            ],
+            "derivedEnclosures": [],
+            "serviceFixtures": [],
+            "unreadableStructuralBounds": [],
+            "furnishingLocations": [],
+            "arrivalProvenance": [],
+            "walkingSurfaceAudit": [],
+            "raisedSurfaceProvenance": [],
+            "furnishingProvenance": []
+          },
+          {
+            "application": "Revit",
+            "documentId": "doc-oe",
+            "levelId": "lv-gb",
+            "phaseId": "ph",
+            "selectedRoomIds": null,
+            "doorProvenance": [
+              {
+                "id": "E-B",
+                "cutout": [
+                  [
+                    40.0,
+                    2.5,
+                    0.5
+                  ],
+                  [
+                    40.0,
+                    3.5,
+                    0.5
+                  ],
+                  [
+                    40.0,
+                    3.5,
+                    2.6
+                  ],
+                  [
+                    40.0,
+                    2.5,
+                    2.6
+                  ]
+                ],
+                "nominalWidthM": 1,
+                "hostWidthM": 0.2,
+                "hostFunction": "Exterior",
+                "apertureSource": "Native wall cutout",
+                "widthSource": "DOOR_WIDTH parameter"
+              },
+              {
+                "id": "d-b-unit",
+                "cutout": [
+                  [
+                    46.0,
+                    2.5,
+                    0.5
+                  ],
+                  [
+                    46.0,
+                    3.5,
+                    0.5
+                  ],
+                  [
+                    46.0,
+                    3.5,
+                    2.6
+                  ],
+                  [
+                    46.0,
+                    2.5,
+                    2.6
+                  ]
+                ],
+                "nominalWidthM": 1,
+                "hostWidthM": 0.2,
+                "finishFaceGapM": 0.19999999999999574,
+                "widthSource": "DOOR_WIDTH parameter"
+              }
+            ],
+            "derivedEnclosures": [],
+            "serviceFixtures": [],
+            "unreadableStructuralBounds": [],
+            "furnishingLocations": [],
+            "arrivalProvenance": [
+              {
+                "id": "revit-street-E-B",
+                "type": "street",
+                "sourceObjectIds": [
+                  "E-B"
+                ],
+                "locationEvidence": "Explicit grade level and verified exterior-host door.",
+                "assumptions": [
+                  "Multiple exterior entries receive equal initial arrival shares; review access policy."
+                ]
+              }
+            ],
+            "walkingSurfaceAudit": [],
+            "raisedSurfaceProvenance": [],
+            "furnishingProvenance": []
+          }
+        ],
+        "groundGeometry": [],
+        "furnishingLocations": [],
+        "doorProvenance": [
+          {
+            "id": "S11B",
+            "cutout": [
+              [
+                12.1,
+                1.5,
+                0.0
+              ],
+              [
+                12.1,
+                2.5,
+                0.0
+              ],
+              [
+                12.1,
+                2.5,
+                2.1
+              ],
+              [
+                12.1,
+                1.5,
+                2.1
+              ]
+            ],
+            "nominalWidthM": 1,
+            "hostWidthM": 0.2,
+            "finishFaceGapM": 0.19999999999999574,
+            "widthSource": "DOOR_WIDTH parameter"
+          },
+          {
+            "id": "d-cafe-court",
+            "cutout": [
+              [
+                5.5,
+                18.1,
+                0.0
+              ],
+              [
+                6.5,
+                18.1,
+                0.0
+              ],
+              [
+                6.5,
+                18.1,
+                2.1
+              ],
+              [
+                5.5,
+                18.1,
+                2.1
+              ]
+            ],
+            "nominalWidthM": 1,
+            "hostWidthM": 0.2,
+            "finishFaceGapM": 0.19999999999998863,
+            "widthSource": "DOOR_WIDTH parameter"
+          },
+          {
+            "id": "d-cafe-park",
+            "cutout": [
+              [
+                5.5,
+                10.1,
+                0.0762
+              ],
+              [
+                6.5,
+                10.1,
+                0.0762
+              ],
+              [
+                6.5,
+                10.1,
+                2.1
+              ],
+              [
+                5.5,
+                10.1,
+                2.1
+              ]
+            ],
+            "nominalWidthM": 1,
+            "hostWidthM": 0.2,
+            "finishFaceGapM": 0.20000000000000284,
+            "widthSource": "DOOR_WIDTH parameter",
+            "floorContacts": [
+              {
+                "point": [
+                  6,
+                  9.9
+                ],
+                "topM": 0.0
+              },
+              {
+                "point": [
+                  6,
+                  10.3
+                ],
+                "topM": 0.0762
+              }
+            ]
+          },
+          {
+            "id": "d-vest-s1",
+            "cutout": [
+              [
+                13.5,
+                4.1,
+                0.0
+              ],
+              [
+                14.5,
+                4.1,
+                0.0
+              ],
+              [
+                14.5,
+                4.1,
+                2.1
+              ],
+              [
+                13.5,
+                4.1,
+                2.1
+              ]
+            ],
+            "nominalWidthM": 1,
+            "hostWidthM": 0.2,
+            "finishFaceGapM": 0.1999999999999993,
+            "widthSource": "DOOR_WIDTH parameter"
+          },
+          {
+            "id": "E-B",
+            "cutout": [
+              [
+                40.0,
+                2.5,
+                0.5
+              ],
+              [
+                40.0,
+                3.5,
+                0.5
+              ],
+              [
+                40.0,
+                3.5,
+                2.6
+              ],
+              [
+                40.0,
+                2.5,
+                2.6
+              ]
+            ],
+            "nominalWidthM": 1,
+            "hostWidthM": 0.2,
+            "hostFunction": "Exterior",
+            "apertureSource": "Native wall cutout",
+            "widthSource": "DOOR_WIDTH parameter"
+          },
+          {
+            "id": "d-b-unit",
+            "cutout": [
+              [
+                46.0,
+                2.5,
+                0.5
+              ],
+              [
+                46.0,
+                3.5,
+                0.5
+              ],
+              [
+                46.0,
+                3.5,
+                2.6
+              ],
+              [
+                46.0,
+                2.5,
+                2.6
+              ]
+            ],
+            "nominalWidthM": 1,
+            "hostWidthM": 0.2,
+            "finishFaceGapM": 0.19999999999999574,
+            "widthSource": "DOOR_WIDTH parameter"
+          }
+        ],
+        "arrivalProvenance": [
+          {
+            "id": "revit-street-E-B",
+            "type": "street",
+            "sourceObjectIds": [
+              "E-B"
+            ],
+            "locationEvidence": "Explicit grade level and verified exterior-host door.",
+            "assumptions": [
+              "Multiple exterior entries receive equal initial arrival shares; review access policy."
+            ]
+          }
+        ],
+        "derivedEnclosures": [],
+        "serviceFixtures": [],
+        "furnishingProvenance": [],
+        "walkingSurfaceAudit": [],
+        "raisedSurfaceProvenance": []
+      }
+    },
+    "ground_draft_why": "The as-built `ground:ph` conversion of this capture (bridge at the gate-author commit), used as the `ground:` draft input of context.untouched_unchanged. W10 leaves `ground:` unchanged (WB34).",
+    "pins": {
+      "native_capture_building": {
+        "revision": "644328bdd785f653318e07e748f83e33fac78b24b3e7ed216e57638e9325a598",
+        "sha256": "d9cb61caeb4436074872fbaa41a4cafd9decc19b57fbeb68eae01a5711c6a862"
+      },
+      "ground_pre_amendment": {
+        "revision": "1d9611cc608de8c2fa07bb2ef05dd35a801aabb841dd21cddde9405531d7fb73",
+        "sha256": "b08a39d85698265fe8c057c1a3a393b70d3f4c2368ef3d837719b40a489b168e"
+      },
+      "ground_with_w8_names": {
+        "revision": "d26de92cc5c3a7e96edfc512321c9ac261735045c4e292cd82e5a50bdd6c922e",
+        "sha256": "a983dfee89ff6786aa15bce45fd798cf70e7679756e883d0b127d8d87e6d17a0"
+      },
+      "why": "SHA-256 of canonical(build_snapshot(...)) and its revision, from the pre-amendment bridge at the gate-author commit (parent f60b53d). native_capture_building: native-capture.json, building:ph (no outdoor room: W8 and W10 leave it byte-equal). ground_pre_amendment: this capture, ground:ph, as built today. ground_with_w8_names: the same with the §11.8 W8 programme rule applied to the room names (emulated by the gate author: W8 adds sourceUse.outdoorUse to Pocket Park / Courtyard and recognises Plaza), because W8 is built in the same build and changes these bytes by design; the test compares against it (reading A, reported)."
+    }
+  },
+  "document": {
+    "id": "doc-oe",
+    "name": "Open edge fixture.rvt",
+    "unitSystem": "Metres (converted from Revit internal feet)"
+  },
+  "applicationVersion": "2026.5",
+  "persistentProjectId": "doc-oe",
+  "captureVersion": 7,
+  "levels": [
+    {
+      "id": "lv-g",
+      "name": "G - Block 1",
+      "elevationM": 0.0,
+      "grade": true
+    },
+    {
+      "id": "lv-gb",
+      "name": "G - Block 2",
+      "elevationM": 0.5,
+      "grade": true
+    },
+    {
+      "id": "lv-2",
+      "name": "Level 2",
+      "elevationM": 4.0
+    }
+  ],
+  "phases": [
+    {
+      "id": "ph",
+      "name": "New Construction"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "g-park",
+      "number": "104",
+      "name": "Pocket Park",
+      "phaseId": "ph",
+      "levelId": "lv-g",
+      "areaM2": 120,
+      "loops": [
+        {
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "sep-park-s",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  12,
+                  0
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-park-e",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  0
+                ],
+                [
+                  12,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-park-n",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  10
+                ],
+                [
+                  0,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "sep-park-w",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  0,
+                  10
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-cafe",
+      "number": "101",
+      "name": "Café",
+      "phaseId": "ph",
+      "levelId": "lv-g",
+      "areaM2": 93.6,
+      "loops": [
+        {
+          "points": [
+            [
+              0,
+              10.2
+            ],
+            [
+              12,
+              10.2
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-cafe-0",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  0,
+                  10.2
+                ],
+                [
+                  12,
+                  10.2
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-cafe-1",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  10.2
+                ],
+                [
+                  12,
+                  18
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-cafe-2",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  18
+                ],
+                [
+                  0,
+                  18
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-cafe-3",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  0,
+                  18
+                ],
+                [
+                  0,
+                  10.2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-court",
+      "number": "105",
+      "name": "Courtyard",
+      "phaseId": "ph",
+      "levelId": "lv-g",
+      "areaM2": 69.6,
+      "loops": [
+        {
+          "points": [
+            [
+              0,
+              18.2
+            ],
+            [
+              12,
+              18.2
+            ],
+            [
+              12,
+              24
+            ],
+            [
+              0,
+              24
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-court-0",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  0,
+                  18.2
+                ],
+                [
+                  12,
+                  18.2
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-court-1",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  18.2
+                ],
+                [
+                  12,
+                  24
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-court-2",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  24
+                ],
+                [
+                  0,
+                  24
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-court-3",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  0,
+                  24
+                ],
+                [
+                  0,
+                  18.2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-vest",
+      "number": "S11A",
+      "name": "Vestibule",
+      "phaseId": "ph",
+      "levelId": "lv-g",
+      "areaM2": 15.2,
+      "loops": [
+        {
+          "points": [
+            [
+              12.2,
+              0
+            ],
+            [
+              16,
+              0
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              12.2,
+              4
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-vest-0",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12.2,
+                  0
+                ],
+                [
+                  16,
+                  0
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-vest-1",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  16,
+                  0
+                ],
+                [
+                  16,
+                  4
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-vest-2",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  16,
+                  4
+                ],
+                [
+                  12.2,
+                  4
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-vest-3",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12.2,
+                  4
+                ],
+                [
+                  12.2,
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "number": "S1",
+      "name": "Stair",
+      "phaseId": "ph",
+      "levelId": "lv-g",
+      "areaM2": 22.04,
+      "loops": [
+        {
+          "points": [
+            [
+              12.2,
+              4.2
+            ],
+            [
+              16,
+              4.2
+            ],
+            [
+              16,
+              10
+            ],
+            [
+              12.2,
+              10
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-s1-0",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12.2,
+                  4.2
+                ],
+                [
+                  16,
+                  4.2
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-s1-1",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  16,
+                  4.2
+                ],
+                [
+                  16,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-s1-2",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  16,
+                  10
+                ],
+                [
+                  12.2,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-s1-3",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12.2,
+                  10
+                ],
+                [
+                  12.2,
+                  4.2
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "levelId": "lv-2",
+          "loops": [
+            {
+              "points": [
+                [
+                  12.2,
+                  4.2
+                ],
+                [
+                  16,
+                  4.2
+                ],
+                [
+                  16,
+                  10
+                ],
+                [
+                  12.2,
+                  10
+                ]
+              ],
+              "segments": [
+                {
+                  "nativeId": "w-s1-2-0",
+                  "category": "OST_Walls",
+                  "points": [
+                    [
+                      12.2,
+                      4.2
+                    ],
+                    [
+                      16,
+                      4.2
+                    ]
+                  ]
+                },
+                {
+                  "nativeId": "w-s1-2-1",
+                  "category": "OST_Walls",
+                  "points": [
+                    [
+                      16,
+                      4.2
+                    ],
+                    [
+                      16,
+                      10
+                    ]
+                  ]
+                },
+                {
+                  "nativeId": "w-s1-2-2",
+                  "category": "OST_Walls",
+                  "points": [
+                    [
+                      16,
+                      10
+                    ],
+                    [
+                      12.2,
+                      10
+                    ]
+                  ]
+                },
+                {
+                  "nativeId": "w-s1-2-3",
+                  "category": "OST_Walls",
+                  "points": [
+                    [
+                      12.2,
+                      10
+                    ],
+                    [
+                      12.2,
+                      4.2
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-plaza",
+      "number": "107",
+      "name": "Plaza",
+      "phaseId": "ph",
+      "levelId": "lv-g",
+      "areaM2": 36,
+      "loops": [
+        {
+          "points": [
+            [
+              20,
+              0
+            ],
+            [
+              26,
+              0
+            ],
+            [
+              26,
+              6
+            ],
+            [
+              20,
+              6
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "sep-plaza-s",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  20,
+                  0
+                ],
+                [
+                  26,
+                  0
+                ]
+              ]
+            },
+            {
+              "nativeId": "sep-plaza-e",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  26,
+                  0
+                ],
+                [
+                  26,
+                  6
+                ]
+              ]
+            },
+            {
+              "nativeId": "sep-plaza-n",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  26,
+                  6
+                ],
+                [
+                  20,
+                  6
+                ]
+              ]
+            },
+            {
+              "nativeId": "sep-plaza-w",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  20,
+                  6
+                ],
+                [
+                  20,
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g-patio",
+      "number": "106",
+      "name": "Patio",
+      "phaseId": "ph",
+      "levelId": "lv-g",
+      "areaM2": 36,
+      "loops": [
+        {
+          "points": [
+            [
+              20,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              26,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-patio-s",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  20,
+                  10
+                ],
+                [
+                  26,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-patio-e",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  26,
+                  10
+                ],
+                [
+                  26,
+                  16
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-patio-n",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  26,
+                  16
+                ],
+                [
+                  20,
+                  16
+                ]
+              ]
+            },
+            {
+              "nativeId": "sep-patio-w",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  20,
+                  16
+                ],
+                [
+                  20,
+                  10
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b-lobby",
+      "number": "B",
+      "name": "Lobby",
+      "phaseId": "ph",
+      "levelId": "lv-gb",
+      "areaM2": 33.64,
+      "loops": [
+        {
+          "points": [
+            [
+              40.1,
+              0.1
+            ],
+            [
+              45.9,
+              0.1
+            ],
+            [
+              45.9,
+              5.9
+            ],
+            [
+              40.1,
+              5.9
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-blob-0",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  40.1,
+                  0.1
+                ],
+                [
+                  45.9,
+                  0.1
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-blob-1",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  45.9,
+                  0.1
+                ],
+                [
+                  45.9,
+                  5.9
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-blob-2",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  45.9,
+                  5.9
+                ],
+                [
+                  40.1,
+                  5.9
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-blob-3",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  40.1,
+                  5.9
+                ],
+                [
+                  40.1,
+                  0.1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b-unit",
+      "number": "B1",
+      "name": "Unit",
+      "phaseId": "ph",
+      "levelId": "lv-gb",
+      "areaM2": 45.24,
+      "loops": [
+        {
+          "points": [
+            [
+              46.1,
+              0.1
+            ],
+            [
+              53.9,
+              0.1
+            ],
+            [
+              53.9,
+              5.9
+            ],
+            [
+              46.1,
+              5.9
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-bunit-0",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  46.1,
+                  0.1
+                ],
+                [
+                  53.9,
+                  0.1
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-bunit-1",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  53.9,
+                  0.1
+                ],
+                [
+                  53.9,
+                  5.9
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-bunit-2",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  53.9,
+                  5.9
+                ],
+                [
+                  46.1,
+                  5.9
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-bunit-3",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  46.1,
+                  5.9
+                ],
+                [
+                  46.1,
+                  0.1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l2-office",
+      "number": "201",
+      "name": "Office Unit",
+      "phaseId": "ph",
+      "levelId": "lv-2",
+      "areaM2": 120,
+      "loops": [
+        {
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-off-0",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  12,
+                  0
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-off-1",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  0
+                ],
+                [
+                  12,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-off-2",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  12,
+                  10
+                ],
+                [
+                  0,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-off-3",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  0,
+                  10
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l2-court",
+      "number": "2",
+      "name": "Courtyard 2",
+      "phaseId": "ph",
+      "levelId": "lv-2",
+      "areaM2": 36,
+      "loops": [
+        {
+          "points": [
+            [
+              20,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              26,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "segments": [
+            {
+              "nativeId": "w-c2-s",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  20,
+                  10
+                ],
+                [
+                  26,
+                  10
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-c2-e",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  26,
+                  10
+                ],
+                [
+                  26,
+                  16
+                ]
+              ]
+            },
+            {
+              "nativeId": "w-c2-n",
+              "category": "OST_Walls",
+              "points": [
+                [
+                  26,
+                  16
+                ],
+                [
+                  20,
+                  16
+                ]
+              ]
+            },
+            {
+              "nativeId": "sep-court2-w",
+              "category": "OST_RoomSeparationLines",
+              "points": [
+                [
+                  20,
+                  16
+                ],
+                [
+                  20,
+                  10
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d-cafe-park",
+      "levelId": "lv-g",
+      "point": [
+        6,
+        10.1
+      ],
+      "widthM": 1,
+      "hostWidthM": 0.2,
+      "hostCurveType": "Line",
+      "tangent": [
+        1,
+        0
+      ],
+      "cutout": [
+        [
+          5.5,
+          10.1,
+          0.0762
+        ],
+        [
+          6.5,
+          10.1,
+          0.0762
+        ],
+        [
+          6.5,
+          10.1,
+          2.1
+        ],
+        [
+          5.5,
+          10.1,
+          2.1
+        ]
+      ],
+      "relations": [
+        {
+          "phaseId": "ph",
+          "from": "g-cafe",
+          "to": "g-park"
+        }
+      ],
+      "floorContacts": [
+        {
+          "point": [
+            6,
+            9.9
+          ],
+          "topM": 0.0
+        },
+        {
+          "point": [
+            6,
+            10.3
+          ],
+          "topM": 0.0762
+        }
+      ]
+    },
+    {
+      "id": "S11B",
+      "levelId": "lv-g",
+      "point": [
+        12.1,
+        2
+      ],
+      "widthM": 1,
+      "hostWidthM": 0.2,
+      "hostCurveType": "Line",
+      "tangent": [
+        0,
+        1
+      ],
+      "cutout": [
+        [
+          12.1,
+          1.5,
+          0.0
+        ],
+        [
+          12.1,
+          2.5,
+          0.0
+        ],
+        [
+          12.1,
+          2.5,
+          2.1
+        ],
+        [
+          12.1,
+          1.5,
+          2.1
+        ]
+      ],
+      "relations": [
+        {
+          "phaseId": "ph",
+          "from": "g-park",
+          "to": "g-vest"
+        }
+      ]
+    },
+    {
+      "id": "d-vest-s1",
+      "levelId": "lv-g",
+      "point": [
+        14,
+        4.1
+      ],
+      "widthM": 1,
+      "hostWidthM": 0.2,
+      "hostCurveType": "Line",
+      "tangent": [
+        1,
+        0
+      ],
+      "cutout": [
+        [
+          13.5,
+          4.1,
+          0.0
+        ],
+        [
+          14.5,
+          4.1,
+          0.0
+        ],
+        [
+          14.5,
+          4.1,
+          2.1
+        ],
+        [
+          13.5,
+          4.1,
+          2.1
+        ]
+      ],
+      "relations": [
+        {
+          "phaseId": "ph",
+          "from": "g-vest",
+          "to": "s1"
+        }
+      ]
+    },
+    {
+      "id": "d-cafe-court",
+      "levelId": "lv-g",
+      "point": [
+        6,
+        18.1
+      ],
+      "widthM": 1,
+      "hostWidthM": 0.2,
+      "hostCurveType": "Line",
+      "tangent": [
+        1,
+        0
+      ],
+      "cutout": [
+        [
+          5.5,
+          18.1,
+          0.0
+        ],
+        [
+          6.5,
+          18.1,
+          0.0
+        ],
+        [
+          6.5,
+          18.1,
+          2.1
+        ],
+        [
+          5.5,
+          18.1,
+          2.1
+        ]
+      ],
+      "relations": [
+        {
+          "phaseId": "ph",
+          "from": "g-cafe",
+          "to": "g-court"
+        }
+      ]
+    },
+    {
+      "id": "E-B",
+      "levelId": "lv-gb",
+      "point": [
+        40,
+        3
+      ],
+      "widthM": 1,
+      "hostWidthM": 0.2,
+      "hostCurveType": "Line",
+      "tangent": [
+        0,
+        1
+      ],
+      "cutout": [
+        [
+          40.0,
+          2.5,
+          0.5
+        ],
+        [
+          40.0,
+          3.5,
+          0.5
+        ],
+        [
+          40.0,
+          3.5,
+          2.6
+        ],
+        [
+          40.0,
+          2.5,
+          2.6
+        ]
+      ],
+      "relations": [
+        {
+          "phaseId": "ph",
+          "from": "b-lobby",
+          "to": null
+        }
+      ],
+      "hostFunction": "Exterior"
+    },
+    {
+      "id": "d-b-unit",
+      "levelId": "lv-gb",
+      "point": [
+        46,
+        3
+      ],
+      "widthM": 1,
+      "hostWidthM": 0.2,
+      "hostCurveType": "Line",
+      "tangent": [
+        0,
+        1
+      ],
+      "cutout": [
+        [
+          46.0,
+          2.5,
+          0.5
+        ],
+        [
+          46.0,
+          3.5,
+          0.5
+        ],
+        [
+          46.0,
+          3.5,
+          2.6
+        ],
+        [
+          46.0,
+          2.5,
+          2.6
+        ]
+      ],
+      "relations": [
+        {
+          "phaseId": "ph",
+          "from": "b-lobby",
+          "to": "b-unit"
+        }
+      ]
+    },
+    {
+      "id": "d-2-s1",
+      "levelId": "lv-2",
+      "point": [
+        12.1,
+        7
+      ],
+      "widthM": 1,
+      "hostWidthM": 0.2,
+      "hostCurveType": "Line",
+      "tangent": [
+        0,
+        1
+      ],
+      "cutout": [
+        [
+          12.1,
+          6.5,
+          4.0
+        ],
+        [
+          12.1,
+          7.5,
+          4.0
+        ],
+        [
+          12.1,
+          7.5,
+          6.1
+        ],
+        [
+          12.1,
+          6.5,
+          6.1
+        ]
+      ],
+      "relations": [
+        {
+          "phaseId": "ph",
+          "from": "l2-office",
+          "to": "s1"
+        }
+      ]
+    }
+  ],
+  "furnishings": [],
+  "furnitureMeshes": [],
+  "enclosureGeometry": [
+    {
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "floorElevationM": 0.0,
+      "sectionElevationM": 1.2,
+      "floorSectionElevationM": -0.005,
+      "materialCategories": [
+        "OST_Walls",
+        "OST_StructuralColumns",
+        "OST_Columns",
+        "OST_Floors",
+        "OST_CurtainWallPanels",
+        "OST_CurtainWallMullions",
+        "OST_Railings"
+      ],
+      "materials": [
+        {
+          "id": "floor-lv-g",
+          "elementId": "floor-lv-g",
+          "category": "OST_Floors",
+          "name": "Floor",
+          "solidSections": [
+            [
+              [
+                [
+                  -1,
+                  -1
+                ],
+                [
+                  27,
+                  -1
+                ]
+              ],
+              [
+                [
+                  27,
+                  -1
+                ],
+                [
+                  27,
+                  25
+                ]
+              ],
+              [
+                [
+                  27,
+                  25
+                ],
+                [
+                  -1,
+                  25
+                ]
+              ],
+              [
+                [
+                  -1,
+                  25
+                ],
+                [
+                  -1,
+                  -1
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "col-park-s",
+          "elementId": "col-park-s",
+          "category": "OST_StructuralColumns",
+          "name": "Column",
+          "solidSections": [
+            [
+              [
+                [
+                  11.0,
+                  -0.2
+                ],
+                [
+                  11.4,
+                  -0.2
+                ]
+              ],
+              [
+                [
+                  11.4,
+                  -0.2
+                ],
+                [
+                  11.4,
+                  0.2
+                ]
+              ],
+              [
+                [
+                  11.4,
+                  0.2
+                ],
+                [
+                  11.0,
+                  0.2
+                ]
+              ],
+              [
+                [
+                  11.0,
+                  0.2
+                ],
+                [
+                  11.0,
+                  -0.2
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "rail-plaza",
+          "elementId": "rail-plaza",
+          "category": "OST_Railings",
+          "name": "Railing",
+          "solidSections": [
+            [
+              [
+                [
+                  19.95,
+                  -0.05
+                ],
+                [
+                  26.05,
+                  -0.05
+                ]
+              ],
+              [
+                [
+                  26.05,
+                  -0.05
+                ],
+                [
+                  26.05,
+                  0.05
+                ]
+              ],
+              [
+                [
+                  26.05,
+                  0.05
+                ],
+                [
+                  19.95,
+                  0.05
+                ]
+              ],
+              [
+                [
+                  19.95,
+                  0.05
+                ],
+                [
+                  19.95,
+                  -0.05
+                ]
+              ]
+            ],
+            [
+              [
+                [
+                  25.95,
+                  -0.05
+                ],
+                [
+                  26.05,
+                  -0.05
+                ]
+              ],
+              [
+                [
+                  26.05,
+                  -0.05
+                ],
+                [
+                  26.05,
+                  6.05
+                ]
+              ],
+              [
+                [
+                  26.05,
+                  6.05
+                ],
+                [
+                  25.95,
+                  6.05
+                ]
+              ],
+              [
+                [
+                  25.95,
+                  6.05
+                ],
+                [
+                  25.95,
+                  -0.05
+                ]
+              ]
+            ],
+            [
+              [
+                [
+                  19.95,
+                  5.95
+                ],
+                [
+                  26.05,
+                  5.95
+                ]
+              ],
+              [
+                [
+                  26.05,
+                  5.95
+                ],
+                [
+                  26.05,
+                  6.05
+                ]
+              ],
+              [
+                [
+                  26.05,
+                  6.05
+                ],
+                [
+                  19.95,
+                  6.05
+                ]
+              ],
+              [
+                [
+                  19.95,
+                  6.05
+                ],
+                [
+                  19.95,
+                  5.95
+                ]
+              ]
+            ],
+            [
+              [
+                [
+                  19.95,
+                  -0.05
+                ],
+                [
+                  20.05,
+                  -0.05
+                ]
+              ],
+              [
+                [
+                  20.05,
+                  -0.05
+                ],
+                [
+                  20.05,
+                  6.05
+                ]
+              ],
+              [
+                [
+                  20.05,
+                  6.05
+                ],
+                [
+                  19.95,
+                  6.05
+                ]
+              ],
+              [
+                [
+                  19.95,
+                  6.05
+                ],
+                [
+                  19.95,
+                  -0.05
+                ]
+              ]
+            ]
+          ]
+        }
+      ],
+      "cutouts": [],
+      "fixtures": [],
+      "annotations": []
+    },
+    {
+      "levelId": "lv-gb",
+      "phaseId": "ph",
+      "floorElevationM": 0.5,
+      "sectionElevationM": 1.7,
+      "floorSectionElevationM": 0.495,
+      "materialCategories": [
+        "OST_Walls",
+        "OST_StructuralColumns",
+        "OST_Columns",
+        "OST_Floors",
+        "OST_CurtainWallPanels",
+        "OST_CurtainWallMullions",
+        "OST_Railings"
+      ],
+      "materials": [
+        {
+          "id": "floor-lv-gb",
+          "elementId": "floor-lv-gb",
+          "category": "OST_Floors",
+          "name": "Floor",
+          "solidSections": [
+            [
+              [
+                [
+                  39,
+                  -1
+                ],
+                [
+                  55,
+                  -1
+                ]
+              ],
+              [
+                [
+                  55,
+                  -1
+                ],
+                [
+                  55,
+                  7
+                ]
+              ],
+              [
+                [
+                  55,
+                  7
+                ],
+                [
+                  39,
+                  7
+                ]
+              ],
+              [
+                [
+                  39,
+                  7
+                ],
+                [
+                  39,
+                  -1
+                ]
+              ]
+            ]
+          ]
+        }
+      ],
+      "cutouts": [],
+      "fixtures": [],
+      "annotations": []
+    },
+    {
+      "levelId": "lv-2",
+      "phaseId": "ph",
+      "floorElevationM": 4.0,
+      "sectionElevationM": 5.2,
+      "floorSectionElevationM": 3.995,
+      "materialCategories": [
+        "OST_Walls",
+        "OST_StructuralColumns",
+        "OST_Columns",
+        "OST_Floors",
+        "OST_CurtainWallPanels",
+        "OST_CurtainWallMullions",
+        "OST_Railings"
+      ],
+      "materials": [
+        {
+          "id": "floor-lv-2",
+          "elementId": "floor-lv-2",
+          "category": "OST_Floors",
+          "name": "Floor slab over the park",
+          "solidSections": [
+            [
+              [
+                [
+                  -1,
+                  -1
+                ],
+                [
+                  27,
+                  -1
+                ]
+              ],
+              [
+                [
+                  27,
+                  -1
+                ],
+                [
+                  27,
+                  17
+                ]
+              ],
+              [
+                [
+                  27,
+                  17
+                ],
+                [
+                  -1,
+                  17
+                ]
+              ],
+              [
+                [
+                  -1,
+                  17
+                ],
+                [
+                  -1,
+                  -1
+                ]
+              ]
+            ]
+          ]
+        }
+      ],
+      "cutouts": [],
+      "fixtures": [],
+      "annotations": []
+    }
+  ],
+  "groundGeometry": [],
+  "stairs": [
+    {
+      "id": "st-s1",
+      "name": "Stair S1",
+      "category": "OST_Stairs",
+      "phaseId": "ph",
+      "bounds": [
+        [
+          12.5,
+          4.5,
+          0.0
+        ],
+        [
+          15.7,
+          9.7,
+          4.0
+        ]
+      ],
+      "runs": [
+        {
+          "id": "st-s1-r1",
+          "lengthM": 3.2,
+          "widthM": 1.2,
+          "baseElevationM": 0.0,
+          "topElevationM": 2.0
+        },
+        {
+          "id": "st-s1-r2",
+          "lengthM": 3.2,
+          "widthM": 1.2,
+          "baseElevationM": 2.0,
+          "topElevationM": 4.0
+        }
+      ]
+    }
+  ],
+  "diagnostics": []
+}

@@ -151,3 +151,283 @@ describe('P6 public space review (spec §13 P6 "Whole-building Snowdon" → "Pub
     expect(st.opened!.runConfig, "study run config = today's selection").toEqual(publicStudyConfig(st.opened!.plan, ['g-cafe'], { ...study, diningRoomIds: X.study_dining_room_ids }));
   });
 });
+// ---------- Open edges of outdoor rooms: review (owner 2026-11-05; spec OK 2026-11-05, "Spec OK, defaults") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Open edges of outdoor rooms"; rule §11.8 W10 "Review" (W4 / W8 pattern),
+// WB30, WB31, WB35; §11.8 W8 (the "not used" notes). Line here: building.open_edge_review. Gate-author block (test agent,
+// 2026-11-06); appended, the tests above are unchanged. Fixture fixtures/whole-building/native-open-edge.json: meta.draft = the
+// native draft as the W10 bridge must give it (hand-written), meta.review = hand values.
+//
+// API assumed (gate-author readings, A; the invented handles are looked up at run time so this file loads before the build):
+//   nativeOpenEdges(draft): { door, entrance, room, label, evidence }[] — one row per W10 opening, label containing
+//     "from the room boundary: no wall", evidence naming the separation line, the run length in m and the blocked parts
+//     removed (read from the draft's native_source.doorProvenance rows {id, openEdge, nativeBoundaryId, runLengthM,
+//     removedSpansM}, the gate author's reading of the bridge → review carrier).
+//   removeOpenEdge(draft, doorId): NativeDraft — deletes the threshold and its entrance and renormalises the equal split.
+//   The door edit is the existing checkDoorEdit + applyDraftEdit. The W8 prefill handle is `publicUse` (as the block above).
+//   "not used: …" notes: in opened.warnings (as the block above), or, when the review cannot open, in its issues or a
+//   `notes` array of the review result (the W8 checks run on the draft, W10 "Review"; a blocked review still lists them).
+//   W11 applies to this draft (units + office / café / outdoor rooms): the opened plan drops Lobby B, Unit B1 and E-B. Reading:
+//   "after one removal the remaining shares are equal again (1/2 each)" is checked on the draft (E-B + one park entrance); the
+//   opened plan's remaining entrance then has share 1 (checked as "equal, summing to 1"). With both openings removed the office
+//   has no route and, E-B being residential context, no entrance is left: the review cannot open, so the park's "not used: no
+//   street door" note is read from the blocked review result (any channel above).
+import * as review from '../src/import/native/review';
+
+const RV = review as any;
+const fxWB = (name: string) => JSON.parse(readFileSync(new URL(`../../../fixtures/whole-building/${name}`, import.meta.url), 'utf8'));
+const tryImport = async (rel: string): Promise<any> => {
+  try { return await import(/* @vite-ignore */ new URL(rel, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')); } catch { return {}; }
+};
+/** An invented W11 handle: on review.ts, else on the optional helper module import/native/residentialContext.ts (§14). */
+const w11 = async (name: string) => RV[name] ?? (await tryImport('../src/import/native/residentialContext.ts'))[name];
+
+describe('P6 open edges review (spec §13 P6 "Whole-building Snowdon" → "Open edges of outdoor rooms", §11.8 W10)', () => {
+  const NOE = fxWB('native-open-edge.json'), X = NOE.meta.review, SELO: string = NOE.meta.expected.selection;
+  const r = (d: NativeDraft, id: string) => d.rooms.find((x) => x.id === id)! as NativeDraft['rooms'][number] & Record<string, any>;
+  const sharesOf = (es: { id: string; arrival_share: number }[]) => Object.fromEntries(es.map((e) => [e.id, e.arrival_share]));
+  const notes = (o: ReturnType<typeof prepareNativeReview>): string[] => [...(o.opened?.warnings ?? []), ...o.issues, ...(((o as any).notes ?? []) as string[])];
+  const notUsed = (o: ReturnType<typeof prepareNativeReview>, label: string) => notes(o).filter((w) => w.includes(label) && w.includes('not used'));
+
+  it('building.open_edge_review', () => {
+    const raw = structuredClone(NOE.meta.draft);
+    const draft = readNativeDraft(structuredClone(raw), SELO);
+    const ids = Object.keys(X.openings).sort();
+    expect([typeof RV.nativeOpenEdges, typeof RV.removeOpenEdge], 'review handles nativeOpenEdges, removeOpenEdge (A)').toEqual(['function', 'function']);
+    // Both entrances are listed "from the room boundary: no wall" with their evidence.
+    const before = structuredClone(draft);
+    const list: { door: string; entrance: string; room: string; label: string; evidence: string }[] = RV.nativeOpenEdges(draft);
+    expect(list.map((x) => x.door).sort(), 'one listing row per W10 opening').toEqual(ids);
+    for (const row of list) {
+      const want = X.openings[row.door];
+      expect(row.entrance, `${row.door}: its entrance`).toBe(draft.entrances.find((e) => e.door === row.door)?.id);
+      expect(row.room, `${row.door}: the outdoor room`).toBe(X.park);
+      expect(row.label, `${row.door}: labelled`).toContain(X.label);
+      expect(row.evidence, `${row.door}: evidence names the separation line`).toContain(want.separator);
+      expect(row.evidence, `${row.door}: evidence gives the run length ${want.length_m} m`).toMatch(new RegExp(`\\b${want.length_m}(\\.0+)?\\s?m\\b`));
+      if (want.removed_m !== undefined) expect(row.evidence, `${row.door}: evidence gives the blocked part removed (${want.removed_m} m)`).toMatch(new RegExp(`\\b${String(want.removed_m).replace('.', '\\.')}0*\\s?m\\b`));
+    }
+    expect(draft, 'listing changes nothing in the draft').toEqual(before);
+    expect(geometry(draft), 'the prefills change no polygon, door, link, stop, target or fixture').toEqual(geometry(raw as NativeDraft));
+    // Editable through the door edit (kind → steps / ramp), changing nothing else.
+    for (const id of ids) {
+      for (const kind of ['steps', 'ramp'] as const) {
+        const door = { ...structuredClone(draft.doors.find((d) => d.id === id)!), kind, rise_m: 0.15, ...(kind === 'ramp' ? { length_m: 1.8 } : {}) } as any;
+        expect(() => review.checkDoorEdit(draft, door), `${id}: the door edit accepts kind ${kind}`).not.toThrow();
+        const next = applyDraftEdit(draft, (n) => { n.doors = n.doors.map((d) => (d.id === id ? door : d)); });
+        expect(next.doors.find((d) => d.id === id)?.kind, `${id}: kind ${kind} applied`).toBe(kind);
+        const g0 = geometry(draft), g1 = geometry(next);
+        expect({ ...g1, doors: g1.doors.filter((d) => d.id !== id) }, `${id} → ${kind}: no polygon, other door, link, stop, target or fixture changes`).toEqual({ ...g0, doors: g0.doors.filter((d) => d.id !== id) });
+      }
+    }
+    // The park is prefilled as an open space linked to Café (W8), not "not used"; Courtyard reads "not used: no street door".
+    expect([r(draft, X.park).publicUse?.use, r(draft, X.park).publicUse?.cafe], 'the park: open space linked to Café').toEqual(['open-space', X.cafe]);
+    const ready = prepareNativeReview(draft, 'open-edge fixture');
+    expect(ready.issues, 'the draft opens (office reached through the park entrances)').toEqual([]);
+    expect(notUsed(ready, X.park_label), 'the park is not listed "not used"').toEqual([]);
+    expect(notUsed(ready, X.courtyard_label).some((w) => w.includes(X.not_used_no_street_door)), `Courtyard reads "not used: no street door" (${notes(ready).join(' | ')})`).toBe(true);
+    // Removable: one removal → the threshold and its entrance are gone, the remaining shares equal again (draft: 1/2 each).
+    const one = RV.removeOpenEdge(draft, ids[0]) as NativeDraft;
+    expect([one.doors.some((d) => d.id === ids[0]), one.entrances.some((e) => e.door === ids[0])], 'removal deletes the threshold and its entrance').toEqual([false, false]);
+    const g0 = geometry(draft), g1 = geometry(one);
+    expect({ ...g1, doors: g1.doors, entrances: undefined }, 'removal changes no polygon, other door, link, stop, target or fixture').toEqual({ ...g0, doors: g0.doors.filter((d) => d.id !== ids[0]), entrances: undefined });
+    for (const [id, s] of Object.entries(sharesOf(one.entrances))) expect(Math.abs(s - X.shares_after_one_removal), `draft after one removal: ${id} share 1/2 (${X.shares_why})`).toBeLessThanOrEqual(1e-9);
+    const oneOpen = prepareNativeReview(one, 'open-edge fixture');
+    const os = Object.values(sharesOf((oneOpen.opened?.rawPlan as any)?.entrances ?? []));
+    expect([os.length > 0, os.every((s) => Math.abs(s - os[0]) <= 1e-9), Math.abs(os.reduce((a, b) => a + b, 0) - 1) <= 1e-9], 'opened after one removal (W11 applied): the remaining shares are equal and sum to 1').toEqual([true, true, true]);
+    // Both removed: the park reads "not used: no street door".
+    const both = RV.removeOpenEdge(one, ids[1]) as NativeDraft;
+    expect(both.doors.filter((d) => d.kind === 'opening').map((d) => d.id), 'both openings removed').toEqual([]);
+    const bothReview = prepareNativeReview(both, 'open-edge fixture');
+    expect(notUsed(bothReview, X.park_label).some((w) => w.includes(X.not_used_no_street_door)), `both removed: the park reads "not used: no street door" (${notes(bothReview).join(' | ')})`).toBe(true);
+  });
+});
+
+// ---------- Residential as context: review and views (owner 2026-11-05 / spec OK 2026-11-06, "Spec OK, defaults") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Residential as context"; rule §11.8 W11 (WB36–WB43); §14 "Amendment,
+// residential as context". Lines here (ui): context.classified_from_stops_served, context.opened_plan_drops_residential,
+// context.no_grade_reported_not_bypassed (ui part), context.views_and_findings_skip_context, context.untouched_unchanged (ui
+// part). Their sim-core parts are in packages/sim-core/test/p6-whole-building.test.ts. Gate-author block (test agent,
+// 2026-11-06); appended. Fixtures fixtures/whole-building/resi-context.json (meta.plan = the native draft, meta = hand
+// classification), resi-context-open.json (the expected opened plan), resi-context-gap.json, resi-only.json (meta.pins = the
+// pre-amendment opened plan at this commit), native-open-edge.json meta.ground_draft (the `ground:` draft).
+//
+// API assumed (gate-author readings, A; looked up at run time):
+//   classifyResidentialContext(draft): { rooms: string[]; links: string[]; levels: string[]; reasons: { id, rule, evidence,
+//     label }[] } — pure (the §14 helper import/native/residentialContext.ts, or review.ts).
+//   answerCoreNoGrade(draft, 'run-anyway'): NativeDraft — the W11 answer (2) "run anyway".
+//   prepareNativeReview(draft).opened.rawPlan = the opened plan (stated); LINK_CONTEXT_ONLY notes in opened.warnings;
+//     CORE_NO_GRADE in issues (blocking), naming the group "commercial", the link id and its gap text.
+//   src/view/residentialContext.ts: CONTEXT_STYLE (the one hatch style: angle_deg 45, spacing_px 6, opacity 0.25, WB42),
+//     contextStyleOf('plan' | 'movement' | '3d') (the style object each view draws with), contextFloors(opened) (level ids with
+//     a floor button), contextNote(opened) (the Plan-tab note), contextDrawList(opened, level): { rooms: { id, style }[];
+//     labels: { text }[] }.
+//   Level ids are `<native id>:<phase id>` (readNativeDraft); §13's "L3" is level L3:ph (name "L3").
+//   Findings / room peaks / flows: findings(buildModel(...)) of the opened plan's seed-1 run with the review's run config, as
+//     design-review.test.ts builds them; "names no context id" = no context id occurs in the JSON of the findings or the model.
+import { createHash } from 'node:crypto';
+import { createSim, loadPlan, programmesOf, resolveConfig } from '@behavior-sim/sim-core';
+import { computeDesign } from '../src/app/design/designWorker';
+import { buildModel } from '../src/app/design/model';
+import { findings } from '../src/app/design/findings';
+
+describe('P6 residential as context (spec §13 P6 "Whole-building Snowdon" → "Residential as context", §11.8 W11)', () => {
+  const RC = fxWB('resi-context.json'), RO = fxWB('resi-context-open.json'), GAPF = fxWB('resi-context-gap.json'), ONLY = fxWB('resi-only.json');
+  const CM = RC.meta, SELR: string = CM.selection, LABEL = 'Residential (not simulated)';
+  const CTX_ROOMS = CM.context.rooms as Record<string, number>, CTX_LINKS = CM.context.links as Record<string, number>;
+  const CTX_IDS = [...Object.keys(CTX_ROOMS), ...Object.keys(CTX_LINKS)];
+  const draftOf = (plan: unknown) => readNativeDraft(structuredClone(plan), SELR);
+  const strip = (p: any) => { const q = structuredClone(p); delete q.meta; if (q.native_source) delete q.native_source.residential_context; return q; };
+  const sortById = <T extends { id: string }>(xs: T[]) => [...xs].sort((a, b) => a.id.localeCompare(b.id));
+  const opened = () => {
+    const o = prepareNativeReview(draftOf(CM.plan), 'resi-context fixture');
+    expect(o.issues, 'resi-context opens').toEqual([]);
+    return o.opened!;
+  };
+
+  it('context.classified_from_stops_served', async () => {
+    const classify = await w11('classifyResidentialContext');
+    expect(typeof classify, 'W11 handle classifyResidentialContext (A)').toBe('function');
+    const draft = draftOf(CM.plan), before = structuredClone(draft);
+    const c = classify(draft);
+    // Context = exactly the units, the residential lobby, parcel room, corridors 2 / 3, R's shafts, R and both RS flights.
+    expect([...c.rooms].sort(), `context rooms (${CM.context_why})`).toEqual(Object.keys(CTX_ROOMS).sort());
+    expect([...c.links].sort(), 'context links: R and both RS flights').toEqual(Object.keys(CTX_LINKS).sort());
+    expect(c.levels, 'context levels').toEqual(CM.context.levels);
+    for (const id of CM.not_context) expect([...c.rooms, ...c.links], `${id} is not context`).not.toContain(id);
+    // Each context element carries its W11 rule number and evidence, labelled "Residential (not simulated)".
+    expect(c.reasons.map((x: any) => x.id).sort(), 'one reason per context element').toEqual([...CTX_IDS].sort());
+    for (const x of c.reasons) {
+      expect(x.rule, `${x.id}: W11 rule number`).toBe(CTX_ROOMS[x.id] ?? CTX_LINKS[x.id]);
+      expect(typeof x.evidence === 'string' && x.evidence.trim().length > 0, `${x.id}: evidence`).toBe(true);
+      expect(x.label, `${x.id}: label`).toBe(LABEL);
+    }
+    // The draft (rooms, doors, links, stops, targets, obstacles, levels, entrances and W4 prefills) is deep-equal before and
+    // after classification (and after opening the review).
+    expect(draft, 'the draft is unchanged by classification').toEqual(before);
+    prepareNativeReview(draft, 'resi-context fixture');
+    expect(draft, 'the draft is unchanged by opening the review').toEqual(before);
+    // No switch per building, level or run: no exported handle and no review text that turns the rule on or off.
+    const helper = await tryImport('../src/import/native/residentialContext.ts');
+    const names = [...Object.keys(review), ...Object.keys(helper)].filter((k) => /resid|context/i.test(k) && /toggle|switch|enable|disable|include|exclude|simulate|mode/i.test(k));
+    expect(names, 'no exported switch for residential context').toEqual([]);
+    const src = ['../src/import/native/review.ts', '../src/import/native/NativeReview.tsx', '../src/import/native/residentialContext.ts']
+      .map((rel) => { try { return readFileSync(new URL(rel, import.meta.url), 'utf8'); } catch { return ''; } }).join('\n');
+    expect(src.match(/(simulate|include|show)\s+(the\s+)?residential|residential[^\n]{0,40}(toggle|switch|checkbox)/gi) ?? [], 'no review control to simulate / include residential').toEqual([]);
+  });
+
+  it('context.opened_plan_drops_residential', () => {
+    const draft = draftOf(CM.plan), o = opened(), raw: any = o.rawPlan, want = RO;
+    // `opened` deep-equals resi-context-open.json (residential_context checked below, its evidence wording is the builder's).
+    expect(strip(raw), 'opened plan deep-equals resi-context-open.json').toEqual(strip(want));
+    // No room, door, link, stop, target, zone, obstacle, service point or entrance names a context id; D-short and E-res absent.
+    const body = JSON.stringify({ ...raw, native_source: undefined });
+    for (const id of [...CTX_IDS, ...CM.opened.absent]) expect(body.includes(`"${id}"`), `the opened plan does not name ${id}`).toBe(false);
+    // C keeps its G and L2 stops; its L3 stop is dropped.
+    expect(raw.vertical_links.find((l: any) => l.id === 'lift-C')?.stops.map((s: any) => s.level), 'lift-C stops').toEqual(CM.opened.lift_c_stops);
+    // M is removed with one LINK_CONTEXT_ONLY {M} note, the only one; issues = [].
+    expect(raw.vertical_links.some((l: any) => l.id === 'stair-M'), 'stair-M removed').toBe(false);
+    const notes = o.warnings.filter((w) => w.includes('LINK_CONTEXT_ONLY'));
+    expect([notes.length, notes.every((w) => w.includes('stair-M'))], `one LINK_CONTEXT_ONLY note, naming stair-M (${notes.join(' | ')})`).toEqual([1, true]);
+    // E-cafe and E-lobby share 1/2 each ± 1e-9.
+    for (const [id, s] of Object.entries<number>(CM.opened.entrances)) expect(Math.abs(raw.entrances.find((e: any) => e.id === id).arrival_share - s), `${id} share`).toBeLessThanOrEqual(1e-9);
+    expect(raw.entrances.map((e: any) => e.id).sort(), 'remaining entrances').toEqual(Object.keys(CM.opened.entrances).sort());
+    // levels = G, L2, L3 with no room on L3; every kept entity deep-equals the draft's.
+    expect(raw.levels, 'levels G, L2, L3 kept').toEqual(draft.levels);
+    expect(raw.rooms.filter((x: any) => x.level === CM.context.levels[0]).map((x: any) => x.id), 'no room on L3').toEqual([]);
+    for (const key of ['rooms', 'doors', 'targets', 'obstacles', 'zones', 'service_points'] as const)
+      for (const item of raw[key]) expect(item, `kept ${key}/${item.id} deep-equals the draft's`).toEqual((draft as any)[key].find((x: any) => x.id === item.id));
+    for (const l of raw.vertical_links) {
+      const d0: any = draft.vertical_links.find((x) => x.id === l.id);
+      expect({ ...l, stops: undefined }, `kept link ${l.id}`).toEqual({ ...d0, stops: undefined });
+      for (const s of l.stops) expect(d0.stops, `kept link ${l.id}: stop on ${s.level} as drawn`).toContainEqual(s);
+    }
+    for (const e of raw.entrances) expect({ ...e, arrival_share: 0 }, `kept entrance ${e.id}`).toEqual({ ...draft.entrances.find((x) => x.id === e.id), arrival_share: 0 });
+    // native_source.residential_context lists every context element, geometry deep-equal to the draft's, levels [L3].
+    const rcx = raw.native_source?.residential_context;
+    expect(rcx, 'native_source.residential_context written').toBeTruthy();
+    expect(rcx.levels, 'residential_context.levels').toEqual(CM.context.levels);
+    expect(sortById(rcx.rooms), 'residential_context.rooms (id, level, label, polygon as drawn)').toEqual(sortById(draft.rooms.filter((x) => CTX_ROOMS[x.id] !== undefined).map((x) => ({ id: x.id, level: x.level, label: x.label, polygon: x.polygon }))));
+    expect(sortById(rcx.doors), 'residential_context.doors (every door with a context room)').toEqual(sortById(draft.doors.filter((d) => CM.opened.removed_doors.includes(d.id)).map((d) => ({ id: d.id, level: d.level, kind: d.kind, segment: d.segment }))));
+    const ctxLinks = rcx.links.filter((l: any) => l.id !== 'stair-M');
+    expect(sortById(ctxLinks), 'residential_context.links (R, RS flights; stops as drawn)').toEqual(sortById(draft.vertical_links.filter((l) => CTX_LINKS[l.id] !== undefined).map((l) => ({ id: l.id, type: l.type, stops: l.stops.map((s) => ({ level: s.level, point: s.point })) }))));
+    expect(rcx.entrances, 'residential_context.entrances').toEqual(['E-res']);
+    expect(Object.fromEntries(rcx.reasons.map((x: any) => [x.id, x.rule])), 'residential_context.reasons: rule per element').toEqual({ ...CTX_ROOMS, ...CTX_LINKS });
+    // loadPlan returns no error.
+    const lp = loadPlan(structuredClone(raw));
+    expect(Array.isArray(lp) ? lp.map((e: any) => e.code + ' ' + e.message) : [], 'loadPlan of the opened plan').toEqual([]);
+  });
+
+  it('context.no_grade_reported_not_bypassed', async () => {
+    const G = GAPF.meta, draft = draftOf(G.plan), N = G.core_no_grade;
+    // CORE_NO_GRADE {group: "commercial"} names C and "no captured door on G" and blocks the run.
+    const r1 = prepareNativeReview(draft, 'resi-context-gap fixture');
+    expect(r1.opened, `CORE_NO_GRADE blocks the run (${N.why})`).toBeNull();
+    expect(r1.issues.some((i) => i.includes(N.code) && i.includes(N.group) && i.includes(N.link) && i.includes(N.gap)), `an issue ${N.code} {${N.group}} naming ${N.link} and "${N.gap}" (${r1.issues.join(' | ')})`).toBe(true);
+    // Adding a door C Hall ↔ Lobby with the existing door edit clears it.
+    expect(() => review.checkDoorEdit(draft, G.fix_door), 'the door edit accepts C Hall ↔ Lobby').not.toThrow();
+    const fixed = applyDraftEdit(draft, (n) => { n.doors = [...n.doors, structuredClone(G.fix_door)]; });
+    const r2 = prepareNativeReview(fixed, 'resi-context-gap fixture');
+    expect([r2.issues, r2.opened !== null], 'the door clears CORE_NO_GRADE').toEqual([[], true]);
+    // "Run anyway" opens a plan with no R, RS, D-short or context room.
+    const answer = await w11('answerCoreNoGrade');
+    expect(typeof answer, 'W11 handle answerCoreNoGrade (A)').toBe('function');
+    const r3 = prepareNativeReview(answer(draft, 'run-anyway'), 'resi-context-gap fixture');
+    expect(r3.opened, 'run anyway opens the plan').not.toBeNull();
+    const raw: any = r3.opened!.rawPlan, body = JSON.stringify({ ...raw, native_source: undefined });
+    for (const id of G.run_anyway_absent) expect(body.includes(`"${id}"`), `run anyway: ${id} absent`).toBe(false);
+    // The plan the sim-core half runs (meta.run_anyway_plan) has the same rooms, doors, links and entrances.
+    const ids = (p: any) => ['rooms', 'doors', 'vertical_links', 'entrances'].map((k) => p[k].map((x: any) => x.id).sort());
+    expect(ids(raw), 'run anyway: the ids of meta.run_anyway_plan').toEqual(ids(G.run_anyway_plan));
+  });
+
+  it('context.views_and_findings_skip_context', { timeout: 1_800_000 }, async () => {
+    const o = opened();
+    const V = await tryImport('../src/view/residentialContext.ts');
+    expect(['CONTEXT_STYLE', 'contextStyleOf', 'contextFloors', 'contextNote', 'contextDrawList'].filter((k) => V[k] === undefined), 'view handles (A)').toEqual([]);
+    // The floor list is [G, L2]; the Plan tab note reads "Residential (not simulated): L3".
+    expect(V.contextFloors(o), 'floor buttons').toEqual(CM.views.floors);
+    expect(V.contextNote(o), 'Plan tab note').toBe(CM.views.note);
+    // The context draw list of G and L2: each context room once, one hatch style; one label per contiguous context area.
+    expect(V.CONTEXT_STYLE, 'the one hatch style (WB42)').toMatchObject(CM.views.hatch);
+    const ctxRooms = RC.meta.plan.rooms.filter((x: any) => CTX_ROOMS[x.id] !== undefined);
+    for (const [level, labels] of Object.entries<number>(CM.views.labels_per_level)) {
+      const dl = V.contextDrawList(o, level);
+      expect(dl.rooms.map((x: any) => x.id).sort(), `${level}: each context room once`).toEqual(ctxRooms.filter((x: any) => x.level === level).map((x: any) => x.id).sort());
+      expect(dl.rooms.every((x: any) => x.style === V.CONTEXT_STYLE), `${level}: one hatch style`).toBe(true);
+      expect(dl.labels.map((x: any) => x.text), `${level}: one label per contiguous context area`).toEqual(Array(labels).fill(LABEL));
+    }
+    for (const view of ['plan', 'movement', '3d']) expect(V.contextStyleOf(view), `${view}: the same style object`).toBe(V.CONTEXT_STYLE);
+    // Findings, §11.7 room peaks, flows and cards name no context id; programmesOf holds no residential entry.
+    const cfg: any = { ...(o.runConfig ?? {}), run: { ...((o.runConfig as any)?.run ?? {}), seed: 1, headless: true } };
+    const sim = createSim(o.plan, structuredClone(cfg));
+    sim.step(sim.total_steps);
+    const runs = [{ record: sim.runRecord(), events: [...sim.events] }];
+    const d = computeDesign(o.rawPlan, structuredClone(cfg), runs);
+    const model = buildModel(o.plan, resolveConfig(structuredClone(cfg)), d.static, d.runs, runs.map((x) => x.record));
+    const text = JSON.stringify({ findings: findings(model), model });
+    expect(CTX_IDS.filter((id) => text.includes(id)), 'findings, peaks, flows and cards name no context id').toEqual([]);
+    expect(programmesOf(o.plan, o.runConfig as any), 'programmesOf holds no residential entry').not.toContain('residential');
+  });
+
+  it('context.untouched_unchanged', () => {
+    // resi-only.json: the opened plan has no residential_context key and is byte-equal to the pre-amendment pin.
+    const P = ONLY.meta.pins;
+    const a = prepareNativeReview(draftOf(ONLY.meta.plan), 'resi-only fixture');
+    expect(a.issues, 'resi-only opens').toEqual([]);
+    const raw: any = a.opened!.rawPlan, text = JSON.stringify(raw);
+    expect(raw.native_source && 'residential_context' in raw.native_source, 'resi-only: no residential_context key').toBe(false);
+    expect([createHash('sha256').update(text).digest('hex'), a.opened!.hash], `resi-only: byte-equal to the pin (${P.why})`).toEqual([P.raw_plan_sha256, P.plan_hash]);
+    // A `ground:` draft (native-open-edge.json) opens with no residential_context key.
+    const NOE = fxWB('native-open-edge.json');
+    let g: ReturnType<typeof prepareNativeReview> | undefined, err = '';
+    try { g = prepareNativeReview(readNativeDraft(structuredClone(NOE.meta.ground_draft), NOE.meta.expected.ground_selection), 'open-edge ground fixture'); } catch (e) { err = (e as Error).message; }
+    expect(err, 'the ground: draft is read').toBe('');
+    expect(g?.issues, 'the ground: draft opens').toEqual([]);
+    const graw: any = g?.opened?.rawPlan;
+    expect(!!graw && !(graw.native_source && 'residential_context' in graw.native_source), 'ground: no residential_context key').toBe(true);
+    // building.review_prefills_editable passes unchanged: the prefilled native-capture draft still opens with no issue.
+    const NC2 = fxWB('native-capture.json');
+    const nc = prepareNativeReview(readNativeDraft(structuredClone(NC2.meta.plan), NC2.meta.expected.selection), 'whole-building fixture');
+    expect([nc.issues, nc.opened !== null], 'native-capture: the prefilled whole building still opens').toEqual([[], true]);
+  });
+});

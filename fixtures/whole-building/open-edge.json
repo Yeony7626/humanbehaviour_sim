@@ -1,0 +1,823 @@
+{
+  "schema_version": "1.0",
+  "id": "open-edge",
+  "name": "Open edges of outdoor rooms (gate, expected building: result)",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+    {
+      "id": "G",
+      "name": "G - Block 1",
+      "elevation_m": 0,
+      "floor_to_floor_m": 0.5,
+      "kind": "ground"
+    },
+    {
+      "id": "GB",
+      "name": "G - Block 2",
+      "elevation_m": 0.5,
+      "floor_to_floor_m": 3.5,
+      "kind": "typical",
+      "grade": true
+    },
+    {
+      "id": "L2",
+      "name": "Level 2",
+      "elevation_m": 4,
+      "floor_to_floor_m": 3.5,
+      "kind": "typical"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "g-park",
+      "level": "G",
+      "label": "Pocket Park",
+      "tag": "other",
+      "access": "public",
+      "capacity": 0,
+      "ceiling_m2_per_person": 1.5,
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "g-cafe",
+      "level": "G",
+      "label": "Café",
+      "tag": "cafe-kitchen",
+      "access": "public",
+      "polygon": [
+        [
+          0,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          0,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "g-court",
+      "level": "G",
+      "label": "Courtyard",
+      "tag": "other",
+      "access": "public",
+      "capacity": 0,
+      "polygon": [
+        [
+          0,
+          18
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          12,
+          24
+        ],
+        [
+          0,
+          24
+        ]
+      ]
+    },
+    {
+      "id": "g-vest",
+      "level": "G",
+      "label": "Vestibule",
+      "tag": "other",
+      "polygon": [
+        [
+          12,
+          0
+        ],
+        [
+          16,
+          0
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          12,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "g-s1",
+      "level": "G",
+      "label": "Stair S1",
+      "tag": "stair",
+      "polygon": [
+        [
+          12,
+          4
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          12,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "g-plaza",
+      "level": "G",
+      "label": "Plaza",
+      "tag": "other",
+      "access": "public",
+      "capacity": 0,
+      "polygon": [
+        [
+          20,
+          0
+        ],
+        [
+          26,
+          0
+        ],
+        [
+          26,
+          6
+        ],
+        [
+          20,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "g-patio",
+      "level": "G",
+      "label": "Patio",
+      "tag": "other",
+      "polygon": [
+        [
+          20,
+          10
+        ],
+        [
+          26,
+          10
+        ],
+        [
+          26,
+          16
+        ],
+        [
+          20,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "b-lobby",
+      "level": "GB",
+      "label": "Lobby B",
+      "tag": "lobby",
+      "polygon": [
+        [
+          40,
+          0
+        ],
+        [
+          46,
+          0
+        ],
+        [
+          46,
+          6
+        ],
+        [
+          40,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "b-unit",
+      "level": "GB",
+      "label": "Unit B1",
+      "tag": "unit",
+      "unit": {
+        "bedrooms": 0
+      },
+      "polygon": [
+        [
+          46,
+          0
+        ],
+        [
+          54,
+          0
+        ],
+        [
+          54,
+          6
+        ],
+        [
+          46,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "l2-office",
+      "level": "L2",
+      "label": "Office Unit 201",
+      "tag": "open-plan",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "l2-s1",
+      "level": "L2",
+      "label": "Stair S1",
+      "tag": "stair",
+      "polygon": [
+        [
+          12,
+          4
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          12,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "l2-court",
+      "level": "L2",
+      "label": "Courtyard 2",
+      "tag": "other",
+      "access": "public",
+      "capacity": 0,
+      "polygon": [
+        [
+          20,
+          10
+        ],
+        [
+          26,
+          10
+        ],
+        [
+          26,
+          16
+        ],
+        [
+          20,
+          16
+        ]
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d-cafe-park",
+      "level": "G",
+      "kind": "steps",
+      "rise_m": 0.0762,
+      "rooms": [
+        "g-cafe",
+        "g-park"
+      ],
+      "segment": [
+        [
+          5.5,
+          10
+        ],
+        [
+          6.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "S11B",
+      "level": "G",
+      "kind": "door",
+      "rooms": [
+        "g-park",
+        "g-vest"
+      ],
+      "segment": [
+        [
+          12,
+          1.5
+        ],
+        [
+          12,
+          2.5
+        ]
+      ]
+    },
+    {
+      "id": "d-vest-s1",
+      "level": "G",
+      "kind": "door",
+      "rooms": [
+        "g-vest",
+        "g-s1"
+      ],
+      "segment": [
+        [
+          13.5,
+          4
+        ],
+        [
+          14.5,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "d-cafe-court",
+      "level": "G",
+      "kind": "door",
+      "rooms": [
+        "g-cafe",
+        "g-court"
+      ],
+      "segment": [
+        [
+          5.5,
+          18
+        ],
+        [
+          6.5,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "D-B",
+      "level": "GB",
+      "kind": "door",
+      "rooms": [
+        "b-lobby",
+        "outside"
+      ],
+      "segment": [
+        [
+          40,
+          2.5
+        ],
+        [
+          40,
+          3.5
+        ]
+      ]
+    },
+    {
+      "id": "d-b-unit",
+      "level": "GB",
+      "kind": "door",
+      "rooms": [
+        "b-lobby",
+        "b-unit"
+      ],
+      "segment": [
+        [
+          46,
+          2.5
+        ],
+        [
+          46,
+          3.5
+        ]
+      ]
+    },
+    {
+      "id": "d-2-s1",
+      "level": "L2",
+      "kind": "door",
+      "rooms": [
+        "l2-office",
+        "l2-s1"
+      ],
+      "segment": [
+        [
+          12,
+          6.5
+        ],
+        [
+          12,
+          7.5
+        ]
+      ]
+    },
+    {
+      "id": "D-park-west",
+      "level": "G",
+      "kind": "opening",
+      "rooms": [
+        "g-park",
+        "outside"
+      ],
+      "segment": [
+        [
+          0,
+          10
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "D-park-south",
+      "level": "G",
+      "kind": "opening",
+      "rooms": [
+        "g-park",
+        "outside"
+      ],
+      "segment": [
+        [
+          0,
+          0
+        ],
+        [
+          11,
+          0
+        ]
+      ]
+    }
+  ],
+  "obstacles": [],
+  "entrances": [
+    {
+      "id": "E-B",
+      "level": "GB",
+      "door": "D-B",
+      "kind": "street",
+      "arrival_share": 0.3333333333333333
+    },
+    {
+      "id": "E-park-west",
+      "level": "G",
+      "door": "D-park-west",
+      "kind": "street",
+      "arrival_share": 0.3333333333333333
+    },
+    {
+      "id": "E-park-south",
+      "level": "G",
+      "door": "D-park-south",
+      "kind": "street",
+      "arrival_share": 0.3333333333333333
+    }
+  ],
+  "vertical_links": [
+    {
+      "id": "stair-S1",
+      "level": "G",
+      "type": "stair",
+      "stops": [
+        {
+          "level": "G",
+          "point": [
+            14,
+            7
+          ]
+        },
+        {
+          "level": "L2",
+          "point": [
+            14,
+            7
+          ]
+        }
+      ],
+      "stair": {
+        "width_m": 1.2,
+        "rise_m": 4,
+        "length_m": 6.4
+      }
+    }
+  ],
+  "targets": [
+    {
+      "id": "cafe-counter-1",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        10,
+        16
+      ],
+      "type": "counter",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-counter-2",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        10,
+        14
+      ],
+      "type": "counter",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-1",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        2,
+        12
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-2",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        4,
+        12
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-3",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        2,
+        15
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-4",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        4,
+        15
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "office-desk-1",
+      "level": "L2",
+      "room": "l2-office",
+      "point": [
+        2,
+        2
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "office-desk-2",
+      "level": "L2",
+      "room": "l2-office",
+      "point": [
+        4,
+        2
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "office-desk-3",
+      "level": "L2",
+      "room": "l2-office",
+      "point": [
+        6,
+        2
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "office-desk-4",
+      "level": "L2",
+      "room": "l2-office",
+      "point": [
+        2,
+        6
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "office-desk-5",
+      "level": "L2",
+      "room": "l2-office",
+      "point": [
+        4,
+        6
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    },
+    {
+      "id": "office-desk-6",
+      "level": "L2",
+      "room": "l2-office",
+      "point": [
+        6,
+        6
+      ],
+      "type": "desk",
+      "assignment": "assigned"
+    }
+  ],
+  "zones": [],
+  "service_points": [],
+  "meta": {
+    "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"Open edges of outdoor rooms\" (owner 2026-11-05; spec OK 2026-11-05): public.open_edge_reach (sim-core), building.open_edge_untouched / context.untouched_unchanged (pins, sim-core).",
+    "layout": "Hand-written plan.json, the expected building: result of fixtures/whole-building/native-open-edge.json (§11.8 W10): rooms at wall faces with the 0.2 m walls closed up (doors on shared edges), as native-capture.json meta.plan does. Block 1 = level G (kind ground), Block 2 = level GB (typical, grade: true): the two blocks are two native grade levels (reading A, so that the `ground:` choice named by building.open_edge_untouched exists). Park 12 × 10 m = 120 m²; its west edge (0,10)→(0,0) is an open run (10.0 m) and its south edge (0,0)→(12,0) loses the column span x 11.0–11.4, leaving the run (0,0)→(11,0) (11.0 m) and a 0.6 m part (< 1.0 m, WB29, no entrance). The park carries ceiling_m2_per_person 1.5 (the W7 review prefill, as public-space.json; open-edge.json is a run plan).",
+    "configs": {
+      "run": {
+        "preset": "mixed-use",
+        "public": {
+          "open_space": {
+            "rooms": [
+              {
+                "room": "g-park",
+                "cafe": "g-cafe"
+              }
+            ]
+          }
+        }
+      },
+      "run_why": "§13: preset mixed-use, seed 1, 07:00–19:00 (the default window, start_s 25200, end_s 68400), public with open_space.rooms [{room: Pocket Park, cafe: Café}].",
+      "reach_run": {
+        "preset": "mixed-use",
+        "public": {
+          "open_space": {
+            "rooms": [
+              {
+                "room": "g-park",
+                "cafe": "g-cafe"
+              }
+            ]
+          }
+        },
+        "run": {
+          "seed": 1,
+          "duration_s": 7200
+        }
+      },
+      "reach_run_why": "07:00–09:00 (duration 7200 s from the 07:00 window start) for \"in 07:00–09:00 none logs W_NO_ROUTE\"."
+    },
+    "entrances_reaching": {
+      "l2-office": [
+        "E-park-south",
+        "E-park-west"
+      ],
+      "b-unit": [
+        "E-B"
+      ]
+    },
+    "entrances_reaching_why": "Portal graph, any access (W5): park → S11B → Vestibule → d-vest-s1 → Stair S1 → stair-S1 → L2 stair room → d-2-s1 → Office; E-B → Lobby B → Unit B1. Block 1 and Block 2 share no door or link.",
+    "park_entrances": [
+      "E-park-south",
+      "E-park-west"
+    ],
+    "vestibule": {
+      "room": "g-vest",
+      "door": "S11B",
+      "stair_room": "g-s1"
+    },
+    "office": {
+      "room": "l2-office",
+      "count": 2,
+      "why": "§9.1 C4 without headcount (as mixed-small.json meta.office): P_o = ⌊120 m² ÷ 20 m²/p × k_meas 0.41 × 1 × 1 × 1 + 0.5⌋ = ⌊2.46 + 0.5⌋ = 2."
+    },
+    "resident_unit": "b-unit",
+    "cafe": "g-cafe",
+    "park": "g-park",
+    "people_stopping": {
+      "seeds": [
+        1,
+        14
+      ],
+      "lambda_per_day": 91.5,
+      "expected_total": 1281,
+      "share_each_park_entrance": 0.5,
+      "tolerance": 0.05,
+      "why": "λ_o(h) = 0.1 × 120 × s_C(h) ÷ 0.8 (max of NECB C = 0.8 at 16:00); Σ_{h=7..18} s_C(h) = 0 + 0.1 + 0.2 + 0.5 + 0.5 + 0.7 + 0.7 + 0.7 + 0.7 + 0.8 + 0.7 + 0.5 = 6.1; Σ λ per day = 12 × 6.1 ÷ 0.8 = 91.5; seeds 1–14 give 14 × 91.5 = 1281 expected arrivals (≥ 1000 with margin: Poisson sd ≈ 36). Entrance uniform over the park's own street entrances E-park-south, E-park-west (W7, sorted by id) → 0.5 each."
+    },
+    "keyframe_version": 7,
+    "walled_expected": {
+      "no_route": "every office occupant (l2-office has no entrance with share > 0 reaching it: E-B only)",
+      "no_public_entrance": [
+        "g-cafe",
+        "g-park"
+      ]
+    },
+    "pins": {
+      "files": {
+        "open-edge.json": {
+          "population_hash": "e7453bded484163ee12ceed4692c9cee1ff04a8864585bfd6b06d7a107e7335d",
+          "frames_sha256": "7ee22bd116f5c6567c7a59878e0f15ead22d9322bbadab64971a8719c2700b11",
+          "events_sha256": "5145dfa96e3fd798698f9c3951b9a85c279087c9f52216ac2f9f64f351e2a54b",
+          "actors": 34,
+          "events": 469
+        },
+        "open-edge-walled.json": {
+          "population_hash": "6a0a2ee99f63a22d8f0d089eca2a1b6d6d844de8a6b14208869b6470688050e1",
+          "frames_sha256": "da50681876b66188a7d13b317914e218fd84ec2e62e10933c760003d4b33ef1b",
+          "events_sha256": "dc4bde2f41cc01a1970b5c0626d9491502af6d830d2c41d85927ceb1d99069e6",
+          "actors": 3,
+          "events": 13
+        }
+      },
+      "population_config": {
+        "preset": "mixed-use",
+        "public": {},
+        "run": {
+          "seed": 1
+        }
+      },
+      "run_config": {
+        "preset": "mixed-use",
+        "public": {},
+        "scenario": {
+          "window": {
+            "start_s": 43200,
+            "end_s": 46800
+          }
+        },
+        "run": {
+          "seed": 1,
+          "duration_s": 3600
+        }
+      },
+      "why": "Pre-amendment build (phase-1 f60b53d src; W10 / W11 change no sim-core code): populationHash at preset mixed-use, public: {}, seed 1 (W6 / W7 keys absent, so the W6–W8 build leaves it unchanged); SHA-256 of frames (log bytes) and JSON events of the seed-1 run 12:00–13:00 with public: {}. Recorded for context.untouched_unchanged (\"… building.open_edge_untouched (… open-edge*.json) pins hold\"): open-edge*.json pass through no review."
+    }
+  }
+}

@@ -855,3 +855,239 @@ describe('P6 public space (spec §13 P6 "Whole-building Snowdon" → "Public spa
     }
   });
 });
+// ---------- Open edges of outdoor rooms (owner 2026-11-05; spec OK 2026-11-05, "Spec OK, defaults") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Open edges of outdoor rooms"; rule §11.8 W10 (WB29–WB35); §14 "Amendment,
+// open edges" (sim-core: none). Lines here: public.open_edge_reach, building.open_edge_untouched (sim-core part; the python
+// part and building.open_edge_entrances_from_source are tools/revit/bridge/test_open_edges.py, building.open_edge_review is
+// packages/ui/test/p6-native-building.test.ts). Gate-author block (test agent, 2026-11-06); appended, the tests above are
+// unchanged. Fixtures fixtures/whole-building/open-edge.json, open-edge-walled.json (hand values in `meta`; `meta.pins` =
+// outputs of the pre-amendment build at this commit).
+//
+// Readings (A), recorded in the gate-author report:
+//   - open-edge.json is a stated plan loaded by loadPlan, not a reviewed draft: §11.8 W11 (residential as context) acts in
+//     the review only ("None of these plans passes through the review", context.untouched_unchanged), so Unit B1 and its
+//     resident stay, and "Every resident drew E-B" is tested as written.
+//   - "Every office occupant drew a park entrance" and the W_NO_ROUTE check use the 07:00–09:00 run (meta.configs.reach_run);
+//     "each one's route to S1 passes Vestibule through S11B" uses the 07:00–19:00 run: every office occupant crosses S11B
+//     park → Vestibule and then d-vest-s1 Vestibule → Stair S1 (door_crossing records, dir 'ab' = rooms[0] → rooms[1]).
+//   - A café customer is a `customer` whose first place goal lies in the café; it "leaves by a park entrance" when its last
+//     crossing to `outside` is a park opening (customers still inside at the window end are not counted). People stopping
+//     are `customer`s whose first place goal lies in the park (as the W6–W8 block above); they exist only once W7 is built.
+//   - "No W_NO_PUBLIC_ENTRANCE for the café or the park": no sim.warnings row with that code naming g-cafe or g-park.
+//   - building.open_edge_untouched: `core.absent_unchanged` / `two-cores*.json` are void (spec §13, W9 superseded; no such
+//     pins exist); the other named pins are re-checked here exactly as their own lines check them.
+import { isExit } from '../src/index';
+
+/** The pins of building.untouched_unchanged (pins.json), population.occupant_entrance_unchanged_when_all_reach
+ * (entrance-reach.json meta.unchanged_pins) and public.public_space_off_unless_stated (public-space.json meta.pins), checked as
+ * their own lines check them. */
+function untouchedPinsHold(tag: string) {
+  for (const [k, pin] of Object.entries<any>(PINS.configs)) {
+    const rc = resolveConfig(structuredClone(pin.partial));
+    expect.soft([sha(canonicalJson(rc)), configHash(rc)], `${tag}: ${k}: resolved config and config.hash`).toEqual([pin.resolved_sha256, pin.config_hash]);
+  }
+  for (const [f, pin] of Object.entries<any>(PINS.runs)) {
+    const s = runAll(createSim(load(fx('plans/' + f)), structuredClone(pin.config)));
+    expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events))), sha(canonRecord(s))], `${tag}: ${f}: SHA-256 of frames, events, canonical run record`)
+      .toEqual([pin.frames_sha256, pin.events_sha256, pin.run_record_sha256]);
+  }
+  for (const [f, pin] of Object.entries<any>(PINS.plans)) {
+    const p = loadPlan(fx('plans/' + f));
+    if (pin.errors) { expect.soft(isErrors(p) ? p.map((e) => e.code) : [], `${tag}: ${f}: error list`).toEqual(pin.errors); continue; }
+    expect.soft(isErrors(p) ? [] : [hashOf(p as Plan), walkHash(p as Plan)], `${tag}: ${f}: plan.hash, walkHash`).toEqual([pin.plan_hash, pin.walk_hash]);
+  }
+  const UP = fx('whole-building/entrance-reach.json').meta.unchanged_pins;
+  for (const [f, pin] of Object.entries<any>(UP).filter(([k]) => k.endsWith('.json')))
+    expect.soft(populationHash(load(fx('plans/' + f)), resolveConfig(structuredClone(pin.partial))).hash, `${tag}: ${f}: populationHash (${pin.partial.preset}, seed 1)`).toBe(pin.hash);
+  const PSF2 = fx('whole-building/public-space.json'), PP = PSF2.meta.pins, PC = PSF2.meta.configs;
+  expect.soft(configHash(resolveConfig({ public: {} } as any)), `${tag}: configHash(resolveConfig({ public: {} }))`).toBe(PP.config_hash_public_empty);
+  expect.soft(populationHash(load(PSF2), resolveConfig(structuredClone(withSeed(PC.unlinked, 1)))).hash, `${tag}: public-space.json populationHash`).toBe(PP.population_hash_unlinked_seed1);
+  const r = runAll(createSim(load(PSF2), structuredClone(PC.pin_run)));
+  expect.soft([sha(Buffer.from(r.log.bytes())), sha(Buffer.from(JSON.stringify(r.events)))], `${tag}: public-space.json seed-1, 1 h frames, events`).toEqual([PP.pin_run_frames_sha256, PP.pin_run_events_sha256]);
+  expect.soft(populationHash(MS_PLAN(), resolveConfig(structuredClone(withSeed(M.configs.base, 1)))).hash, `${tag}: mixed-small.json populationHash (public: {}, seed 1)`).toBe(PP.mixed_small_population_hash_seed1);
+}
+
+describe('P6 open edges of outdoor rooms (spec §13 P6 "Whole-building Snowdon" → "Open edges of outdoor rooms", §11.8 W10)', () => {
+  const OE = fx('whole-building/open-edge.json'), OW = fx('whole-building/open-edge-walled.json');
+  const OM = OE.meta;
+  const PARK_ENTRANCES: string[] = OM.park_entrances;
+  const oeMemo = new Map<string, Sim>();
+  const oeRun = (key: string, json: any, cfg: any) => { if (!oeMemo.has(key)) oeMemo.set(key, runAll(createSim(load(json), structuredClone(cfg)))); return oeMemo.get(key)!; };
+  const scripts = (s: Sim) => s.actors.map((a: any) => a.script as ScriptedActor & Record<string, any>);
+  const firstPlaceRoom = (plan: Plan, a: ScriptedActor) => {
+    const g: any = a.agenda.find((x) => !x.exit && (x.target !== undefined || x.point !== undefined));
+    if (!g) return undefined;
+    return g.target !== undefined ? plan.targets.find((t) => t.id === g.target)?.room : roomOfPoint(plan, g.level ?? plan.levels[0].id, g.point as P);
+  };
+  const crossings = (s: Sim, i: number) => ofKind(s.events, 'door_crossing').filter((c) => c.actor === i);
+  const lastOut = (s: Sim, i: number) => {
+    const last = crossings(s, i).at(-1);
+    if (!last) return undefined;
+    const d = s.plan.doors.find((x) => x.id === last.door)!;
+    return d.rooms[last.dir === 'ab' ? 1 : 0] === 'outside' ? d.id : undefined;
+  };
+  const noRouteActors = (s: Sim) => new Set(s.warnings.filter((w) => w.startsWith('W_NO_ROUTE')).map((w) => Number(/^W_NO_ROUTE actor (\d+)/.exec(w)?.[1])));
+
+  it('public.open_edge_reach', { timeout: 1_800_000 }, () => {
+    expect(KEYFRAME_VERSION, 'keyframe version').toBe(OM.keyframe_version);
+    // open-edge.json loads with no error; entrancesReaching of the L2 office and of Unit B1; isExit of both park entrances.
+    const r0 = loadPlan(structuredClone(OE));
+    expect(isErrors(r0) ? r0.map((e) => `${e.code} ${e.message}`) : [], 'open-edge.json loads with no error').toEqual([]);
+    const plan = load(OE);
+    expect(typeof entrancesReaching, 'entrancesReaching exported (§11.8 W5)').toBe('function');
+    for (const [room, ids] of Object.entries<string[]>(OM.entrances_reaching))
+      expect([...entrancesReaching!(plan, plan.rooms.find((r) => r.id === room)!)].sort(), `entrancesReaching(${room}) (${OM.entrances_reaching_why})`).toEqual([...ids].sort());
+    for (const id of PARK_ENTRANCES) expect(isExit(plan.entrances.find((e) => e.id === id)!), `${id}: isExit`).toBe(true);
+    // Every office occupant drew a park entrance; in 07:00–09:00 none logs W_NO_ROUTE. Every resident drew E-B.
+    const reach = oeRun('reach', OE, OM.configs.reach_run), rs = scripts(reach), nr = noRouteActors(reach);
+    const office = rs.map((_, i) => i).filter((i) => rs[i].role === 'occupant' && rs[i].anchor === OM.office.room);
+    const residents = rs.map((_, i) => i).filter((i) => rs[i].role === 'occupant' && rs[i].anchor === OM.resident_unit);
+    expect(office.length, `office occupants present (${OM.office.why})`).toBeGreaterThan(0);
+    expect(residents.length, 'Unit B1 residents present').toBeGreaterThan(0);
+    for (const i of office) {
+      expect(PARK_ENTRANCES, `office occupant ${i}: drew a park entrance (drew ${rs[i].entrance})`).toContain(rs[i].entrance);
+      expect(nr.has(i), `office occupant ${i}: no W_NO_ROUTE in 07:00–09:00`).toBe(false);
+    }
+    for (const i of residents) expect(rs[i].entrance, `resident ${i}: drew E-B`).toBe('E-B');
+    // The 07:00–19:00 run: each office occupant's route to S1 passes the Vestibule through S11B.
+    const day = oeRun('day', OE, withSeed(OM.configs.run, 1)), ds = scripts(day), V = OM.vestibule;
+    const dayOffice = ds.map((_, i) => i).filter((i) => ds[i].role === 'occupant' && ds[i].anchor === OM.office.room);
+    expect(dayOffice.length, 'office occupants in the day run').toBeGreaterThan(0);
+    for (const i of dayOffice) {
+      const xs = crossings(day, i), a = xs.findIndex((c) => c.door === V.door && c.dir === 'ab'), b = xs.findIndex((c) => c.door === 'd-vest-s1' && c.dir === 'ab');
+      expect([a >= 0, b > a], `office occupant ${i}: crosses ${V.door} park → Vestibule, then Vestibule → Stair S1 (${xs.map((c) => c.door + ':' + c.dir).join(' ')})`).toEqual([true, true]);
+    }
+    // No W_NO_PUBLIC_ENTRANCE for the café or the park; every café customer arrives and leaves by a park entrance.
+    expect(day.warnings.filter((w) => w.startsWith('W_NO_PUBLIC_ENTRANCE') && (w.includes(OM.cafe) || w.includes(OM.park))), 'no W_NO_PUBLIC_ENTRANCE for the café or the park').toEqual([]);
+    const cafeCustomers = ds.map((_, i) => i).filter((i) => (ds[i].role as string) === 'customer' && firstPlaceRoom(day.plan, ds[i]) === OM.cafe);
+    expect(cafeCustomers.length, 'café customers present').toBeGreaterThan(0);
+    const parkDoors = PARK_ENTRANCES.map((e) => plan.entrances.find((x) => x.id === e)!.door);
+    let left = 0;
+    for (const i of cafeCustomers) {
+      expect(PARK_ENTRANCES, `café customer ${i}: arrives by a park entrance (drew ${ds[i].entrance})`).toContain(ds[i].entrance);
+      if (day.actors[i].state !== STATE.inactive) continue;
+      const out = lastOut(day, i);
+      if (out === undefined) continue;
+      left++;
+      expect(parkDoors, `café customer ${i}: leaves by a park entrance (left by ${out})`).toContain(out);
+    }
+    expect(left, 'café customers who left during the run').toBeGreaterThan(0);
+    // People stopping arrive by each park entrance 0.5 ± 0.05 (seeds meta.people_stopping.seeds, ≥ 1000 arrivals).
+    const PS = OM.people_stopping, by: Record<string, number> = {};
+    let n = 0;
+    for (let seed = PS.seeds[0]; seed <= PS.seeds[1]; seed++) {
+      const pop = generatePopulation(plan, resolveConfig(structuredClone(withSeed(OM.configs.run, seed))), createStreams(seed));
+      for (const a of pop.actors) if ((a.role as string) === 'customer' && firstPlaceRoom(plan, a) === OM.park) { n++; by[a.entrance ?? '?'] = (by[a.entrance ?? '?'] ?? 0) + 1; }
+    }
+    expect(n, `people stopping over seeds ${PS.seeds.join('–')} ≥ 1000 (${PS.why})`).toBeGreaterThanOrEqual(1000);
+    expect(Object.keys(by).sort(), 'people stopping arrive only by the park entrances').toEqual([...PARK_ENTRANCES].sort());
+    for (const e of PARK_ENTRANCES) expect(Math.abs(by[e] / n - PS.share_each_park_entrance), `${e}: share of people stopping ${by[e]} / ${n}`).toBeLessThanOrEqual(PS.tolerance);
+    // Control, open-edge-walled.json: office occupants log W_NO_ROUTE; the café and the park log W_NO_PUBLIC_ENTRANCE.
+    const w = oeRun('walled', OW, OM.configs.reach_run), ws = scripts(w), wnr = noRouteActors(w);
+    const wOffice = ws.map((_, i) => i).filter((i) => ws[i].role === 'occupant' && ws[i].anchor === OM.office.room);
+    expect(wOffice.length, 'walled: office occupants present').toBeGreaterThan(0);
+    for (const i of wOffice) expect(wnr.has(i), `walled: office occupant ${i} logs W_NO_ROUTE`).toBe(true);
+    for (const room of OM.walled_expected.no_public_entrance)
+      expect(w.warnings.some((x) => x.startsWith('W_NO_PUBLIC_ENTRANCE') && x.includes(room)), `walled: ${room} logs W_NO_PUBLIC_ENTRANCE`).toBe(true);
+    // Two runs give byte-identical frames + events.
+    const again = runAll(createSim(load(OE), structuredClone(withSeed(OM.configs.run, 1))));
+    expect(Buffer.compare(Buffer.from(again.log.bytes()), Buffer.from(day.log.bytes())), 'two runs, frames byte-identical').toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(again.events)), Buffer.from(JSON.stringify(day.events))), 'two runs, events byte-identical').toBe(0);
+  });
+
+  it('building.open_edge_untouched', { timeout: 1_800_000 }, () => {
+    // (python part: tools/revit/bridge/test_open_edges.py.) The named pins hold; `core.absent_unchanged` is void. No pin is retired.
+    untouchedPinsHold('open_edge_untouched');
+  });
+});
+
+// ---------- Residential as context (owner 2026-11-05, "no, no scope. just resi. as context."; spec OK 2026-11-06) ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Residential as context"; rule §11.8 W11 (WB36–WB43); §14 "Amendment,
+// residential as context" (sim-core: none). Lines here (sim-core parts): context.no_residents_no_crossing,
+// context.no_grade_reported_not_bypassed, context.untouched_unchanged. The ui parts and context.classified_from_stops_served,
+// context.opened_plan_drops_residential, context.views_and_findings_skip_context are packages/ui/test/p6-native-building.test.ts.
+// Gate-author block (test agent, 2026-11-06); appended. Fixtures fixtures/whole-building/resi-context-open.json (the expected
+// opened plan, hand-derived) and resi-context-gap.json (meta.run_anyway_plan: the hand-derived plan "run anyway" opens).
+// Readings (A): a resident / residential visitor / courier is an `occupant` anchored in a `unit` room or an actor with a
+// `population` (residential.ts sets it on residential visitors and couriers); context room polygons are read from the fixture's
+// native_source.residential_context (loadPlan does not keep native_source); a frame position is "inside" a context polygon
+// when it is on that polygon's level and pointInPolygon holds; inactive slots are skipped.
+describe('P6 residential as context (spec §13 P6 "Whole-building Snowdon" → "Residential as context", §11.8 W11)', () => {
+  const RO = fx('whole-building/resi-context-open.json'), RM = RO.meta;
+  const GAP = fx('whole-building/resi-context-gap.json').meta;
+  const scripts = (s: Sim) => s.actors.map((a: any) => a.script as ScriptedActor & Record<string, any>);
+  const noRouteActors = (s: Sim) => new Set(s.warnings.filter((w) => w.startsWith('W_NO_ROUTE')).map((w) => Number(/^W_NO_ROUTE actor (\d+)/.exec(w)?.[1])));
+
+  it('context.no_residents_no_crossing', { timeout: 1_800_000 }, () => {
+    expect(KEYFRAME_VERSION, 'keyframe version').toBe(RM.keyframe_version);
+    const plan = load(RO), cfg = withSeed(RM.config, 1);
+    const units = new Set(plan.rooms.filter((r) => r.tag === 'unit').map((r) => r.id));
+    const s = runAll(createSim(load(RO), structuredClone(cfg))), sc = scripts(s);
+    // No resident, residential visitor or courier. Office occupants = the §9.1 C4 count. Café customers and staff present.
+    expect(sc.map((a, i) => ({ i, a })).filter(({ a }) => (a.role === 'occupant' && units.has(a.anchor ?? '')) || a.population !== undefined || (a.role as string) === 'courier').map(({ i, a }) => `${i} ${a.role} ${a.anchor ?? ''} ${a.population ?? ''}`),
+      'no resident, residential visitor or courier').toEqual([]);
+    const office = sc.map((_, i) => i).filter((i) => sc[i].role === 'occupant' && sc[i].anchor === RM.office.room);
+    expect(office.length, `office occupants = the §9.1 C4 count (${RM.office.why})`).toBe(RM.office.count);
+    expect(sc.filter((a) => (a.role as string) === 'customer').length, `café customers present (${RM.cafe.why})`).toBeGreaterThan(0);
+    expect(sc.filter((a) => a.role === 'staff' && a.anchor === RM.cafe.room).length, 'café staff present').toBe(RM.cafe.staff);
+    // Every office occupant's entrance is E-cafe or E-lobby and ∈ entrancesReaching(Office); none logs W_NO_ROUTE in 07:00–09:00.
+    expect(typeof entrancesReaching, 'entrancesReaching exported (§11.8 W5)').toBe('function');
+    const reachSet = entrancesReaching!(plan, plan.rooms.find((r) => r.id === RM.office.room)!);
+    const early = runAll(createSim(load(RO), structuredClone(RM.reach_config))), es = scripts(early), enr = noRouteActors(early);
+    const eOffice = es.map((_, i) => i).filter((i) => es[i].role === 'occupant' && es[i].anchor === RM.office.room);
+    expect(eOffice.length, '07:00–09:00: office occupants present').toBeGreaterThan(0);
+    for (const i of eOffice) {
+      expect(RM.office_entrances, `office occupant ${i}: entrance E-cafe or E-lobby (drew ${es[i].entrance})`).toContain(es[i].entrance);
+      expect(reachSet.has(es[i].entrance!), `office occupant ${i}: entrance ∈ entrancesReaching(Office)`).toBe(true);
+      expect(enr.has(i), `office occupant ${i}: no W_NO_ROUTE in 07:00–09:00`).toBe(false);
+    }
+    // In no frame does an actor's position lie inside a room polygon of native_source.residential_context.
+    const ctx: { id: string; level: string; polygon: P[] }[] = RO.native_source.residential_context.rooms;
+    expect(ctx.length, 'context rooms listed in the fixture').toBeGreaterThan(0);
+    const levelIds = s.plan.levels.map((l) => l.id), bad: string[] = [];
+    for (let f = 0; f < s.log.count && bad.length < 5; f++) {
+      const fr = s.log.frame(f);
+      for (let i = 0; i < s.actors.length; i++) {
+        const p = slot(fr, i);
+        if (p.state === STATE.inactive) continue;
+        const lv = levelIds[Math.round(p.level)];
+        const hit = ctx.find((r) => r.level === lv && pointInPolygon([p.x, p.y], r.polygon));
+        if (hit) bad.push(`frame ${f} actor ${i} at (${p.x.toFixed(2)}, ${p.y.toFixed(2)}) on ${lv} in ${hit.id}`);
+      }
+    }
+    expect(bad, 'no actor position inside a residential-context room').toEqual([]);
+    // Two runs give byte-identical frames + events.
+    const again = runAll(createSim(load(RO), structuredClone(cfg)));
+    expect(Buffer.compare(Buffer.from(again.log.bytes()), Buffer.from(s.log.bytes())), 'two runs, frames byte-identical').toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(again.events)), Buffer.from(JSON.stringify(s.events))), 'two runs, events byte-identical').toBe(0);
+  });
+
+  it('context.no_grade_reported_not_bypassed', { timeout: 1_800_000 }, () => {
+    // sim-core half, on the "run anyway" plan (seed 1, 07:00–09:00): every office occupant logs W_NO_ROUTE; no actor is ever on L2.
+    const plan = load(GAP.run_anyway_plan), S = GAP.sim;
+    const s = runAll(createSim(plan, structuredClone(S.config))), sc = scripts(s), nr = noRouteActors(s);
+    const office = sc.map((_, i) => i).filter((i) => sc[i].role === 'occupant' && sc[i].anchor === 'office');
+    expect(office.length, `office occupants (${S.why})`).toBe(S.office_count);
+    for (const i of office) expect(nr.has(i), `office occupant ${i}: logs W_NO_ROUTE`).toBe(true);
+    const L2 = s.plan.levels.findIndex((l) => l.id === GAP.run_anyway_plan.levels[S.level_L2_index].id);
+    let on = 0;
+    for (let f = 0; f < s.log.count; f++) {
+      const fr = s.log.frame(f);
+      for (let i = 0; i < s.actors.length; i++) { const p = slot(fr, i); if (p.state !== STATE.inactive && Math.round(p.level) === L2) on++; }
+    }
+    expect(on, 'no actor is ever on L2 (actor-frames on L2)').toBe(0);
+  });
+
+  it('context.untouched_unchanged', { timeout: 1_800_000 }, () => {
+    // sim-core part: resolveConfig / configHash of every preset unchanged; the named pins hold, plus the open-edge*.json pins
+    // recorded at this gate-author commit (open-edge.json meta.pins). The ui part is in p6-native-building.test.ts.
+    untouchedPinsHold('context_untouched');
+    const OP = fx('whole-building/open-edge.json').meta.pins;
+    for (const [f, pin] of Object.entries<any>(OP.files)) {
+      const plan = load(fx('whole-building/' + f));
+      expect.soft(populationHash(plan, resolveConfig(structuredClone(OP.population_config))).hash, `${f}: populationHash (${OP.why})`).toBe(pin.population_hash);
+      const s = runAll(createSim(plan, structuredClone(OP.run_config)));
+      expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events)))], `${f}: seed-1, 1 h frames, events`).toEqual([pin.frames_sha256, pin.events_sha256]);
+    }
+  });
+});

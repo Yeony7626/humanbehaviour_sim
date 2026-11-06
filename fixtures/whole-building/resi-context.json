@@ -1,0 +1,1259 @@
+{
+  "meta": {
+    "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"Residential as context\" (owner 2026-11-05 / spec OK 2026-11-06): context.classified_from_stops_served, context.opened_plan_drops_residential, context.views_and_findings_skip_context (ui), context.no_residents_no_crossing (sim-core, resi-context-open.json).",
+    "selection": "building:ph",
+    "layout": "Hand-written native draft (`building:` selection, as native-capture.json meta.plan), rooms on shared edges. G: Café [0,10]×[0,8] (public cafe-kitchen, 2 counters, 4 seats, E-cafe, door to Lobby), Lobby [10,20]×[0,8] (E-lobby; stops of lift-C at (11.5,7), stair-CS at (18.5,1), stair-M at (19.5,0.5)), Residential Lobby [20,30]×[0,8] (E-res; shares the x = 20 edge with Lobby but has no door to it; lift-R at (29,6.5), stair-RS-1 at (29.5,0.5)), Parcel Room [20,25]×[8,12] off it, R shaft [30,32]×[5.5,7.5]. L2: Office [0,10]×[0,20] (open-plan, 8 desks, door D-office at x = 10, y 6–7.5) off Office Landing [10,20]×[0,8] (lift-C (11.5,7), stair-CS (18.5,1)); Residential Corridor 2 [20,30]×[0,8] (lift-R (29,6.5), stair-RS-1/-2 (29.5,0.5), stair-M (20.5,0.5)) joined to Office Landing by D-short (x = 20, y 3–4.5); Units 201 [20,25]×[8,16] and 202 [25,30]×[8,16] (doors centred at x 24 / 26 on y = 8); R shaft. L3: Residential Corridor 3 [10,30]×[0,8] (lift-R (29,6.5), stair-RS-2 (29.5,0.5), lift-C (11.5,7)), Units 301 / 302 as on L2, R shaft. No C shaft room (a C shaft section on L3 would be a simulated room there, and L3 would not be a context level). Draft shares 1/3 each.",
+    "stops_served": {
+      "office": {
+        "stop": "lift-C@L2",
+        "why": "Office door midpoint (10, 6.75) → lift-C (11.5, 7): 1.52 m; stair-CS (18.5, 1): 10.3 m; via D-short (20, 3.75) to stair-M (20.5, 0.5) ≥ 10.4 + 3.3 m. lift-C is the office stop (reading: distance from the anchor door midpoint; the order is the same from the anchor centroid through its door)."
+      },
+      "res-unit-201": {
+        "stop": "lift-R@L2",
+        "why": "door (24, 8) → lift-R (29, 6.5): 5.22 m; stair-M (20.5, 0.5): 8.28; stair-RS (29.5, 0.5): 9.30; via D-short to lift-C ≥ 6.2 + 8.5."
+      },
+      "res-unit-202": {
+        "stop": "lift-R@L2",
+        "why": "door (26, 8) → lift-R: 3.35 m; stair-RS: 8.28; stair-M: 9.30."
+      },
+      "res-unit-301": {
+        "stop": "lift-R@L3",
+        "why": "door (24, 8) → lift-R: 5.22 m; stair-RS-2: 9.30; lift-C (11.5, 7): 12.54."
+      },
+      "res-unit-302": {
+        "stop": "lift-R@L3",
+        "why": "door (26, 8) → lift-R: 3.35 m; stair-RS-2: 8.28; lift-C: 14.53."
+      }
+    },
+    "context": {
+      "rooms": {
+        "res-unit-201": 1,
+        "res-unit-202": 1,
+        "res-unit-301": 1,
+        "res-unit-302": 1,
+        "res-shaft-g": 3,
+        "res-shaft-2": 3,
+        "res-shaft-3": 3,
+        "res-lobby": 4,
+        "res-parcel": 4,
+        "res-corr-2": 4,
+        "res-corr-3": 4
+      },
+      "links": {
+        "lift-R": 2,
+        "stair-RS-1": 2,
+        "stair-RS-2": 2
+      },
+      "levels": [
+        "L3:ph"
+      ]
+    },
+    "not_context": [
+      "cafe",
+      "lobby",
+      "office-landing",
+      "office",
+      "lift-C",
+      "stair-CS",
+      "stair-M"
+    ],
+    "context_why": "(i) lift-R serves Units 201/202/301/302 only → residential; lift-C serves Office (L2) → its L2 stop is the office stop; stair-CS, stair-M, stair-RS-1, stair-RS-2 serve no anchor. (ii) kept: Office (office anchor), Café (public room), Office Landing (holds the office stop). (iii) rule 1: the four units; rule 3: R shafts on G, L2, L3; rule 4: components {Residential Lobby, Parcel Room} (R stop, no office door, no office stop), {Residential Corridor 2} (unit doors; D-short leads to the kept Office Landing, not crossed), {Residential Corridor 3} (unit doors; the lift-C L3 stop serves no anchor, so it is not an office stop); {Lobby} serves no unit (no unit door; lift-C, stair-CS, stair-M are not residential) → simulated. (iv) lift-R residential → context; stair-RS-1 / -2 serve no anchor and every stop lands in a context room → context; stair-M serves no anchor, its L2 stop lands in context → not context, keeps only its Lobby stop → removed with LINK_CONTEXT_ONLY {stair-M}; lift-C keeps G and L2, its L3 stop (Residential Corridor 3) is dropped; stair-CS keeps both. Context level: L3 (no simulated room). G and L2 keep simulated rooms.",
+    "opened": {
+      "entrances": {
+        "E-cafe": 0.5,
+        "E-lobby": 0.5
+      },
+      "link_context_only": [
+        "stair-M"
+      ],
+      "lift_c_stops": [
+        "G:ph",
+        "L2:ph"
+      ],
+      "removed_doors": [
+        "D-res-street",
+        "D-parcel",
+        "D-short",
+        "D-201",
+        "D-202",
+        "D-301",
+        "D-302"
+      ],
+      "absent": [
+        "D-short",
+        "E-res"
+      ]
+    },
+    "views": {
+      "floors": [
+        "G:ph",
+        "L2:ph"
+      ],
+      "note": "Residential (not simulated): L3",
+      "labels_per_level": {
+        "G:ph": 1,
+        "L2:ph": 1
+      },
+      "hatch": {
+        "angle_deg": 45,
+        "spacing_px": 6,
+        "opacity": 0.25
+      }
+    },
+    "plan": {
+      "schema_version": "1.0",
+      "id": "resi-context",
+      "name": "Residential as context (native draft)",
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "epsilon_m": 0.01,
+      "levels": [
+        {
+          "id": "G:ph",
+          "name": "G",
+          "elevation_m": 0,
+          "floor_to_floor_m": 4,
+          "kind": "ground"
+        },
+        {
+          "id": "L2:ph",
+          "name": "L2",
+          "elevation_m": 4,
+          "floor_to_floor_m": 4,
+          "kind": "typical"
+        },
+        {
+          "id": "L3:ph",
+          "name": "L3",
+          "elevation_m": 8,
+          "floor_to_floor_m": 4,
+          "kind": "typical"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "cafe",
+          "level": "G:ph",
+          "label": "Café",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              8
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "tag": "cafe-kitchen",
+          "access": "public",
+          "sourceUse": {
+            "kind": "public-cafe",
+            "label": "Public café",
+            "evidence": "Revit room name: Café"
+          }
+        },
+        {
+          "id": "lobby",
+          "level": "G:ph",
+          "label": "Lobby",
+          "polygon": [
+            [
+              10,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              8
+            ],
+            [
+              10,
+              8
+            ]
+          ],
+          "tag": "lobby",
+          "sourceUse": {
+            "kind": "lobby",
+            "label": "Lobby",
+            "evidence": "Revit room name: Lobby"
+          }
+        },
+        {
+          "id": "res-lobby",
+          "level": "G:ph",
+          "label": "Residential Lobby",
+          "polygon": [
+            [
+              20,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              20,
+              8
+            ]
+          ],
+          "tag": "lobby",
+          "sourceUse": {
+            "kind": "lobby",
+            "label": "Lobby",
+            "evidence": "Revit room name: Residential Lobby"
+          }
+        },
+        {
+          "id": "res-parcel",
+          "level": "G:ph",
+          "label": "Parcel Room",
+          "polygon": [
+            [
+              20,
+              8
+            ],
+            [
+              25,
+              8
+            ],
+            [
+              25,
+              12
+            ],
+            [
+              20,
+              12
+            ]
+          ],
+          "tag": "parcel-room",
+          "sourceUse": {
+            "kind": "parcel-room",
+            "label": "Parcel room",
+            "evidence": "Revit room name: Parcel Room"
+          }
+        },
+        {
+          "id": "res-shaft-g",
+          "level": "G:ph",
+          "label": "Elevator R",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "tag": "other",
+          "capacity": 0,
+          "reviewRole": "elevator-shaft",
+          "sourceUse": {
+            "kind": "elevator-shaft",
+            "label": "Lift / elevator shaft",
+            "evidence": "Native Revit lift car room; shaft footprint on every level it passes."
+          }
+        },
+        {
+          "id": "office",
+          "level": "L2:ph",
+          "label": "Office",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              20
+            ],
+            [
+              0,
+              20
+            ]
+          ],
+          "tag": "open-plan",
+          "sourceUse": {
+            "kind": "office",
+            "label": "Office",
+            "evidence": "Revit room name: Office; prefilled open plan, editable."
+          }
+        },
+        {
+          "id": "office-landing",
+          "level": "L2:ph",
+          "label": "Office Landing",
+          "polygon": [
+            [
+              10,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              8
+            ],
+            [
+              10,
+              8
+            ]
+          ],
+          "tag": "elevator-lobby",
+          "sourceUse": {
+            "kind": "elevator-lobby",
+            "label": "Lift lobby",
+            "evidence": "Revit room name: Office Landing"
+          }
+        },
+        {
+          "id": "res-corr-2",
+          "level": "L2:ph",
+          "label": "Residential Corridor 2",
+          "polygon": [
+            [
+              20,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              20,
+              8
+            ]
+          ],
+          "tag": "corridor",
+          "sourceUse": {
+            "kind": "corridor",
+            "label": "Corridor",
+            "evidence": "Revit room name: Residential Corridor 2"
+          }
+        },
+        {
+          "id": "res-unit-201",
+          "level": "L2:ph",
+          "label": "Unit 201",
+          "polygon": [
+            [
+              20,
+              8
+            ],
+            [
+              25,
+              8
+            ],
+            [
+              25,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 201; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-unit-202",
+          "level": "L2:ph",
+          "label": "Unit 202",
+          "polygon": [
+            [
+              25,
+              8
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              30,
+              16
+            ],
+            [
+              25,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 202; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-shaft-2",
+          "level": "L2:ph",
+          "label": "Elevator R",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "tag": "other",
+          "capacity": 0,
+          "reviewRole": "elevator-shaft",
+          "sourceUse": {
+            "kind": "elevator-shaft",
+            "label": "Lift / elevator shaft",
+            "evidence": "Native Revit lift car room; shaft footprint on every level it passes."
+          }
+        },
+        {
+          "id": "res-corr-3",
+          "level": "L3:ph",
+          "label": "Residential Corridor 3",
+          "polygon": [
+            [
+              10,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              10,
+              8
+            ]
+          ],
+          "tag": "corridor",
+          "sourceUse": {
+            "kind": "corridor",
+            "label": "Corridor",
+            "evidence": "Revit room name: Residential Corridor 3"
+          }
+        },
+        {
+          "id": "res-unit-301",
+          "level": "L3:ph",
+          "label": "Unit 301",
+          "polygon": [
+            [
+              20,
+              8
+            ],
+            [
+              25,
+              8
+            ],
+            [
+              25,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 301; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-unit-302",
+          "level": "L3:ph",
+          "label": "Unit 302",
+          "polygon": [
+            [
+              25,
+              8
+            ],
+            [
+              30,
+              8
+            ],
+            [
+              30,
+              16
+            ],
+            [
+              25,
+              16
+            ]
+          ],
+          "tag": "unit",
+          "unit": {
+            "bedrooms": 0
+          },
+          "sourceUse": {
+            "kind": "unit",
+            "label": "Residential unit",
+            "evidence": "Revit room name: Unit 302; No separate bedroom identified; owner default: open plan, 0 bedrooms (assumed, editable)."
+          }
+        },
+        {
+          "id": "res-shaft-3",
+          "level": "L3:ph",
+          "label": "Elevator R",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "tag": "other",
+          "capacity": 0,
+          "reviewRole": "elevator-shaft",
+          "sourceUse": {
+            "kind": "elevator-shaft",
+            "label": "Lift / elevator shaft",
+            "evidence": "Native Revit lift car room; shaft footprint on every level it passes."
+          }
+        }
+      ],
+      "doors": [
+        {
+          "id": "D-cafe-street",
+          "level": "G:ph",
+          "kind": "door",
+          "rooms": [
+            "cafe",
+            "outside"
+          ],
+          "segment": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4.5
+            ]
+          ]
+        },
+        {
+          "id": "D-cafe-lobby",
+          "level": "G:ph",
+          "kind": "door",
+          "rooms": [
+            "cafe",
+            "lobby"
+          ],
+          "segment": [
+            [
+              10,
+              3
+            ],
+            [
+              10,
+              4.5
+            ]
+          ]
+        },
+        {
+          "id": "D-lobby-street",
+          "level": "G:ph",
+          "kind": "door",
+          "rooms": [
+            "lobby",
+            "outside"
+          ],
+          "segment": [
+            [
+              14,
+              0
+            ],
+            [
+              15.5,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "D-res-street",
+          "level": "G:ph",
+          "kind": "door",
+          "rooms": [
+            "res-lobby",
+            "outside"
+          ],
+          "segment": [
+            [
+              24,
+              0
+            ],
+            [
+              25.5,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "D-parcel",
+          "level": "G:ph",
+          "kind": "door",
+          "rooms": [
+            "res-lobby",
+            "res-parcel"
+          ],
+          "segment": [
+            [
+              22,
+              8
+            ],
+            [
+              23,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-office",
+          "level": "L2:ph",
+          "kind": "door",
+          "rooms": [
+            "office",
+            "office-landing"
+          ],
+          "segment": [
+            [
+              10,
+              6
+            ],
+            [
+              10,
+              7.5
+            ]
+          ]
+        },
+        {
+          "id": "D-short",
+          "level": "L2:ph",
+          "kind": "door",
+          "rooms": [
+            "office-landing",
+            "res-corr-2"
+          ],
+          "segment": [
+            [
+              20,
+              3
+            ],
+            [
+              20,
+              4.5
+            ]
+          ]
+        },
+        {
+          "id": "D-201",
+          "level": "L2:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-2",
+            "res-unit-201"
+          ],
+          "segment": [
+            [
+              23.5,
+              8
+            ],
+            [
+              24.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-202",
+          "level": "L2:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-2",
+            "res-unit-202"
+          ],
+          "segment": [
+            [
+              25.5,
+              8
+            ],
+            [
+              26.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-301",
+          "level": "L3:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-3",
+            "res-unit-301"
+          ],
+          "segment": [
+            [
+              23.5,
+              8
+            ],
+            [
+              24.5,
+              8
+            ]
+          ]
+        },
+        {
+          "id": "D-302",
+          "level": "L3:ph",
+          "kind": "door",
+          "rooms": [
+            "res-corr-3",
+            "res-unit-302"
+          ],
+          "segment": [
+            [
+              25.5,
+              8
+            ],
+            [
+              26.5,
+              8
+            ]
+          ]
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "web-review-lift-shaft-res-shaft-g",
+          "level": "G:ph",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "walk": "blocks",
+          "height_m": 4,
+          "name": "Lift / elevator shaft (source proposal)"
+        },
+        {
+          "id": "web-review-lift-shaft-res-shaft-2",
+          "level": "L2:ph",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "walk": "blocks",
+          "height_m": 4,
+          "name": "Lift / elevator shaft (source proposal)"
+        },
+        {
+          "id": "web-review-lift-shaft-res-shaft-3",
+          "level": "L3:ph",
+          "polygon": [
+            [
+              30,
+              5.5
+            ],
+            [
+              32,
+              5.5
+            ],
+            [
+              32,
+              7.5
+            ],
+            [
+              30,
+              7.5
+            ]
+          ],
+          "walk": "blocks",
+          "height_m": 4,
+          "name": "Lift / elevator shaft (source proposal)"
+        }
+      ],
+      "entrances": [
+        {
+          "id": "E-cafe",
+          "level": "G:ph",
+          "door": "D-cafe-street",
+          "kind": "street",
+          "arrival_share": 0.3333333333333333
+        },
+        {
+          "id": "E-lobby",
+          "level": "G:ph",
+          "door": "D-lobby-street",
+          "kind": "street",
+          "arrival_share": 0.3333333333333333
+        },
+        {
+          "id": "E-res",
+          "level": "G:ph",
+          "door": "D-res-street",
+          "kind": "street",
+          "arrival_share": 0.3333333333333333
+        }
+      ],
+      "vertical_links": [
+        {
+          "id": "lift-C",
+          "level": "G:ph",
+          "type": "elevator",
+          "exit": false,
+          "elevator": {
+            "car_capacity": 8
+          },
+          "stops": [
+            {
+              "level": "G:ph",
+              "room": "lobby",
+              "point": [
+                11.5,
+                7
+              ]
+            },
+            {
+              "level": "L2:ph",
+              "room": "office-landing",
+              "point": [
+                11.5,
+                7
+              ]
+            },
+            {
+              "level": "L3:ph",
+              "room": "res-corr-3",
+              "point": [
+                11.5,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lift-R",
+          "level": "G:ph",
+          "type": "elevator",
+          "exit": false,
+          "elevator": {
+            "car_capacity": 8
+          },
+          "stops": [
+            {
+              "level": "G:ph",
+              "room": "res-lobby",
+              "point": [
+                29,
+                6.5
+              ]
+            },
+            {
+              "level": "L2:ph",
+              "room": "res-corr-2",
+              "point": [
+                29,
+                6.5
+              ]
+            },
+            {
+              "level": "L3:ph",
+              "room": "res-corr-3",
+              "point": [
+                29,
+                6.5
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stair-CS",
+          "level": "G:ph",
+          "type": "stair",
+          "stair": {
+            "width_m": 1.2,
+            "rise_m": 4,
+            "length_m": 6.4
+          },
+          "stops": [
+            {
+              "level": "G:ph",
+              "room": "lobby",
+              "point": [
+                18.5,
+                1
+              ]
+            },
+            {
+              "level": "L2:ph",
+              "room": "office-landing",
+              "point": [
+                18.5,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stair-RS-1",
+          "level": "G:ph",
+          "type": "stair",
+          "stair": {
+            "width_m": 1.2,
+            "rise_m": 4,
+            "length_m": 6.4
+          },
+          "stops": [
+            {
+              "level": "G:ph",
+              "room": "res-lobby",
+              "point": [
+                29.5,
+                0.5
+              ]
+            },
+            {
+              "level": "L2:ph",
+              "room": "res-corr-2",
+              "point": [
+                29.5,
+                0.5
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stair-RS-2",
+          "level": "L2:ph",
+          "type": "stair",
+          "stair": {
+            "width_m": 1.2,
+            "rise_m": 4,
+            "length_m": 6.4
+          },
+          "stops": [
+            {
+              "level": "L2:ph",
+              "room": "res-corr-2",
+              "point": [
+                29.5,
+                0.5
+              ]
+            },
+            {
+              "level": "L3:ph",
+              "room": "res-corr-3",
+              "point": [
+                29.5,
+                0.5
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stair-M",
+          "level": "G:ph",
+          "type": "stair",
+          "stair": {
+            "width_m": 1.2,
+            "rise_m": 4,
+            "length_m": 6.4
+          },
+          "stops": [
+            {
+              "level": "G:ph",
+              "room": "lobby",
+              "point": [
+                19.5,
+                0.5
+              ]
+            },
+            {
+              "level": "L2:ph",
+              "room": "res-corr-2",
+              "point": [
+                20.5,
+                0.5
+              ]
+            }
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "id": "cafe-counter-1",
+          "level": "G:ph",
+          "room": "cafe",
+          "point": [
+            8.5,
+            6
+          ],
+          "type": "counter",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-counter-2",
+          "level": "G:ph",
+          "room": "cafe",
+          "point": [
+            8.5,
+            4.5
+          ],
+          "type": "counter",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-1",
+          "level": "G:ph",
+          "room": "cafe",
+          "point": [
+            2,
+            1.5
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-2",
+          "level": "G:ph",
+          "room": "cafe",
+          "point": [
+            4,
+            1.5
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-3",
+          "level": "G:ph",
+          "room": "cafe",
+          "point": [
+            2,
+            5
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "cafe-seat-4",
+          "level": "G:ph",
+          "room": "cafe",
+          "point": [
+            4,
+            5
+          ],
+          "type": "seat",
+          "assignment": "shared"
+        },
+        {
+          "id": "office-desk-1",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            2,
+            2
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-2",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            4,
+            2
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-3",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            6,
+            2
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-4",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            8,
+            2
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-5",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            2,
+            12
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-6",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            4,
+            12
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-7",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            6,
+            12
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        },
+        {
+          "id": "office-desk-8",
+          "level": "L2:ph",
+          "room": "office",
+          "point": [
+            8,
+            12
+          ],
+          "type": "desk",
+          "assignment": "assigned"
+        }
+      ],
+      "zones": [],
+      "service_points": [],
+      "native_source": {
+        "application": "Revit",
+        "documentId": "doc-rc",
+        "phaseId": "ph",
+        "buildingAssembly": {
+          "id": "building:ph",
+          "levelIds": [
+            "G",
+            "L2",
+            "L3"
+          ],
+          "phaseId": "ph"
+        },
+        "excludedLevels": []
+      }
+    }
+  }
+}
