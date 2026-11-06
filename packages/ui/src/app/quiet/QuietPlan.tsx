@@ -16,6 +16,7 @@ import type { RunSession } from '../session';
 import { DayStories } from './DayStories';
 import { floorsOf } from './floors';
 import { streetFloorIndex } from '../../view/streetFloor';
+import { roomNumber } from '../../view/labelFit';
 import { howLong, quietDay, roomAt, stayLevels, type RoomDay } from './derive';
 import { gazeTop, paintNames, paintOutline, paintQuietPlan } from './draw';
 import { pencilNotes, type Note } from './notes';
@@ -31,10 +32,9 @@ const LAYERS: { id: QuietLayer; label: string; read: string }[] = [
   { id: 'eyes', label: 'Where eyes go', read: 'darker = more looking at that floor, per m²' },
 ];
 const WEEKDAY: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday' };
-/** Rooms named on the plan: the shared ones (cellular rooms, corridors and cores stay unnamed). */
-const NAMED = new Set(['open-plan', 'cafe-kitchen', 'reception', 'meeting', 'wc', 'print-aux', 'amenity', 'lobby', 'laundry', 'bike-room', 'parcel-room', 'retail']);
-const TAG_WORD: Record<string, string> = { 'open-plan': 'open plan', 'cafe-kitchen': 'café', meeting: 'meeting', 'print-aux': 'copy', reception: 'reception', wc: 'WC', amenity: 'amenity' };
-const shortName = (r: Room) => { const l = roomLabel(r), t = l.code || l.name; return t.length <= 16 ? t : TAG_WORD[r.tag] ?? ''; };
+/** Every room is named on the plan (owner 2026-11-06, "i want each room has room label"): its label as drawn, scaled to
+ *  fit, else its number (`view/labelFit.ts`); an unnamed corridor stays unnamed. */
+const roomTexts = (r: Room) => { const l = roomLabel(r); return [...new Set([l.full, l.code, roomNumber(r.label)])].filter(Boolean); };
 
 export interface QuietPlanProps {
   session: RunSession;
@@ -158,7 +158,7 @@ export function QuietPlan(p: QuietPlanProps) {
   }, [facts, layer, fp, level]);
   const gazeLevel = p.gaze?.levels.find((l) => l.id === level) ?? null;
   const gaze = useMemo(() => (layer === 'eyes' && gazeLevel ? { level: gazeLevel, max: gazeTop(gazeLevel) } : undefined), [layer, gazeLevel]);
-  const names = useMemo(() => fp.rooms.filter((r) => r.level === level && NAMED.has(r.tag)).map((r) => ({ room: r.id, text: shortName(r) })).filter((n) => n.text), [fp, level]);
+  const names = useMemo(() => fp.rooms.filter((r) => r.level === level && (!r.is_circulation || !!r.label)).map((r) => ({ room: r.id, texts: roomTexts(r) })).filter((n) => n.texts.length), [fp, level]);
 
   useEffect(() => {
     const c = cv.current;

@@ -108,7 +108,7 @@ function SideCanvas({ plan, levelIds, ls, map, scale, delta, w, h, ctl, editable
     if (editable && drag?.kind === 'edge') { const t = edgeReadout(ctl, drag); ctx.font = '600 12px system-ui, sans-serif'; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(8, 8, tw + 12, 20); ctx.fillStyle = '#1f3d5c'; ctx.fillText(t, 14, 22); }
     // Room names on both maps (R7c) and the ring of a table row (R7b).
     const named = multi ? floorPlan(plan, levelIds) : plan;
-    for (const id of levelIds) drawPlanLabels(ctx, view, named, id, { halo: true, stopTags: true });
+    for (const id of levelIds) drawPlanLabels(ctx, view, named, id, { halo: true, stopTags: true, fitAll: true });
     for (const id of levelIds) drawFocusRing(ctx, view, id, focus, pulse);
   });
   const at = (e: React.PointerEvent): [number, number] => { const r = cv.current!.getBoundingClientRect(); const p = toWorld(view, e.clientX - r.left, e.clientY - r.top); return [p[0], p[1]]; };

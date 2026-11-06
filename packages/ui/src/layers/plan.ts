@@ -8,6 +8,7 @@ import { liftShaft } from '../drawing/liftShaft';
 import { drawContext } from '../view/residentialContext';
 import { edgeDist, inPoly, labelAnchor, polyArea } from '../view/anchor';
 import { openToBelow } from '../view/contextRegistry';
+import { fitRoomText, roomNumber } from '../view/labelFit';
 export { labelAnchor };
 
 export interface PlanLayerOpts {
@@ -27,6 +28,9 @@ export interface LabelOpts {
   /** Vertical-link stops by their short tag only (a lift car "A1"; a stair is named by its room), never the raw link id
    *  (owner 2026-11-06: no Revit ids on the What-if maps); implied by `keyTiers`. */
   stopTags?: boolean;
+  /** Every room labelled (owner 2026-11-06): named circulation rooms too; each label scaled down to fit its room
+   *  (`view/labelFit.ts`, min 8 px), else its number, else no text. Off on the render-gate page (its pixels stay). */
+  fitAll?: boolean;
   /** Rooms that must carry a label or a key number (named by a callout, pin, Answer line or ring; priority Infinity):
    *  placed first, they ignore the desk dots and draw over them on the halo. */
   must?: ReadonlySet<string>;
@@ -479,7 +483,8 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
   // Rooms a callout, pin, Answer line or ring names come first (priority Infinity, R5-FIX7), then by priority, amenity
   // and area; circulation is unlabelled unless it is named.
   const voids = openToBelow(plan);
-  const order = rooms.filter((r) => !voids.has(r.id) && (!r.is_circulation || must.has(r.id))).map((r) => ({ r, big: BIG_TAGS.has(r.tag), area: Math.abs(polyArea(r.polygon)), pr: must.has(r.id) ? Infinity : priority?.(r.id) ?? 0 }))
+  // With `fitAll` (owner 2026-11-06, every room labelled) a named circulation room (lobby, stair, corridor) is labelled too.
+  const order = rooms.filter((r) => !voids.has(r.id) && (!r.is_circulation || must.has(r.id) || (lo.fitAll && !!r.label))).map((r) => ({ r, big: BIG_TAGS.has(r.tag), area: Math.abs(polyArea(r.polygon)), pr: must.has(r.id) ? Infinity : priority?.(r.id) ?? 0 }))
     .sort((a, b) => (b.pr === a.pr ? 0 : b.pr > a.pr ? 1 : -1) || Number(b.big) - Number(a.big) || b.area - a.area);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const halo = (text: string, x: number, y: number) => { if (lo.halo || lo.keyTiers) { ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,252,251,0.95)'; ctx.strokeText(text, x, y + 0.5); } };
@@ -494,7 +499,19 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
     const clear = !named && pts.length && bw * bh > 120 * 80 ? clearAnchor(r.polygon, v, pts, 12) : null;
     const [ax, ay] = clear ?? labelAnchor(r.polygon), [x, y] = toScreen(v, ax, ay);
     let done = false;
-    for (const cand of labelCandidates(r, !!lo.keyTiers)) {
+    if (lo.fitAll) {
+      // Every room labelled (owner 2026-11-06): its label scaled to fit (down to 8 px), else its number, else no text.
+      const near = named ? [] : pts.filter((p) => p[0] > x - bw && p[0] < x + bw && p[1] > y - bh && p[1] < y + bh).map((p): Rect => [p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]);
+      const texts = [...new Set([...labelCandidates(r, false), roomNumber(r.label)])];
+      const f = fitRoomText(ctx, v, r.polygon, x, y, texts, { font: (px) => (big ? `600 ${px}px ${FONT}` : `${px}px ${FONT}`), size, placed: [...placed, ...near] });
+      if (f) {
+        placed.push(f.rect); res.rects.push(f.rect); res.labelled.add(r.id);
+        halo(f.text, x, y);
+        ctx.fillStyle = PLAN.label; ctx.fillText(f.text, x, y + 0.5);
+        done = true;
+      }
+    }
+    if (!lo.fitAll) for (const cand of labelCandidates(r, !!lo.keyTiers)) {
       const text = cand, w = ctx.measureText(text).width + 8; // one name, never re-cased (R4-FIX9a)
       if (w > bw || lh > bh) continue;
       const rect: Rect = [x - w / 2, y - lh / 2, x + w / 2, y + lh / 2];

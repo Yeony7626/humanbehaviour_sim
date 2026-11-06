@@ -6,10 +6,13 @@ import { CORE_TAGS, drawPlan, drawWalls, labelAnchor } from '../../layers/plan';
 import { hex, QUIET, WHITE, withAlpha } from '../../view/theme';
 import { toScreen, type View } from '../../view/transform';
 import { openToBelow } from '../../view/contextRegistry';
+import { fitRoomText, type LabelRect } from '../../view/labelFit';
+import { polyArea } from '../../view/anchor';
 
 /** Tint of the four "where people stay" steps (the approved mockup's alphas). */
 export const STAY_ALPHA = [0.1, 0.22, 0.36, 0.52] as const;
-const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+const FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const FONT = `12px ${FONT_FAMILY}`;
 
 export interface QuietLayerPaint {
   /** Where people stay: step 1–4 per room. */
@@ -65,17 +68,20 @@ export function paintQuietPlan(ctx: CanvasRenderingContext2D, v: View, w: number
   }
 }
 
-/** Small grey room names, only where the name fits inside the room at this scale. */
-export function paintNames(ctx: CanvasRenderingContext2D, v: View, plan: Plan, names: readonly { room: string; text: string }[]) {
-  ctx.save(); ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = QUIET.ink2;
-  const voids = openToBelow(plan);
-  for (const n of names) {
-    const r = plan.rooms.find((x) => x.id === n.room);
-    if (!r || voids.has(r.id)) continue;
-    const xs = r.polygon.map((p) => p[0]), wide = (Math.max(...xs) - Math.min(...xs)) * v.scale;
-    if (ctx.measureText(n.text).width > wide - 8) continue;
-    const [x, y] = labelAnchor(r.polygon), [sx, sy] = toScreen(v, x, y);
-    ctx.fillText(n.text, sx, sy);
+/** Small grey room names (owner 2026-11-06, every room labelled): the first text of each room ([label, number]) that fits
+ *  inside it, scaled down to 8 px; no text where even the number does not fit. Voids keep their "Open to below". */
+export function paintNames(ctx: CanvasRenderingContext2D, v: View, plan: Plan, names: readonly { room: string; texts: readonly string[] }[]) {
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = QUIET.ink2;
+  const voids = openToBelow(plan), placed: LabelRect[] = [];
+  // Larger rooms first, so a small room's name never takes the place of a big one's.
+  const rooms = names.map((n) => ({ n, r: plan.rooms.find((x) => x.id === n.room) })).filter((x) => x.r && !voids.has(x.r.id))
+    .sort((a, b) => Math.abs(polyArea(b.r!.polygon)) - Math.abs(polyArea(a.r!.polygon)));
+  for (const { n, r } of rooms) {
+    const [x, y] = labelAnchor(r!.polygon), [sx, sy] = toScreen(v, x, y);
+    const f = fitRoomText(ctx, v, r!.polygon, sx, sy, n.texts, { font: (px) => `${px}px ${FONT_FAMILY}`, size: 12, placed });
+    if (!f) continue;
+    placed.push(f.rect);
+    ctx.fillText(f.text, sx, sy);
   }
   ctx.restore();
 }

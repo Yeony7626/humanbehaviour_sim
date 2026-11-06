@@ -9,6 +9,7 @@ import { levelShort } from './floors';
 import { contextMembers, contextOpenToBelow, contextRegistry as registry, registerUpperVolumes, openToBelow, type ContextRecord } from './contextRegistry';
 import { edgeDist, inPoly, labelAnchor } from './anchor';
 import { toScreen, type View } from './transform';
+import { fitRoomText, roomNumber, type LabelRect } from './labelFit';
 
 export const CONTEXT_LABEL = 'Residential (not simulated)';
 
@@ -170,10 +171,22 @@ export function drawContext(ctx: CanvasRenderingContext2D, v: View, plan: Plan, 
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     }
     if (labels) {
-      ctx.globalAlpha = 0.8; ctx.fillStyle = S.colour; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 0.8; ctx.fillStyle = S.colour; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // Each context room's own label (owner 2026-11-06, every room labelled), light, scaled to fit, else its number.
+      const taken: LabelRect[] = [];
+      for (const r of dl.rooms) {
+        const label = (reg.record.rooms.find((x) => x.id === r.id)?.label ?? '').trim();
+        if (!label || voids.has(r.id)) continue;
+        const [x, y] = toScreen(v, ...labelAnchor(r.polygon));
+        const f = fitRoomText(ctx, v, r.polygon, x, y, [label, roomNumber(label)], { font: (px) => `${px}px system-ui, sans-serif`, size: 10, placed: taken });
+        if (!f || overlapsKept(v, kept, f.rect)) continue;
+        taken.push(f.rect); ctx.fillText(f.text, x, y);
+      }
+      // One "Residential (not simulated)" note per area, where it fits clear of the room labels.
+      ctx.font = '11px system-ui, sans-serif';
       for (const l of dl.labels) {
-        const [x, y] = toScreen(v, l.at[0], l.at[1]), w = ctx.measureText(l.text).width, h = 12;
-        if (!overlapsKept(v, kept, [x - w / 2, y - h / 2, x + w / 2, y + h / 2])) ctx.fillText(l.text, x, y);
+        const [x, y] = toScreen(v, l.at[0], l.at[1]), w = ctx.measureText(l.text).width, h = 12, rect: LabelRect = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+        if (!overlapsKept(v, kept, rect) && !taken.some((t) => t[0] < rect[2] && t[2] > rect[0] && t[1] < rect[3] && t[3] > rect[1])) ctx.fillText(l.text, x, y);
       }
     }
     ctx.restore();

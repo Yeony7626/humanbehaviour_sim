@@ -301,7 +301,7 @@ export class PlanRenderer {
         for (const r of rows) if (r.level === lvl.id) pts.push(toScreen(v, r.point[0], r.point[1]));
       }
       for (const f of D.findings) if (f.pin?.level === lvl.id) { const p = toScreen(v, f.pin.point[0], f.pin.point[1]); pts.push(p, pinHead(p[0], p[1])); }
-      const res = drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: this.scaleBar || this.labelsLast, ...(this.labelsLast ? { keyTiers: true, must } : {}) }); // no halo, short tags or key numbers on the render-gate page (scaleBar and labelsLast off there): its pixels stay as before
+      const res = drawPlanLabels(ctx, v, plan, lvl.id, { priority: (id) => (pinned.has(id) ? 2 : calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects, ...designRects], avoidPts: pts, halo: this.scaleBar || this.labelsLast, ...(this.labelsLast ? { keyTiers: true, must, fitAll: true } : {}) }); // no halo, short tags or key numbers on the render-gate page (scaleBar and labelsLast off there): its pixels stay as before
       this.roomKey = res.keyed; this.labelled = new Set([...res.labelled, ...res.keyed.map((k) => k.id)]); labelRects = res.rects;
     };
     if (L.labels && !this.labelsLast) labels();
