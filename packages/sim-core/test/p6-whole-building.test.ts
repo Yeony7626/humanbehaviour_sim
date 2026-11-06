@@ -538,3 +538,320 @@ describe('P6 occupant entrance reach (spec §13 P6 "Whole-building Snowdon" → 
     }
   });
 });
+// ---------- Public space: outdoor dining and open space (owner 2026-11-05; spec OK 2026-11-05, "Spec OK, defaults") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Public space: outdoor dining and open space"; rules §11.8 W6–W8; §14
+// "Amendment, public space". Lines: public.outdoor_dining_seats, public.open_space_visits, public.public_space_off_unless_stated,
+// public.public_space_deterministic_and_restorable. (building.public_space_recognised is tools/revit/bridge/test_public_space.py;
+// building.public_space_review_prefills is packages/ui/test/p6-native-building.test.ts.) Gate-author block (test agent,
+// 2026-11-05); appended, the tests above are unchanged. Fixture fixtures/whole-building/public-space.json (hand values in `meta`;
+// `meta.pins` = outputs of the pre-amendment build at this commit, as the gate line asks).
+//
+// API assumed (spec names; readings recorded in the gate-author report):
+//   resolveConfig(partial).public.outdoor_dining / .open_space: present only when the partial states them (W6 / W7 carrier).
+//   generatePopulation gives the W6 / W7 actors as ScriptedActors: W5 actors keep their ids and order; an outdoor diner's
+//     single goal is a dining-room seat target; a takeaway customer with a park goal has a second goal (after the counter goal)
+//     located in the park; people stopping are role 'customer' whose first goal is located in the park, after every W5 actor.
+//     A goal's room is its target's room, else the room containing its point.
+//   Generation-time W_PUBLIC_TURNED_AWAY records are in Population.warnings and sim.warnings, start with the code, name
+//     `rooms/<room id>` and carry `t=<sim s>` (the as-built W5 form) so that they can be reported by clock hour.
+//   A takeaway / dine-in customer is told apart by its café goal's dwell_s (takeaway_s vs dine_in_s), as in the W5 block above.
+describe('P6 public space (spec §13 P6 "Whole-building Snowdon" → "Public space", §11.8 W6–W8)', () => {
+  const PSF = fx('whole-building/public-space.json'), PM = PSF.meta, CF = PM.configs;
+  const PS_PLAN = () => load(PSF);
+  const plan0 = PS_PLAN();
+  const CAFE = 'g-cafe', PARK = 'g-park', DINING = 'g-dining';
+  const seatsOf = (room: string) => new Set(plan0.targets.filter((t) => t.room === room && t.type === 'seat' && !t.auto_generated && (t as any).fixture === undefined).map((t) => t.id));
+  const CAFE_SEATS = seatsOf(CAFE), DINING_SEATS = seatsOf(DINING);
+  const genPS = (cfg: any, seed: number) => {
+    const partial = withSeed(cfg, seed);
+    return { rc: resolveConfig(structuredClone(partial)) as any, pop: generatePopulation(plan0, resolveConfig(structuredClone(partial)), createStreams(seed)) };
+  };
+  const goalRoom = (g: any): string | undefined => g.target !== undefined ? plan0.targets.find((t) => t.id === g.target)?.room : g.point ? roomOfPoint(plan0, g.level ?? plan0.levels[0].id, g.point as P) : undefined;
+  const placeGoals = (a: ScriptedActor) => a.agenda.filter((g) => !g.exit && (g.target !== undefined || g.point !== undefined));
+  type Kinds = { cafe: number[]; stopping: number[]; staff: number[] };
+  /** W5 café customers (first goal in the café or the dining room), people stopping (first goal in the park), public staff. */
+  const kindsOf = (actors: readonly ScriptedActor[]): Kinds => {
+    const out: Kinds = { cafe: [], stopping: [], staff: [] };
+    actors.forEach((a, i) => {
+      if (a.role === 'staff' && (a as any).anchor && [CAFE, PARK, DINING].includes((a as any).anchor)) out.staff.push(i);
+      if ((a.role as string) !== 'customer') return;
+      const r = goalRoom(placeGoals(a)[0] ?? {});
+      if (r === CAFE || r === DINING) out.cafe.push(i); else if (r === PARK) out.stopping.push(i);
+    });
+    return out;
+  };
+  const isTakeaway = (a: ScriptedActor, rc: any) => placeGoals(a)[0]?.dwell_s === rc.public.cafe.takeaway_s;
+  const parkTurnedAway = (ws: readonly string[]) => ws.filter((w) => /^W_PUBLIC_TURNED_AWAY rooms\/g-park\b/.test(w));
+  const cafeTurnedAway = (ws: readonly string[]) => ws.filter((w) => /^W_PUBLIC_TURNED_AWAY rooms\/g-cafe\b/.test(w));
+  const clockHour = (rc: any, t: number) => Math.floor((rc.scenario.window.start_s + t) / 3600);
+  const tOf = (w: string) => { const m = /\bt=(-?[0-9.]+)/.exec(w); return m ? Number(m[1]) : NaN; };
+  const psMemo = new Map<string, Sim>();
+  const psRun = (key: string, cfg: any) => { if (!psMemo.has(key)) psMemo.set(key, runAll(createSim(PS_PLAN(), structuredClone(cfg)))); return psMemo.get(key)!; };
+  const linked1 = () => psRun('linked:1', withSeed(CF.linked, 1));
+  const lastExit = (s: Sim, i: number) => {
+    const last = ofKind(s.events, 'door_crossing').filter((c) => c.actor === i).at(-1);
+    if (!last) return undefined;
+    const d = s.plan.doors.find((x) => x.id === last.door)!;
+    return d.rooms[last.dir === 'ab' ? 1 : 0] === 'outside' ? d.id : undefined;
+  };
+  const doorOfEntrance = (id: string) => plan0.entrances.find((e) => e.id === id)!.door;
+  /** The no-collision bound of meta.low_no_collision_why, recomputed from the generated dine-in customers of one seed. */
+  const priorHolds = (actors: readonly ScriptedActor[], dine: number[], hold: number) => {
+    let max = 0;
+    for (const c of dine) {
+      const hc = Math.floor(actors[c].arrive_s / 3600);
+      const k = dine.filter((d) => d !== c && Math.floor(actors[d].arrive_s / 3600) <= hc && actors[d].arrive_s + hold > actors[c].arrive_s).length;
+      max = Math.max(max, k);
+    }
+    return max;
+  };
+
+  it('public.outdoor_dining_seats', { timeout: 1_800_000 }, () => {
+    expect([CAFE_SEATS.size, DINING_SEATS.size], 'source seats: café 4, dining 6').toEqual([PM.places[CAFE], PM.places[DINING]]);
+    const rcL: any = resolveConfig(structuredClone(withSeed(CF.linked, 1)));
+    expect(rcL.public?.outdoor_dining, 'linked config resolves outdoor_dining (W6 carrier)').toEqual({ links: [{ cafe: CAFE, rooms: [DINING] }], outdoor_seat_share: PM.outdoor_seat_share });
+    // (a) Low-rate config, seeds meta.seeds.low: every dine-in sits at a café or dining seat; outdoor share 0.5 ± 0.03; with
+    // outdoor_seat_share 0 every dine-in indoors, with 1 outdoors. Precondition: no seat hold collides (bound < 4).
+    const [s0, s1] = PM.seeds.low as [number, number];
+    for (const share of [undefined, 0, 1] as const) {
+      const cfg = share === undefined ? CF.low : merge(CF.low, { public: { outdoor_dining: { outdoor_seat_share: share } } });
+      let dine = 0, outdoor = 0, bound = 0, turned = 0;
+      const bad: string[] = [];
+      for (let seed = s0; seed <= s1; seed++) {
+        const { rc, pop } = genPS(cfg, seed), k = kindsOf(pop.actors);
+        turned += cafeTurnedAway(pop.warnings).length;
+        const din = k.cafe.filter((i) => !isTakeaway(pop.actors[i], rc));
+        bound = Math.max(bound, priorHolds(pop.actors, din, rc.public.cafe.dine_in_s + 120));
+        for (const i of din) {
+          const g = placeGoals(pop.actors[i])[0];
+          if (DINING_SEATS.has(g.target!)) outdoor++;
+          else if (!CAFE_SEATS.has(g.target!) && bad.length < 5) bad.push(`seed ${seed} actor ${i}: dine-in goal ${g.target ?? JSON.stringify(g.point)}`);
+          dine++;
+        }
+      }
+      const name = `low config, outdoor_seat_share ${share ?? 'default 0.5'}`;
+      expect(bound, `${name}: no seat hold collides (earlier holds still running < ${PM.low_no_collision.seats_min_side})`).toBeLessThanOrEqual(PM.low_no_collision.max_prior_holds);
+      expect(turned, `${name}: no dine-in turned away`).toBe(0);
+      expect(bad, `${name}: every dine-in customer sits at a café seat or a dining-room seat`).toEqual([]);
+      expect(dine, `${name}: dine-in customers ≥ 1000`).toBeGreaterThanOrEqual(1000);
+      if (share === undefined) expect(Math.abs(outdoor / dine - PM.outdoor_seat_share), `${name}: outdoor share ${outdoor} / ${dine}`).toBeLessThanOrEqual(0.03);
+      if (share === 0) expect(outdoor, `${name}: every dine-in customer sits indoors`).toBe(0);
+      if (share === 1) expect(outdoor, `${name}: every dine-in customer sits outdoors`).toBe(dine);
+    }
+    // (b) Every customer's arrive_s, entrance and takeaway / dine-in kind equal those of the `public: {}` run.
+    // Default rates, seeds 1–50 (reading A: a dine-in customer turned away for want of a seat in one run may be seated in the
+    // other, so only those differ, and the drawn total is equal): ...
+    for (let seed = 1; seed <= 50; seed++) {
+      const L = genPS(CF.linked, seed), U = genPS(CF.unlinked, seed);
+      const kl = kindsOf(L.pop.actors), ku = kindsOf(U.pop.actors);
+      expect(kl.cafe.length + cafeTurnedAway(L.pop.warnings).length, `seed ${seed}: drawn café customers (placed + turned away) equal the public: {} run`).toBe(ku.cafe.length + cafeTurnedAway(U.pop.warnings).length);
+      const mapL = new Map(kl.cafe.map((i) => [L.pop.actors[i].arrive_s, L.pop.actors[i]])), mapU = new Map(ku.cafe.map((i) => [U.pop.actors[i].arrive_s, U.pop.actors[i]]));
+      const diff: string[] = [];
+      for (const [t, a] of mapL) {
+        const b = mapU.get(t);
+        if (!b) { if (isTakeaway(a, L.rc)) diff.push(`t=${t}: takeaway customer only in the linked run`); continue; }
+        if (a.entrance !== b.entrance || isTakeaway(a, L.rc) !== isTakeaway(b, U.rc)) diff.push(`t=${t}: entrance ${a.entrance} / ${b.entrance}, takeaway ${isTakeaway(a, L.rc)} / ${isTakeaway(b, U.rc)}`);
+      }
+      for (const [t, b] of mapU) if (!mapL.has(t) && isTakeaway(b, U.rc)) diff.push(`t=${t}: takeaway customer only in the public: {} run`);
+      expect(diff, `seed ${seed}: arrive_s, entrance and kind equal the public: {} run`).toEqual([]);
+      for (const i of kl.cafe) if (!isTakeaway(L.pop.actors[i], L.rc)) {
+        const g = placeGoals(L.pop.actors[i])[0];
+        expect(CAFE_SEATS.has(g.target!) || DINING_SEATS.has(g.target!), `seed ${seed} actor ${i}: dine-in at a café or dining seat (${g.target})`).toBe(true);
+      }
+      for (const i of kl.staff) expect(L.pop.actors[i].agenda.filter((g) => goalRoom(g) === DINING), `seed ${seed}: staff ${i} agenda names no dining-room target`).toEqual([]);
+    }
+    // ... and strictly, with nobody turned away: the low config against the same rates without the two keys.
+    const lowUnlinked = { preset: CF.low.preset, public: { cafe: CF.low.public.cafe } };
+    for (let seed = 1; seed <= 50; seed++) {
+      const L = genPS(CF.low, seed), U = genPS(lowUnlinked, seed), kl = kindsOf(L.pop.actors), ku = kindsOf(U.pop.actors);
+      const pick = (p: typeof L, ids: number[]) => ids.map((i) => [p.pop.actors[i].arrive_s, p.pop.actors[i].entrance, isTakeaway(p.pop.actors[i], p.rc)]);
+      expect(pick(L, kl.cafe), `low config seed ${seed}: every customer's arrive_s, entrance and kind`).toEqual(pick(U, ku.cafe));
+    }
+    // (c) Simulated linked seed-1 day: outdoor diners leave by E-park; no run-time W_PUBLIC_TURNED_AWAY for the dining room;
+    // no staff actor's agenda names a dining-room target.
+    const s = linked1(), scr = s.actors.map((a: any) => a.script as ScriptedActor), k = kindsOf(scr);
+    const outdoorDiners = k.cafe.filter((i) => DINING_SEATS.has(placeGoals(scr[i])[0]?.target ?? ''));
+    expect(outdoorDiners.length, 'seed 1: outdoor diners present').toBeGreaterThan(0);
+    let left = 0;
+    for (const i of outdoorDiners) {
+      if (s.actors[i].state !== STATE.inactive) continue;
+      const exit = lastExit(s, i);
+      if (exit === undefined) continue;
+      left++;
+      expect(exit, `outdoor diner ${i}: leaves by ${PM.dining_exit} (${PM.dining_exit_why})`).toBe(doorOfEntrance(PM.dining_exit));
+    }
+    expect(left, 'seed 1: outdoor diners seen leaving').toBeGreaterThan(0);
+    expect(s.warnings.filter((w) => /^W_PUBLIC_TURNED_AWAY rooms\/g-dining\b/.test(w)), 'no W_PUBLIC_TURNED_AWAY for the dining room').toEqual([]);
+    for (const i of k.staff) expect(scr[i].agenda.filter((g) => goalRoom(g) === DINING), `staff ${i}: agenda names no dining-room target`).toEqual([]);
+  });
+
+  it('public.open_space_visits', { timeout: 1_800_000 }, () => {
+    const rcL: any = resolveConfig(structuredClone(withSeed(CF.linked, 1)));
+    expect(rcL.public?.open_space, 'linked config resolves open_space with the W7 defaults').toEqual({ rooms: [{ room: PARK, cafe: CAFE }], arrivals_per_m2_h: 0.1, schedule: 'C', dwell_s: 600, place_m2: 4, takeaway_sit_share: 0.3, takeaway_sit_s: 600 });
+    // (a) People stopping per clock hour (generated + generation-time turned away) vs λ_o(h) × seeds ± 10 %, at the linked and
+    // the high config; each arrives by E-park with a 600 s park goal.
+    for (const [name, cfg, [a, b], lam] of [['linked', CF.linked, PM.seeds.open_space, PM.lambda_open_space.per_hour], ['high', CF.high, PM.seeds.high, PM.lambda_open_space.high_per_hour]] as const) {
+      const count: Record<string, number> = Object.fromEntries(Object.keys(lam).map((h) => [h, 0]));
+      let turned = 0, untimed = 0;
+      const bad: string[] = [];
+      for (let seed = a; seed <= b; seed++) {
+        const { rc, pop } = genPS(cfg, seed), k = kindsOf(pop.actors);
+        for (const i of k.stopping) {
+          const x = pop.actors[i], h = String(clockHour(rc, x.arrive_s));
+          count[h] = (count[h] ?? 0) + 1;
+          const g = placeGoals(x)[0];
+          if ((x.entrance !== PM.open_space_entrance || g.dwell_s !== PM.dwell_s || x.role !== 'customer') && bad.length < 5) bad.push(`seed ${seed} actor ${i}: entrance ${x.entrance}, dwell_s ${g.dwell_s}`);
+        }
+        for (const w of parkTurnedAway(pop.warnings)) {
+          const t = tOf(w);
+          if (!Number.isFinite(t)) { untimed++; continue; }
+          const h = String(clockHour(rc, t)); count[h] = (count[h] ?? 0) + 1; turned++;
+        }
+      }
+      expect(untimed, `${name}: every park turned-away record carries its time (reported by clock hour)`).toBe(0);
+      expect(bad, `${name}: people stopping arrive by ${PM.open_space_entrance}, park goal ${PM.dwell_s} s`).toEqual([]);
+      const n = b - a + 1;
+      for (const [h, l] of Object.entries<number>(lam)) {
+        const want = l * n;
+        if (want === 0) expect(count[h], `${name}: hour ${h}: none (s_C = 0)`).toBe(0);
+        else expect(Math.abs(count[h] - want) / want, `${name}: hour ${h}: ${count[h]} people stopping vs λ_o × ${n} = ${want}`).toBeLessThanOrEqual(0.10);
+      }
+      expect(Object.keys(count).filter((h) => !(h in lam) && count[h] > 0), `${name}: nobody outside the window hours`).toEqual([]);
+      if (name === 'high') expect(turned, 'high config: W_PUBLIC_TURNED_AWAY rooms/g-park at generation').toBeGreaterThan(0);
+    }
+    // (b) Takeaway customers with a park goal: 0.3 ± 0.03 of the café's takeaway customers (low config); goal 600 s after the
+    // counter goal.
+    let take = 0, sit = 0;
+    const [l0, l1] = PM.seeds.low as [number, number];
+    for (let seed = l0; seed <= l1; seed++) {
+      const { rc, pop } = genPS(CF.low, seed), k = kindsOf(pop.actors);
+      for (const i of k.cafe.filter((j) => isTakeaway(pop.actors[j], rc))) {
+        take++;
+        const gs = placeGoals(pop.actors[i]);
+        const park = gs.findIndex((g) => goalRoom(g) === PARK);
+        if (park < 0) continue;
+        sit++;
+        expect([park, gs[park].dwell_s], `seed ${seed} actor ${i}: park goal after the counter goal, ${PM.dwell_s} s`).toEqual([1, PM.dwell_s]);
+      }
+    }
+    expect(take, 'low config: takeaway customers ≥ 1000').toBeGreaterThanOrEqual(1000);
+    expect(Math.abs(sit / take - PM.takeaway_sit_share), `low config: takeaway customers with a park goal ${sit} / ${take}`).toBeLessThanOrEqual(0.03);
+    // (c) Simulated linked seed-1 day: dwell 600 s ± dt; leave by E-park; the sitters' park dwell follows the counter dwell;
+    // no staff anchored to the park or the dining room; only customers dwell there; never more dwelling in the park than places.
+    const s = linked1(), dt = s.config.run.dt_s, end = s.config.run.duration_s!, scr = s.actors.map((a: any) => a.script as ScriptedActor), k = kindsOf(scr);
+    const dwells = ofKind(s.events, 'dwell');
+    expect(k.stopping.length, 'seed 1: people stopping present').toBeGreaterThan(0);
+    let checked = 0, left = 0;
+    for (const i of k.stopping) {
+      expect(scr[i].entrance, `person stopping ${i}: arrives by ${PM.open_space_entrance}`).toBe(PM.open_space_entrance);
+      const d = dwells.find((x) => x.actor === i && x.room === PARK);
+      if (d && d.t1 < end - dt - 1e-9) { checked++; expect(Math.abs(d.t1 - d.t0 - PM.dwell_s), `person stopping ${i}: dwell ${d.t1 - d.t0} s`).toBeLessThanOrEqual(dt + 1e-9); }
+      const exit = s.actors[i].state === STATE.inactive ? lastExit(s, i) : undefined;
+      if (exit !== undefined) { left++; expect(exit, `person stopping ${i}: leaves by ${PM.open_space_entrance}`).toBe(doorOfEntrance(PM.open_space_entrance)); }
+    }
+    expect([checked > 0, left > 0], 'seed 1: dwells and departures of people stopping checked').toEqual([true, true]);
+    let sitters = 0;
+    for (const i of k.cafe) {
+      const gs = placeGoals(scr[i]);
+      if (!isTakeaway(scr[i], s.config) || !gs.some((g) => goalRoom(g) === PARK)) continue;
+      const counter = dwells.find((x) => x.actor === i && x.room === CAFE), park = dwells.find((x) => x.actor === i && x.room === PARK);
+      if (!counter || !park || park.t1 >= end - dt - 1e-9) continue;
+      sitters++;
+      expect(park.t0 >= counter.t1 - 1e-9, `takeaway customer ${i}: park dwell follows the counter dwell`).toBe(true);
+      expect(Math.abs(park.t1 - park.t0 - PM.dwell_s), `takeaway customer ${i}: park dwell ${park.t1 - park.t0} s`).toBeLessThanOrEqual(dt + 1e-9);
+    }
+    expect(sitters, 'seed 1: takeaway customers sitting in the park checked').toBeGreaterThan(0);
+    for (const i of scr.map((_, j) => j).filter((j) => scr[j].role === 'staff')) expect([PARK, DINING].includes((scr[i] as any).anchor), `staff ${i}: not anchored to the park or the dining room`).toBe(false);
+    expect(dwells.filter((d) => (d.room === PARK || d.room === DINING) && (scr[d.actor].role as string) !== 'customer').map((d) => `${d.actor} ${scr[d.actor].role} in ${d.room}`), 'only customers dwell in the park and the dining room').toEqual([]);
+    for (const [name, sim] of [['linked seed 1', s], ['high_run seed 1', psRun('high:1', withSeed(CF.high_run, 1))]] as const) {
+      const park = sim.plan.rooms.findIndex((r) => r.id === PARK);
+      let most = 0;
+      for (let f = 0; f < sim.log.count; f++) {
+        const fr = sim.log.frame(f);
+        let n = 0;
+        for (let i = 0; i < sim.actors.length; i++) {
+          const p = slot(fr, i);
+          if ((p.state === STATE.sitting || p.state === STATE.standing) && roomAt(sim.plan, p.level, p.x, p.y) === park) n++;
+        }
+        most = Math.max(most, n);
+      }
+      expect(most, `${name}: most people dwelling in the park at once vs its ${PM.places[PARK]} places`).toBeLessThanOrEqual(PM.places[PARK]);
+      if (name.startsWith('high')) expect(most, 'high_run: the park fills (at least half its places at once)').toBeGreaterThanOrEqual(PM.places[PARK] / 2);
+    }
+  });
+
+  it('public.public_space_off_unless_stated', { timeout: 1_800_000 }, () => {
+    const pins = PM.pins;
+    // (1) resolveConfig({ public: {} }): no outdoor_dining or open_space key; configHash = the pin.
+    const rc: any = resolveConfig({ public: {} } as any);
+    expect(['outdoor_dining' in rc.public, 'open_space' in rc.public], 'resolveConfig({ public: {} }) has no outdoor_dining or open_space key').toEqual([false, false]);
+    expect(rc.public, '`public: {}` resolves to exactly the W5 defaults').toEqual(W5);
+    expect.soft(configHash(rc), 'configHash(resolveConfig({ public: {} })) = the pin').toBe(pins.config_hash_public_empty);
+    // (2) public-space.json with `public: {}`: populationHash and the seed-1, 1 h frames + events = the pre-amendment pins.
+    expect.soft(populationHash(PS_PLAN(), resolveConfig(structuredClone(withSeed(CF.unlinked, 1)))).hash, 'public-space.json populationHash (public: {}, seed 1)').toBe(pins.population_hash_unlinked_seed1);
+    const r = runAll(createSim(PS_PLAN(), structuredClone(CF.pin_run)));
+    expect.soft([sha(Buffer.from(r.log.bytes())), sha(Buffer.from(JSON.stringify(r.events)))], 'public-space.json seed-1, 1 h: SHA-256 of frames, events').toEqual([pins.pin_run_frames_sha256, pins.pin_run_events_sha256]);
+    // (3) The public.customers_match_rates (hand λ and the `public: {}` population of mixed-small.json, pinned here),
+    // building.untouched_unchanged and population.occupant_entrance_unchanged_when_all_reach pins hold.
+    const msPlan = MS_PLAN(), rc0: any = resolveConfig(structuredClone(M.configs.base));
+    expect.soft(rc0.public, 'mixed-small `public: {}` resolves to the W5 defaults').toEqual(W5);
+    for (const room of PUBLIC_ROOMS) expect.soft(Math.abs(lambdaDay(msPlan, rc0, room) - M.lambda[room].per_day), `${room}: Σ λ per day`).toBeLessThan(1e-3);
+    expect.soft(populationHash(msPlan, resolveConfig(structuredClone(withSeed(M.configs.base, 1)))).hash, 'mixed-small populationHash (public: {}, seed 1)').toBe(pins.mixed_small_population_hash_seed1);
+    for (const [k, pin] of Object.entries<any>(PINS.configs)) {
+      const c = resolveConfig(structuredClone(pin.partial));
+      expect.soft([sha(canonicalJson(c)), configHash(c)], `${k}: resolved config and config.hash`).toEqual([pin.resolved_sha256, pin.config_hash]);
+    }
+    for (const [f, pin] of Object.entries<any>(PINS.runs)) {
+      const s = runAll(createSim(load(fx('plans/' + f)), structuredClone(pin.config)));
+      expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events))), sha(canonRecord(s))], `${f}: SHA-256 of frames, events, canonical run record`)
+        .toEqual([pin.frames_sha256, pin.events_sha256, pin.run_record_sha256]);
+    }
+    for (const [f, pin] of Object.entries<any>(PINS.plans)) {
+      const p = loadPlan(fx('plans/' + f));
+      if (pin.errors) { expect.soft(isErrors(p) ? p.map((e) => e.code) : [], `${f}: error list`).toEqual(pin.errors); continue; }
+      expect.soft(isErrors(p) ? [] : [hashOf(p as Plan), walkHash(p as Plan)], `${f}: plan.hash, walkHash`).toEqual([pin.plan_hash, pin.walk_hash]);
+    }
+    const UP = fx('whole-building/entrance-reach.json').meta.unchanged_pins;
+    const upins = Object.entries<any>(UP).filter(([k]) => k.endsWith('.json'));
+    expect(upins.map(([k]) => k).sort(), 'occupant entrance reach pinned plans').toEqual(['arch540-a-private-offices.json', 'arch540-b-open-benching.json', 'office-floor.json', 'residential-floor.json']);
+    for (const [f, pin] of upins) expect.soft(populationHash(load(fx('plans/' + f)), resolveConfig(structuredClone(pin.partial))).hash, `${f}: populationHash (${pin.partial.preset}, seed 1)`).toBe(pin.hash);
+  });
+
+  it('public.public_space_deterministic_and_restorable', { timeout: 1_800_000 }, () => {
+    expect(KEYFRAME_VERSION, 'keyframe version').toBe(PM.keyframe_version);
+    const cfg = withSeed(CF.linked, 1), first = linked1();
+    const scr = first.actors.map((a: any) => a.script as ScriptedActor), k = kindsOf(scr), dwells = ofKind(first.events, 'dwell');
+    const mid = (d: { t0: number; t1: number } | undefined) => d && (d.t0 + d.t1) / 2;
+    const stopDwell = dwells.find((d) => k.stopping.includes(d.actor) && d.room === PARK && d.t1 - d.t0 > 60);
+    const outDwell = dwells.find((d) => k.cafe.includes(d.actor) && d.room === DINING && d.t1 - d.t0 > 60);
+    let walk: number | undefined;
+    for (const i of k.cafe) {
+      const c = dwells.find((d) => d.actor === i && d.room === CAFE), p = dwells.find((d) => d.actor === i && d.room === PARK);
+      if (c && p && p.t0 - c.t1 > 4 * first.config.run.dt_s) { walk = (c.t1 + p.t0) / 2; break; }
+    }
+    const at: [string, number | undefined][] = [['while a person stopping dwells in the park', mid(stopDwell)], ['while a diner sits outdoors', mid(outDwell)], ['while a takeaway customer walks café → park', walk]];
+    for (const [what, t] of at) expect(t, `an instant ${what}`).toBeDefined();
+    const second = createSim(PS_PLAN(), structuredClone(cfg)), keys: [string, number, ArrayBuffer][] = [];
+    for (const [what, t] of [...at].sort((a, b) => a[1]! - b[1]!)) {
+      stepTo(second, t!);
+      const kf = second.keyframe();
+      expect(new Float64Array(kf.slice(0))[0], `keyframe version ${what}`).toBe(7);
+      keys.push([what, t!, kf]);
+    }
+    runAll(second);
+    expect(Buffer.compare(Buffer.from(second.log.bytes()), Buffer.from(first.log.bytes())), 'two runs, frames byte-identical').toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(second.events)), Buffer.from(JSON.stringify(first.events))), 'two runs, events byte-identical').toBe(0);
+    const fb = first.frame_stride * Float32Array.BYTES_PER_ELEMENT, bytesA = first.log.bytes();
+    for (const [what, t, kf] of keys) {
+      const kk = new Float64Array(kf.slice(0)), y = createSim(PS_PLAN(), structuredClone(cfg));
+      stepTo(y, t); // same prefix (§3.2)
+      y.restore(kf);
+      runAll(y);
+      expect(y.log.count, `${what}: frame count after restore`).toBe(first.log.count);
+      expect(Buffer.compare(Buffer.from(y.log.bytes().subarray(kk[2] * fb)), Buffer.from(bytesA.subarray(kk[2] * fb))), `${what}: frames after the keyframe`).toBe(0);
+      expect(y.events.slice(kk[3]), `${what}: events after the keyframe`).toEqual(first.events.slice(kk[3]));
+      expect(y.snapshots.slice(kk[4]), `${what}: snapshots after the keyframe`).toEqual(first.snapshots.slice(kk[4]));
+      expect(y.accumulators, `${what}: accumulators`).toEqual(first.accumulators);
+    }
+  });
+});

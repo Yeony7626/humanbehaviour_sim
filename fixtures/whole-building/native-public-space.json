@@ -1,0 +1,783 @@
+{
+  "meta": {
+    "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"Public space\": building.public_space_recognised (tools/revit/bridge/test_public_space.py, `names`) and building.public_space_review_prefills (packages/ui/test/p6-native-building.test.ts, `draft`). Gate-author fixture (test agent, 2026-11-05); hand values.",
+    "names_why": "W8 patterns on the normalised name (NFKD, lower case, number suffix stripped, non-alphanumerics → space). Dining: outdoor (covered )?dining | covered outdoor dining | outdoor seating | dining (patio|terrace) | cafe (patio|terrace). Open space: (pocket |public )?park | (public )?plaza | (public )?courtyard | public open space. Bare patio / terrace / square and roof names: not matched → {}. `today` = programme_from_room on the pre-amendment bridge (73c63f7), copied literally: four names matched before the amendment (\"Outdoor Covered Dining 103\", \"Outdoor Dining\", \"Pocket Park 104\", \"Courtyard\"); their output must equal `today` apart from the added sourceUse.outdoorUse.",
+    "selection": "building:ph",
+    "expected": {
+      "outdoor_dining_links": [
+        {
+          "cafe": "g-cafe",
+          "rooms": [
+            "g-dining"
+          ]
+        }
+      ],
+      "open_space_rooms": [
+        {
+          "room": "g-park",
+          "cafe": "g-cafe"
+        }
+      ],
+      "ceiling_m2_per_person": 1.5,
+      "ceiling_rooms": [
+        "g-dining",
+        "g-park"
+      ],
+      "label_includes": "from the room name",
+      "not_used": [
+        {
+          "room": "g-plaza",
+          "label": "Plaza",
+          "reason": "no street door"
+        },
+        {
+          "room": "l2-courtyard",
+          "label": "Courtyard",
+          "reason": "not on a grade level"
+        }
+      ],
+      "seats_unplaced": {
+        "room": "g-dining",
+        "label": "Outdoor Covered Dining 103",
+        "code": "OUTDOOR_SEATS_UNPLACED"
+      },
+      "ground_level": "lv-g:ph",
+      "study_dining_room_ids": [
+        "g-dining"
+      ]
+    },
+    "expected_why": "W8 building mode. Dining 103: grade level (lv-g kind ground); link = public route from Café 101 on the same level crossing only recognised outdoor rooms through ≤ 2 passable doors: d-cafe-park (steps) + d-park-dining = 2 doors → linked to g-cafe. Park 104: grade, own street door d-park-street (E-park) → open space, café link: the café reaches it through 1 door (d-cafe-park), the nearest open space of the café. Plaza: grade, no door to outside → \"not used: no street door\". Courtyard: lv-2 is typical with no grade flag → \"not used: not on a grade level\". Both used rooms get ceiling_m2_per_person 1.5 (WB21). Removing the dining room's six seats → OUTDOOR_SEATS_UNPLACED (WB14) blocks the run. Single-level (ground floor only, no assembly): no public-space key; the public study's diningRoomIds by today's rule (access public, tag other / amenity, sourceUse.kind outdoor, label contains \"dining\") = [g-dining]."
+  },
+  "names": [
+    {
+      "name": "Outdoor Covered Dining 103",
+      "number": "103",
+      "outdoorUse": "dining",
+      "today": {
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Outdoor Covered Dining 103; public walking permitted, but no seating count or independent destination demand inferred."
+        }
+      }
+    },
+    {
+      "name": "Outdoor Dining",
+      "number": "",
+      "outdoorUse": "dining",
+      "today": {
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Outdoor Dining; public walking permitted, but no seating count or independent destination demand inferred."
+        }
+      }
+    },
+    {
+      "name": "Outdoor Seating",
+      "number": "",
+      "outdoorUse": "dining",
+      "today": {}
+    },
+    {
+      "name": "Cafe Patio",
+      "number": "",
+      "outdoorUse": "dining",
+      "today": {}
+    },
+    {
+      "name": "Pocket Park 104",
+      "number": "104",
+      "outdoorUse": "open-space",
+      "today": {
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Pocket Park 104; public walking permitted, but no seating count or independent destination demand inferred."
+        }
+      }
+    },
+    {
+      "name": "Park",
+      "number": "",
+      "outdoorUse": "open-space",
+      "today": {}
+    },
+    {
+      "name": "Public Plaza",
+      "number": "",
+      "outdoorUse": "open-space",
+      "today": {}
+    },
+    {
+      "name": "Plaza",
+      "number": "",
+      "outdoorUse": "open-space",
+      "today": {}
+    },
+    {
+      "name": "Courtyard",
+      "number": "",
+      "outdoorUse": "open-space",
+      "today": {
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Courtyard; public walking permitted, but no seating count or independent destination demand inferred."
+        }
+      }
+    },
+    {
+      "name": "Patio",
+      "number": "",
+      "outdoorUse": null,
+      "today": {}
+    },
+    {
+      "name": "Terrace",
+      "number": "",
+      "outdoorUse": null,
+      "today": {}
+    },
+    {
+      "name": "Square",
+      "number": "",
+      "outdoorUse": null,
+      "today": {}
+    },
+    {
+      "name": "Green Roof",
+      "number": "",
+      "outdoorUse": null,
+      "today": {}
+    }
+  ],
+  "draft": {
+    "schema_version": "1.0",
+    "id": "doc-ps",
+    "name": "Public space (native draft)",
+    "units": "m",
+    "frame": "rhino-world-xy-zup",
+    "levels": [
+      {
+        "id": "lv-g:ph",
+        "name": "Level 1 · New Construction",
+        "elevation_m": 0,
+        "floor_to_floor_m": 4,
+        "kind": "ground"
+      },
+      {
+        "id": "lv-2:ph",
+        "name": "Level 2 · New Construction",
+        "elevation_m": 4,
+        "floor_to_floor_m": 4,
+        "kind": "typical"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "g-cafe",
+        "level": "lv-g:ph",
+        "label": "Café 101",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            0,
+            8
+          ]
+        ],
+        "tag": "cafe-kitchen",
+        "access": "public",
+        "sourceUse": {
+          "kind": "public-cafe",
+          "label": "Public café",
+          "evidence": "Revit room name: Café 101; public café visit study, distinct from kitchen service."
+        }
+      },
+      {
+        "id": "g-park",
+        "level": "lv-g:ph",
+        "label": "Pocket Park 104",
+        "polygon": [
+          [
+            10,
+            0
+          ],
+          [
+            26,
+            0
+          ],
+          [
+            26,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Pocket Park 104; public walking permitted, but no seating count or independent destination demand inferred.",
+          "outdoorUse": "open-space"
+        }
+      },
+      {
+        "id": "g-dining",
+        "level": "lv-g:ph",
+        "label": "Outdoor Covered Dining 103",
+        "polygon": [
+          [
+            10,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            20,
+            16
+          ],
+          [
+            10,
+            16
+          ]
+        ],
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Outdoor Covered Dining 103; public walking permitted, but no seating count or independent destination demand inferred.",
+          "outdoorUse": "dining"
+        }
+      },
+      {
+        "id": "g-plaza",
+        "level": "lv-g:ph",
+        "label": "Plaza",
+        "polygon": [
+          [
+            26,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            10
+          ],
+          [
+            26,
+            10
+          ]
+        ],
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Plaza; public walking permitted, but no seating count or independent destination demand inferred.",
+          "outdoorUse": "open-space"
+        }
+      },
+      {
+        "id": "g-stair",
+        "level": "lv-g:ph",
+        "label": "Stair S1",
+        "polygon": [
+          [
+            0,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "tag": "stair",
+        "sourceUse": {
+          "kind": "stair",
+          "label": "Stair",
+          "evidence": "Revit room name: Stair S1"
+        }
+      },
+      {
+        "id": "l2-stair",
+        "level": "lv-2:ph",
+        "label": "Stair S1",
+        "polygon": [
+          [
+            0,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "tag": "stair",
+        "sourceUse": {
+          "kind": "stair",
+          "label": "Stair",
+          "evidence": "Revit room name: Stair S1"
+        }
+      },
+      {
+        "id": "l2-courtyard",
+        "level": "lv-2:ph",
+        "label": "Courtyard",
+        "polygon": [
+          [
+            4,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            4,
+            18
+          ]
+        ],
+        "tag": "other",
+        "access": "public",
+        "capacity": 0,
+        "sourceUse": {
+          "kind": "outdoor",
+          "label": "Outdoor walking area",
+          "evidence": "Revit room name: Courtyard; public walking permitted, but no seating count or independent destination demand inferred.",
+          "outdoorUse": "open-space"
+        }
+      },
+      {
+        "id": "l2-unit",
+        "level": "lv-2:ph",
+        "label": "Unit 201",
+        "polygon": [
+          [
+            12,
+            8
+          ],
+          [
+            20,
+            8
+          ],
+          [
+            20,
+            18
+          ],
+          [
+            12,
+            18
+          ]
+        ],
+        "tag": "unit",
+        "unit": {
+          "bedrooms": 1
+        },
+        "sourceUse": {
+          "kind": "unit",
+          "label": "Residential unit",
+          "evidence": "Revit room name: Unit 201; 1 separate bedroom room records identified."
+        }
+      }
+    ],
+    "zones": [],
+    "targets": [
+      {
+        "id": "cafe-counter-1",
+        "level": "lv-g:ph",
+        "room": "g-cafe",
+        "point": [
+          8.5,
+          6
+        ],
+        "type": "counter",
+        "assignment": "shared"
+      },
+      {
+        "id": "cafe-counter-2",
+        "level": "lv-g:ph",
+        "room": "g-cafe",
+        "point": [
+          8.5,
+          4
+        ],
+        "type": "counter",
+        "assignment": "shared"
+      },
+      {
+        "id": "cafe-seat-1",
+        "level": "lv-g:ph",
+        "room": "g-cafe",
+        "point": [
+          3,
+          1.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "cafe-seat-2",
+        "level": "lv-g:ph",
+        "room": "g-cafe",
+        "point": [
+          5,
+          1.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "cafe-seat-3",
+        "level": "lv-g:ph",
+        "room": "g-cafe",
+        "point": [
+          3,
+          5.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "cafe-seat-4",
+        "level": "lv-g:ph",
+        "room": "g-cafe",
+        "point": [
+          5,
+          5.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "dining-seat-1",
+        "level": "lv-g:ph",
+        "room": "g-dining",
+        "point": [
+          12,
+          12.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "dining-seat-2",
+        "level": "lv-g:ph",
+        "room": "g-dining",
+        "point": [
+          14.5,
+          12.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "dining-seat-3",
+        "level": "lv-g:ph",
+        "room": "g-dining",
+        "point": [
+          17,
+          12.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "dining-seat-4",
+        "level": "lv-g:ph",
+        "room": "g-dining",
+        "point": [
+          12,
+          14.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "dining-seat-5",
+        "level": "lv-g:ph",
+        "room": "g-dining",
+        "point": [
+          14.5,
+          14.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      },
+      {
+        "id": "dining-seat-6",
+        "level": "lv-g:ph",
+        "room": "g-dining",
+        "point": [
+          17,
+          14.5
+        ],
+        "type": "seat",
+        "assignment": "shared"
+      }
+    ],
+    "obstacles": [],
+    "doors": [
+      {
+        "id": "d-cafe-street",
+        "level": "lv-g:ph",
+        "rooms": [
+          "g-cafe",
+          "outside"
+        ],
+        "segment": [
+          [
+            0,
+            2.5
+          ],
+          [
+            0,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "d-cafe-park",
+        "level": "lv-g:ph",
+        "rooms": [
+          "g-cafe",
+          "g-park"
+        ],
+        "segment": [
+          [
+            10,
+            5.5
+          ],
+          [
+            10,
+            7
+          ]
+        ],
+        "kind": "steps",
+        "rise_m": 0.3
+      },
+      {
+        "id": "d-park-street",
+        "level": "lv-g:ph",
+        "rooms": [
+          "g-park",
+          "outside"
+        ],
+        "segment": [
+          [
+            22,
+            10
+          ],
+          [
+            23.5,
+            10
+          ]
+        ],
+        "kind": "steps",
+        "rise_m": 0.3
+      },
+      {
+        "id": "d-park-dining",
+        "level": "lv-g:ph",
+        "rooms": [
+          "g-park",
+          "g-dining"
+        ],
+        "segment": [
+          [
+            14,
+            10
+          ],
+          [
+            15.5,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "d-park-plaza",
+        "level": "lv-g:ph",
+        "rooms": [
+          "g-park",
+          "g-plaza"
+        ],
+        "segment": [
+          [
+            26,
+            2
+          ],
+          [
+            26,
+            3.5
+          ]
+        ]
+      },
+      {
+        "id": "d-stair-g",
+        "level": "lv-g:ph",
+        "rooms": [
+          "g-cafe",
+          "g-stair"
+        ],
+        "segment": [
+          [
+            1,
+            8
+          ],
+          [
+            2.5,
+            8
+          ]
+        ]
+      },
+      {
+        "id": "d-stair-l2",
+        "level": "lv-2:ph",
+        "rooms": [
+          "l2-stair",
+          "l2-courtyard"
+        ],
+        "segment": [
+          [
+            4,
+            9.5
+          ],
+          [
+            4,
+            11
+          ]
+        ]
+      },
+      {
+        "id": "d-unit",
+        "level": "lv-2:ph",
+        "rooms": [
+          "l2-courtyard",
+          "l2-unit"
+        ],
+        "segment": [
+          [
+            12,
+            12
+          ],
+          [
+            12,
+            13.5
+          ]
+        ]
+      }
+    ],
+    "entrances": [
+      {
+        "id": "E-cafe",
+        "level": "lv-g:ph",
+        "door": "d-cafe-street",
+        "kind": "street",
+        "arrival_share": 0.5
+      },
+      {
+        "id": "E-park",
+        "level": "lv-g:ph",
+        "door": "d-park-street",
+        "kind": "street",
+        "arrival_share": 0.5
+      }
+    ],
+    "service_points": [],
+    "vertical_links": [
+      {
+        "id": "stair-g-2",
+        "level": "lv-g:ph",
+        "type": "stair",
+        "stops": [
+          {
+            "level": "lv-g:ph",
+            "point": [
+              2,
+              10.5
+            ]
+          },
+          {
+            "level": "lv-2:ph",
+            "point": [
+              2,
+              10.5
+            ]
+          }
+        ],
+        "stair": {
+          "width_m": 1.2
+        }
+      }
+    ],
+    "native_source": {
+      "application": "Revit",
+      "documentId": "doc-ps",
+      "phaseId": "ph",
+      "buildingAssembly": {
+        "id": "building:ph",
+        "levelIds": [
+          "lv-g",
+          "lv-2"
+        ],
+        "phaseId": "ph"
+      },
+      "excludedLevels": []
+    }
+  }
+}

@@ -61,3 +61,93 @@ describe('P6 whole-building review (spec §13 P6 "Whole-building Snowdon")', () 
     expect(blocked.issues.join(' '), 'the issue names the office').toContain(office.label!);
   });
 });
+// ---------- Public space review (owner 2026-11-05; spec OK 2026-11-05, "Spec OK, defaults") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Public space"; rules §11.8 W8 (review), W6 / W7 ceilings, WB14, WB19,
+// WB21. Line here: building.public_space_review_prefills. Gate-author block (test agent, 2026-11-05); appended, the test above
+// is unchanged. Fixture fixtures/whole-building/native-public-space.json: `draft` = the native draft of public-space.json as
+// the bridge's building: assembly gives it (sourceUse.outdoorUse from W8, no review prefill yet); hand values in `meta`.
+//
+// API assumed (gate-author readings; the one invented handle is `publicUse`, isolated in setUse below):
+//   readNativeDraft(draft, 'building:ph') writes the W8 prefill into the draft, W4 style, on each passing outdoor room:
+//     `publicUse: { use: 'dining' | 'open-space', cafe: <café room id>, label, evidence }` (label includes "from the room
+//     name") and `ceiling_m2_per_person: 1.5`. The user removes a use with editNativeRoom(…, { publicUse: null }) (kept
+//     removed on re-read) and edits it by editNativeRoom with a changed record or ceiling.
+//   prepareNativeReview(draft, file).opened.runConfig.public holds outdoor_dining.links / open_space.rooms built from them;
+//     the opened plan's rooms carry the ceiling. "not used: …" notes are in opened.warnings with the room's label; a linked
+//     dining room with no source seat raises an issue naming the room and OUTDOOR_SEATS_UNPLACED (blocking).
+//   Single-level mode: the ground floor of the same draft with no assembly. today's public-study selection is observed through
+//     the study run config, which must equal publicStudyConfig(plan, cafés, { …study, diningRoomIds: today's rule }).
+import { publicStudyConfig, publicStudyDefaults } from '../src/import/native/publicStudy';
+
+describe('P6 public space review (spec §13 P6 "Whole-building Snowdon" → "Public space", §11.8 W8)', () => {
+  const NPS = JSON.parse(readFileSync(new URL('../../../fixtures/whole-building/native-public-space.json', import.meta.url), 'utf8'));
+  const X = NPS.meta.expected, SELP: string = NPS.meta.selection;
+  const r = (d: NativeDraft, id: string) => d.rooms.find((x) => x.id === id)! as NativeDraft['rooms'][number] & Record<string, any>;
+  const setUse = (d: NativeDraft, id: string, value: unknown) => applyDraftEdit(d, (n) => editNativeRoom(n, id, { publicUse: value } as any));
+  const pub = (o: ReturnType<typeof prepareNativeReview>) => (o.opened?.runConfig as any)?.public ?? {};
+  const ceilingOf = (o: ReturnType<typeof prepareNativeReview>, id: string) => o.opened?.plan.rooms.find((x) => x.id === id)?.ceiling_m2_per_person;
+
+  it('building.public_space_review_prefills', () => {
+    const raw = structuredClone(NPS.draft);
+    const draft = readNativeDraft(structuredClone(raw), SELP);
+    // Prefills: the café link and the ceiling on each passing room, labelled, with evidence; no geometry change.
+    const dining = r(draft, 'g-dining'), park = r(draft, 'g-park');
+    expect([dining.publicUse?.use, dining.publicUse?.cafe], 'Outdoor Covered Dining → dining, linked to the café').toEqual(['dining', X.outdoor_dining_links[0].cafe]);
+    expect([park.publicUse?.use, park.publicUse?.cafe], 'Pocket Park → open space, linked to the café').toEqual(['open-space', X.open_space_rooms[0].cafe]);
+    for (const id of X.ceiling_rooms) {
+      expect(r(draft, id).ceiling_m2_per_person, `${id}: ceiling_m2_per_person prefill`).toBe(X.ceiling_m2_per_person);
+      expect(`${r(draft, id).publicUse?.label ?? ''} ${r(draft, id).publicUse?.evidence ?? ''}`, `${id}: labelled ${X.label_includes}`).toContain(X.label_includes);
+    }
+    for (const id of ['g-plaza', 'l2-courtyard', 'g-cafe']) expect([r(draft, id).publicUse, r(draft, id).ceiling_m2_per_person], `${id}: no prefill`).toEqual([undefined, undefined]);
+    expect(geometry(draft), 'the prefills change no polygon, door, link, stop, target or fixture').toEqual(geometry(raw as NativeDraft));
+    // The reviewed config.
+    const ready = prepareNativeReview(draft, 'public-space fixture');
+    expect(ready.issues, 'no required detail open').toEqual([]);
+    expect(ready.opened, 'the prefilled draft opens').not.toBeNull();
+    expect(pub(ready).outdoor_dining?.links, 'reviewed config: public.outdoor_dining.links').toEqual(X.outdoor_dining_links);
+    expect(pub(ready).open_space?.rooms, 'reviewed config: public.open_space.rooms').toEqual(X.open_space_rooms);
+    for (const id of X.ceiling_rooms) expect(ceilingOf(ready, id), `${id}: ceiling on the opened plan`).toBe(X.ceiling_m2_per_person);
+    // "not used" notes.
+    const notes = ready.opened?.warnings ?? [];
+    for (const n of X.not_used) expect(notes.some((w) => w.includes(n.label) && w.includes('not used') && w.includes(n.reason)), `${n.label}: listed "not used: ${n.reason}" (${notes.join(' | ')})`).toBe(true);
+    // Editable: a changed ceiling and a removed use; removing a use removes its ceiling prefill. No geometry change.
+    const edited = applyDraftEdit(draft, (n) => editNativeRoom(n, 'g-park', { ceiling_m2_per_person: 2 } as any));
+    expect([r(edited, 'g-park').ceiling_m2_per_person, ceilingOf(prepareNativeReview(edited, 'f'), 'g-park')], 'the ceiling prefill is editable').toEqual([2, 2]);
+    expect(geometry(edited), 'editing changes no geometry').toEqual(geometry(draft));
+    const noDining = setUse(draft, 'g-dining', null);
+    const o1 = prepareNativeReview(noDining, 'f');
+    expect([r(noDining, 'g-dining').ceiling_m2_per_person, ceilingOf(o1, 'g-dining')], 'removing the dining use removes its ceiling prefill').toEqual([undefined, undefined]);
+    expect(pub(o1).outdoor_dining, 'removing the dining use removes it from the config').toBeUndefined();
+    expect(pub(o1).open_space?.rooms, 'the open space stays').toEqual(X.open_space_rooms);
+    expect(geometry(noDining), 'removing changes no geometry').toEqual(geometry(draft));
+    const noPark = setUse(draft, 'g-park', null), o2 = prepareNativeReview(noPark, 'f');
+    expect([r(noPark, 'g-park').ceiling_m2_per_person, ceilingOf(o2, 'g-park'), pub(o2).open_space], 'removing the open space removes its ceiling and its key').toEqual([undefined, undefined, undefined]);
+    expect(pub(o2).outdoor_dining?.links, 'the dining use stays').toEqual(X.outdoor_dining_links);
+    // OUTDOOR_SEATS_UNPLACED: the dining room's seats removed → blocks until the dining use is removed.
+    const unseated = applyDraftEdit(draft, (n) => { n.targets = n.targets.filter((t) => t.room !== 'g-dining'); });
+    const blocked = prepareNativeReview(unseated, 'f');
+    expect(blocked.opened, 'no seat in the linked dining room blocks the run').toBeNull();
+    expect(blocked.issues.some((i) => i.includes(X.seats_unplaced.code) && i.includes(X.seats_unplaced.label)), `issue ${X.seats_unplaced.code} names ${X.seats_unplaced.label} (${blocked.issues.join(' | ')})`).toBe(true);
+    const cleared = prepareNativeReview(setUse(unseated, 'g-dining', null), 'f');
+    expect([cleared.issues, cleared.opened !== null], 'removing the dining use clears it').toEqual([[], true]);
+    // ground: / single-level mode: no outdoor_dining or open_space key, no ceiling prefill, today's diningRoomIds.
+    const G = X.ground_level;
+    const single: any = structuredClone(raw);
+    single.levels = single.levels.filter((l: any) => l.id === G);
+    for (const k of ['rooms', 'doors', 'targets', 'entrances', 'obstacles', 'zones', 'service_points']) single[k] = single[k].filter((x: any) => x.level === G);
+    single.vertical_links = [];
+    single.native_source = { application: 'Revit', documentId: 'doc-ps', phaseId: 'ph' };
+    const sd = readNativeDraft(single, G);
+    expect(sd.rooms.filter((x: any) => x.publicUse !== undefined || x.ceiling_m2_per_person !== undefined).map((x) => x.id), 'single level: no public-space prefill or ceiling').toEqual([]);
+    const plain = prepareNativeReview(sd, 'f');
+    expect(['outdoor_dining', 'open_space'].filter((k) => k in pub(plain)), 'single level: no outdoor_dining / open_space key').toEqual([]);
+    const study = { ...publicStudyDefaults, cafeStaff: 0, shopStaff: 0 };
+    const st = prepareNativeReview(sd, 'f', [], study);
+    expect(st.issues, 'single level public study opens').toEqual([]);
+    const today = sd.rooms.filter((x) => x.access === 'public' && (x.tag === 'other' || x.tag === 'amenity') && x.sourceUse?.kind === 'outdoor' && /dining/i.test(x.label ?? '')).map((x) => x.id);
+    expect(today, "today's diningRoomIds rule (hand)").toEqual(X.study_dining_room_ids);
+    expect(['outdoor_dining', 'open_space'].filter((k) => k in pub(st)), 'study: no outdoor_dining / open_space key').toEqual([]);
+    expect(st.opened!.plan.rooms.filter((x) => x.ceiling_m2_per_person !== undefined).map((x) => x.id), 'study: no ceiling prefill').toEqual([]);
+    expect(st.opened!.runConfig, "study run config = today's selection").toEqual(publicStudyConfig(st.opened!.plan, ['g-cafe'], { ...study, diningRoomIds: X.study_dining_room_ids }));
+  });
+});

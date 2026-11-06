@@ -1,0 +1,791 @@
+{
+  "schema_version": "1.0",
+  "id": "public-space",
+  "name": "Public space: outdoor dining and open space (gate)",
+  "source": {
+    "kind": "fixture"
+  },
+  "units": "m",
+  "frame": "rhino-world-xy-zup",
+  "levels": [
+    {
+      "id": "G",
+      "name": "Ground",
+      "elevation_m": 0,
+      "floor_to_floor_m": 4,
+      "kind": "ground"
+    },
+    {
+      "id": "L2",
+      "name": "Level 2",
+      "elevation_m": 4,
+      "floor_to_floor_m": 4,
+      "kind": "typical"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "g-cafe",
+      "level": "G",
+      "label": "Café",
+      "tag": "cafe-kitchen",
+      "access": "public",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "g-park",
+      "level": "G",
+      "label": "Pocket Park",
+      "tag": "other",
+      "access": "public",
+      "ceiling_m2_per_person": 1.5,
+      "polygon": [
+        [
+          10,
+          0
+        ],
+        [
+          26,
+          0
+        ],
+        [
+          26,
+          10
+        ],
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "g-dining",
+      "level": "G",
+      "label": "Outdoor Covered Dining",
+      "tag": "other",
+      "access": "public",
+      "ceiling_m2_per_person": 1.5,
+      "polygon": [
+        [
+          10,
+          10
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          20,
+          16
+        ],
+        [
+          10,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "g-plaza",
+      "level": "G",
+      "label": "Plaza",
+      "tag": "other",
+      "access": "public",
+      "polygon": [
+        [
+          26,
+          0
+        ],
+        [
+          36,
+          0
+        ],
+        [
+          36,
+          10
+        ],
+        [
+          26,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "g-stair",
+      "level": "G",
+      "label": "Stair",
+      "tag": "stair",
+      "polygon": [
+        [
+          0,
+          8
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          0,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "l2-stair",
+      "level": "L2",
+      "label": "Stair",
+      "tag": "stair",
+      "polygon": [
+        [
+          0,
+          8
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          0,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "l2-courtyard",
+      "level": "L2",
+      "label": "Courtyard",
+      "tag": "other",
+      "access": "public",
+      "polygon": [
+        [
+          4,
+          8
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          4,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "l2-unit",
+      "level": "L2",
+      "label": "Unit 201",
+      "tag": "unit",
+      "unit": {
+        "bedrooms": 1
+      },
+      "polygon": [
+        [
+          12,
+          8
+        ],
+        [
+          20,
+          8
+        ],
+        [
+          20,
+          18
+        ],
+        [
+          12,
+          18
+        ]
+      ]
+    }
+  ],
+  "zones": [],
+  "targets": [
+    {
+      "id": "cafe-counter-1",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        8.5,
+        6
+      ],
+      "type": "counter",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-counter-2",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        8.5,
+        4
+      ],
+      "type": "counter",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-1",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        3,
+        1.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-2",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        5,
+        1.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-3",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        3,
+        5.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "cafe-seat-4",
+      "level": "G",
+      "room": "g-cafe",
+      "point": [
+        5,
+        5.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "dining-seat-1",
+      "level": "G",
+      "room": "g-dining",
+      "point": [
+        12,
+        12.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "dining-seat-2",
+      "level": "G",
+      "room": "g-dining",
+      "point": [
+        14.5,
+        12.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "dining-seat-3",
+      "level": "G",
+      "room": "g-dining",
+      "point": [
+        17,
+        12.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "dining-seat-4",
+      "level": "G",
+      "room": "g-dining",
+      "point": [
+        12,
+        14.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "dining-seat-5",
+      "level": "G",
+      "room": "g-dining",
+      "point": [
+        14.5,
+        14.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    },
+    {
+      "id": "dining-seat-6",
+      "level": "G",
+      "room": "g-dining",
+      "point": [
+        17,
+        14.5
+      ],
+      "type": "seat",
+      "assignment": "shared"
+    }
+  ],
+  "obstacles": [],
+  "doors": [
+    {
+      "id": "d-cafe-street",
+      "level": "G",
+      "rooms": [
+        "g-cafe",
+        "outside"
+      ],
+      "segment": [
+        [
+          0,
+          2.5
+        ],
+        [
+          0,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "d-cafe-park",
+      "level": "G",
+      "rooms": [
+        "g-cafe",
+        "g-park"
+      ],
+      "segment": [
+        [
+          10,
+          5.5
+        ],
+        [
+          10,
+          7
+        ]
+      ],
+      "kind": "steps",
+      "rise_m": 0.3
+    },
+    {
+      "id": "d-park-street",
+      "level": "G",
+      "rooms": [
+        "g-park",
+        "outside"
+      ],
+      "segment": [
+        [
+          22,
+          10
+        ],
+        [
+          23.5,
+          10
+        ]
+      ],
+      "kind": "steps",
+      "rise_m": 0.3
+    },
+    {
+      "id": "d-park-dining",
+      "level": "G",
+      "rooms": [
+        "g-park",
+        "g-dining"
+      ],
+      "segment": [
+        [
+          14,
+          10
+        ],
+        [
+          15.5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "d-park-plaza",
+      "level": "G",
+      "rooms": [
+        "g-park",
+        "g-plaza"
+      ],
+      "segment": [
+        [
+          26,
+          2
+        ],
+        [
+          26,
+          3.5
+        ]
+      ]
+    },
+    {
+      "id": "d-stair-g",
+      "level": "G",
+      "rooms": [
+        "g-cafe",
+        "g-stair"
+      ],
+      "segment": [
+        [
+          1,
+          8
+        ],
+        [
+          2.5,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "d-stair-l2",
+      "level": "L2",
+      "rooms": [
+        "l2-stair",
+        "l2-courtyard"
+      ],
+      "segment": [
+        [
+          4,
+          9.5
+        ],
+        [
+          4,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "d-unit",
+      "level": "L2",
+      "rooms": [
+        "l2-courtyard",
+        "l2-unit"
+      ],
+      "segment": [
+        [
+          12,
+          12
+        ],
+        [
+          12,
+          13.5
+        ]
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "E-cafe",
+      "level": "G",
+      "door": "d-cafe-street",
+      "kind": "street",
+      "arrival_share": 0.5
+    },
+    {
+      "id": "E-park",
+      "level": "G",
+      "door": "d-park-street",
+      "kind": "street",
+      "arrival_share": 0.5
+    }
+  ],
+  "service_points": [],
+  "vertical_links": [
+    {
+      "id": "stair-g-2",
+      "level": "G",
+      "type": "stair",
+      "stops": [
+        {
+          "level": "G",
+          "point": [
+            2,
+            10.5
+          ]
+        },
+        {
+          "level": "L2",
+          "point": [
+            2,
+            10.5
+          ]
+        }
+      ],
+      "stair": {
+        "width_m": 1.2
+      }
+    }
+  ],
+  "meta": {
+    "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"Public space: outdoor dining and open space\" (owner 2026-11-05, \"POKCET PARK AND OUTDOOR DINING SHOULD HAVE USES. PUBLIC SPACE\"; §11.8 W6–W8; spec OK 2026-11-05, \"Spec OK, defaults\"): public.outdoor_dining_seats, public.open_space_visits, public.public_space_off_unless_stated, public.public_space_deterministic_and_restorable (packages/sim-core/test/p6-whole-building.test.ts). Gate-author fixture (test agent, 2026-11-05); hand values below, except `pins` (outputs of the pre-amendment build at this commit, as the gate line asks).",
+    "layout": "G (ground, 0 m): Café x 0..10 y 0..8 (80 m², cafe-kitchen, access public; counters cafe-counter-1 / -2, seats cafe-seat-1..4) with street door d-cafe-street (x = 0) → entrance E-cafe; Pocket Park x 10..26 y 0..10 (160 m², other, public, ceiling 1.5 m²/p, no target) joined to the café by d-cafe-park (kind steps, rise 0.3 m) and to outside by d-park-street (kind steps, y = 10, x 22..23.5) → entrance E-park (kind street); Outdoor Covered Dining x 10..20 y 10..16 (60 m², other, public, ceiling 1.5, seats dining-seat-1..6) whose only door d-park-dining leads to the park (café → park → dining, the Snowdon topology; it does not touch the café); Plaza x 26..36 y 0..10 (100 m², other, public) with one door d-park-plaza to the park and no street door; Stair room x 0..4 y 8..12 off the café. L2 (typical, 4 m): Stair room and Courtyard x 4..12 y 8..18 (80 m², other, public) and Unit 201 x 12..20 (unit, 1 bedroom, door d-unit off the courtyard: an occupied room, so that the whole-building review can open; two residents, CoV rule); link stair-g-2 (G–L2). No office, no kitchen: café staff stand at the counter with W_PUBLIC_NO_BACKROOM (W5, unchanged).",
+    "configs": {
+      "unlinked": {
+        "preset": "mixed-use",
+        "public": {}
+      },
+      "linked": {
+        "preset": "mixed-use",
+        "public": {
+          "outdoor_dining": {
+            "links": [
+              {
+                "cafe": "g-cafe",
+                "rooms": [
+                  "g-dining"
+                ]
+              }
+            ]
+          },
+          "open_space": {
+            "rooms": [
+              {
+                "room": "g-park",
+                "cafe": "g-cafe"
+              }
+            ]
+          }
+        }
+      },
+      "low": {
+        "preset": "mixed-use",
+        "public": {
+          "cafe": {
+            "arrivals_per_m2_h": 0.025,
+            "dine_in_s": 60
+          },
+          "outdoor_dining": {
+            "links": [
+              {
+                "cafe": "g-cafe",
+                "rooms": [
+                  "g-dining"
+                ]
+              }
+            ]
+          },
+          "open_space": {
+            "rooms": [
+              {
+                "room": "g-park",
+                "cafe": "g-cafe"
+              }
+            ]
+          }
+        }
+      },
+      "high": {
+        "preset": "mixed-use",
+        "public": {
+          "outdoor_dining": {
+            "links": [
+              {
+                "cafe": "g-cafe",
+                "rooms": [
+                  "g-dining"
+                ]
+              }
+            ]
+          },
+          "open_space": {
+            "rooms": [
+              {
+                "room": "g-park",
+                "cafe": "g-cafe"
+              }
+            ],
+            "arrivals_per_m2_h": 2
+          }
+        }
+      },
+      "high_run": {
+        "preset": "mixed-use",
+        "public": {
+          "outdoor_dining": {
+            "links": [
+              {
+                "cafe": "g-cafe",
+                "rooms": [
+                  "g-dining"
+                ]
+              }
+            ]
+          },
+          "open_space": {
+            "rooms": [
+              {
+                "room": "g-park",
+                "cafe": "g-cafe"
+              }
+            ],
+            "arrivals_per_m2_h": 2
+          }
+        },
+        "scenario": {
+          "window": {
+            "start_s": 54000,
+            "end_s": 61200
+          }
+        },
+        "run": {
+          "duration_s": 7200
+        }
+      },
+      "pin_run": {
+        "preset": "mixed-use",
+        "public": {},
+        "scenario": {
+          "window": {
+            "start_s": 43200,
+            "end_s": 46800
+          }
+        },
+        "run": {
+          "seed": 1,
+          "duration_s": 3600
+        }
+      }
+    },
+    "configs_why": "unlinked = `public: {}` (W5 only). linked = the §13 `public` with outdoor_dining.links [{café, [dining]}] and open_space.rooms [{park, café}], every other value its W6 / W7 default (outdoor_seat_share 0.5; arrivals_per_m2_h 0.1, schedule C, dwell_s 600, place_m2 4, takeaway_sit_share 0.3, takeaway_sit_s 600). Both: preset mixed-use (what the building import writes), default window 07:00–19:00, weekday. low = linked with café arrivals_per_m2_h 0.025 and dine_in_s 60 (hold 60 + 120 = 180 s): the low-rate config in which no seat hold collides (below). high = linked with open_space.arrivals_per_m2_h 2 (20 × default): fills the park. high_run = high, simulated 15:00–17:00 (the C peak). pin_run = the seed-1, 1 h run of the `public: {}` pins, 12:00–13:00 (reading A: the default 07:00–08:00 hour has s_B(7) = 0, no customer at all, so its pin would test nothing).",
+    "places": {
+      "g-park": 40,
+      "g-dining": 6,
+      "g-cafe": 4
+    },
+    "places_why": "Pocket Park has no target → the plan/places.ts lattice at place_m2 4: n = max(1, ⌊160 ÷ 4⌋) = 40 places (16 × 10 m rectangle, inset 0.6 m holds 40 lattice points). Dining: its 6 source seat targets. Café: its 4 source seat targets.",
+    "lambda_open_space": {
+      "per_hour": {
+        "7": 0,
+        "8": 2,
+        "9": 4,
+        "10": 10,
+        "11": 10,
+        "12": 14,
+        "13": 14,
+        "14": 14,
+        "15": 14,
+        "16": 16,
+        "17": 14,
+        "18": 10
+      },
+      "per_day": 122,
+      "high_per_hour": {
+        "7": 0,
+        "8": 40,
+        "9": 80,
+        "10": 200,
+        "11": 200,
+        "12": 280,
+        "13": 280,
+        "14": 280,
+        "15": 280,
+        "16": 320,
+        "17": 280,
+        "18": 200
+      },
+      "high_per_day": 2440
+    },
+    "lambda_open_space_why": "λ_o(h) = arrivals_per_m2_h × A × s_C(h) ÷ max_k s_C(k) (W7) = 0.1 × 160 × s_C(h) ÷ 0.8 = 20 s_C(h); NECB C weekday hours 7..18 = 0, .1, .2, .5, .5, .7, .7, .7, .7, .8, .7, .5 → 0, 2, 4, 10, 10, 14, 14, 14, 14, 16, 14, 10; Σ 122 per day (WB16 check: 165 m² Snowdon park → 16.5 at 16:00). High: × 20.",
+    "lambda_cafe": {
+      "per_hour": {
+        "7": 0,
+        "8": 0,
+        "9": 2.666667,
+        "10": 5.333333,
+        "11": 13.333333,
+        "12": 24,
+        "13": 21.333333,
+        "14": 13.333333,
+        "15": 5.333333,
+        "16": 5.333333,
+        "17": 8,
+        "18": 16
+      },
+      "per_day": 114.666665,
+      "low_per_day": 9.555554
+    },
+    "lambda_cafe_why": "W5 café λ(h) = 0.3 × 80 × s_B(h) ÷ max s_B (0.9); NECB B hours 7..18 = 0, 0, .1, .2, .5, .9, .8, .5, .2, .2, .3, .6 (Σ 4.3) → Σ 114.667 per day; low config (0.025) Σ 9.556 per day.",
+    "seeds": {
+      "open_space": [
+        1,
+        600
+      ],
+      "open_space_why": "Per clock hour ± 10 % needs the smallest non-zero hour (08:00, λ_o 2 per day) to reach ≥ 1000 expected: 600 seeds → 1200 (σ = √1200 = 34.6 = 2.9 %, so 10 % ≈ 3.5 σ); 07:00 has s_C = 0 → exactly 0. People stopping over these seeds: 122 × 600 = 73,200 ≥ 1000. Generation only.",
+      "high": [
+        1,
+        30
+      ],
+      "high_why": "High config per clock hour, counting generated + generation-time turned-away: 08:00 λ 40 × 30 = 1200 expected (σ 2.9 %).",
+      "low": [
+        1,
+        1500
+      ],
+      "low_why": "Low config, generation only. Expected dine-in customers 9.556 × 0.35 × 1500 = 5017 (pre-amendment generation: 4996; σ of a 0.5 share = 0.5 ÷ √4996 = 0.0071, so ± 0.03 ≈ 4.2 σ); takeaway customers 9.556 × 0.65 × 1500 = 9317 (observed 9328; σ of a 0.3 share = √(0.21 ÷ 9328) = 0.0047, ± 0.03 ≈ 6.3 σ)."
+    },
+    "low_no_collision": {
+      "max_prior_holds": 3,
+      "seats_min_side": 4
+    },
+    "low_no_collision_why": "A seat hold can only collide if, when a dine-in customer is placed, ≥ 4 earlier-drawn dine-in holds (dwell 60 + 120 s) are still running (the smaller side has 4 seats). Bound used (hand, order-free): for each dine-in customer c, the number of other dine-in customers d of the same seed with clock hour(d) ≤ hour(c) (drawn before or in the same hour) and arrive_s(d) + 180 > arrive_s(c). Over seeds 1–1500 of the low config its maximum is 3 < 4 (computed from the pre-amendment generation: arrival times and the takeaway / dine-in kind are \"pub:\" draws, unchanged by W6), so neither side is ever full and every side draw is honoured; the test recomputes the bound.",
+    "dining_exit": "E-park",
+    "dining_exit_why": "Nearest public street entrance from the dining room (W6): via d-park-dining (14.75, 10) to d-park-street (22.75, 10) = 8.0 m; to d-cafe-street via d-cafe-park (10, 6.25) and (0, 3.25): 5.6 + 10.4 = 16.1 m.",
+    "open_space_entrance": "E-park",
+    "open_space_entrance_why": "The park's own street entrances (kind street, door joins the park to outside): d-park-street → E-park only (E-cafe joins the café).",
+    "takeaway_sit_share": 0.3,
+    "outdoor_seat_share": 0.5,
+    "dwell_s": 600,
+    "not_used": {
+      "g-plaza": "no street door",
+      "l2-courtyard": "not on a grade level"
+    },
+    "keyframe_version": 7,
+    "pins": {
+      "config_hash_public_empty": "52bb4fab9491daec5c32376e6034f5feafc3175613d59eaf1589aa2d3c764532",
+      "population_hash_unlinked_seed1": "577d6f1c81010acaa60c9c9998f2cb74069030b552714ea2ac409dea0a0a3774",
+      "pin_run_frames_sha256": "7169ddeb9e33d10722809c6d367d070cb856feccdca52e070594f8b1873b07fc",
+      "pin_run_events_sha256": "fbafdf245ca5be34a49fdc37bfa9865022775a671f78f7f7bc84f0fd0c76370f",
+      "mixed_small_population_hash_seed1": "9b4d1c81b0bd434297bf04c7debbe27339f04df6558ea772f44a9e3bd411f409",
+      "why": "Pre-amendment build (phase-1 73c63f7 src). configHash(resolveConfig({ public: {} })); populationHash of public-space.json with configs.unlinked at seed 1; SHA-256 of frames (log bytes) and JSON events of configs.pin_run (26 actors, 23 dwells); populationHash of mixed-small.json configs.base at seed 1 (reading A of \"the public.customers_match_rates pins hold\": that line has hand values, not pins; this pin records that `public: {}` still generates the same W5 population there)."
+    }
+  }
+}
