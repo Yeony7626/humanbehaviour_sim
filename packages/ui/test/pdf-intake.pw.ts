@@ -227,14 +227,14 @@ test('a reviewed PDF becomes a saved, runnable single-plan review and reloads as
   await page.getByRole('checkbox', { name: 'I checked the scale, rooms, access and any imported furniture footprints and heights.' }).check();
   await page.getByRole('button', { name: 'Open my plan in the studio' }).click();
   await expect(page).toHaveURL(/scene=import-/);
-  expect(new URL(page.url()).searchParams.get('panel')).toBe('diagnosis');
+  expect(new URL(page.url()).searchParams.get('panel')).toBe('plan');
   await expect.poll(() => page.evaluate(() => (window as any).__set?.rawPlan?.rooms?.map((r: any) => r.label)), { timeout: 30_000 }).toEqual(['Lobby', 'Office']);
   await expect.poll(() => page.evaluate(() => (window as any).__set?.state.phase), { timeout: 90_000 }).toBe('done');
   const importedScene = new URL(page.url()).searchParams.get('scene');
   await page.reload();
   await expect.poll(() => page.evaluate(() => (window as any).__set?.rawPlan?.rooms?.map((r: any) => r.label)), { timeout: 30_000 }).toEqual(['Lobby', 'Office']);
   expect(new URL(page.url()).searchParams.get('scene')).toBe(importedScene);
-  expect(new URL(page.url()).searchParams.get('panel')).toBe('diagnosis');
+  expect(new URL(page.url()).searchParams.get('panel')).toBe('plan');
 });
 
 const roomOutlines = (page: Page) => page.locator('.traced-room').evaluateAll(nodes => nodes.map(node =>

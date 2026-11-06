@@ -14,7 +14,25 @@ import { positiveQuantile } from '../../layers/grid';
 export type FlowWindow = 'peak' | 'day';
 
 export interface FlowLevelView { id: string; x0: number; y0: number; cols: number; rows: number; cell: number; /** [cell][sector] people. */ counts: ArrayLike<number>; /** [cell][sector][2] heading sums. */ dir: Float32Array; /** [cell][sector][2] point sums and [cell][sector] pass totals (whole run, all seeds). */ pos: Float32Array; tot: Float32Array }
-export interface DoorFlow { ab: Stat; ba: Stat }
+export interface DoorFlow {
+  ab: Stat; ba: Stat;
+  /** Both directions, from per-seed sums so its range is exact (owner 2026-11-03, the plain door callout). */
+  all?: Stat;
+  /** Waits of at least `DOOR_WAIT_S` at the door in the window: people per seed, and the longest wait of any seed [s]. */
+  wait?: { n: Stat; longest: number };
+}
+/** A door-token hold shorter than this is not waiting (ARCH540 A holds stay under 1 s). */
+export const DOOR_WAIT_S = 1;
+/** Waits at least `DOOR_WAIT_S` long that started in [t0, t1), per queue id (doors are the ids the caller keeps). */
+export function doorWaits(events: readonly EventRecord[], t0: number, t1: number): Map<string, { n: number; longest: number }> {
+  const m = new Map<string, { n: number; longest: number }>();
+  for (const e of events) {
+    if (e.kind !== 'queue' || e.t_join < t0 || e.t_join >= t1 || e.t_served - e.t_join < DOOR_WAIT_S) continue;
+    const w = m.get(e.queue) ?? m.set(e.queue, { n: 0, longest: 0 }).get(e.queue)!;
+    w.n++; w.longest = Math.max(w.longest, e.t_served - e.t_join);
+  }
+  return m;
+}
 export interface RibbonView extends Ribbon { stat: Stat; /** Per-seed trips (seed order). */ v: number[] }
 
 export interface FlowView {
@@ -58,10 +76,13 @@ function view(plan: Plan, runs: readonly FlowRun[], seeds: number[], idx: Ribbon
   const m0 = runs[0].movement, [b0, b1] = binsOf(m0, t0, t1);
   const levels = levelViews(runs, b0, b1);
   // Doors: per seed counts in the same window (records at t ∈ [t0, t1)).
-  const per = runs.map((r) => doorFlows(r.events, t0, t1));
+  const per = runs.map((r) => doorFlows(r.events, t0, t1)), waits = runs.map((r) => doorWaits(r.events, t0, t1));
   const ids = new Set(per.flatMap((m) => [...m.keys()]));
   const doors = new Map<string, DoorFlow>();
-  for (const id of ids) doors.set(id, { ab: statOf(per.map((m) => m.get(id)?.ab ?? 0)), ba: statOf(per.map((m) => m.get(id)?.ba ?? 0)) });
+  for (const id of ids) {
+    const ab = per.map((m) => m.get(id)?.ab ?? 0), ba = per.map((m) => m.get(id)?.ba ?? 0), w = waits.map((m) => m.get(id));
+    doors.set(id, { ab: statOf(ab), ba: statOf(ba), all: statOf(ab.map((x, i) => x + ba[i])), wait: { n: statOf(w.map((x) => x?.n ?? 0)), longest: Math.max(0, ...w.map((x) => x?.longest ?? 0)) } });
+  }
   // Ribbons: union of keys over seeds, 0 where a seed has none.
   const rs = runs.map((r, i) => ribbons(plan, r.movement, t0, t1, idx[i]));
   const byKey = new Map<string, { r: Ribbon; v: number[] }>();
@@ -101,6 +122,7 @@ export class ClockFlow {
   readonly bin_s: number; readonly seed: number;
   private prefix: Float32Array[]; private per: number[];
   private doorEv: { t: number; door: string; dir: 'ab' | 'ba' }[];
+  private waitEv: { t: number; door: string; s: number }[];
   private trips: { t: number; k: number }[];
   private idx: RibbonIndex;
   readonly full: FlowView;
@@ -119,6 +141,7 @@ export class ClockFlow {
       return out;
     });
     this.doorEv = run.events.filter((e): e is Extract<EventRecord, { kind: 'door_crossing' }> => e.kind === 'door_crossing').map((e) => ({ t: e.t, door: e.door, dir: e.dir })).sort((a, b) => a.t - b.t);
+    this.waitEv = run.events.filter((e): e is Extract<EventRecord, { kind: 'queue' }> => e.kind === 'queue' && e.t_served - e.t_join >= DOOR_WAIT_S).map((e) => ({ t: e.t_join, door: e.queue, s: e.t_served - e.t_join })).sort((a, b) => a.t - b.t);
     this.idx = ribbonIndex(plan, m);
     this.trips = [];
     for (let i = 0; i < m.trips.n; i++) if (this.idx.tripKey[i] >= 0) this.trips.push({ t: m.trips.t0[i], k: this.idx.tripKey[i] });
@@ -141,7 +164,9 @@ export class ClockFlow {
     const levels = this.full.levels.map((L, li) => ({ ...L, counts: this.prefix[li].subarray(b * this.per[li], (b + 1) * this.per[li]) }));
     const doors = new Map<string, DoorFlow>(), raw = new Map<string, { ab: number; ba: number }>();
     for (const e of this.doorEv) { if (e.t >= t) break; const d = raw.get(e.door) ?? raw.set(e.door, { ab: 0, ba: 0 }).get(e.door)!; d[e.dir]++; }
-    for (const [k, d] of raw) doors.set(k, { ab: stat1(d.ab), ba: stat1(d.ba) });
+    const waited = new Map<string, { n: number; longest: number }>();
+    for (const e of this.waitEv) { if (e.t >= t) break; const w = waited.get(e.door) ?? waited.set(e.door, { n: 0, longest: 0 }).get(e.door)!; w.n++; w.longest = Math.max(w.longest, e.s); }
+    for (const [k, d] of raw) { const w = waited.get(k); doors.set(k, { ab: stat1(d.ab), ba: stat1(d.ba), all: stat1(d.ab + d.ba), wait: { n: stat1(w?.n ?? 0), longest: w?.longest ?? 0 } }); }
     const n = new Float64Array(this.idx.ribbons.length);
     for (const x of this.trips) { if (x.t >= t) break; n[x.k]++; }
     const rbs = this.idx.ribbons.map((r, k) => ({ ...r, trips: n[k], stat: stat1(n[k]), v: [n[k]] })).filter((r) => r.trips > 0);

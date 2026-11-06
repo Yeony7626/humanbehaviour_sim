@@ -3,6 +3,7 @@
 import { QUESTIONS, type Question } from './design/model';
 
 export const VIEW_ANSWERS = {
+  plan: 'how the plan is used through one simulated day: where people go, stay and look, one soft layer at a time; click a room for its day. Nothing is graded.',
   review: 'what to decide about this plan: the recommendation first (against its partner plan when there is one), the problems ranked by people affected × time lost a day, each with a benchmark and design moves to test, and what already works.',
   diagnosis: 'what to decide about this plan: the recommendation first (against its partner plan when there is one), the problems ranked by people affected × time lost a day, each with a benchmark and design moves to test, and what already works.',
   ab: 'which of two plans works better for the same people on the same days, question by question, and where on the floor the difference comes from.',
@@ -15,7 +16,7 @@ export const VIEW_ANSWERS = {
 } as const;
 
 /** The line for a design-review tab: a question tab answers its question. */
-export function viewAnswer(view: Question | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whatif'): string {
+export function viewAnswer(view: Question | 'plan' | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whatif'): string {
   if (typeof view === 'number') return `Details, metric table ${view}: ${QUESTIONS[view].ask} The numbers behind the Plan diagnosis, drawn on the plan (${QUESTIONS[view].lever}).`;
   return VIEW_ANSWERS[view];
 }

@@ -133,10 +133,12 @@ describe('R4-FIX5 A|B flow accuracy', () => {
     const k = 100 / 263, scaled = scaleView(v, k);
     const raw = (ab: number, ba: number) => [g.namedIsB ? st(ab) : st(ba), g.namedIsB ? st(ba) : st(ab)] as const;
     const [i0, o0] = raw(60, 40), sd = scaled.doors.get(g.id)!, [i1, o1] = g.namedIsB ? [sd.ab, sd.ba] : [sd.ba, sd.ab];
-    const total = calloutLines(g, v, i0, o0), per = calloutLines(g, scaled, i1, o1, { k, label: ' per 100 arrived' });
-    const rate = (ls: string[]) => ls.find((l) => l.endsWith('people/min per metre of door')); // R5-FIX9 plain words
+    // The rate sits in the popover since the plain callouts (owner 2026-11-03); the callout's count keeps the norm label.
+    const total = doorLines(g, v, i0, o0), per = doorLines(g, scaled, i1, o1, { k, label: ' per 100 arrived' });
+    const rate = (ls: string[]) => ls.find((l) => l.includes('people/min per metre of door')); // R5-FIX9 plain words
+    expect(rate(per)).toBeDefined();
     expect(rate(per)).toBe(rate(total)); // a physical door capacity, never per 100
-    expect(per.some((l) => l.includes('/h per 100 arrived'))).toBe(true);
+    expect(calloutLines(g, scaled, i1, o1, { k, label: ' per 100 arrived' }).some((l) => l.includes('an hour per 100 arrived'))).toBe(true);
     expect(doorLines(g, scaled, i1, o1, { k, label: ' per 100 arrived' }).join(' ')).toContain('crossings/h per 100 arrived');
   });
 });
