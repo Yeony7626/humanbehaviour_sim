@@ -5,7 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from 'thr
 import type { Pt } from '@behavior-sim/sim-core';
 import { CEILING_M, SLAB_T_M, WALL_T_M, type LevelModel } from './model';
 
-export type MeshKey = 'slab' | 'wall' | 'glass' | 'furniture' | 'structure' | 'core';
+export type MeshKey = 'slab' | 'wall' | 'glass' | 'furniture' | 'structure' | 'core' | 'context';
 
 class Acc {
   pos: number[] = []; nrm: number[] = [];
@@ -48,8 +48,13 @@ class Acc {
 
 /** One geometry per material that has content (≤ 6 per level). */
 export function buildLevelMeshes(m: LevelModel): { key: MeshKey; geometry: BufferGeometry }[] {
-  const acc: Record<MeshKey, Acc> = { slab: new Acc(), wall: new Acc(), glass: new Acc(), furniture: new Acc(), structure: new Acc(), core: new Acc() };
+  const acc: Record<MeshKey, Acc> = { slab: new Acc(), wall: new Acc(), glass: new Acc(), furniture: new Acc(), structure: new Acc(), core: new Acc(), context: new Acc() };
   for (const r of m.rooms) acc.slab.prism(r.polygon, -SLAB_T_M, -0.01);
+  // Residential (not simulated), spec §11.8 W11: slab under the hatched drape and light grey walls on the outlines.
+  for (const r of m.context ?? []) {
+    acc.slab.prism(r.polygon, -SLAB_T_M, -0.01);
+    r.polygon.forEach((a, k) => acc.context.wall(a, r.polygon[(k + 1) % r.polygon.length], WALL_T_M, 0, CEILING_M));
+  }
   for (const w of m.walls) (w.glass ? acc.glass : acc.wall).wall(w.a, w.b, w.glass ? WALL_T_M / 2 : WALL_T_M, 0, w.top ?? CEILING_M);
   for (const f of m.furniture) {
     const target=f.kind === 'glass' ? acc.glass : f.kind === 'structure' ? acc.structure : acc.furniture;
@@ -73,7 +78,7 @@ export function buildLevelMeshes(m: LevelModel): { key: MeshKey; geometry: Buffe
 export function floorGeometry(m: LevelModel, box: { x0: number; y0: number; x1: number; y1: number }): BufferGeometry | null {
   const pos: number[] = [], uv: number[] = [], nrm: number[] = [];
   const W = box.x1 - box.x0 || 1, H = box.y1 - box.y0 || 1;
-  for (const r of m.rooms) {
+  for (const r of [...m.rooms, ...(m.context ?? [])]) {
     let p = r.polygon;
     if (p.length < 3) continue;
     if (ShapeUtils.isClockWise(p.map(([x, y]) => new Vector2(x, y)))) p = [...p].reverse();

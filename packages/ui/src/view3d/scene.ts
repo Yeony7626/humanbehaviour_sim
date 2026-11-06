@@ -28,6 +28,8 @@ function materials(): Record<MeshKey, Material> {
       furniture: new MeshLambertMaterial({ color: 0xe5dfd1 }),
     structure: new MeshLambertMaterial({ color: 0x8a877f }),
     core: new MeshLambertMaterial({ color: 0x7d7a72, transparent: true, opacity: 0.5, depthWrite: false }),
+    // Residential (not simulated), spec §11.8 W11 / WB42: light grey walls, no people.
+    context: new MeshLambertMaterial({ color: 0xdcdad3, transparent: true, opacity: 0.6, depthWrite: false }),
   };
 }
 
@@ -105,7 +107,7 @@ export class Plan3D {
       for (const { key, geometry } of buildLevelMeshes(model)) {
         const mesh = new Mesh(geometry, this.mats[key]); mesh.name = `${model.id}:${key}`;
         group.add(mesh); this.disposables.push(geometry);
-        if (key === 'wall' || key === 'glass' || key === 'core') tall.push(mesh);
+        if (key === 'wall' || key === 'glass' || key === 'core' || key === 'context') tall.push(mesh);
         if (key === 'wall' || key === 'core' || key === 'furniture' || key === 'structure' || key === 'glass') {
           const eg = new EdgesGeometry(geometry, 30);
           const lines = new LineSegments(eg, key === 'furniture' || key === 'glass' ? this.furnEdge : edgeMat); lines.renderOrder = 1;

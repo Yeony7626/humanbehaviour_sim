@@ -4,6 +4,7 @@
 // plays the run; worker re-simulation after a seek (§3.2) re-sends events and snapshots, which are ignored here.
 import { loadPlan, resolveConfig, type CountLineOutput, type EventRecord, type FromWorker, type LevelMeta, type MovementRecord, type PartialRunConfig, type Plan, type RunConfig, type RunRecord, type TrajectoryStore } from '@behavior-sim/sim-core';
 import { createClient, type Client, type ClientPort } from '../worker/workerClient';
+import { registerContext } from '../view/residentialContext';
 import { createReplay, type Replay } from '../replay/Replay';
 
 export type ReadyMsg = Extract<FromWorker, { type: 'ready' }>;
@@ -102,6 +103,7 @@ export class RunSession {
     const plan = loadPlan(rawPlan);
     if (Array.isArray(plan)) { this.set({ phase: 'error', message: plan.map((e) => `${e.code} ${e.message}`).join('; ') }); throw new Error(this.state.message); }
     this.plan = plan as Plan; this.rawPlan = rawPlan; this.config = config; this.resolved = resolveConfig(config);
+    registerContext(rawPlan); // spec §11.8 W11: residential context drawn in every view (drawing only)
     this.events = []; this.snapshots = []; this.acc = []; this.series = []; this.record = null; this.lastSeries = -Infinity; this.movement = null; this.trajectories = null; this.countLines = null;
     this.set({ phase: 'running', message: 'loading plan…', t_s: 0 });
     try {

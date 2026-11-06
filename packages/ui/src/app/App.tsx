@@ -29,6 +29,7 @@ import { Timeline } from '../replay/Timeline';
 import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, type Legend, type PlanRenderer } from '../view/PlanRenderer';
 import { PlanView, type Focus } from '../view/PlanView';
 import { floorGroups, floorIndexOf, floorPlan } from '../view/floors';
+import { isContextLevel } from '../view/residentialContext';
 import { ENCOUNTER_STYLE, LOS_COLOUR, RAMPS, STATE_GROUPS } from '../view/theme';
 import { fmt, hhmm } from '../charts/core';
 import { PLANS, SCENES, addImportedScene, sceneNameParts } from './scenes';
@@ -863,7 +864,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
               {floors.length > 1 && (
                 <div className="seg small" aria-label="level">
                   <button aria-pressed={levelSel === 'all'} className={levelSel === 'all' ? 'on' : ''} onClick={() => setLevelSel('all')}>all levels</button>
-                  {floors.map((f, i) => <button key={f.members[0]} aria-pressed={levelSel === i} className={levelSel === i ? 'on' : ''} title={f.members.length > 1 ? `${f.members.length} split levels drawn as one floor` : undefined} onClick={() => setLevelSel(i)}>{f.name}</button>)}
+                  {floors.map((f, i) => plan && f.members.every((m) => isContextLevel(plan, m)) ? null : <button key={f.members[0]} aria-pressed={levelSel === i} className={levelSel === i ? 'on' : ''} title={f.members.length > 1 ? `${f.members.length} split levels drawn as one floor` : undefined} onClick={() => setLevelSel(i)}>{f.name}</button>)}
                 </div>
               )}
               {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />show people at {Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (Replay clock)</label>}

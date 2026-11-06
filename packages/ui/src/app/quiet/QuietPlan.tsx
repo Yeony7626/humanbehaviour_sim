@@ -19,6 +19,7 @@ import { howLong, quietDay, roomAt, stayLevels, type RoomDay } from './derive';
 import { gazeTop, paintNames, paintOutline, paintQuietPlan } from './draw';
 import { pencilNotes, type Note } from './notes';
 import { indexLog, modelNotes, roster, walkedBy, type StoryCtx } from './stories';
+import { contextNoteOfPlan, isContextLevel } from '../../view/residentialContext';
 import './quiet.css';
 
 export type QuietLayer = 'off' | 'go' | 'stay' | 'eyes';
@@ -173,13 +174,14 @@ export function QuietPlan(p: QuietPlanProps) {
       <div className="qbar">
         <b>{p.title}</b>
         {floors.length > 1
-          ? <span className="qlevels" role="group" aria-label="floor">{floors.map((f, i) => <button key={f.level} className={i === li ? 'on' : ''} aria-pressed={i === li} title={f.members.length > 1 ? `${f.members.length} split levels drawn together; simulated as separate levels` : undefined} onClick={() => { setLi(i); setSel(null); }}>{f.name}</button>)}</span>
+          ? <span className="qlevels" role="group" aria-label="floor">{floors.map((f, i) => f.members.every((m) => isContextLevel(plan, m)) ? null : <button key={f.level} className={i === li ? 'on' : ''} aria-pressed={i === li} title={f.members.length > 1 ? `${f.members.length} split levels drawn together; simulated as separate levels` : undefined} onClick={() => { setLi(i); setSel(null); }}>{f.name}</button>)}</span>
           : <span>{levelName(0)}</span>}
         <span className="sp" />
         <span className="chip" data-testid="quiet-day">{day} · {facts ? `${facts.came} people · ${facts.atDesks} at desks` : `simulating the day · ${Math.round((100 * session.state.t_s) / duration)} %`}</span>
         <button className="chip" disabled={!facts} onClick={() => setStory({})} title="follow one person's day, written from the log">+ person</button>
         {p.partner && p.onCompare && <button className="link" onClick={p.onCompare}>compare with {p.partner}</button>}
       </div>
+      {contextNoteOfPlan(plan) && <p className="qnote" data-testid="context-note">{contextNoteOfPlan(plan)}</p>}
       <div className="qstage" ref={box}>
         <canvas ref={cv} style={{ width: size.w, height: size.h }} onClick={click} onMouseMove={(e) => setHover(roomHit(...local(e)))} onMouseLeave={() => setHover(null)}
           className={hover ? 'over' : ''} role="img" aria-label={`Plan of ${levelName(li)}: ${LAYERS.find((l) => l.id === layer)!.label.toLowerCase()}; click a room for its day`} />

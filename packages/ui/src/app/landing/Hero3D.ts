@@ -37,7 +37,7 @@ export function createHero3D(canvas: HTMLCanvasElement, plan: Plan, raw: unknown
     slab: new THREE.MeshLambertMaterial({ color: 0xffffff }), wall: new THREE.MeshLambertMaterial({ color: 0xe9ebe5 }),
     glass: new THREE.MeshLambertMaterial({ color: 0xcadbd8, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide }),
     furniture: new THREE.MeshLambertMaterial({ color: 0xd6d9ce }), structure: new THREE.MeshLambertMaterial({ color: 0xb8bdb1 }),
-    core: new THREE.MeshLambertMaterial({ color: 0xc5c9bf }),
+    core: new THREE.MeshLambertMaterial({ color: 0xc5c9bf }), context: new THREE.MeshLambertMaterial({ color: 0xdcdad3 }),
   };
   const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x858e80, transparent: true, opacity: .45 });
   const geometries: THREE.BufferGeometry[] = [];

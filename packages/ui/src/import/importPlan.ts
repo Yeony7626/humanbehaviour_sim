@@ -4,6 +4,7 @@
 // On success the plan opens with `rawPlan` = the parsed file (the stated file, the what-if substrate) and its `plan.hash`;
 // loader warnings are returned and do not block. "Export plan.json" writes the stated file as canonical JSON (§2.6).
 import { canonicalJson, hashOf, loadPlan, type LoaderError, type Plan } from '@behavior-sim/sim-core';
+import { registerContext } from '../view/residentialContext';
 
 export interface OpenPlan { plan: Plan; rawPlan: unknown; hash: string }
 export interface ImportError { code: string; path: string; message: string; line?: number; column?: number }
@@ -100,6 +101,7 @@ export function importPlanText(text: string): ImportResult {
   const r = loadPlan(structuredClone(parsed));
   if (Array.isArray(r)) return { ok: false, errors: (r as LoaderError[]).map((e) => ({ code: e.code, path: errorPath(e), message: e.message })) };
   const plan = r as Plan;
+  registerContext(parsed); // spec §11.8 W11: the views draw the plan's residential context (drawing only)
   return { ok: true, plan, rawPlan: parsed, hash: hashOf(plan), warnings: [...plan.warnings] };
 }
 

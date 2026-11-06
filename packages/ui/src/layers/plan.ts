@@ -5,6 +5,7 @@ import { toScreen, type View } from '../view/transform';
 import { roomLabel } from '../app/names';
 import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
 import { liftShaft } from '../drawing/liftShaft';
+import { drawContext } from '../view/residentialContext';
 
 export interface PlanLayerOpts {
   labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number;
@@ -117,6 +118,8 @@ export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, lev
     ctx.fillStyle = r.is_circulation ? (o.conventions ? PLAN.corridorLight : PLAN.circulation) : PLAN.room;
     ctx.fill();
   }
+  // Residential (not simulated), spec §11.8 W11 / WB42: the one hatch standard in every view that draws the plan.
+  drawContext(ctx, v, plan, levelId);
   if (!o.conventions) return;
   // Core poché (R4-FIX8a): stair rooms at ≈ 35 % of the wall ink, with treads every 0.28 m across the shorter side.
   for (const r of rooms.filter((x) => CORE_TAGS.has(x.tag))) {

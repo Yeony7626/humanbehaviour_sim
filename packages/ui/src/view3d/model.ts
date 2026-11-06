@@ -5,6 +5,7 @@
 import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
 import { liftShaft } from '../drawing/liftShaft';
+import { contextOfPlan, contextRoomsOf } from '../view/residentialContext';
 
 /** Owner-confirmed heights (decisions row "ARCH540 3D model: furniture as blocks and heights"; browser use = A). */
 export const CEILING_M = 2.75;
@@ -30,6 +31,9 @@ export interface LevelModel {
   cores: Prism[];
   chairs: Pt[];
   bbox: { x0: number; y0: number; x1: number; y1: number };
+  /** Residential (not simulated), spec §11.8 W11: context room outlines of this level (hatched floor via the drape, light
+   *  grey walls, no people). Present only when the level has any. */
+  context?: { id: string; polygon: Pt[] }[];
 }
 
 type RawObstacle = { id?: string; label?: string; name?: string; kind?: string; type?: string; height_m?: number; glass?: boolean; level?: string; polygon?: Pt[];
@@ -241,9 +245,11 @@ export function buildLevelModel(plan: Plan, raw: unknown, index: number): LevelM
   // Imported programme estimates locate actors; source footprints provide the furniture.
   const chairs = plan.targets.filter((t) => t.level === lv.id && (t.type === 'desk' || t.type === 'seat') && !/^(?:(pdf|native)-estimated-|revit-approach-)/.test(t.id)).map((t) => t.point);
   const cores = coreBlocks(plan, lv.id, ftf);
-  const pts = rooms.flatMap((r) => r.polygon).concat(cores.flatMap((c) => c.polygon));
+  let context = contextRoomsOf(raw, lv.id);
+  if (!context.length) context = (contextOfPlan(plan)?.rooms ?? []).filter((r) => r.level === lv.id).map((r) => ({ id: r.id, polygon: r.polygon }));
+  const pts = rooms.flatMap((r) => r.polygon).concat(cores.flatMap((c) => c.polygon), context.flatMap((r) => r.polygon));
   const bbox = pts.length
     ? { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) }
     : { x0: 0, y0: 0, x1: 1, y1: 1 };
-  return { id: lv.id, index, name: lv.name ?? lv.id, z, ftf, rooms, walls, furniture, cores, chairs, bbox };
+  return { id: lv.id, index, name: lv.name ?? lv.id, z, ftf, rooms, walls, furniture, cores, chairs, bbox, ...(context.length ? { context } : {}) };
 }
