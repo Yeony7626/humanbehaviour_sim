@@ -296,7 +296,10 @@ public class App : IExternalApplication
                 var offset=Math.Max(.5/.3048,(door.Host is Wall contactWall ? contactWall.Width/2 : 0)+.3/.3048);
                 var points=new[]{center+normal*offset,center-normal*offset};
                 var phase=phases.Last();
-                var activeFloors=sourceFloors.Where(f=>f.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New).ToArray();
+                // Z prefilter (v8 speed-up, same values): FloorTopAt's ray spans centre z ± 0.4 m, so a floor whose bounding box
+                // misses that band (plus 0.01 m) cannot be hit; it is skipped before its geometry is read.
+                var activeFloors=sourceFloors.Where(f=>f.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New)
+                    .Where(f=>f.get_BoundingBox(null) is not BoundingBoxXYZ fb || (fb.Max.Z>=center.Z-.41/.3048 && fb.Min.Z<=center.Z+.41/.3048)).ToArray();
                 floorContacts=points.Select(p=>new{point=XY(p),topM=FloorTopAt(doc,activeFloors,p)}).ToArray();
             }
             // v8 (W14.1 item 4): sill = level + INSTANCE_SILL_HEIGHT_PARAM; else the lowest z of the wall cutout, then of the
