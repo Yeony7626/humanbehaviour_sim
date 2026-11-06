@@ -19,11 +19,21 @@
 // such hour, through the street entrance nearest the counter by a staff route. They stand at the room's source counter (else a
 // place of the room, `W_PUBLIC_NO_COUNTER`), with one 60 s back-of-house visit every 1800 s only when a source back-of-house
 // target is reachable both ways (else `W_PUBLIC_NO_BACKROOM`). No counter, backroom or service point is generated.
-import type { Goal, PublicConfig, RunConfig, ScriptedActor } from '../config';
-import { centroid, dist, type Pt } from '../geom';
+//
+// Public space (§11.8 W6 / W7, owner 2026-11-05; only with the stated keys `public.outdoor_dining` / `public.open_space`):
+//   W6 a café's linked outdoor dining rooms add their source seats to its dine-in seating. Each dine-in customer of such a café
+//      draws one float from "pubout:" + café id: outdoor iff u < outdoor_seat_share; the existing `pick` over that side's free
+//      seats, else the other side, else turned away. No linked pool → no draw (the café's run is exactly W5).
+//   W7 people stopping in a listed open space (role customer, after every W5 actor): λ_o(h) = arrivals_per_m2_h × A × s(h) ÷
+//      max s, K ~ Poisson from "pub:" + room id, per arrival time, entrance (uniform over the room's own street entrances) and
+//      place (uniform over the places free over the hold). A takeaway customer of a linked café draws one float from
+//      "pubsit:" + café id and sits in the open space after the counter when it is < takeaway_sit_share.
+import type { Goal, OpenSpaceConfig, PublicConfig, RunConfig, ScriptedActor } from '../config';
+import { area, centroid, dist, type Pt } from '../geom';
 import type { Entrance, Plan, Room, Target } from '../plan/schema';
 import { roomGroups } from '../plan/access';
 import { placesOf } from '../plan/places';
+import { hexLattice } from '../plan/targets';
 import { isPassable } from '../plan/thresholds';
 import { isPublicRoom } from '../programmes/labels';
 import { hashedStream, type Xoshiro128 } from '../rng';
@@ -133,17 +143,77 @@ function walkLength(plan: Plan, ps: Portal[], entrance: Entrance, room: Room, at
 
 export interface PublicContext { shares: { entrance: Entrance; share: number }[] }
 
+/** One place of a W7 open space: its goal, its point, its posture, and its holds [from, to) at generation. */
+interface SpacePlace { goal: Goal; point: Pt; posture: 'sitting' | 'standing'; holds: [number, number][] }
+const freeOver = (p: SpacePlace, a: number, b: number) => p.holds.every(([x, y]) => y <= a || x >= b);
+
+/**
+ * W7 places of an open space: its source seat targets (sitting), else the §1.2 lattice at `place_m2` (inset 0.6 m, standing),
+ * computed here for listed rooms only and never written to the plan (`placesOf` is unchanged).
+ */
+function openSpacePlaces(plan: Plan, room: Room, place_m2: number): SpacePlace[] {
+  const seats = plan.targets.filter((t) => t.room === room.id && t.type === 'seat' && isSource(t));
+  if (seats.length) return seats.map((t): SpacePlace => ({ goal: { target: t.id }, point: t.point, posture: 'sitting', holds: [] }));
+  const n = Math.max(1, Math.floor(area(room.polygon) / place_m2 + 1e-9));
+  const pts = hexLattice(room.polygon, n);
+  return (pts.length ? pts : [centroid(room.polygon)]).map((q): SpacePlace => {
+    const point: Pt = [q[0], q[1]];
+    return { goal: { level: room.level, point }, point, posture: 'standing', holds: [] };
+  });
+}
+
+/** The listed public-space rooms that pass the generation check (§11.8 W6–W8); the rest log W_PUBLIC_ROOM_IGNORED. */
+function publicSpaceRooms(plan: Plan, pub: PublicConfig, warnings: string[]) {
+  const byId = new Map(plan.rooms.map((r) => [r.id, r]));
+  const isPublicSpace = (id: string) => byId.get(id)?.access === 'public';
+  const cafeOk = (id: string) => { const r = byId.get(id); return !!r && isPublicRoom(r); };
+  const ignored = (id: string, reason: string) => warnings.push(`W_PUBLIC_ROOM_IGNORED rooms/${id}: ${reason}`);
+  const why = (id: string) => (!byId.has(id) ? 'missing from the plan' : 'no stated access "public"');
+  /** café id → its outdoor dining rooms, in `links` then `rooms` order. */
+  const dining = new Map<string, Room[]>();
+  for (const link of pub.outdoor_dining?.links ?? []) {
+    if (!cafeOk(link.cafe)) { for (const id of link.rooms) ignored(id, `café ${link.cafe} is not a public room`); continue; }
+    for (const id of link.rooms) {
+      if (!isPublicSpace(id)) { ignored(id, why(id)); continue; }
+      const list = dining.get(link.cafe) ?? [];
+      if (!list.some((r) => r.id === id)) list.push(byId.get(id)!);
+      dining.set(link.cafe, list);
+    }
+  }
+  const open: { room: Room; cafe?: string }[] = [];
+  for (const x of pub.open_space?.rooms ?? []) {
+    if (!isPublicSpace(x.room)) { ignored(x.room, why(x.room)); continue; }
+    if (x.cafe !== undefined && !cafeOk(x.cafe)) { ignored(x.room, `café ${x.cafe} is not a public room`); continue; }
+    open.push({ room: byId.get(x.room)!, ...(x.cafe !== undefined ? { cafe: x.cafe } : {}) });
+  }
+  return { dining, open };
+}
+
 /** Generate the public population (§11.8 W5); `warnings` receives the generation warnings. */
 export function generatePublic(plan: Plan, config: RunConfig, ctx: PublicContext, warnings: string[]): ScriptedActor[] {
   const pub = config.public;
   if (!pub) return [];
   const rooms = plan.rooms.filter(isPublicRoom), hours = windowHours(config), out: ScriptedActor[] = [];
-  if (!rooms.length) return out;
+  if (!rooms.length && !pub.open_space?.rooms.length) return out;
   const ps = portals(plan);
   const street = ctx.shares.filter((s) => s.entrance.kind === 'street' && s.entrance.door !== undefined);
   const publicOk = (r: Room) => roomGroups(r).includes('public');
   const staffOk = (r: Room) => roomGroups(r).includes('staff');
   const toSim = (clock: number) => clock - config.scenario.window.start_s;
+  // §11.8 W6 / W7: the stated public-space keys (absent → nothing below is drawn and every room runs exactly as W5).
+  const space = publicSpaceRooms(plan, pub, warnings);
+  const os = pub.open_space;
+  const spacePlaces = new Map<string, SpacePlace[]>(os ? space.open.map((x) => [x.room.id, openSpacePlaces(plan, x.room, os.place_m2)]) : []);
+  /** The nearest public street entrance reachable from a room (A, as the W5 departure rule). */
+  const leaveMemo = new Map<string, string | undefined>();
+  const leaveFromRoom = (r: Room): string | undefined => {
+    if (!leaveMemo.has(r.id)) {
+      const at = centroid(r.polygon);
+      const best = street.map((s) => ({ id: s.entrance.id, len: walkLength(plan, ps, s.entrance, r, at, publicOk) })).filter((x) => x.len < Infinity).sort((x, y) => x.len - y.len)[0];
+      leaveMemo.set(r.id, best?.id);
+    }
+    return leaveMemo.get(r.id);
+  };
   for (const room of rooms) {
     const rates = hours.map(({ h, a, b }) => publicRate(room, pub, config, h) * (b - a) / 3600);
     if (!rates.some((x) => x > 0)) continue; // no demand in any hour: no customer and no staff (owner 2026-11-04)
@@ -167,6 +237,13 @@ export function generatePublic(plan: Plan, config: RunConfig, ctx: PublicContext
       const leave = [...reach].sort((x, y) => x.len - y.len)[0].entrance.id; // nearest reachable public street entrance (A)
       const seats = own.filter((t) => t.type === 'seat');
       const seatFree = new Map<string, number>();
+      // W6: the café's outdoor pool = source seats of its linked dining rooms, in `rooms` order, then plan order.
+      const diningRooms = cafe ? space.dining.get(room.id) ?? [] : [];
+      const pool = diningRooms.flatMap((d) => plan.targets.filter((t) => t.room === d.id && t.type === 'seat' && isSource(t)));
+      const outRng = pool.length ? hashedStream(config.run.seed, 'pubout:' + room.id) : undefined;
+      // W7: the open spaces this café's takeaway customers may sit in, in `open_space.rooms` order.
+      const sitIn = cafe && os ? space.open.filter((x) => x.cafe === room.id) : [];
+      const sitRng = sitIn.length ? hashedStream(config.run.seed, 'pubsit:' + room.id) : undefined;
       const drawn: { t: number; actor: ScriptedActor }[] = [];
       hours.forEach(({ a, b }, hi) => {
         const K = poisson(rng, rates[hi]);
@@ -176,10 +253,39 @@ export function generatePublic(plan: Plan, config: RunConfig, ctx: PublicContext
           for (const s of reach) { u -= s.share; if (u < 0) { entrance = s.entrance.id; break; } }
           const pick = rng.float(), kind = rng.float();
           let goal: Goal;
+          let leave_by = leave;
+          const more: Goal[] = [];
           if (!cafe) goal = { ...placeGoal(Math.floor(pick * Math.max(1, places.length))), dwell_s: pub.retail.dwell_s, posture: 'standing' };
           else if (kind < pub.cafe.takeaway_share) {
             goal = counters.length ? { target: counters[Math.floor(pick * counters.length)].id } : placeGoal(Math.floor(pick * Math.max(1, places.length)));
             goal = { ...goal, dwell_s: pub.cafe.takeaway_s, posture: 'standing' };
+            // W7: one "pubsit:" float per linked open space; a place free over the sit hold, held.
+            for (const x of sitIn) {
+              const u = sitRng!.float();
+              if (!(u < os!.takeaway_sit_share)) continue;
+              const a0 = t + pub.cafe.takeaway_s, b0 = a0 + os!.takeaway_sit_s + SEAT_MARGIN_S;
+              const free = (spacePlaces.get(x.room.id) ?? []).filter((q) => freeOver(q, a0, b0));
+              if (!free.length) { warnings.push(`W_PUBLIC_TURNED_AWAY rooms/${x.room.id} t=${a0}: no free place (takeaway customer sitting)`); continue; }
+              // A, coding agent: the place reuses the same float (u ÷ share is uniform on [0, 1) given u < share), so one float is drawn.
+              const q = free[Math.min(free.length - 1, Math.floor((u / os!.takeaway_sit_share) * free.length))];
+              q.holds.push([a0, b0]);
+              more.push({ ...q.goal, dwell_s: os!.takeaway_sit_s, posture: q.posture });
+              leave_by = leaveFromRoom(x.room) ?? leave_by;
+            }
+          } else if (pool.length) {
+            // W6: outdoor iff u < outdoor_seat_share; a side with no seats is skipped (the float is still drawn).
+            const u = outRng!.float();
+            const sides = u < pub.outdoor_dining!.outdoor_seat_share ? [pool, seats] : [seats, pool];
+            let seat: Target | undefined;
+            for (const side of sides) {
+              const free = side.filter((x) => (seatFree.get(x.id) ?? -Infinity) <= t);
+              if (free.length) { seat = free[Math.floor(pick * free.length)]; break; }
+            }
+            if (!seat) { warnings.push(`W_PUBLIC_TURNED_AWAY rooms/${room.id} t=${t}: no free seat (dine-in)`); continue; }
+            seatFree.set(seat.id, t + pub.cafe.dine_in_s + SEAT_MARGIN_S);
+            goal = { target: seat.id, dwell_s: pub.cafe.dine_in_s, posture: 'sitting' };
+            const d = diningRooms.find((r) => r.id === seat!.room);
+            if (d) leave_by = leaveFromRoom(d) ?? leave_by;
           } else if (seats.length) {
             const free = seats.filter((s) => (seatFree.get(s.id) ?? -Infinity) <= t);
             if (!free.length) { warnings.push(`W_PUBLIC_TURNED_AWAY rooms/${room.id} t=${t}: no free seat (dine-in)`); continue; }
@@ -187,7 +293,7 @@ export function generatePublic(plan: Plan, config: RunConfig, ctx: PublicContext
             seatFree.set(seat.id, t + pub.cafe.dine_in_s + SEAT_MARGIN_S);
             goal = { target: seat.id, dwell_s: pub.cafe.dine_in_s, posture: 'sitting' };
           } else goal = { ...placeGoal(Math.floor(pick * Math.max(1, places.length))), dwell_s: pub.cafe.dine_in_s };
-          drawn.push({ t, actor: { role: 'customer', arrive_s: t, entrance, leave_by: leave, agenda: [goal], depart: true, trips: false, access: 'public', impaired: false } });
+          drawn.push({ t, actor: { role: 'customer', arrive_s: t, entrance, leave_by, agenda: [goal, ...more], depart: true, trips: false, access: 'public', impaired: false } });
         }
       });
       // Arrival order within the room (stable on equal times, A); ids follow.
@@ -229,6 +335,48 @@ export function generatePublic(plan: Plan, config: RunConfig, ctx: PublicContext
       agenda.push({ ...post, until_s: leave_s, posture: 'standing' });
       out.push({ role: 'staff', arrive_s, entrance: entrances[0].e.id, anchor: room.id, agenda, depart: true, trips: false, access: 'staff', impaired: false });
     }
+  }
+  // ---- W7 people stopping (after every W5 actor; rooms in open_space.rooms order, arrivals in time order) ----
+  if (os) for (const x of space.open) out.push(...peopleStopping(plan, config, os, x.room, spacePlaces.get(x.room.id) ?? [], hours, ps, warnings));
+  return out;
+}
+
+/** §11.8 W7 people stopping in one open space; holds are made in time order, after the café customers' holds (A). */
+function peopleStopping(plan: Plan, config: RunConfig, os: OpenSpaceConfig, room: Room, places: SpacePlace[], hours: { h: number; a: number; b: number }[], ps: Portal[], warnings: string[]): ScriptedActor[] {
+  let max = 0;
+  for (let k = 0; k < 24; k++) max = Math.max(max, sOf(config, os.schedule, k));
+  const rate = (h: number) => (max > 0 ? (os.arrivals_per_m2_h * room.area_m2 * sOf(config, os.schedule, h)) / max : 0);
+  // The room's own street entrances: kind street, whose door joins the room to `outside`, sorted by id, equal weights (A).
+  const joins = (e: Entrance) => { const d = e.door === undefined ? undefined : plan.doors.find((y) => y.id === e.door); return !!d && d.rooms.includes(room.id) && d.rooms.includes('outside'); };
+  const own = plan.entrances.filter((e) => e.kind === 'street' && joins(e)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (!own.length) { warnings.push(`W_NO_PUBLIC_ENTRANCE rooms/${room.id}: no own street entrance; no people stopping`); return []; }
+  const rng = hashedStream(config.run.seed, 'pub:' + room.id);
+  const toSim = (clock: number) => clock - config.scenario.window.start_s;
+  const drawn: { t: number; entrance: string; u: number }[] = [];
+  for (const { h, a, b } of hours) {
+    const K = poisson(rng, rate(h) * (b - a) / 3600);
+    for (let k = 0; k < K; k++) {
+      const t = toSim(a + rng.float() * (b - a));
+      const entrance = own[Math.min(own.length - 1, Math.floor(rng.float() * own.length))].id;
+      drawn.push({ t, entrance, u: rng.float() });
+    }
+  }
+  drawn.sort((x, y) => x.t - y.t); // time order (stable on equal times, A)
+  const out: ScriptedActor[] = [];
+  const nearest = new Map<SpacePlace, string>();
+  for (const d of drawn) {
+    const b0 = d.t + os.dwell_s + SEAT_MARGIN_S;
+    const free = places.filter((q) => freeOver(q, d.t, b0));
+    if (!free.length) { warnings.push(`W_PUBLIC_TURNED_AWAY rooms/${room.id} t=${d.t}: no free place (open space)`); continue; }
+    const q = free[Math.min(free.length - 1, Math.floor(d.u * free.length))];
+    q.holds.push([d.t, b0]);
+    if (!nearest.has(q)) {
+      // Leave by the own street entrance nearest the place (walking length inside the room; ties by id order).
+      let best = own[0].id, bl = Infinity;
+      for (const e of own) { const l = walkLength(plan, ps, e, room, q.point, () => false); if (l < bl) { bl = l; best = e.id; } }
+      nearest.set(q, best);
+    }
+    out.push({ role: 'customer', arrive_s: d.t, entrance: d.entrance, leave_by: nearest.get(q)!, agenda: [{ ...q.goal, dwell_s: os.dwell_s, posture: q.posture }], depart: true, trips: false, access: 'public', impaired: false });
   }
   return out;
 }

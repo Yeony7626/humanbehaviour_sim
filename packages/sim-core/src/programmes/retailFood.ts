@@ -28,6 +28,16 @@ export const RETAIL_FOOD: ProgrammeEntry = {
       { tag: null, step2_tag: 'other', name: 'public café', synonyms: [{ pattern: `^(caf[eé]|coffee shop|restaurant)${N}$` }],
         role: 'transient', access: 'public', circulation: false, bookable: false, target_type: 'seat',
         density_m2_per_person: asm(10, 'm²/person', undefined, { note: 'NECB dining value, transfer A' }), schedule: 'B', exposure: 'wanted', read_by: ['config'] },
+      // §11.8 W6–W8 (owner 2026-11-05, "POKCET PARK AND OUTDOOR DINING SHOULD HAVE USES. PUBLIC SPACE"): two skeleton spaces with
+      // no synonym, so no label changes meaning in resolveLabel; they are reached only through the stated `public` keys.
+      { tag: null, step2_tag: 'other', name: 'outdoor dining', synonyms: [],
+        role: 'transient', access: 'public', circulation: false, bookable: false, target_type: 'seat',
+        density_m2_per_person: asm(10, 'm²/person', undefined, { note: 'as the public café (A); no repo source for outdoor rates' }),
+        ceiling_m2_per_person: asm(1.5, 'm²/person', undefined, { note: 'outdoor-ceiling, WB21' }), schedule: 'B', exposure: 'wanted', read_by: ['config', 'sim'] },
+      { tag: null, step2_tag: 'other', name: 'public open space', synonyms: [],
+        role: 'transient', access: 'public', circulation: false, bookable: false, target_type: null,
+        density_m2_per_person: asm(4, 'm²/person', undefined, { note: 'open-space-place (A)' }),
+        ceiling_m2_per_person: asm(1.5, 'm²/person', undefined, { note: 'outdoor-ceiling, WB21' }), place_m2: asm(4, 'm²/place'), schedule: 'C', exposure: 'wanted', read_by: ['config', 'sim'] },
     ],
   },
   when: {
@@ -44,6 +54,13 @@ export const RETAIL_FOOD: ProgrammeEntry = {
       { id: 'cafe-arrivals', to: 'public café', timing: 'window', per_m2_h: der(0.3, 'arrivals/m²/h at peak', 'T9 dining density × A turnover k'), read_by: ['config', 'sim'] },
       { id: 'cafe-staff', to: 'public café', timing: 'window', params: { staff: asm(3, 'people', 'RM-19', { read: 's' }) }, read_by: ['config', 'sim'] },
       { id: 'shop-staff', to: 'retail', timing: 'window', params: { m2_per_staff: asm(75, 'm²/staff') }, read_by: ['config', 'sim'] },
+      // §11.8 W6 / W7 (owner 2026-11-05; WB15–WB17, WB21), all A: no repo source exists for outdoor rates (docs/research/ searched).
+      { id: 'outdoor-seat-share', to: 'outdoor dining', timing: 'visit', params: { outdoor_seat_share: asm(0.5, 'share', undefined, { note: 'WB15' }) }, read_by: ['config', 'sim'] },
+      { id: 'open-space-arrivals', to: 'public open space', timing: 'window', params: { arrivals_per_m2_h: asm(0.1, 'arrivals/m²/h at peak', undefined, { note: 'WB16, NECB C shape' }) }, read_by: ['config', 'sim'] },
+      { id: 'open-space-dwell', to: 'public open space', timing: 'visit', params: { dwell_s: asm(600, 's', undefined, { note: 'WB16' }) }, read_by: ['config', 'sim'] },
+      { id: 'open-space-place', to: 'public open space', timing: 'visit', params: { place_m2: asm(4, 'm²/place', undefined, { note: 'WB16' }) }, read_by: ['config', 'sim'] },
+      { id: 'takeaway-sit', to: 'public open space', timing: 'visit', params: { takeaway_sit_share: asm(0.3, 'share', undefined, { note: 'WB17' }), takeaway_sit_s: asm(600, 's', undefined, { note: 'WB17' }) }, read_by: ['config', 'sim'] },
+      { id: 'outdoor-ceiling', to: 'public open space', timing: 'window', params: { ceiling_m2_per_person: asm(1.5, 'm²/person', undefined, { note: 'WB21, review prefill on outdoor dining and open space' }) }, read_by: ['config', 'sim'] },
       { id: 'group-size', to: 'public café', timing: 'visit', params: { mean: asm(2.4, 'people/group', 'RM-18', { read: 's' }) }, read_by: [] },
     ],
   },

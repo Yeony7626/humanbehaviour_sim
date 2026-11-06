@@ -176,6 +176,31 @@ export interface RunConfig {
 export interface PublicConfig {
   cafe: { arrivals_per_m2_h: number; takeaway_share: number; takeaway_s: number; dine_in_s: number; staff: number; schedule: string };
   retail: { m2_per_person: number; k: number; dwell_s: number; m2_per_staff: number; schedule: string };
+  /** §11.8 W6 (owner 2026-11-05): outdoor dining rooms whose source seats serve one café; present only when stated. */
+  outdoor_dining?: OutdoorDiningConfig;
+  /** §11.8 W7 (owner 2026-11-05): public open space (people stopping, café takeaway customers sitting); present only when stated. */
+  open_space?: OpenSpaceConfig;
+}
+
+/** §11.8 W6 `public.outdoor_dining` (room ids refer to the plan). */
+export interface OutdoorDiningConfig { links: { cafe: string; rooms: string[] }[]; outdoor_seat_share: number }
+/** §11.8 W7 `public.open_space` (room ids refer to the plan). */
+export interface OpenSpaceConfig {
+  rooms: { room: string; cafe?: string }[];
+  arrivals_per_m2_h: number; schedule: string; dwell_s: number; place_m2: number; takeaway_sit_share: number; takeaway_sit_s: number;
+}
+
+/** The §11.8 W6 / W7 defaults (retail-food library Vals, all A), without the required room lists. */
+export function publicSpaceDefaults(lib: ProgrammeLibrary = LIBRARY): { outdoor_dining: Omit<OutdoorDiningConfig, 'links'>; open_space: Omit<OpenSpaceConfig, 'rooms'> } {
+  const R = (id: string, k: string) => num(paramOf(lib, 'retail-food', id, k));
+  const space = lib.entries.find((e) => e.id === 'retail-food')?.what_where.spaces.find((s) => s.name === 'public open space');
+  return {
+    outdoor_dining: { outdoor_seat_share: R('outdoor-seat-share', 'outdoor_seat_share') },
+    open_space: {
+      arrivals_per_m2_h: R('open-space-arrivals', 'arrivals_per_m2_h'), schedule: space?.schedule ?? 'C', dwell_s: R('open-space-dwell', 'dwell_s'),
+      place_m2: R('open-space-place', 'place_m2'), takeaway_sit_share: R('takeaway-sit', 'takeaway_sit_share'), takeaway_sit_s: R('takeaway-sit', 'takeaway_sit_s'),
+    },
+  };
 }
 
 /** The §11.8 W5 defaults of the `public` block, read from the retail-food entry of the library (§11.5). */
@@ -284,7 +309,14 @@ export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary =
   const over = base.residential === undefined && (partial as any).residential !== undefined ? (({ residential: _r, ...rest }) => rest)(partial as any) : partial;
   const c = merge(base, over);
   // §11.8 W5: the `public` block only when stated; `{}` gives every default, a stated leaf replaces its default.
-  if (partial.public !== undefined) c.public = merge(publicDefaults(lib), partial.public);
+  if (partial.public !== undefined) {
+    const { outdoor_dining, open_space, ...rest } = partial.public as Deep<PublicConfig> & Record<string, unknown>;
+    c.public = merge(publicDefaults(lib), rest) as PublicConfig;
+    // §11.8 W6 / W7: each key only when the partial states it (the W5 rule one level down; `public: {}` is unchanged).
+    const d = publicSpaceDefaults(lib);
+    if (outdoor_dining !== undefined) c.public.outdoor_dining = merge(d.outdoor_dining, outdoor_dining) as OutdoorDiningConfig;
+    if (open_space !== undefined) c.public.open_space = merge(d.open_space, open_space) as OpenSpaceConfig;
+  }
   if (partial.profiles) c.profiles = partial.profiles as Profile[]; // arrays replace, never merge by index
   // An explicitly empty `intermediate.per_day` silences every trip incl. the café urge (spec §9 "per_day is emptied"); a
   // non-empty one still merges over the defaults (A).
