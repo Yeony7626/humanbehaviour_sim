@@ -267,8 +267,8 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
   };
   const reached = reachFrom(plan.entrances);
   const unreachable = (study ? [] : occupied).filter(room => !reached.has(room.id));
-  // Occupants draw their entrance from every entrance by arrival share (spec §2.3; the generator does not filter by reach),
-  // so an entrance that reaches no occupied room sends its share of offices / homes into W_NO_ROUTE: they leave the run.
+  // Occupants draw only entrances that reach their anchor (spec §11.8 W5); visitors, couriers and reception staff do not,
+  // so a dead-end entrance still loses those to W_NO_ROUTE and usually means a missing door in the source.
   // Reported per entrance (the union above can pass while most entrances are dead ends; Snowdon 2026-11-05: 8 of 10).
   const deadEnds = study || !occupied.length || unreachable.length ? [] : plan.entrances.filter(entrance => { const r = reachFrom([entrance]); return occupied.some(room => !r.has(room.id)); });
   const arrival = { entrances: plan.entrances.length, reaching: plan.entrances.length - deadEnds.length };
@@ -283,7 +283,7 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
   if (noTargets.length) issues.push(`Add destination capacity for ${noTargets.map(room => room.label || room.id).join(', ')}. Occupants need an available desk or home destination.`);
   const warnings = [...sourceWarnings, ...result.warnings];
   if (deadEnds.length) warnings.push(`${deadEnds.length} of ${plan.entrances.length} entrances cannot reach every occupied room: ${tally(deadEnds.map(entranceName))}. ` +
-    'Occupants are spread over all entrances by arrival share, so those who arrive by one of these cannot route there (W_NO_ROUTE) and leave the run; fewer people appear than estimated. ' +
+    'Office workers and residents arrive only by entrances that reach their room (spec §11.8 W5); residential visitors, couriers and office visitors are not filtered and may still fail to route there (W_NO_ROUTE). ' +
     (arrival.reaching ? `Entrances that reach every occupied room: ${tally(plan.entrances.filter(entrance => !deadEnds.includes(entrance)).map(entranceName))}. ` : '') +
     'Check the source for a missing door, stair or ramp (for example between ground blocks).');
   if(study?.venueRoomIds){const excluded=draft.rooms.filter(isPublicStudyRoom).filter(r=>!study.venueRoomIds!.includes(r.id));if(excluded.length)warnings.push('Explicitly excluded from customer/staff demand, retained as source context: '+excluded.map(r=>r.label||r.id).join(', ')+'. Exclusion does not verify a walking surface or a connected whole-floor study.');}
