@@ -197,13 +197,25 @@ def build_snapshot(source, document_id, level_id, building=False):
     for room in sorted(native_rooms, key=lambda r: r['id']):
         try:
             poly = _polygon(room)
-            if any(poly.intersection(p).area > .0001 for p in polys.values()): raise ValueError('Overlapping native rooms')
+            # Shared-edge slivers under the review's 0.001 m² minimum are not overlaps (Snowdon Bandstand R101: 0.0005 m²).
+            if any(poly.intersection(p).area > .001 for p in polys.values()): raise ValueError('Overlapping native rooms')
             polys[room['id']] = poly; room_rows[room['id']] = room
         except (ValueError, TypeError) as error:
             diagnostics.append(diagnostic('UNSUPPORTED_ROOM', 'Room %s withheld: %s' % (room.get('name'), error), [room['id']]))
     if not polys: raise BridgeError('NO_ROOMS', 'No supported Revit room outlines on this level/phase.')
     nested = [rid for rid,p in polys.items() if any(Polygon(p.exterior).intersection(q).area > .0001 and p.intersection(q).area <= .0001 for other,q in polys.items() if other != rid)]
-    for rid in nested:
+    def shaft_section(other):
+        # A lift / stair section based on another level, passing through the outer room's void (Snowdon roof: lift E2 in
+        # the overrun void of Green Roof R100). The void stays a blocking obstacle; the pass-through section is dropped here.
+        row=room_rows[other]
+        return row.get('levelId')!=level['id'] and (programme_from_room(row).get('sourceUse') or {}).get('kind') in ('stair','elevator','elevator-shaft')
+    for rid in list(nested):
+        inner=[o for o,q in polys.items() if o!=rid and Polygon(polys[rid].exterior).intersection(q).area>.0001 and polys[rid].intersection(q).area<=.0001]
+        if inner and all(shaft_section(o) for o in inner):
+            for o in inner: del polys[o]; del room_rows[o]
+            diagnostics.append(diagnostic('PASS_THROUGH_SHAFT_IN_VOID','Lift or stair section passing through the void of '+(room_rows[rid].get('name') or rid)+' is not drawn on this level; the void blocks walking.',inner))
+            nested.remove(rid)
+    for rid in nested:
         diagnostics.append(diagnostic('NESTED_ROOM_UNSUPPORTED', 'Outer room withheld because its void contains another room; simple room polygons cannot represent this nesting safely.', [rid]))
         del polys[rid]
     if not polys: raise BridgeError('NO_ROOMS', 'No supported non-nested Revit rooms on this floor.')
