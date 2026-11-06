@@ -270,32 +270,55 @@ describe('P6 whole-building Snowdon (spec §13 P6 "Whole-building Snowdon")', ()
     expect([by('g-cafe').length, by('g-retail').length], 'hand values').toEqual([M.staff['g-cafe'].count, M.staff['g-retail'].count]);
     const last = s.log.frame(s.log.count - 1), dwells = ofKind(s.events, 'dwell');
     const counters = new Set(plan.targets.filter((t) => t.room === 'g-cafe' && t.type === 'counter' && !t.auto_generated).map((t) => t.id));
+    const wcRooms = new Set(plan.rooms.filter((r) => r.tag === 'wc').map((r) => r.id));
+    /** WC events (§11.8 W12) of actor i in a run. */
+    const wcOf = (x: Sim, i: number) => (ofKind(x.events, 'event') as EventRec[]).filter((e) => e.event_kind === 'wc' && e.participants.includes(i));
     for (const room of PUBLIC_ROOMS) for (const i of by(room)) {
       const a = scriptOf(s, i);
       expect(Math.abs(a.arrive_s - M.staff[room].arrive_sim_s), `${room} staff ${i}: arrives at ${a.arrive_s} vs ${M.staff[room].arrive_sim_s} (${M.staff[room].why})`).toBeLessThanOrEqual(dt + 1e-9);
       expect(slot(last, i).state, `${room} staff ${i}: still present at the window end (leaves 19:30, after it)`).not.toBe(STATE.inactive);
-      const work = dwells.filter((d) => d.actor === i && d.target !== 'kitchen-bench');
+      // Amended 2026-11-06 (§11.8 W12, spec OK proxy for Yeony): every staff dwell outside a `wc` room is at a source counter
+      // target (café) or in its room (shop), or at the back-of-house target.
+      const work = dwells.filter((d) => d.actor === i && d.target !== 'kitchen-bench' && !wcRooms.has(d.room));
       expect(work.length, `${room} staff ${i}: dwells`).toBeGreaterThan(0);
       for (const d of work) {
-        expect(d.room, `${room} staff ${i}: dwells in its room`).toBe(room);
-        if (room === 'g-cafe') expect(counters.has(d.target!), `café staff ${i}: dwell at a source counter target (got ${d.target})`).toBe(true);
+        expect(d.room, `${room} staff ${i}: every dwell outside a wc room is in its room`).toBe(room);
+        if (room === 'g-cafe') expect(counters.has(d.target!), `café staff ${i}: every dwell outside a wc room is at a source counter target (got ${d.target})`).toBe(true);
       }
     }
-    // Back-of-house visits: café staff to the source kitchen target, 60 s every 1800 s ± dt; the shop has no backroom.
+    // Back-of-house visits: café staff to the source kitchen target; the shop has no backroom. Amended 2026-11-06 (§11.8 W12;
+    // proxy wording fix): each visit lasts 60 s ± dt and starts no earlier than its booked agenda `at_s` (every 1800 s); it starts
+    // within dt of that `at_s` unless a WC event of that actor began after the previous visit (or the shift start) and before it.
+    // Reading (A): the k-th recorded visit is the k-th booked one (agenda order); "after the previous visit" = after it ended.
     for (const i of by('g-cafe')) {
       const v = dwells.filter((d) => d.actor === i && d.target === 'kitchen-bench').sort((p, q) => p.t0 - q.t0);
+      const booked = scriptOf(s, i).agenda.filter((g: any) => g.target === 'kitchen-bench').map((g: any) => g.at_s as number);
+      const wcs = wcOf(s, i);
       expect(v.length, `café staff ${i}: back-of-house visits`).toBeGreaterThan(5);
+      expect(v.length, `café staff ${i}: no more visits than booked`).toBeLessThanOrEqual(booked.length);
       for (const d of v) if (d.t1 < s.config.run.duration_s! - dt) expect(Math.abs(d.t1 - d.t0 - 60), `café staff ${i}: visit ${d.t1 - d.t0} s vs 60 s`).toBeLessThanOrEqual(dt + 1e-9);
-      for (let k = 1; k < v.length; k++) expect(Math.abs(v[k].t0 - v[k - 1].t0 - 1800), `café staff ${i}: visit gap ${v[k].t0 - v[k - 1].t0} s vs 1800 s`).toBeLessThanOrEqual(dt + 1e-9);
+      for (let k = 0; k < v.length; k++) {
+        const at = booked[k], after = k > 0 ? v[k - 1].t1 : scriptOf(s, i).arrive_s;
+        expect(v[k].t0, `café staff ${i}: visit ${k} starts no earlier than its booked at_s ${at}`).toBeGreaterThanOrEqual(at - dt - 1e-9);
+        if (v[k].t0 - at > dt + 1e-9) expect(wcs.some((e) => e.t0 > after - 1e-9 && e.t0 < at), `café staff ${i}: visit ${k} starts ${v[k].t0 - at} s after its at_s ${at}: a WC event of the actor began after the previous visit and before it`).toBe(true);
+      }
     }
-    for (const i of by('g-retail')) expect(dwells.filter((d) => d.actor === i && d.room !== 'g-retail').length, `shop staff ${i}: no visit (no backroom)`).toBe(0);
+    for (const i of by('g-retail')) expect(dwells.filter((d) => d.actor === i && d.room !== 'g-retail' && !wcRooms.has(d.room)).length, `shop staff ${i}: no visit (no backroom; dwells in a wc room excluded)`).toBe(0);
     expect(warningsOf(s, 'W_PUBLIC_NO_BACKROOM', 'g-retail').length, 'W_PUBLIC_NO_BACKROOM g-retail').toBe(1);
     expect(warningsOf(s, 'W_PUBLIC_NO_BACKROOM', 'g-cafe').length, 'the café has its staff kitchen').toBe(0);
     // Shop staff departure inside the late window (07:00–22:00): last dwell ends at 21:30 ± dt, then they leave.
     const late = run('late:1', withSeed(M.configs.late, 1)), lroles = rolesOf(late.actors.map((a: any) => a.script), late.plan);
+    // Amended 2026-11-06 (§11.8 W12): the last counter dwell ends at 21:30 ± dt; if a WC event of that actor is running at 21:30,
+    // the actor leaves after it ends, with no counter dwell longer than dt after it.
     for (const i of lroles.staff.filter((k) => scriptOf(late, k).anchor === 'g-retail')) {
-      const end = Math.max(...ofKind(late.events, 'dwell').filter((d) => d.actor === i).map((d) => d.t1));
-      expect(Math.abs(end - M.staff['g-retail'].late_depart_sim_s), `late window: shop staff ${i} leaves its counter at ${end} vs ${M.staff['g-retail'].late_depart_sim_s} (${M.staff['g-retail'].why})`).toBeLessThanOrEqual(dt + 1e-9);
+      const T = M.staff['g-retail'].late_depart_sim_s, counter = ofKind(late.events, 'dwell').filter((d) => d.actor === i && d.room === 'g-retail');
+      const running = wcOf(late, i).find((e) => e.t0 <= T + 1e-9 && e.t1 >= T - 1e-9);
+      if (!running) {
+        const end = Math.max(...counter.map((d) => d.t1));
+        expect(Math.abs(end - T), `late window: shop staff ${i} leaves its counter at ${end} vs ${T} (${M.staff['g-retail'].why})`).toBeLessThanOrEqual(dt + 1e-9);
+      } else {
+        expect(counter.filter((d) => d.t0 >= running.t1 - dt - 1e-9 && d.t1 - d.t0 > dt + 1e-9).map((d) => [d.t0, d.t1]), `late window: shop staff ${i}, a WC event running at 21:30: no counter dwell longer than dt after it ends (${running.t1})`).toEqual([]);
+      }
       expect(slot(late.log.frame(late.log.count - 1), i).state, `late window: shop staff ${i} has left`).toBe(STATE.inactive);
     }
     // The Café 101 shape: the kitchen's access unstated → no visit, one W_PUBLIC_NO_BACKROOM, and nothing generated.
@@ -308,7 +331,8 @@ describe('P6 whole-building Snowdon (spec §13 P6 "Whole-building Snowdon")', ()
     const uroles = rolesOf(u.actors.map((a: any) => a.script), u.plan);
     const cafeStaff = uroles.staff.filter((i) => scriptOf(u, i).anchor === 'g-cafe');
     expect(cafeStaff.length, 'kitchen access unstated: café staff still come').toBe(M.staff['g-cafe'].count);
-    expect(ofKind(u.events, 'dwell').filter((d) => cafeStaff.includes(d.actor) && d.room !== 'g-cafe').length, 'kitchen access unstated: no back-of-house visit').toBe(0);
+    // Amended 2026-11-06 (§11.8 W12): café staff dwells outside g-cafe and outside a wc room = 0.
+    expect(ofKind(u.events, 'dwell').filter((d) => cafeStaff.includes(d.actor) && d.room !== 'g-cafe' && !wcRooms.has(d.room)).length, 'kitchen access unstated: café staff dwells outside g-cafe and outside a wc room').toBe(0);
     const fresh = load(raw);
     expect({ targets: u.plan.targets, rooms: u.plan.rooms, service_points: u.plan.service_points }, 'the run adds no target, room or service point to the loaded plan').toEqual({ targets: fresh.targets, rooms: fresh.rooms, service_points: fresh.service_points });
     const pick = (t: any) => ({ id: t.id, level: t.level, point: t.point, type: t.type, assignment: t.assignment, ...(t.fixture ? { fixture: t.fixture } : {}) });
@@ -328,10 +352,14 @@ describe('P6 whole-building Snowdon (spec §13 P6 "Whole-building Snowdon")', ()
     expect(roles.staff.length, 'public staff present (café 3 + shop 2)').toBe(M.staff['g-cafe'].count + M.staff['g-retail'].count);
     // Every trip is from its own population's activity list.
     const OFFICE_TRIPS = ['meeting', 'wc', 'cafe-kitchen', 'print-aux', 'lunch'];
-    const notOffice = new Set([...roles.residents, ...roles.customers, ...roles.staff]), publicSet = new Set([...roles.customers, ...roles.staff]);
+    // Amended 2026-11-06 (§11.8 W12, spec OK proxy for Yeony): no office trip by a resident or customer; a W5 staff member's
+    // events are `wc` (W12) and `chat` only. Customers make no trips.
+    const notOffice = new Set([...roles.residents, ...roles.customers]), publicSet = new Set([...roles.customers, ...roles.staff]);
+    const staffSet = new Set(roles.staff), customerSet = new Set(roles.customers);
     for (const e of ofKind(s.events, 'event') as EventRec[]) {
-      if (OFFICE_TRIPS.includes(e.event_kind)) expect(e.participants.filter((p) => notOffice.has(p)), `${e.event_kind} ${e.event_id}: no resident, customer or public staff member`).toEqual([]);
-      if (e.event_kind !== 'chat') expect(e.participants.filter((p) => publicSet.has(p)), `${e.event_kind} ${e.event_id}: customers and staff make no trips`).toEqual([]);
+      if (OFFICE_TRIPS.includes(e.event_kind)) expect(e.participants.filter((p) => notOffice.has(p)), `${e.event_kind} ${e.event_id}: no resident or customer`).toEqual([]);
+      if (e.event_kind !== 'wc' && e.event_kind !== 'chat') expect(e.participants.filter((p) => staffSet.has(p)), `${e.event_kind} ${e.event_id}: a W5 staff member's events are wc and chat only`).toEqual([]);
+      if (e.event_kind !== 'chat') expect(e.participants.filter((p) => customerSet.has(p)), `${e.event_kind} ${e.event_id}: customers make no trips`).toEqual([]);
     }
     const resActs = new Set(Object.keys(rc.residential?.activities ?? {}));
     actors.forEach((a, i) => {
@@ -1240,5 +1268,137 @@ describe('P6 Snowdon follow-ups: unusable entrances (spec §13 P6 "Whole-buildin
       const s = runAll(createSim(plan, structuredClone(OP.run_config)));
       expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events)))], `${f}: seed-1, 1 h frames, events`).toEqual([pin.frames_sha256, pin.events_sha256]);
     }
+  });
+});
+
+// ---------- Staff washroom trips (owner 2026-11-06, "yes please"; §11.8 W12; spec OK 2026-11-06, proxy for Yeony) ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Staff washroom trips". Lines here: public.staff_wc_trips,
+// public.staff_wc_untouched. (The clause amendments of building.mixed_population_one_run and public.staff_from_source_only are
+// in those tests above, marked "Amended 2026-11-06".) Gate-author block (test agent, 2026-11-06); appended. Fixture
+// fixtures/whole-building/staff-wc.json (plan.json; hand E[N_i], config, seeds and pre-amendment populationHash pins in `meta`).
+//
+// Readings (A), recorded in the gate-author report:
+//   - A staff WC event = an `event` record with event_kind 'wc' whose participants hold the staff actor; its room is the
+//     record's `space` (a room id). Staff = role 'staff' anchored at g-cafe / g-shop; men's / women's use = sim.actors[i].wc_use.
+//   - "each staff WC visit has one queue record '<room id>/wc' and then a sitting dwell at the stall target": among the actor's
+//     `queue` records, exactly one with queue '<space>/wc' and t_join in [event t0 − dt, event t1]; among its `dwell` records, one in
+//     that room at the room's stall target (meta.stalls), posture sitting, t0 ≥ that queue record's t_join − dt, within the event,
+//     lasting 155 s ± dt (men's use) or 189.1 s ± dt (women's use).
+//   - Run length (gate-author check 3): run.duration_s 46 800 s exceeds the 07:00–19:00 window; every staff member has left by
+//     the run end (asserted), so every staff WC event counts and T_i ends at leave_s.
+//   - "a keyframe taken while a staff member stands in a WC line": the midpoint of a staff `queue` record '<room>/wc' with
+//     t_served − t_join ≥ 2 s in the seed-1 run.
+//   - public.staff_wc_untouched: "every library.* line passes unchanged" and the pins of model_fixes.untouched_unchanged /
+//     run.unusable_entrance_untouched are those tests themselves, run in their own right; here the shared pins are re-checked
+//     (untouchedPinsHold, the open-edge*.json pins, the typical-floor-single run pin of fixtures/programmes/pins.json) and the
+//     mixed-small rate-0 clause is asserted.
+describe('P6 staff washroom trips (spec §13 P6 "Whole-building Snowdon" → "Staff washroom trips", §11.8 W12)', () => {
+  const SW = fx('whole-building/staff-wc.json'), SM = SW.meta;
+  const swCfg = (seed: number) => merge(SM.config, { run: { seed } });
+  const swMemo = new Map<string, Sim>();
+  const swRun = (key: string, json: any, cfg: any) => { if (!swMemo.has(key)) swMemo.set(key, runAll(createSim(load(json), structuredClone(cfg)))); return swMemo.get(key)!; };
+  const staffOf = (s: Sim) => s.actors.map((a: any, i: number) => [a.script, i] as const).filter(([a]) => a.role === 'staff' && (a.anchor === 'g-cafe' || a.anchor === 'g-shop')).map(([a, i]) => ({ i, room: a.anchor as string }));
+  const wcEvents = (s: Sim) => (ofKind(s.events, 'event') as EventRec[]).filter((e) => e.event_kind === 'wc');
+
+  it('public.staff_wc_trips', { timeout: 3_600_000 }, () => {
+    expect(KEYFRAME_VERSION, 'keyframe version').toBe(SM.keyframe_version);
+    const rc0: any = resolveConfig(structuredClone(swCfg(1)));
+    expect([rc0.parameters.intermediate.per_day.wc, rc0.parameters.intermediate.min_gap_s.wc, rc0.parameters.dwell_per_visit.wc], 'the resolved timer and use time the hand E[N] assumes').toEqual([SM.timer.per_day_wc, SM.timer.min_gap_s, SM.timer.use_s.men]);
+    // Generation unchanged: populationHash pins from the pre-amendment build.
+    expect(populationHash(load(SW), rc0).hash, `staff-wc.json populationHash (${SM.pins.why})`).toBe(SM.pins.staff_wc_population_hash_seed1);
+    expect(populationHash(MS_PLAN(), resolveConfig({ preset: 'mixed-use', public: {}, run: { seed: 1 } } as any)).hash, 'mixed-small.json populationHash (mixed-use, public: {}, seed 1)').toBe(SM.pins.mixed_small_population_hash_seed1);
+    let total = 0;
+    const roomBad: string[] = [], fixBad: string[] = [], otherKinds: string[] = [];
+    for (const seed of SM.seeds as number[]) {
+      // Only seed 1 is kept (memo) for the determinism and restore checks; each other run is dropped after it is read (a
+      // 13 h run of 75 actors holds ~170 MB of frames).
+      const s = seed === 1 ? swRun('sw:1', SW, swCfg(1)) : runAll(createSim(load(SW), structuredClone(swCfg(seed)))), dt = s.config.run.dt_s;
+      const staff = staffOf(s);
+      expect([staff.filter((x) => x.room === 'g-cafe').length, staff.filter((x) => x.room === 'g-shop').length], `seed ${seed}: staff counts`).toEqual([SM.staff['g-cafe'].count, SM.staff['g-shop'].count]);
+      if (seed === 1) for (const room of ['g-cafe', 'g-shop']) expect(warningsOf(s, 'W_PUBLIC_NO_BACKROOM', room).length, `W_PUBLIC_NO_BACKROOM ${room}`).toBe(1);
+      const last = s.log.frame(s.log.count - 1);
+      expect(staff.filter((x) => slot(last, x.i).state !== STATE.inactive).map((x) => x.i), `seed ${seed}: every staff member has left by the run end (check 3)`).toEqual([]);
+      const byActor = new Map(staff.map((x) => [x.i, x.room]));
+      const customers = new Set(s.actors.map((a: any, i: number) => (a.script.role === 'customer' ? i : -1)).filter((i: number) => i >= 0));
+      const queues = ofKind(s.events, 'queue'), dwells = ofKind(s.events, 'dwell');
+      for (const e of ofKind(s.events, 'event') as EventRec[]) {
+        if (e.event_kind !== 'wc' && e.event_kind !== 'chat') {
+          for (const p of e.participants) if (byActor.has(p)) otherKinds.push(`seed ${seed}: staff ${p} in ${e.event_kind} ${e.event_id}`);
+        }
+        if (e.event_kind !== 'chat') for (const p of e.participants) if (customers.has(p)) otherKinds.push(`seed ${seed}: customer ${p} in ${e.event_kind} ${e.event_id}`);
+      }
+      for (const e of wcEvents(s)) {
+        const i = e.participants.find((p) => byActor.has(p));
+        if (i === undefined) continue;
+        total++;
+        const want = SM.nearest_wc[byActor.get(i)!];
+        if (e.space !== want) roomBad.push(`seed ${seed}: ${byActor.get(i)} staff ${i} WC event ${e.event_id} in ${e.space}, expected ${want}`);
+        const qs = queues.filter((q) => q.actor === i && q.queue === `${e.space}/wc` && q.t_join >= e.t0 - dt - 1e-9 && q.t_join <= e.t1 + 1e-9);
+        const use = (s.actors[i] as any).wc_use === 'women' ? SM.timer.use_s.women : SM.timer.use_s.men;
+        const ds = dwells.filter((d) => d.actor === i && d.room === e.space && d.target === SM.stalls[e.space] && d.t0 >= e.t0 - dt - 1e-9 && d.t0 <= e.t1 + 1e-9);
+        const ok = qs.length === 1 && ds.length === 1 && ds[0].posture === 'sitting' && ds[0].t0 >= qs[0].t_join - dt - 1e-9 && Math.abs(ds[0].t1 - ds[0].t0 - use) <= dt + 1e-9;
+        if (!ok) fixBad.push(`seed ${seed}: staff ${i} WC event ${e.event_id} (${e.space}, t0 ${e.t0}): queues ${qs.map((q) => q.queue + '@' + q.t_join)}, dwells ${ds.map((d) => `${d.target} ${d.posture} ${d.t1 - d.t0}`)}, use ${use}`);
+      }
+    }
+    // Rate: Σ_i staff WC events vs Σ_i E[N_i] ± 6 %.
+    expect(total, `staff WC events over seeds ${SM.seeds.join(', ')} vs Σ E[N_i] ${SM.expected_total.toFixed(1)} ± ${SM.tolerance_rel * 100} % (${SM.EN_why})`).toBeGreaterThanOrEqual(SM.expected_total * (1 - SM.tolerance_rel));
+    expect(total, 'upper bound').toBeLessThanOrEqual(SM.expected_total * (1 + SM.tolerance_rel));
+    expect(total, 'the seeds yield ≥ 1000 staff WC trips').toBeGreaterThanOrEqual(1000);
+    expect(roomBad.slice(0, 10), `room: café staff → Café WC, shop staff → WC (${SM.nearest_wc.why})`).toEqual([]);
+    expect(fixBad.slice(0, 10), 'fixtures: one "<room>/wc" queue record, then a sitting stall dwell of 155 s / 189.1 s ± dt').toEqual([]);
+    expect(otherKinds.slice(0, 10), 'only wc: no staff in an event other than wc / chat; no customer in an event other than chat').toEqual([]);
+    // Café WC stated wc_use "women": men's-use café staff use WC, with no W_WC_USE_FALLBACK.
+    const WV = SM.women_variant, women = structuredClone(SW);
+    women.rooms.find((r: any) => r.id === WV.room).wc_use = WV.wc_use;
+    const sv = swRun('sw:women', women, swCfg(WV.seed));
+    const men = staffOf(sv).filter((x) => x.room === 'g-cafe' && (sv.actors[x.i] as any).wc_use === 'men').map((x) => x.i);
+    const menEvents = wcEvents(sv).filter((e) => e.participants.some((p) => men.includes(p)));
+    expect(menEvents.length, 'women variant: men\'s-use café staff make WC trips').toBeGreaterThan(0);
+    expect(menEvents.filter((e) => e.space !== 'g-wc').map((e) => `${e.event_id} in ${e.space}`), `women variant: every men's-use café staff WC event is in WC (${WV.why})`).toEqual([]);
+    expect(sv.warnings.filter((w) => w.startsWith('W_WC_USE_FALLBACK') && men.some((i) => w.startsWith(`W_WC_USE_FALLBACK actor ${i}:`))), 'women variant: no W_WC_USE_FALLBACK for them').toEqual([]);
+    // Two seed-1 runs: byte-identical frames + events; a keyframe while a staff member stands in a WC line restores equal.
+    const first = swRun('sw:1', SW, swCfg(1)), again = runAll(createSim(load(SW), structuredClone(swCfg(1))));
+    expect(Buffer.compare(Buffer.from(again.log.bytes()), Buffer.from(first.log.bytes())), 'two runs, frames byte-identical').toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(again.events)), Buffer.from(JSON.stringify(first.events))), 'two runs, events byte-identical').toBe(0);
+    const staff1 = new Set(staffOf(first).map((x) => x.i));
+    const line = ofKind(first.events, 'queue').find((q) => staff1.has(q.actor) && q.queue.endsWith('/wc') && q.t_served - q.t_join >= 2);
+    expect(line, 'seed 1: a staff member waits in a WC line (≥ 2 s)').toBeDefined();
+    if (!line) return;
+    const tk = (line.t_join + line.t_served) / 2, x = createSim(load(SW), structuredClone(swCfg(1)));
+    stepTo(x, tk);
+    const kf = x.keyframe(), k = new Float64Array(kf.slice(0));
+    expect(k[0], 'keyframe version').toBe(7);
+    const y = createSim(load(SW), structuredClone(swCfg(1)));
+    stepTo(y, tk);
+    y.restore(kf);
+    runAll(y);
+    const fb = first.frame_stride * Float32Array.BYTES_PER_ELEMENT;
+    expect(y.log.count, 'restore: frame count').toBe(first.log.count);
+    expect(Buffer.compare(Buffer.from(y.log.bytes().subarray(k[2] * fb)), Buffer.from(first.log.bytes().subarray(k[2] * fb))), 'restore: frames after the keyframe').toBe(0);
+    expect(y.events.slice(k[3]), 'restore: events after the keyframe').toEqual(first.events.slice(k[3]));
+  });
+
+  it('public.staff_wc_untouched', { timeout: 1_800_000 }, () => {
+    // resolveConfig / configHash of every preset and pinned run config; building.untouched_unchanged,
+    // population.occupant_entrance_unchanged_when_all_reach and public.public_space_off_unless_stated pins.
+    untouchedPinsHold('staff_wc_untouched');
+    // context.untouched_unchanged / run.unusable_entrance_untouched: the open-edge*.json pins.
+    const OP = fx('whole-building/open-edge.json').meta.pins;
+    for (const [f, pin] of Object.entries<any>(OP.files)) {
+      const plan = load(fx('whole-building/' + f));
+      expect.soft(populationHash(plan, resolveConfig(structuredClone(OP.population_config))).hash, `${f}: populationHash (${OP.why})`).toBe(pin.population_hash);
+      const s = runAll(createSim(plan, structuredClone(OP.run_config)));
+      expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events)))], `${f}: seed-1, 1 h frames, events`).toEqual([pin.frames_sha256, pin.events_sha256]);
+    }
+    // model_fixes.untouched_unchanged: the typical-floor-single run pin of fixtures/programmes/pins.json.
+    const PP2 = fx('programmes/pins.json').runs['typical-floor-single.json'];
+    const t = runAll(createSim(load(fx('plans/typical-floor-single.json')), structuredClone(PP2.config)));
+    expect.soft([sha(Buffer.from(t.log.bytes())), sha(Buffer.from(JSON.stringify(t.events))), sha(canonRecord(t))], 'typical-floor-single: frames, events, canonical run record (programmes/pins.json)').toEqual([PP2.frames_sha256, PP2.events_sha256, PP2.run_record_sha256]);
+    // mixed-small.json: `public` with every rate 0 gives frames + events equal to the run without it (no demand, no staff).
+    const zero = { cafe: { arrivals_per_m2_h: 0 }, retail: { k: 0 } };
+    const a = runAll(createSim(MS_PLAN(), { preset: 'mixed-use', run: { seed: 1 } } as any));
+    const b = runAll(createSim(MS_PLAN(), { preset: 'mixed-use', public: zero, run: { seed: 1 } } as any));
+    expect(Buffer.compare(Buffer.from(b.log.bytes()), Buffer.from(a.log.bytes())), 'mixed-small, public rates 0: frames equal to the run without public').toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(b.events)), Buffer.from(JSON.stringify(a.events))), 'mixed-small, public rates 0: events equal').toBe(0);
   });
 });

@@ -1,0 +1,423 @@
+{
+ "schema_version": "1.0",
+ "id": "staff-wc",
+ "name": "Staff washroom trips (W12 gate)",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "epsilon_m": 0.01,
+ "levels": [
+  {
+   "id": "G",
+   "name": "Ground",
+   "elevation_m": 0,
+   "floor_to_floor_m": 4,
+   "kind": "ground"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "g-corridor",
+   "level": "G",
+   "label": "Corridor",
+   "tag": "corridor",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "g-cafe",
+   "level": "G",
+   "label": "Café",
+   "tag": "cafe-kitchen",
+   "access": "public",
+   "polygon": [
+    [
+     0,
+     4
+    ],
+    [
+     10,
+     4
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     0,
+     12
+    ]
+   ]
+  },
+  {
+   "id": "g-shop",
+   "level": "G",
+   "label": "Shop",
+   "tag": "retail",
+   "polygon": [
+    [
+     10,
+     4
+    ],
+    [
+     25,
+     4
+    ],
+    [
+     25,
+     14
+    ],
+    [
+     10,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "g-wc",
+   "level": "G",
+   "label": "WC",
+   "tag": "wc",
+   "polygon": [
+    [
+     25,
+     4
+    ],
+    [
+     30,
+     4
+    ],
+    [
+     30,
+     8
+    ],
+    [
+     25,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "g-cafe-wc",
+   "level": "G",
+   "label": "Café WC",
+   "tag": "wc",
+   "polygon": [
+    [
+     0,
+     12
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     4,
+     15
+    ],
+    [
+     0,
+     15
+    ]
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "d-street",
+   "level": "G",
+   "rooms": [
+    "g-corridor",
+    "outside"
+   ],
+   "segment": [
+    [
+     0,
+     1.5
+    ],
+    [
+     0,
+     2.5
+    ]
+   ]
+  },
+  {
+   "id": "d-cafe",
+   "level": "G",
+   "rooms": [
+    "g-corridor",
+    "g-cafe"
+   ],
+   "segment": [
+    [
+     4.5,
+     4
+    ],
+    [
+     5.5,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-shop",
+   "level": "G",
+   "rooms": [
+    "g-corridor",
+    "g-shop"
+   ],
+   "segment": [
+    [
+     17,
+     4
+    ],
+    [
+     18,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-wc",
+   "level": "G",
+   "rooms": [
+    "g-corridor",
+    "g-wc"
+   ],
+   "segment": [
+    [
+     27,
+     4
+    ],
+    [
+     28,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-cafe-wc",
+   "level": "G",
+   "rooms": [
+    "g-cafe",
+    "g-cafe-wc"
+   ],
+   "segment": [
+    [
+     1.5,
+     12
+    ],
+    [
+     2.5,
+     12
+    ]
+   ]
+  }
+ ],
+ "obstacles": [],
+ "entrances": [
+  {
+   "id": "E-street",
+   "level": "G",
+   "door": "d-street",
+   "kind": "street",
+   "arrival_share": 1
+  }
+ ],
+ "vertical_links": [],
+ "targets": [
+  {
+   "id": "cafe-counter-1",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    8.5,
+    10
+   ],
+   "type": "counter",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-counter-2",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    8.5,
+    8
+   ],
+   "type": "counter",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-1",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    3,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-2",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    5,
+    6
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-3",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    3,
+    8.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-4",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    5,
+    8.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "wc-stall",
+   "level": "G",
+   "room": "g-wc",
+   "point": [
+    29,
+    7
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "wc"
+  },
+  {
+   "id": "cafe-wc-stall",
+   "level": "G",
+   "room": "g-cafe-wc",
+   "point": [
+    3,
+    14
+   ],
+   "type": "equipment",
+   "assignment": "shared",
+   "fixture": "wc"
+  }
+ ],
+ "zones": [],
+ "service_points": [],
+ "meta": {
+  "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"Staff washroom trips\" (owner 2026-11-06, \"yes please\"; §11.8 W12; spec OK 2026-11-06, proxy for Yeony): public.staff_wc_trips, public.staff_wc_untouched (sim-core, packages/sim-core/test/p6-whole-building.test.ts). Gate-author fixture (test agent, 2026-11-06); hand values.",
+  "layout": "Grade level G (kind ground). Corridor [0,30]×[0,4] with street door d-street (x = 0, y 1.5–2.5) → entrance E-street (share 1). Off the corridor: Café [0,10]×[4,12] = 80 m² (cafe-kitchen, access public; source counters cafe-counter-1 (8.5,10), cafe-counter-2 (8.5,8); four source seats), door d-cafe (y = 4, x 4.5–5.5); Shop [10,25]×[4,14] = 150 m² (retail; no counter, so staff stand at a place of the room, W_PUBLIC_NO_COUNTER); door d-shop (y = 4, x 17–18); WC [25,30]×[4,8] (wc, label 'WC' → wcUse all; one stated stall wc-stall (29,7)), door d-wc (y = 4, x 27–28). Off the café only: Café WC [0,4]×[12,15] (wc, wcUse all from its label; one stated stall cafe-wc-stall (3,14)), door d-cafe-wc (y = 12, x 1.5–2.5). No back-of-house room: W_PUBLIC_NO_BACKROOM for both public rooms; every staff member keeps its post all shift. No office anchor, no unit, no link.",
+  "nearest_wc": {
+   "g-cafe": "g-cafe-wc",
+   "g-shop": "g-wc",
+   "why": "Graph cost from the dwell room (hand, door-midpoint walking): Café (centroid (5,8)) → d-cafe-wc (2,12) ≈ 5 m into Café WC, vs → d-cafe (5,4) 4 m → d-wc (27.5,4) 22.5 m ≈ 26.5 m into WC. Shop (centroid (17.5,9)) → d-shop (17.5,4) 5 m → d-wc 10 m ≈ 15 m into WC, vs → d-cafe 12.5 m → d-cafe-wc 8.5 m ≈ 26 m into Café WC."
+  },
+  "stalls": {
+   "g-wc": "wc-stall",
+   "g-cafe-wc": "cafe-wc-stall"
+  },
+  "config": {
+   "preset": "mixed-use",
+   "public": {
+    "cafe": {
+     "arrivals_per_m2_h": 0.05,
+     "staff": 20
+    },
+    "retail": {
+     "m2_per_person": 150,
+     "m2_per_staff": 10
+    }
+   },
+   "run": {
+    "duration_s": 46800
+   }
+  },
+  "config_why": "preset mixed-use; public: café arrivals 0.05 /m²/h (low; λ = 0.05 × 80 × s_B(h) ÷ 0.9 > 0 in every café open hour 9–18 of the window), café staff 20 (raised); retail m2_per_person 150 (low; λ = 150 ÷ 150 × s_C(h) × 0.5 ÷ 600 × 3600 > 0 in every shop hour 8–18), m2_per_staff 10 (lowered: ⌈150 ÷ 10⌉ = 15 shop staff). Default window 07:00–19:00 (sim 0 = 07:00). Staff leave 1800 s after the last open hour in the window: both rooms 19:30 = sim 45 000, after the window end 43 200. Gate-author check 3: resolveConfig keeps run.duration_s 46 800 (20:00) past the window end and the run steps to it; on the pre-amendment build every staff member is inactive at the end. So the run lasts until every staff member has left (the first T_i reading), and every staff WC event counts.",
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "staff": {
+   "g-cafe": {
+    "count": 20,
+    "arrive_s": 5400,
+    "leave_s": 45000,
+    "first_dwell_s": 5409.2025,
+    "T_s": 39590.7975,
+    "EN": 3.567328278298176
+   },
+   "g-shop": {
+    "count": 15,
+    "arrive_s": 1800,
+    "leave_s": 45000,
+    "first_dwell_s": 1816.8761,
+    "T_s": 43183.1239,
+    "EN": 3.9145267073907917
+   }
+  },
+  "timer": {
+   "per_day_wc": 2.8,
+   "min_gap_s": 3600,
+   "mu_s": 10285.714285714286,
+   "use_s": {
+    "men": 155,
+    "women": 189.1
+   }
+  },
+  "EN_why": "Timer of §11.8 W12 (the events/manager.ts trip rule, as built for office): renewal points S_1 = X, S_k = S_{k-1} + 3600 + Y_k, X ~ Exp(μ), Y ~ Exp(μ − 3600), μ = 28 800 ÷ 2.8 = 10 285.71 s. The next due time counts from the trip's spawn, and a trip (≈ 3–5 min) ends long before the next due (≥ 3600 s), so trips fall at the S_k. E[N(T)] = Σ_k P(S_k ≤ T); P(S_1 ≤ T) = 1 − e^(−T/μ); for k ≥ 2, P(S_k ≤ T) = ∫_0^(T−(k−1)3600) μ⁻¹ e^(−x/μ) Erlang_(k−1, mean μ−3600)(T − (k−1)3600 − x) dx (Simpson, 20 000 steps; checked by a 200 000-path Monte Carlo: 3.5656, 3.9144). T_i = leave_s − the first dwell in its anchor room; first dwell = arrive_s + the walk from d-street to the post at 1.34 m/s (café 5.39 + 6.95 m → 9.2 s; shop 17.61 m to d-shop + ≈ 5 m to a place → 16.9 s; arrival crowding adds seconds, < 0.3 % of T). Café: T = 39 590.8 s → E[N] = 3.5673; shop: T = 43 183.1 s → E[N] = 3.9145. Per seed Σ E[N_i] = 20 × 3.5673 + 15 × 3.9145 = 130.06; seeds 1–9 → 1170.6 (≥ 1000; sd ≈ 25).",
+  "expected_total": 1170.5801955914285,
+  "tolerance_rel": 0.06,
+  "women_variant": {
+   "room": "g-cafe-wc",
+   "wc_use": "women",
+   "seed": 1,
+   "why": "Café WC stated wc_use women: a men's-use café staff member's nearest feasible own-use WC is WC (wcUse all), reachable through the corridor, so its WC events are in WC, with no W_WC_USE_FALLBACK."
+  },
+  "keyframe_version": 7,
+  "pins": {
+   "staff_wc_population_hash_seed1": "f4d2f6726cf228fbe483e6829a55f3125f347cc370c7f6b846b6e855d949e015",
+   "mixed_small_population_hash_seed1": "9b4d1c81b0bd434297bf04c7debbe27339f04df6558ea772f44a9e3bd411f409",
+   "why": "populationHash on the pre-amendment build (phase-1 ed90057 src, Node v24, V8), recorded at this gate-author commit: staff-wc.json with meta.config + seed 1; mixed-small.json with preset mixed-use, public: {}, seed 1 (equal to public-space.json meta.pins.mixed_small_population_hash_seed1). W12 changes no generation (populationHash does not hash trips), so neither may move."
+  }
+ }
+}

@@ -14,6 +14,7 @@ records the outputs of the unchanged code at this commit (building.untouched_unc
 | `open-edge-blocked.json` | `packages/sim-core/test/p6-whole-building.test.ts` | follow-up (b): `open-edge.json` plus an obstacle on `E-park-west`; pre-amendment `populationHash` pin |
 | `native-raised-dining.json` | `tools/revit/bridge/test_seat_datum.py`; `meta.draft*` by `p6-native-building.test.ts` | follow-up (e): dining room floor 0.61 m above its level, six chairs |
 | `resi-context-more.json`, `resi-context-more-open.json` | `p6-native-building.test.ts`; the open plan also by `p6-whole-building.test.ts` | follow-ups (d), (f): parking level, named residential rooms, rooms reached only through homes, sections |
+| `staff-wc.json` | `packages/sim-core/test/p6-whole-building.test.ts` | W12 staff washroom trips: café + shop staff, two WCs; hand E[N_i], seeds, pre-amendment populationHash pins |
 
 ## Capture fields the add-in does not write yet (gate-author readings, A)
 
