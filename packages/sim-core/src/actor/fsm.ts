@@ -362,10 +362,14 @@ export function boardElevator(w: World, a: Actor, stop: number) {
   a.route={...a.route!,legs};a.x=from.point[0];a.y=from.point[1];
 }
 
-/** Service point whose counter is the goal's target index (−1 none); staff at a counter are its servers, never its customers (A). */
+/**
+ * Service point whose counter is the goal's target index (−1 none). Staff at a stated service point's counter are its servers,
+ * never its customers (A); a fixture group (§9.1 C5) serves staff as any user (§11.8 W12, 2026-11-06).
+ */
 function serviceGoal(w: World, a: Actor, target: number): number {
-  if (target < 0 || a.script.role === 'staff') return -1;
-  return w.mv.svc.byTarget.get(target) ?? -1;
+  if (target < 0) return -1;
+  const si = w.mv.svc.byTarget.get(target) ?? -1;
+  return a.script.role === 'staff' && si >= 0 && si < w.mv.svc.points.length ? -1 : si;
 }
 
 /** Elevator stop of an elevator-kind entrance on its level (−1 for doors and stairs). */

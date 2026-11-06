@@ -11,6 +11,7 @@ import { placesOf } from '../plan/places';
 import { isPassable } from '../plan/thresholds';
 import { PROGRAMME_TAGS, TAG_DEFAULTS, type ProgrammeTag } from '../plan/schema';
 import { isOfficeAnchor } from '../population/occupancy';
+import { isPublicRoom } from '../programmes/labels';
 import type { Xoshiro128 } from '../rng';
 import { resolveSpace, roomOfActor, seatClaims } from './planned';
 import { EVENT_KINDS, EVENT_STATES, PRIORITY, CHAT_DURATION_S, type EventKind, type PlannedEvent, type SimEvent, type SpawnRequest } from './types';
@@ -37,6 +38,8 @@ export class EventManager {
   private actors: Actor[];
   private rng: Xoshiro128;
   private anchorRoom: Int32Array;
+  /** §11.8 W12: 1 = W5 public staff (wc timer only). Plan-derived, not keyframed. */
+  private wcOnly: Uint8Array;
   private trips: TripTimer[];
   /** Per actor × trip tag: step the next trip is due (−1 = not drawn yet) and trips taken so far (keyframed). */
   private due: Float64Array;
@@ -55,6 +58,12 @@ export class EventManager {
     this.anchorRoom = Int32Array.from(actors, (a) => {
       const i = a.script.anchor ? w.plan.rooms.findIndex((r) => r.id === a.script.anchor) : -1;
       return i >= 0 && w.plan.rooms[i].tag === 'unit' ? -1 : i;
+    });
+    // §11.8 W12 (2026-11-06): a `staff` actor anchored at a W5 public room makes the office `wc` trip only; its other timers
+    // are skipped and draw nothing.
+    this.wcOnly = Uint8Array.from(actors, (a) => {
+      const i = this.anchorRoom[a.id];
+      return a.script.role === 'staff' && i >= 0 && isPublicRoom(w.plan.rooms[i]) ? 1 : 0;
     });
     const im = w.config.parameters.intermediate, per = im.per_day;
     this.trips = (Object.keys(per) as ProgrammeTag[])
@@ -161,6 +170,7 @@ export class EventManager {
     const K = this.trips.length;
     for (let k = 0; k < K; k++) {
       const i = a.id * K + k, t = this.trips[k];
+      if (this.wcOnly[a.id] && t.tag !== 'wc') continue;
       if (this.due[i] < 0) { this.due[i] = n + stepsOf(this.gap(t, this.taken[i] === 0), this.w.dt); continue; }
       if (n < this.due[i]) continue;
       this.taken[i]++;

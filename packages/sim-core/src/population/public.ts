@@ -333,7 +333,8 @@ export function generatePublic(plan: Plan, config: RunConfig, ctx: PublicContext
         for (let T = arrive_s + BACKROOM_EVERY_S; T < leave_s; T += BACKROOM_EVERY_S) agenda.push({ ...post, until_s: T, posture: 'standing' });
       }
       agenda.push({ ...post, until_s: leave_s, posture: 'standing' });
-      out.push({ role: 'staff', arrive_s, entrance: entrances[0].e.id, anchor: room.id, agenda, depart: true, trips: false, access: 'staff', impaired: false });
+      // §11.8 W12 (2026-11-06): staff carry no `trips: false`; the §9 trip rule limits them to the office `wc` timer.
+      out.push({ role: 'staff', arrive_s, entrance: entrances[0].e.id, anchor: room.id, agenda, depart: true, access: 'staff', impaired: false });
     }
   }
   // ---- W7 people stopping (after every W5 actor; rooms in open_space.rooms order, arrivals in time order) ----
