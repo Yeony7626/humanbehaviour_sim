@@ -7,9 +7,12 @@ import {
 import { importPlanText, errorLine } from '../importPlan';
 import type { OpenedPlan } from '../OpenPlan';
 import { isPublicStudyRoom,publicStudyConfig,type PublicStudySettings } from './publicStudy';
+import { classifyResidentialContext, openWithoutContext, residentialContextApplies } from './residentialContext';
 
-export interface NativeSourceUse { kind: string; label: string; evidence: string; needsBedrooms?: boolean }
-export type NativeRoom = Pick<Room, 'id' | 'level' | 'polygon'> & Partial<Omit<Room, 'id' | 'level' | 'polygon'>> & { sourceUse?: NativeSourceUse; reviewRole?: 'elevator-shaft' | 'upper-unit-volume' };
+export interface NativeSourceUse { kind: string; label: string; evidence: string; needsBedrooms?: boolean; outdoorUse?: 'dining' | 'open-space' }
+/** Spec §11.8 W8 review prefill on a recognised outdoor room (`building:` mode): its use and café link. `null` = removed by the user. */
+export interface NativePublicUse { use: 'dining' | 'open-space'; cafe?: string; label: string; evidence: string }
+export type NativeRoom = Pick<Room, 'id' | 'level' | 'polygon'> & Partial<Omit<Room, 'id' | 'level' | 'polygon'>> & { sourceUse?: NativeSourceUse; reviewRole?: 'elevator-shaft' | 'upper-unit-volume'; publicUse?: NativePublicUse | null };
 export type NativeDoor = Pick<Door, 'id' | 'level' | 'segment'> & Partial<Omit<Door, 'id' | 'level' | 'segment'>> & {label?:string;reviewNote?:string};
 export interface NativeDraft {
   schema_version: '1.0'; id: string; name?: string; units: 'm'; frame: 'rhino-world-xy-zup'; epsilon_m?: number;
@@ -68,10 +71,11 @@ export function readNativeDraft(value: unknown, levelId: string): NativeDraft {
   const source = record(value.native_source) ? value.native_source : null;
   const ground = source && record(source.groundAssembly) ? source.groundAssembly : null;
   const levels = Array.isArray(value.levels) ? value.levels : [];
+  // Spec §11.8 W1 (clarification 2026-11-06, D1): 2–4 distinct native grade levels of one phase, the bridge's bound.
   if (ground && (ground.id !== levelId || !text(ground.phaseId) || ground.id !== 'ground:'+ground.phaseId ||
-    !Array.isArray(ground.levelIds) || ground.levelIds.length !== 3 || new Set(ground.levelIds).size !== 3 || levels.length !== 3 ||
+    !Array.isArray(ground.levelIds) || ground.levelIds.length < 2 || ground.levelIds.length > 4 || new Set(ground.levelIds).size !== ground.levelIds.length || levels.length !== ground.levelIds.length ||
     !ground.levelIds.every(id => text(id) && levels.some(l => record(l) && l.id === id+':'+ground.phaseId && (l.kind === 'ground' || l.grade === true)))))
-    return fail('The ground assembly needs exactly its three native ground levels and one matching phase.');
+    return fail('The ground assembly needs each of its two to four native ground levels once and one matching phase.');
   // Whole-building assembly (spec §11.8 W1): every native level of one phase with rooms, each id `<native id>:<phase id>`.
   const building = !ground && source && record(source.buildingAssembly) ? source.buildingAssembly : null;
   if (building && (building.id !== levelId || !text(building.phaseId) || building.id !== 'building:'+building.phaseId ||
@@ -111,6 +115,9 @@ export function readNativeDraft(value: unknown, levelId: string): NativeDraft {
     if (room.capacity !== undefined && (!Number.isInteger(room.capacity) || room.capacity < 0 || room.capacity > 100_000)) return fail('Destination capacity must be a whole number from 0 to 100,000.');
     if (room.density_m2_per_person !== undefined && !positive(room.density_m2_per_person)) return fail('Office area per person must be greater than zero.');
     if (room.label !== undefined && !text(room.label)) return fail('A room name cannot be empty.');
+    if (room.ceiling_m2_per_person !== undefined && !positive(room.ceiling_m2_per_person)) return fail('Area per person at the room ceiling must be greater than zero.');
+    if (room.publicUse !== undefined && room.publicUse !== null && (!record(room.publicUse) || !['dining', 'open-space'].includes(room.publicUse.use) || (room.publicUse.cafe !== undefined && !roomIds.has(room.publicUse.cafe)) || !text(room.publicUse.label) || !text(room.publicUse.evidence)))
+      return fail(`The public space use of ${room.label || room.id} is invalid.`);
   }
   if (points > (building ? 20_000 * draft.levels.length : 20_000) || maxX - minX > 2000 || maxY - minY > 2000) return fail('This floor is too large for review. Select one smaller floor.');
   for (let a = 0; a < draft.rooms.length; a++) for (let b = a + 1; b < draft.rooms.length; b++)
@@ -135,8 +142,121 @@ export function readNativeDraft(value: unknown, levelId: string): NativeDraft {
   for (const target of draft.targets) if (!finitePoint(target.point) || target.room && !roomIds.has(target.room)) return fail(`Destination ${target.id} has an invalid point or room.`);
   for (const zone of draft.zones) polygon(zone.polygon, `Zone ${zone.id}`);
   for (const link of draft.vertical_links) if (!['stair', 'elevator', ...(assembly ? ['ramp'] : [])].includes(link.type) || !Array.isArray(link.stops) || !link.stops.length || link.stops.some(stop => !allowedLevels.has(stop.level) || !finitePoint(stop.point))) return fail(`Arrival ${link.id} needs a valid point on this floor.`);
+  // Spec §11.8 W8 (building: mode only): prefill each passing recognised outdoor room once, W4 style; a use the user removed
+  // (`publicUse: null`) and a stated ceiling are never overwritten.
+  if (building) for (const row of publicSpaceStatus(draft)) {
+    const room = draft.rooms.find(r => r.id === row.room)!;
+    if (row.reason || room.publicUse !== undefined) continue;
+    room.publicUse = { use: row.use, ...(row.cafe ? { cafe: row.cafe } : {}), label: row.label, evidence: row.evidence };
+    if (room.ceiling_m2_per_person === undefined) room.ceiling_m2_per_person = OUTDOOR_CEILING_M2_PER_PERSON;
+  }
   return structuredClone(draft);
 }
+
+/** Spec §11.8 W6 / W7 ceiling prefill on a used outdoor room (A, WB21; the retail-food Val `outdoor-ceiling`). */
+export const OUTDOOR_CEILING_M2_PER_PERSON = 1.5;
+const isGradeLevel = (draft: NativeDraft, id: string) => draft.levels.some(l => l.id === id && (l.kind === 'ground' || l.grade === true));
+const isPublicCafe = (r: NativeRoom) => r.tag === 'cafe-kitchen' && r.access === 'public';
+export interface PublicSpaceRow { room: string; roomLabel: string; use: 'dining' | 'open-space'; cafe?: string; doors?: number; reason?: 'no street door' | 'not on a grade level' | 'no public café reached'; label: string; evidence: string }
+/**
+ * Spec §11.8 W8 checks on the draft (after W10 and after every edit): an open space needs a grade level and an own street
+ * entrance; an outdoor dining room needs a grade level and a public route from a café on its level crossing only recognised
+ * outdoor rooms through ≤ 2 passable doors (several cafés: fewest doors, then plan order). A café links to at most one open
+ * space, the nearest by the same rule.
+ */
+export function publicSpaceStatus(draft: NativeDraft): PublicSpaceRow[] {
+  const rooms = new Map(draft.rooms.map(r => [r.id, r]));
+  const outdoor = (id: string) => rooms.get(id)?.sourceUse?.kind === 'outdoor';
+  /** Fewest passable doors from a café to each recognised outdoor room, crossing only recognised outdoor rooms (≤ 2). */
+  const fromCafe = (cafe: NativeRoom): Map<string, number> => {
+    const out = new Map<string, number>(); let front = [cafe.id];
+    for (let n = 1; n <= 2 && front.length; n++) {
+      const next: string[] = [];
+      for (const id of front) for (const d of draft.doors) {
+        if (d.level !== cafe.level || !d.rooms?.includes(id) || !isPassable({ kind: d.kind ?? 'door' } as Door)) continue;
+        for (const o of d.rooms) if (o !== 'outside' && o !== cafe.id && outdoor(o) && !out.has(o)) { out.set(o, n); next.push(o); }
+      }
+      front = next;
+    }
+    return out;
+  };
+  const cafes = draft.rooms.filter(isPublicCafe).map(c => ({ c, reach: fromCafe(c) }));
+  const nearestCafe = (id: string) => cafes.filter(x => x.reach.has(id)).sort((a, b) => a.reach.get(id)! - b.reach.get(id)!)[0];
+  const ownStreet = (id: string) => draft.entrances.some(e => e.kind === 'street' && e.door !== undefined && draft.doors.some(d => d.id === e.door && d.rooms?.includes(id) && d.rooms.includes('outside')));
+  const rows: PublicSpaceRow[] = [];
+  for (const r of draft.rooms) {
+    const use = r.sourceUse?.kind === 'outdoor' ? r.sourceUse.outdoorUse : undefined;
+    if (use !== 'dining' && use !== 'open-space') continue;
+    const name = r.label || r.id;
+    const base = { room: r.id, roomLabel: name, use, evidence: `${r.sourceUse!.evidence} Use from the room name (spec §11.8 W8), editable.` };
+    if (!isGradeLevel(draft, r.level)) { rows.push({ ...base, reason: 'not on a grade level', label: `${name}: not used: not on a grade level` }); continue; }
+    if (use === 'dining') {
+      const c = nearestCafe(r.id);
+      if (!c) { rows.push({ ...base, reason: 'no public café reached', label: `${name}: not used: no public café reached` }); continue; }
+      const via = c.reach.get(r.id)!;
+      rows.push({ ...base, cafe: c.c.id, doors: via, label: `Outdoor dining of ${c.c.label || c.c.id} (from the room name)`, evidence: `${base.evidence} Linked to ${c.c.label || c.c.id}: public route through ${via} door${via === 1 ? '' : 's'} crossing only outdoor rooms.` });
+    } else {
+      if (!ownStreet(r.id)) { rows.push({ ...base, reason: 'no street door', label: `${name}: not used: no street door` }); continue; }
+      rows.push({ ...base, label: 'Public open space (from the room name)' });
+    }
+  }
+  // A café links to at most one open space: the nearest passing one (fewest doors, then plan order).
+  for (const { c, reach } of cafes) {
+    const best = rows.filter(x => x.use === 'open-space' && !x.reason && !x.cafe && reach.has(x.room)).sort((a, b) => reach.get(a.room)! - reach.get(b.room)!)[0];
+    if (!best) continue;
+    const via = reach.get(best.room)!;
+    best.cafe = c.id; best.doors = via;
+    best.label = `Public open space, linked to ${c.label || c.id} (from the room name)`;
+    best.evidence += ` Linked to ${c.label || c.id}: takeaway customers may sit here (public route through ${via} door${via === 1 ? '' : 's'}).`;
+  }
+  return rows;
+}
+
+/** Captured chair families inside a room's outline (native furnishing locations), for OUTDOOR_SEATS_UNPLACED. */
+function chairsIn(draft: NativeDraft, room: NativeRoom): number {
+  const ns = draft.native_source;
+  if (!record(ns) || !Array.isArray(ns.furnishingLocations)) return 0;
+  return ns.furnishingLocations.filter(f => record(f) && /chair|seat|bench|stool/i.test(`${f.family ?? ''} ${f.name ?? ''}`) &&
+    Array.isArray(f.point) && f.point.length >= 2 && finitePoint([Number(f.point[0]), Number(f.point[1])]) && pointInPolygon([Number(f.point[0]), Number(f.point[1])], room.polygon)).length;
+}
+
+/** Spec §11.8 W10 review rows: each opening on an outdoor room's open edge with its street entrance and evidence. */
+export interface NativeOpenEdge { door: string; entrance?: string; room: string; label: string; evidence: string }
+const meters = (v: number) => `${Math.round(v * 1000) / 1000} m`;
+export function nativeOpenEdges(draft: NativeDraft): NativeOpenEdge[] {
+  const ns = draft.native_source;
+  if (!record(ns) || !Array.isArray(ns.doorProvenance)) return [];
+  const out: NativeOpenEdge[] = [];
+  for (const row of ns.doorProvenance) {
+    if (!record(row) || row.openEdge !== true || !text(row.id)) continue;
+    const door = draft.doors.find(d => d.id === row.id);
+    if (!door) continue;
+    const room = text(row.roomId) ? row.roomId : door.rooms?.find(id => id !== 'outside') ?? '';
+    const spans = Array.isArray(row.removedSpansM) ? row.removedSpansM.filter((s): s is [number, number] => Array.isArray(s) && s.length === 2 && finite(s[0]) && finite(s[1])) : [];
+    const shorts = Array.isArray(row.shortPartsM) ? row.shortPartsM.filter((s): s is [number, number] => Array.isArray(s) && s.length === 2 && finite(s[0]) && finite(s[1])) : [];
+    const run = finite(row.runLengthM) ? row.runLengthM : Math.hypot(door.segment[1][0] - door.segment[0][0], door.segment[1][1] - door.segment[0][1]);
+    const evidence = [`Separation line ${text(row.nativeBoundaryId) ? row.nativeBoundaryId : '(unknown)'}, open run ${meters(run)}.`,
+      spans.length ? `Blocked parts removed: ${spans.map(([a, b]) => `${meters(b - a)} (at ${meters(a)}–${meters(b)} along the line)`).join(', ')}.` : 'No blocked part removed.',
+      ...(shorts.length ? [`Open edge < 1.0 m, no entrance: ${shorts.map(([a, b]) => meters(b - a)).join(', ')}.`] : [])].join(' ');
+    out.push({ door: door.id, entrance: draft.entrances.find(e => e.door === door.id)?.id, room, label: 'Street entrance from the room boundary: no wall (spec §11.8 W10)', evidence });
+  }
+  return out;
+}
+/** Remove a W10 opening: its threshold and its entrance go, and the remaining street entrances take the equal split again. */
+export function removeOpenEdge(draft: NativeDraft, doorId: string): NativeDraft {
+  if (!nativeOpenEdges(draft).some(row => row.door === doorId)) return fail('Only an open edge from the room boundary can be removed here.');
+  return applyDraftEdit(draft, next => {
+    next.doors = next.doors.filter(d => d.id !== doorId);
+    next.entrances = next.entrances.filter(e => e.door !== doorId);
+    if (next.entrances.length && next.entrances.every(e => e.kind === 'street')) next.entrances = next.entrances.map(e => ({ ...e, arrival_share: 1 / next.entrances.length }));
+  });
+}
+/** Spec §11.8 W11 `CORE_NO_GRADE` answer (2) "run anyway": the office occupants with no route get W_NO_ROUTE. Recorded in the draft. */
+export function answerCoreNoGrade(draft: NativeDraft, answer: 'run-anyway'): NativeDraft {
+  if (answer !== 'run-anyway') return fail('Answer CORE_NO_GRADE by fixing the source or the door / stop edit, or run anyway.');
+  return applyDraftEdit(draft, next => { next.native_source = { ...(record(next.native_source) ? next.native_source : {}), coreNoGrade: 'run-anyway' }; });
+}
+const runAnyway = (draft: NativeDraft) => record(draft.native_source) && draft.native_source.coreNoGrade === 'run-anyway';
 
 export function nativeSelectionId(draft: NativeDraft): string {
   const source = draft.native_source;
@@ -166,6 +286,8 @@ export function editNativeRoom(draft: NativeDraft, id: string, change: Partial<N
   if (room.reviewRole === 'elevator-shaft') draft.obstacles = draft.obstacles.filter(item => item.id !== obstacleId);
   else if (change.reviewRole === 'elevator-shaft' && draft.obstacles.some(item => item.id === obstacleId)) return fail('The shaft footprint identifier is already in use.');
   Object.assign(room, change);
+  // Spec §11.8 W8: removing a public space use removes its ceiling prefill too.
+  if ('publicUse' in change && change.publicUse === null) delete room.ceiling_m2_per_person;
   if (room.tag !== 'unit') delete room.unit;
   if (room.reviewRole === 'elevator-shaft') {
     room.tag = 'other'; room.capacity = 0; delete room.unit;
@@ -205,7 +327,19 @@ export function checkDoorEdit(draft: NativeDraft, door: NativeDoor): void {
     fail('Both endpoints must lie on the same shared boundary edge of the chosen rooms. Place the opening on that boundary; its position cannot create a connection across a wall gap.');
 }
 
-export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarnings: string[] = [],study?:PublicStudySettings): { opened: OpenedPlan | null; issues: string[]; population: number; arrival?: { entrances: number; reaching: number } } {
+export type NativeReviewResult = { opened: OpenedPlan | null; issues: string[]; population: number; arrival?: { entrances: number; reaching: number }; notes?: string[] };
+export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarnings: string[] = [],study?:PublicStudySettings): NativeReviewResult {
+  if (study || !isBuildingDraft(draft)) return prepareReview(draft, file, sourceWarnings, study);
+  // Spec §11.8 W8 / W10 / W11, building: mode. The W8 checks run on the draft (after W10 and every edit); their "not used"
+  // notes are returned with every result (also when the run is blocked) and shown in the opened plan's warnings.
+  const status = publicSpaceStatus(draft);
+  const notes = [...status.filter(r => r.reason).map(r => r.label)];
+  const r = prepareReview(draft, file, sourceWarnings, undefined, status, notes);
+  if (r.opened) r.opened.warnings = [...r.opened.warnings, ...notes.filter(n => !r.opened!.warnings.includes(n))];
+  return { ...r, notes };
+}
+
+function prepareReview(draft: NativeDraft, file: string, sourceWarnings: string[], study: PublicStudySettings | undefined, status?: PublicSpaceRow[], notes: string[] = []): NativeReviewResult {
   const issues: string[] = [];
   if (draft.vertical_links.some(link => link.stops.some(stop => draft.rooms.some(room => room.level === stop.level && room.reviewRole === 'elevator-shaft' && pointInPolygon(stop.point, room.polygon)))))
     issues.push('Move the arrival out of the lift shaft and into its lobby or landing.');
@@ -218,8 +352,19 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
   if (!draft.entrances.length && !draft.vertical_links.length) issues.push(draft.levels[0].kind==='ground' || draft.levels[0].grade
     ? 'No verified outdoor entrance was found. Review the exterior door and ground-level information in the source model.'
     : 'No supported stair or lift arrival was found. Review the source connection or add an arrival in the Arrival tab.');
+  // Spec §11.8 W8: a linked outdoor dining room with no source seat is a missing detail (OUTDOOR_SEATS_UNPLACED, WB14).
+  const used = (status ?? []).filter(row => !row.reason && draft.rooms.find(r => r.id === row.room)?.publicUse);
+  for (const row of used) {
+    const room = draft.rooms.find(r => r.id === row.room)!, pu = room.publicUse!;
+    if (pu.use !== 'dining' || !pu.cafe) continue;
+    if (!draft.targets.some(t => t.room === room.id && t.type === 'seat' && !t.auto_generated && t.fixture === undefined))
+      issues.push(`OUTDOOR_SEATS_UNPLACED ${room.label || room.id}: no seat is placed (${chairsIn(draft, room)} captured chairs inside the outline). Place seats with the target edit, or remove the outdoor dining use.`);
+  }
   if (issues.length) return { opened:null,issues,population:0 };
-  const raw = structuredClone(draft);
+  // Spec §11.8 W11: residential as context — the review opens the draft without its context elements (the draft is kept).
+  const context = !study && residentialContextApplies(draft) ? classifyResidentialContext(draft) : undefined;
+  const opening = context ? openWithoutContext(draft, context) : undefined;
+  const raw = opening ? opening.raw : structuredClone(draft);
   // Missing programme remains explicitly inactive; no label heuristic can create occupants during review.
   for (const room of raw.rooms) if (!room.tag) room.tag = 'other';
   let result = importPlanText(JSON.stringify(raw));
@@ -247,7 +392,10 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
     if(roomIds.some(id=>draft.rooms.find(r=>r.id===id)?.tag==='cafe-kitchen')&&diningUnsupported.length)throw new Error('Onward dining walking surface requires source review: '+diningUnsupported.map(row=>row.message).join(' '));
     runConfig=publicStudyConfig(plan,roomIds,{...study,diningRoomIds});population=runConfig.population!.actors!.length;
   }catch(error){issues.push((error as Error).message);}
-  if (!population&&!study) issues.push('Assign an occupied office or unit and its occupancy assumptions. This plan currently generates no occupants.');
+  // Spec §11.8 W5 (clarification 2026-11-06, D3): in building: mode public demand counts as occupancy (a public room or a
+  // listed open space); single-level, ground: and public-study reviews keep today's check.
+  const publicDemand = isBuildingDraft(draft) && (plan.rooms.some(room => room.tag === 'retail' || (room.tag === 'cafe-kitchen' && room.access === 'public')) || used.some(row => row.use === 'open-space'));
+  if (!population&&!study&&!publicDemand) issues.push('Assign an occupied office or unit and its occupancy assumptions. This plan currently generates no occupants.');
   // A whole building is reached through its source vertical links too (spec §11.8 W2): a reached stop room reaches every stop.
   const follow = isBuildingDraft(draft);
   const reachFrom = (entrances: typeof plan.entrances): Set<string> => {
@@ -266,7 +414,21 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
     return reached;
   };
   const reached = reachFrom(plan.entrances);
-  const unreachable = (study ? [] : occupied).filter(room => !reached.has(room.id));
+  // Spec §11.8 W11 office reach (CORE_NO_GRADE, re-homed from W9): after removal, an office anchor that no entrance reaches
+  // blocks the run with the gap of each remaining link on its level; answers: fix it, or run anyway (W_NO_ROUTE).
+  const coreNoGrade = context ? plan.rooms.filter(room => (room.tag === 'open-plan' || room.tag === 'cellular') && !plan.entrances.some(e => reachFrom([e]).has(room.id))) : [];
+  const levelName = (id: string) => plan.levels.find(l => l.id === id)?.name || id;
+  const isGrade = (id: string) => plan.levels.some(l => l.id === id && (l.kind === 'ground' || l.grade === true));
+  if (coreNoGrade.length && !runAnyway(draft)) for (const room of coreNoGrade) {
+    const gaps = plan.vertical_links.filter(link => link.stops.some(stop => stop.level === room.level)).map(link => {
+      const grades = link.stops.filter(stop => isGrade(stop.level));
+      if (!grades.length) return `${link.id}: no stop on a grade level`;
+      const parts = grades.map(stop => !plan.doors.some(door => isPassable(door) && door.rooms.includes(stop.room)) ? `no captured door on ${levelName(stop.level)}` : `${plan.rooms.find(r => r.id === stop.room)?.label || stop.room} on ${levelName(stop.level)} reaches no street entrance`);
+      return `${link.id}: ${[...new Set(parts)].join('; ')}`;
+    });
+    issues.push(`CORE_NO_GRADE {group: "commercial"} ${room.label || room.id}: no street entrance reaches it after residential context is removed. ${gaps.length ? gaps.join('. ') + '.' : `No link stops on ${levelName(room.level)}.`} Fix it by a source re-sync or the door / stop edit, or run anyway (its office occupants get W_NO_ROUTE).`);
+  }
+  const unreachable = (study ? [] : occupied).filter(room => !reached.has(room.id) && !coreNoGrade.includes(room));
   // Occupants draw only entrances that reach their anchor (spec §11.8 W5); visitors, couriers and reception staff do not,
   // so a dead-end entrance still loses those to W_NO_ROUTE and usually means a missing door in the source.
   // Reported per entrance (the union above can pass while most entrances are dead ends; Snowdon 2026-11-05: 8 of 10).
@@ -281,7 +443,9 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
   if (unreachable.length) issues.push(`Arrival cannot reach ${unreachable.map(room => room.label || room.id).join(', ')}. Review connecting doors.`);
   const noTargets = (study ? [] : occupied).filter(room => !plan.targets.some(target => target.room === room.id && target.assignment === 'assigned' && !blocked(target.point,target.level)));
   if (noTargets.length) issues.push(`Add destination capacity for ${noTargets.map(room => room.label || room.id).join(', ')}. Occupants need an available desk or home destination.`);
-  const warnings = [...sourceWarnings, ...result.warnings];
+  const warnings = [...sourceWarnings, ...result.warnings, ...(opening?.notes ?? []), ...(context?.notes ?? []), ...notes];
+  if (context && coreNoGrade.length && runAnyway(draft)) warnings.push(`Run anyway (CORE_NO_GRADE): ${coreNoGrade.map(room => room.label || room.id).join(', ')} has no route from a street entrance; its office occupants get W_NO_ROUTE.`);
+  if (context?.rooms.length) warnings.push(`Residential (not simulated): ${context.rooms.length} rooms and ${context.links.length} links are drawn as context, from the stops served (spec §11.8 W11)${context.levels.length ? `; floors ${context.levels.map(levelName).join(', ')}` : ''}. Residential stairs are not simulated, so they are not counted as exits.`);
   if (deadEnds.length) warnings.push(`${deadEnds.length} of ${plan.entrances.length} entrances cannot reach every occupied room: ${tally(deadEnds.map(entranceName))}. ` +
     'Office workers and residents arrive only by entrances that reach their room; residential visitors, couriers and office visitors are not filtered and may still fail to route there (W_NO_ROUTE). ' +
     (arrival.reaching ? `Entrances that reach every occupied room: ${tally(plan.entrances.filter(entrance => !deadEnds.includes(entrance)).map(entranceName))}. ` : '') +
@@ -297,7 +461,17 @@ export function prepareNativeReview(draft: NativeDraft, file: string, sourceWarn
   if (!runConfig && isBuildingDraft(draft)) {
     const office = plan.rooms.some(room => room.tag === 'open-plan' || room.tag === 'cellular'), homes = plan.rooms.some(room => room.tag === 'unit');
     const publicRoom = plan.rooms.some(room => room.tag === 'retail' || (room.tag === 'cafe-kitchen' && room.access === 'public'));
-    const building: OpenedPlan['runConfig'] = { preset: office && homes ? 'mixed-use' : homes ? 'residential' : 'office', run: { seed: 1, walk_cell_m: .25, snapshot_every_s: 900, snapshot_offset_s: 450 }, ...(publicRoom ? { public: {} } : {}) };
+    // Spec §11.8 W8: the passing, kept outdoor uses become the stated W6 / W7 keys (café links in plan order).
+    const dining = new Map<string, string[]>();
+    const openSpace: { room: string; cafe?: string }[] = [];
+    for (const row of used) {
+      const pu = draft.rooms.find(r => r.id === row.room)!.publicUse!;
+      if (!plan.rooms.some(r => r.id === row.room)) continue;
+      if (pu.use === 'dining' && pu.cafe) dining.set(pu.cafe, [...(dining.get(pu.cafe) ?? []), row.room]);
+      if (pu.use === 'open-space') openSpace.push({ room: row.room, ...(pu.cafe ? { cafe: pu.cafe } : {}) });
+    }
+    const space = { ...(dining.size ? { outdoor_dining: { links: [...dining].map(([cafe, rooms]) => ({ cafe, rooms })) } } : {}), ...(openSpace.length ? { open_space: { rooms: openSpace } } : {}) };
+    const building: OpenedPlan['runConfig'] = { preset: office && homes ? 'mixed-use' : homes ? 'residential' : 'office', run: { seed: 1, walk_cell_m: .25, snapshot_every_s: 900, snapshot_offset_s: 450 }, ...(publicRoom || dining.size || openSpace.length ? { public: space } : {}) } as OpenedPlan['runConfig'];
     return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings, runConfig: building, runLabel: 'whole-building day' }, issues, population, arrival };
   }
   return { opened: issues.length ? null : { plan, rawPlan: result.rawPlan, hash: result.hash, file, warnings,...(runConfig?{runConfig,runLabel:'public visit study'}:{}) }, issues, population, arrival };
