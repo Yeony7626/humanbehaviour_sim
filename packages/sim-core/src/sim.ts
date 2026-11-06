@@ -8,7 +8,8 @@ import { createStreams, hashedStream } from './rng';
 import { cellOf, lineOfSight, type WalkGrid } from './spatial/grid';
 import type { RoomGraph } from './spatial/graph';
 import { buildSpatial } from './spatial/spatial';
-import { boardElevator, isDestGoal, isDwelling, isTransit, levelIndex, makeActor, reroute, routeOpts, STATE, stepActor, type Actor, type World } from './actor/fsm';
+import { boardElevator, isDestGoal, isDwelling, isTransit, levelIndex, makeActor, reroute, routeOpts, spawnPlace, STATE, stepActor, type Actor, type World } from './actor/fsm';
+import { dcell } from './movement/density';
 import { candidates, destinationClaims, freePlace, loadOf } from './events/destination';
 import { roomOfActor } from './events/planned';
 import { destinationTag } from './population/residential';
@@ -68,6 +69,33 @@ export interface Sim {
   readonly graph: RoomGraph;
   /** Trip purpose per actor now (metrics/purpose.ts codes; read-only, P6 animated flow). */
   purposes(out?: Uint8Array): Uint8Array;
+}
+
+/**
+ * §11.8 W10 (b) (2026-11-06), report only: an entrance whose arrival point (`spawnPlace`) lies in a density cell with no walkable
+ * area can never admit anyone. Each actor whose `entrance` is one is not spawned (inactive, arrive_step ∞, counted as departed,
+ * as the `W_NO_ROUTE` removal); nothing is drawn or re-assigned. One `W_ENTRANCE_UNUSABLE` per such entrance that ≥ 1 actor names
+ * (as `entrance` or `leave_by`), in plan entrance order. A point outside the density grid (cell −1) is not unusable. Static
+ * (plan + walk grid), so a restore into a same-prefix Sim recomputes the same result.
+ */
+function unusableEntrances(w: World, actors: Actor[]) {
+  const dens = w.mv.dens;
+  if (!actors.length) return;
+  for (const e of w.plan.entrances) {
+    const { level, p } = spawnPlace(w, actors[0], e);
+    const D = dens[level], i = D ? dcell(D, p[0], p[1]) : -1;
+    if (i < 0 || D.area[i] > 0) continue;
+    const roles = new Map<string, number>();
+    let n = 0, k = 0;
+    for (const a of actors) {
+      if (a.entrance === e) {
+        n++; roles.set(a.script.role ?? 'occupant', (roles.get(a.script.role ?? 'occupant') ?? 0) + 1);
+        a.state = STATE.inactive; a.arrive_step = Infinity; w.counts.departed++;
+      } else if (a.script.leave_by === e.id) k++;
+    }
+    if (n + k === 0) continue;
+    w.warnings.push(`W_ENTRANCE_UNUSABLE entrances/${e.id}: arrival point has no walkable area; ${n} actors not spawned (${[...roles].map(([r, c]) => `${r} ${c}`).join(', ')})${k > 0 ? `; ${k} actors leave by it` : ''}`);
+  }
 }
 
 export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {}): Sim {
@@ -134,6 +162,7 @@ export function createSim(plan: Plan, partial: PartialRunConfig, env: SimEnv = {
   // wc.women_share → women unless stated. No stream or keyframed state is added.
   { const rng = hashedStream(config.run.seed, 'wc-use'), share = wcParams(config).women_share;
     for (const a of actors) { const u = rng.float(); a.wc_use = a.script.wc_use ?? (u < share ? 'women' : 'men'); } }
+  unusableEntrances(world, actors);
   // §9.1 C5 privacy (A): an actor located in a wc room (its float32 frame position) takes part in no encounter.
   const inWc = wcLocator(plan);
   const manager = new EventManager(world, actors, streams.events, planned);
