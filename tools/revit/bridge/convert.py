@@ -213,12 +213,26 @@ def build_snapshot(source, document_id, level_id, building=False):
         for row in enclosures['rooms']:
             polys[row['id']]=row['polygon'];room_rows[row['id']]=row
     doors = []; provenance = []
+    def swing(door, threshold, pair, to_room):
+        # Revit: a door swings to its facing side, which is also its To Room (A, checked on Snowdon S10). Facing is
+        # recovered from the captured tangent (tangent = facing rotated +90°). Only an ordinary door carries `swing`.
+        if threshold.get('kind')!='door':return {}
+        t=door.get('tangent');p=door.get('point')
+        if isinstance(t,list) and len(t)==2 and isinstance(p,list) and len(p)>=2:
+            probe=Point(p[0]+t[1]*.5,p[1]-t[0]*.5)
+            for side,rid in (('into-a',pair[0]),('into-b',pair[1])):
+                if rid in polys and polys[rid].contains(probe):return {'swing':side}
+            back=Point(p[0]-t[1]*.5,p[1]+t[0]*.5)
+            if pair[1]=='outside' and pair[0] in polys and polys[pair[0]].contains(back):return {'swing':'into-b'}
+        if to_room in pair:return {'swing':'into-a' if pair[0]==to_room else 'into-b'}
+        return {}
     for door in sorted(source['doors'], key=lambda d: d['id']):
         door=_door_aperture_evidence(door)
         if grade and door.get('levelId') and door['levelId']!=level['id']:continue
         cutout=door.get('cutout')
         if cutout and not min(p[2] for p in cutout) <= level['elevationM']+1.2 <= max(p[2] for p in cutout) and door.get('levelId') != level['id']: continue
         rel = next((r for r in door['relations'] if r['phaseId'] == phase['id']), {})
+        native_to=rel.get('to')
         if door['id'] in enclosures['doorRooms']:
             pair=enclosures['doorRooms'][door['id']];rel={'from':pair[0],'to':pair[1]}
         ids = [rel.get('from'),rel.get('to')]
@@ -231,7 +245,7 @@ def build_snapshot(source, document_id, level_id, building=False):
             try:
                 segment=_street_segment(door,polys[rid],level['elevationM'],allow_raised=floor_rise is not None)
                 if failed_regions is None or any(LineString(segment).intersects(region) for region in failed_regions): raise ValueError('Exterior threshold intersects unreadable structural bounds')
-                doors.append({'id':door['id'],'level':level_id,**threshold,'segment':[[round(x,8),round(y,8)] for x,y in segment],'rooms':[rid,'outside'],**({'label':door['mark']} if door.get('mark') else {}),**({'reviewNote':threshold_note} if threshold_note else {})})
+                doors.append({'id':door['id'],'level':level_id,**threshold,**swing(door,threshold,[rid,'outside'],native_to),'segment':[[round(x,8),round(y,8)] for x,y in segment],'rooms':[rid,'outside'],**({'label':door['mark']} if door.get('mark') else {}),**({'reviewNote':threshold_note} if threshold_note else {})})
                 provenance.append({'id':door['id'],'cutout':door['cutout'],'nominalWidthM':door['widthM'],'hostWidthM':door.get('hostWidthM'),'hostFunction':door['hostFunction'],'apertureSource':door.get('apertureSource','Native wall cutout'),'widthSource':door.get('widthSource','DOOR_WIDTH parameter'),**({'floorContacts':door['floorContacts']} if floor_rise is not None else {})})
             except (ValueError,TypeError) as error: diagnostics.append(diagnostic('UNVERIFIED_EXTERIOR_ENTRY','Exterior entry withheld: '+str(error),[door['id']]))
             continue
@@ -250,7 +264,7 @@ def build_snapshot(source, document_id, level_id, building=False):
                 diagnostics.append(diagnostic('ADDITIONAL_FINISH_DEPTH', 'Door finish-face gap exceeds nominal host thickness by %.1f mm. The connecting strip is a review proposal; verify additional finish/adjacent material before relying on it.' % ((gap-door.get('hostWidthM',0))*1000), [door['id']]))
             if any(new[i].intersection(poly).area > .0001 for i in range(2) for rid, poly in polys.items() if rid != ids[i] and rid != ids[1-i]): raise ValueError('Aperture overlaps another room')
             polys.update(zip(ids,new))
-            doors.append({'id':door['id'], 'level':level_id, **threshold, 'segment':[[round(x,8),round(y,8)] for x,y in segment], 'rooms':ids,**({'label':door['mark']} if door.get('mark') else {}),**({'reviewNote':threshold_note} if threshold_note else {})})
+            doors.append({'id':door['id'], 'level':level_id, **threshold, **swing(door,threshold,ids,native_to), 'segment':[[round(x,8),round(y,8)] for x,y in segment], 'rooms':ids,**({'label':door['mark']} if door.get('mark') else {}),**({'reviewNote':threshold_note} if threshold_note else {})})
             evidence={'id':door['id'], 'cutout':door['cutout'], 'nominalWidthM':door['widthM'], 'hostWidthM':door.get('hostWidthM'), 'finishFaceGapM':gap, 'widthSource':door.get('widthSource','DOOR_WIDTH parameter')}
             if floor_rise is not None:evidence['floorContacts']=door['floorContacts']
             if door.get('apertureSource'):evidence['apertureSource']=door['apertureSource']
