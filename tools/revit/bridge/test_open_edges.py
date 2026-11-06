@@ -130,8 +130,8 @@ class OpenEdgeGate(unittest.TestCase):
 #   - "Planter variant: the south output equals native-open-edge.json's": the south line's openings (doors with their
 #     entrances, minus arrival_share, which follows the building's N) and its provenance row equal those of
 #     native-open-edge.json's building:ph output.
-#   - building.followups_bridge_untouched: native-public-space.json holds no capture (only `names` and a plan `draft`), so
-#     its clause cannot be run; the test fails that clause by name until the spec names a capture (spec defect, reported).
+#   - building.followups_bridge_untouched: the native-public-space.json clause was dropped (gate-author D1, spec OK 2026-11-06,
+#     proxy for Yeony, 787ed48): that fixture holds no capture; its bridge output stays pinned by building.public_space_recognised.
 BLOCKED = 'native-open-edge-blocked.json'
 
 
@@ -231,11 +231,6 @@ class FollowUpsOpenEdgeGate(unittest.TestCase):
             with self.subTest(name):
                 out = build_snapshot(copy.deepcopy(src), src['document']['id'], sel)
                 self.assertEqual([out['revision'], sha(out)], [pin['revision'], pin['sha256']], name + ' is byte-equal to the pin (' + P['why'] + ')')
-        with self.subTest('native-public-space.json building:ph'):
-            raw = json.loads((ROOT / 'native-public-space.json').read_text(encoding='utf-8'))
-            self.assertTrue('document' in raw and 'rooms' in raw and 'levels' in raw,
-                            'native-public-space.json building:ph: the fixture holds no bridge capture (keys %s), so its building: assembly cannot be pinned; '
-                            'spec defect reported by the gate author, awaiting the architect' % sorted(raw))
 
 
 if __name__ == '__main__':

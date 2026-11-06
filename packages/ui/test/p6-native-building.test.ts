@@ -532,7 +532,12 @@ describe('P6 Snowdon follow-ups (spec §13 P6 "Whole-building Snowdon" → "Snow
     expect([rule['res-parcel'], rule['res-bike']], 'Parcel Room and Bike Room: rule 7').toEqual([7, 7]);
     expect(c.rooms, '"Lobby" (unnamed) stays simulated').not.toContain('lobby');
     expect([rule['res-lobby@L2'], rule['res-unit-202@L3']], 'res-lobby@L2 rule 6, res-unit-202@L3 rule 1').toEqual([6, 1]);
-    for (const id of ['res-lobby@L2', 'res-unit-202@L3', 'res-patio-302a']) expect(ev[id], `${id}: evidence "section of …"`).toMatch(/section of/i);
+    // Aligned 2026-11-06 (gate-author D2, spec OK proxy for Yeony, 787ed48; §11.8 W11 "Which rule claims a section"): rule 6
+    // claims res-lobby@L2 first, with its own name evidence; "section of …" applies only to the pieces the section rule decides.
+    // Reading (A): rule-6 name evidence = names the native room name "Residential Lobby" and is not section-rule evidence.
+    expect(ev['res-lobby@L2'], 'res-lobby@L2: rule 6\'s own name evidence').toContain('Residential Lobby');
+    expect(ev['res-lobby@L2'], 'res-lobby@L2: not section-rule evidence').not.toMatch(/section of/i);
+    for (const id of ['res-unit-202@L3', 'res-patio-302a']) expect(ev[id], `${id}: evidence "section of …"`).toMatch(/section of/i);
     expect([rule['res-patio-302a@L3'], rule['res-patio-302a']], 'res-patio-302a@L3 rule 4; the RF base by the section rule (its source piece\'s 4)').toEqual([4, 4]);
     expect(c.levels, 'context levels [L3, RF]').toEqual(MM.context.levels);
     expect([...c.rooms].sort(), `context rooms (${MM.context_why})`).toEqual(Object.keys(MM.context.rooms).sort());
