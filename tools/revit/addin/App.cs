@@ -168,6 +168,12 @@ public class App : IExternalApplication
     internal static void WriteCapture(Document doc, string requestId)
     {
         var modifiedBefore = doc.IsModified;
+        // v8 inventory (W14.1 item 5): ids of every element written somewhere in the capture, per kind.
+        var writtenRooms = new HashSet<string>(); var writtenDoors = new HashSet<string>(); var writtenStairs = new HashSet<string>();
+        var writtenRuns = new HashSet<string>(); var writtenLandings = new HashSet<string>(); var writtenFurnishings = new HashSet<string>();
+        var writtenFixtures = new HashSet<string>();
+        // v8-only diagnostics go to inventory.diagnostics: the v7 diagnostics[] array is copied into bridge output, so it stays as v7 wrote it.
+        var diagnostics3d = new List<object>();
         var rooms = new List<object>();
         var diagnostics = new List<object>();
         var nativeLevels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().ToArray();
@@ -204,9 +210,26 @@ public class App : IExternalApplication
                     catch (Exception error) { diagnostics.Add(new { severity="warning", code="ROOM_SECTION_UNSUPPORTED", message=error.Message, objectIds=new[] {room.UniqueId,other.UniqueId} }); }
                 }
             }
+            // v8 (spec §11.8 W14.1 item 1): the room volume. Base = level + ROOM_LOWER_OFFSET (the same base the sections use);
+            // top = base + UnboundedHeight. Null where Revit has no value (unplaced or unbounded rooms).
+            var roomLevel = doc.GetElement(room.LevelId) as Level;
+            var baseOffsetParam = room.get_Parameter(BuiltInParameter.ROOM_LOWER_OFFSET);
+            double? baseOffsetM = baseOffsetParam != null && baseOffsetParam.HasValue ? baseOffsetParam.AsDouble() * .3048 : null;
+            double? baseElevationM = roomLevel == null ? null : roomLevel.Elevation * .3048 + (baseOffsetM ?? 0);
+            var upperLevelId = room.get_Parameter(BuiltInParameter.ROOM_UPPER_LEVEL)?.AsElementId();
+            var limitOffsetParam = room.get_Parameter(BuiltInParameter.ROOM_UPPER_OFFSET);
+            double? unboundedHeightM = null;
+            try { var h = room.UnboundedHeight; if (h > 0 && double.IsFinite(h)) unboundedHeightM = h * .3048; }
+            catch (Exception error) { diagnostics3d.Add(new { severity="warning", code="ROOM_HEIGHT_UNSUPPORTED", message=error.Message, objectIds=new[] {room.UniqueId} }); }
             rooms.Add(new { id = room.UniqueId, elementId = room.Id.Value.ToString(), number = room.Number, name = Name(room), levelId = doc.GetElement(room.LevelId)?.UniqueId,
                 phaseId = phaseId == null ? null : doc.GetElement(phaseId)?.UniqueId, areaM2 = room.Area * .3048 * .3048, loops, sections,
-                point = room.Location is LocationPoint lp ? XY(lp.Point) : null });
+                point = room.Location is LocationPoint lp ? XY(lp.Point) : null,
+                baseElevationM, baseOffsetM,
+                upperLimitLevelId = upperLevelId == null || upperLevelId == ElementId.InvalidElementId ? null : doc.GetElement(upperLevelId)?.UniqueId,
+                limitOffsetM = limitOffsetParam != null && limitOffsetParam.HasValue ? limitOffsetParam.AsDouble() * .3048 : (double?)null,
+                unboundedHeightM,
+                topElevationM = baseElevationM != null && unboundedHeightM != null ? baseElevationM + unboundedHeightM : null });
+            writtenRooms.Add(room.UniqueId);
         }
         var phases = doc.Phases.Cast<Phase>().ToArray();
         var sourceFloors=new FilteredElementCollector(doc).WhereElementIsNotElementType().Where(e=>e.Category!=null && new[]{BuiltInCategory.OST_Floors,BuiltInCategory.OST_Toposolid,BuiltInCategory.OST_Ramps}.Contains((BuiltInCategory)e.Category.Id.Value)).ToArray();
@@ -232,6 +255,7 @@ public class App : IExternalApplication
             double[]? cutDirection = null;
             string? cutoutError = null;
             object? curtainCell = null;
+            double[][]? curtainCellPoints = null;
             object? nominalPanelOpening=null;
             if (door.Host is Wall host)
             {
@@ -253,6 +277,7 @@ public class App : IExternalApplication
                         using var cell=host.CurtainGrid.GetCell(u,v);
                         var loops=cell.PlanarizedCurveLoops.Cast<CurveArray>().Select(loop=>loop.Cast<Curve>().SelectMany(curve=>curve.Tessellate()).Select(p=>new[]{p.X*.3048,p.Y*.3048,p.Z*.3048}).ToArray()).ToArray();
                         if(loops.Length!=1) throw new InvalidOperationException("Curtain door cell has multiple boundary loops.");
+                        curtainCellPoints=loops[0];
                         curtainCell=new{panelId=door.UniqueId,hostId=host.UniqueId,points=loops[0],evidence="Native curtain-grid cell matched by panel identity; nominal door width, not measured clear jamb width."};
                     }
                     catch(Exception error) { cutoutError += " Curtain cell: "+error.Message; }
@@ -262,7 +287,9 @@ public class App : IExternalApplication
                     catch(Exception error) { cutoutError += " Curtain family: "+error.Message; }
             }
             object? floorContacts=null;
-            if(door.Location is LocationPoint floorLocation && doc.GetElement(door.LevelId) is Level doorLevel && gradeLevelIds.Contains(doorLevel.UniqueId))
+            // v8 (W14.1 item 4): floorContacts on every level (v7: grade levels only). Same probes, same ray and the same
+            // centre z (the door's level elevation), so values on grade levels are exactly as v7 wrote them.
+            if(door.Location is LocationPoint floorLocation && doc.GetElement(door.LevelId) is Level doorLevel)
             {
                 var center=new XYZ(floorLocation.Point.X,floorLocation.Point.Y,doorLevel.Elevation);
                 var normal=new XYZ(facing.X,facing.Y,0).Normalize();
@@ -272,6 +299,15 @@ public class App : IExternalApplication
                 var activeFloors=sourceFloors.Where(f=>f.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New).ToArray();
                 floorContacts=points.Select(p=>new{point=XY(p),topM=FloorTopAt(doc,activeFloors,p)}).ToArray();
             }
+            // v8 (W14.1 item 4): sill = level + INSTANCE_SILL_HEIGHT_PARAM; else the lowest z of the wall cutout, then of the
+            // curtain-grid cell, then of the instance bounding box; sillSource says which.
+            double? sillElevationM=null; string? sillSource=null;
+            var sillParam=door.get_Parameter(BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM);
+            if(sillParam!=null && sillParam.HasValue && doc.GetElement(door.LevelId) is Level sillLevel)
+            { sillElevationM=(sillLevel.Elevation+sillParam.AsDouble())*.3048; sillSource="Level elevation + INSTANCE_SILL_HEIGHT_PARAM"; }
+            else if(cutout!=null && cutout.Length>0) { sillElevationM=cutout.Min(p=>p[2]); sillSource="Lowest z of the native wall cutout"; }
+            else if(curtainCellPoints!=null && curtainCellPoints.Length>0) { sillElevationM=curtainCellPoints.Min(p=>p[2]); sillSource="Lowest z of the native curtain-grid cell"; }
+            else if(door.get_BoundingBox(null) is BoundingBoxXYZ doorBox) { sillElevationM=doorBox.Min.Z*.3048; sillSource="Lowest z of the instance bounding box (no sill parameter or cutout)"; }
             doors.Add(new { id = door.UniqueId, elementId = door.Id.Value.ToString(), name = Name(door), family = door.Symbol.FamilyName,
                 mark=door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString(), hostId=door.Host?.UniqueId,
                 hostFunction=door.Host is Wall exteriorHost ? exteriorHost.WallType?.Function.ToString() : null,
@@ -279,7 +315,9 @@ public class App : IExternalApplication
                 widthM = width * .3048, hostWidthM = door.Host is Wall wall ? wall.Width * .3048 : 0,
                 tangent = new[] { -facing.Y, facing.X }, cutout, cutDirection, cutoutError, curtainCell, nominalPanelOpening, floorContacts,
                 hostCurveType = door.Host is Wall hostWall && hostWall.Location is LocationCurve location ? location.Curve.GetType().Name : null,
-                widthSource = "DOOR_WIDTH parameter (nominal; clear passage needs review)", relations });
+                widthSource = "DOOR_WIDTH parameter (nominal; clear passage needs review)", relations,
+                sillElevationM, sillSource });
+            writtenDoors.Add(door.UniqueId);
         }
         var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Select(level => new { id = level.UniqueId, name = Name(level), elevationM = level.Elevation * .3048, grade=gradeLevelIds.Contains(level.UniqueId) }).ToArray();
         var furnishings = new List<object>();
@@ -341,9 +379,12 @@ public class App : IExternalApplication
                     facing=item is FamilyInstance facingInstance ? new[]{facingInstance.FacingOrientation.X,facingInstance.FacingOrientation.Y} : null,
                     solidMeshId,solidTransform,geometryEvidence="Native solid mesh in local metres with the actual native instance transform; repeated identical meshes shared by content hash. No bounding-box footprint.",
                     locationEvidence=point==null ? "No native LocationPoint; no destination inferred." : "Native family LocationPoint; furniture origin, not verified seating or standing clearance." });
+                writtenFurnishings.Add(item.UniqueId);
             }
         }
         var groundGeometry=CaptureGroundGeometry(doc,nativeLevels,phases,diagnostics);
+        var writtenFloorGeometry=new HashSet<string>(); var floorGeometrySkips=new Dictionary<string,string>();
+        var floorGeometry=CaptureFloorGeometry(doc,phases,diagnostics3d,writtenFloorGeometry,floorGeometrySkips);
         var enclosureGeometry = new List<object>();
         foreach(var selectedEnclosureLevelId in enclosureLevelIds)
         {
@@ -406,6 +447,7 @@ public class App : IExternalApplication
                 fixtures.Add(new {id=fixture.UniqueId,category=category.ToString(),name=fixture.Name,family=fixture.Symbol.FamilyName,
                     point=point==null ? null : XY(point),zM=point?.Z*.3048,facing=new[]{fixture.FacingOrientation.X,fixture.FacingOrientation.Y},
                     bounds=new[]{new[]{box.Min.X*.3048,box.Min.Y*.3048,box.Min.Z*.3048},new[]{box.Max.X*.3048,box.Max.Y*.3048,box.Max.Z*.3048}}});
+                writtenFixtures.Add(fixture.UniqueId);
             }
             var viewIds=new FilteredElementCollector(doc).OfClass(typeof(ViewPlan)).Cast<ViewPlan>().Where(view=>view.GenLevel?.Id==level.Id && view.get_Parameter(BuiltInParameter.VIEW_PHASE)?.AsElementId()==phase.Id).Select(view=>view.Id).ToHashSet();
             var annotations=new FilteredElementCollector(doc).OfClass(typeof(TextNote)).Cast<TextNote>().Where(note=>viewIds.Contains(note.OwnerViewId)).Select(note=>new{id=note.UniqueId,text=note.Text,point=XY(note.Coord),phaseId=phase.UniqueId}).ToArray();
@@ -428,18 +470,49 @@ public class App : IExternalApplication
                 if(doc.GetElement(runId) is not StairsRun run) continue;
                 double length=0;
                 try { length=run.GetStairsPath().Sum(curve=>curve.Length)*.3048; } catch(Exception) { length=0; }
+                // v8 (W14.1 item 3): foot = start of the first stairs-path curve at the run's base elevation, head = end of the
+                // last curve at its top elevation (the v7 stair.BaseElevation + run elevation convention). Null if no path.
+                double[]? foot=null, head=null;
+                try
+                {
+                    var path=run.GetStairsPath().ToList();
+                    if(path.Count>0)
+                    {
+                        var start=path[0].GetEndPoint(0); var end=path[path.Count-1].GetEndPoint(1);
+                        foot=new[]{start.X*.3048,start.Y*.3048,(stair.BaseElevation+run.BaseElevation)*.3048};
+                        head=new[]{end.X*.3048,end.Y*.3048,(stair.BaseElevation+run.TopElevation)*.3048};
+                    }
+                }
+                catch(Exception error) { diagnostics3d.Add(new{severity="warning",code="STAIR_RUN_PATH_UNSUPPORTED",message=error.Message,objectIds=new[]{run.UniqueId}}); }
                 runs.Add(new {id=run.UniqueId,lengthM=length>0 ? length : (double?)null,widthM=run.ActualRunWidth>0 ? run.ActualRunWidth*.3048 : (double?)null,
-                    baseElevationM=(stair.BaseElevation+run.BaseElevation)*.3048,topElevationM=(stair.BaseElevation+run.TopElevation)*.3048});
+                    baseElevationM=(stair.BaseElevation+run.BaseElevation)*.3048,topElevationM=(stair.BaseElevation+run.TopElevation)*.3048,foot,head});
+                writtenRuns.Add(run.UniqueId);
+            }
+            // v8 (W14.1 item 3): landings; elevation = stair.BaseElevation + landing.BaseElevation (the runs' convention),
+            // loop = the landing footprint boundary in plan (x, y, m).
+            var landings=new List<object>();
+            foreach(var landingId in stair.GetStairsLandings())
+            {
+                if(doc.GetElement(landingId) is not StairsLanding landing) continue;
+                double[][]? landingLoop=null;
+                try { landingLoop=landing.GetFootprintBoundary().SelectMany(curve=>{ var t=curve.Tessellate(); return t.Take(t.Count-1); }).Select(XY).ToArray(); }
+                catch(Exception error) { diagnostics3d.Add(new{severity="warning",code="STAIR_LANDING_UNSUPPORTED",message=error.Message,objectIds=new[]{landing.UniqueId}}); }
+                landings.Add(new{id=landing.UniqueId,elevationM=(stair.BaseElevation+landing.BaseElevation)*.3048,loop=landingLoop});
+                writtenLandings.Add(landing.UniqueId);
             }
             stairs.Add(new {id=stair.UniqueId,name=stair.Name,category="OST_Stairs",phaseId=phase.UniqueId,
-                bounds=new[]{new[]{box.Min.X*.3048,box.Min.Y*.3048,box.Min.Z*.3048},new[]{box.Max.X*.3048,box.Max.Y*.3048,box.Max.Z*.3048}},runs});
+                bounds=new[]{new[]{box.Min.X*.3048,box.Min.Y*.3048,box.Min.Z*.3048},new[]{box.Max.X*.3048,box.Max.Y*.3048,box.Max.Z*.3048}},runs,landings});
+            writtenStairs.Add(stair.UniqueId);
         }
+        var inventory=CaptureInventory(doc,phases,diagnostics3d,writtenRooms,writtenDoors,writtenStairs,writtenRuns,writtenLandings,
+            writtenFloorGeometry,floorGeometrySkips,writtenFurnishings,writtenFixtures);
         if (doc.IsModified != modifiedBefore) throw new InvalidOperationException("Read-only capture changed the document modified state.");
         Atomic("capture.json", new { requestId, capturedAt = DateTime.UtcNow.ToString("O"), applicationVersion = doc.Application.VersionNumber,
             document = new { id = doc.ProjectInformation.UniqueId, name = Path.GetFileName(doc.PathName), unitSystem = "Metres (converted from Revit internal feet)" },
             persistentProjectId = doc.ProjectInformation.UniqueId, sectionMode="walking-height",
             sourcePath = doc.PathName, modifiedBefore, modifiedAfter = doc.IsModified, elementCount = new FilteredElementCollector(doc).WhereElementIsNotElementType().GetElementCount(),
-            levels, phases = phases.Select(phase => new { id = phase.UniqueId, name = phase.Name }).ToArray(), rooms, doors, furnishings, furnitureMeshes=furnitureMeshes.Values.ToArray(), enclosureGeometry, groundGeometry, stairs, captureVersion=7, diagnostics });
+            levels, phases = phases.Select(phase => new { id = phase.UniqueId, name = phase.Name }).ToArray(), rooms, doors, furnishings, furnitureMeshes=furnitureMeshes.Values.ToArray(), enclosureGeometry, groundGeometry, stairs, captureVersion=8, diagnostics,
+            floorGeometry, inventory });
     }
 
     static List<object> CaptureGroundGeometry(Document doc,Level[] levels,Phase[] phases,List<object> diagnostics)
@@ -501,6 +574,163 @@ public class App : IExternalApplication
             }
         }
         return result;
+    }
+
+    static readonly BuiltInCategory[] FloorGeometryCategories={BuiltInCategory.OST_Floors,BuiltInCategory.OST_Toposolid,BuiltInCategory.OST_Ramps,
+        BuiltInCategory.OST_Stairs,BuiltInCategory.OST_StairsRuns,BuiltInCategory.OST_StairsLandings};
+    static bool InAnyPhase(Element element,Phase[] phases)
+    {
+        foreach(var phase in phases)
+        {
+            try { if(element.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New) return true; }
+            catch(Autodesk.Revit.Exceptions.ArgumentException) { return true; }
+        }
+        return false;
+    }
+
+    // floorGeometry[] (v8, spec §11.8 W14.1 item 2): the groundGeometry row shape for every element of the six categories,
+    // one row per phase it exists in, on every level, with no grade band (neither the z band nor the 2 m XY band around grade
+    // rooms). Upward faces only (normal z > 0.1, as groundGeometry). Loops always; triangles only for non-planar faces,
+    // at most 40 000 per capture; past that a face keeps its loops, its triangles are [] and the element is listed in
+    // FLOOR_GEOMETRY_TRUNCATED (inventory.diagnostics).
+    static List<object> CaptureFloorGeometry(Document doc,Phase[] phases,List<object> diagnostics3d,HashSet<string> written,Dictionary<string,string> skips)
+    {
+        var result=new List<object>();
+        var truncated=new List<string>();
+        int triangleCount=0; bool budgetSpent=false;
+        foreach(var category in FloorGeometryCategories)
+        foreach(var element in new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType())
+        {
+            var inPhases=phases.Where(phase=>{ try { return element.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New; } catch(Autodesk.Revit.Exceptions.ArgumentException) { return false; } }).ToArray();
+            if(inPhases.Length==0) { skips[element.UniqueId]="phase status: not existing or new in any phase"; continue; }
+            var box=element.get_BoundingBox(null);
+            var bounds=box==null ? null : new[]{XYZMetres(box.Min),XYZMetres(box.Max)};
+            try
+            {
+                using var options=new Options{DetailLevel=ViewDetailLevel.Fine,IncludeNonVisibleObjects=false};
+                var geometry=element.get_Geometry(options);
+                if(geometry==null)throw new InvalidOperationException("No native solid geometry.");
+                var surfaces=new List<object>();
+                var elementTruncated=false;
+                foreach(var face in Solids(geometry).SelectMany(solid=>solid.Faces.Cast<Face>()))
+                {
+                    var uv=face.GetBoundingBox();
+                    if(face.ComputeNormal((uv.Min+uv.Max)*.5).Z<=.1)continue;
+                    var triangles=new List<double[][]>();
+                    if(face is not PlanarFace)
+                    {
+                        var mesh=face.Triangulate();
+                        if(budgetSpent || triangleCount+mesh.NumTriangles>40000) { budgetSpent=true; elementTruncated=true; }
+                        else
+                        {
+                            triangleCount+=mesh.NumTriangles;
+                            for(int i=0;i<mesh.NumTriangles;i++)
+                            {
+                                var t=mesh.get_Triangle(i);
+                                triangles.Add(Enumerable.Range(0,3).Select(j=>XYZMetres(t.get_Vertex(j))).ToArray());
+                            }
+                        }
+                    }
+                    var material=doc.GetElement(face.MaterialElementId);
+                    surfaces.Add(new{materialId=material?.UniqueId,materialName=material?.Name,
+                        loops=face.GetEdgesAsCurveLoops().Select(loop=>loop.SelectMany(c=>c.Tessellate()).Select(XYZMetres).ToArray()).ToArray(),triangles});
+                }
+                if(elementTruncated) truncated.Add(element.UniqueId);
+                var paths=new List<double[][]>();
+                if(element is StairsRun run)
+                    try { paths.AddRange(run.GetStairsPath().Select(curve=>curve.Tessellate().Select(XYZMetres).ToArray())); }
+                    catch(Exception) { }
+                foreach(var phase in inPhases)
+                    result.Add(new{id=element.UniqueId,category=category.ToString(),name=element.Name,levelId=doc.GetElement(element.LevelId)?.UniqueId,
+                        phaseId=phase.UniqueId,bounds,surfaces,paths,
+                        pathEvidence=paths.Count>0 ? "Native StairsRun.GetStairsPath curves; verify supported landing endpoints before connecting." : "No native connector centerline API geometry captured; surfaces alone do not establish a ramp route."});
+                written.Add(element.UniqueId);
+            }
+            catch(Exception error)
+            {
+                skips[element.UniqueId]="geometry unreadable: "+error.Message;
+                diagnostics3d.Add(new{severity="warning",code="FLOOR_GEOMETRY_UNSUPPORTED",message=error.Message,objectIds=new[]{element.UniqueId},bounds});
+            }
+        }
+        if(truncated.Count>0)
+            diagnostics3d.Add(new{severity="warning",code="FLOOR_GEOMETRY_TRUNCATED",
+                message="Floor geometry triangle limit (40 000) reached; these elements keep their face loops but some non-planar faces have no triangles.",
+                objectIds=truncated.ToArray()});
+        return result;
+    }
+
+    // inventory (v8, spec §11.8 W14.1 item 5): per category the count in the host document and how many were written; one
+    // skipped row per host element not written anywhere in the capture; linked models counted per link (one skipped row
+    // per link instance). v7 arrays are not filtered by this: an element v7 wrote is still written.
+    static object CaptureInventory(Document doc,Phase[] phases,List<object> diagnostics3d,HashSet<string> writtenRooms,HashSet<string> writtenDoors,
+        HashSet<string> writtenStairs,HashSet<string> writtenRuns,HashSet<string> writtenLandings,HashSet<string> writtenFloorGeometry,
+        Dictionary<string,string> floorGeometrySkips,HashSet<string> writtenFurnishings,HashSet<string> writtenFixtures)
+    {
+        const string phaseReason="phase status: not existing or new in any phase";
+        var liftDoor=new System.Text.RegularExpressions.Regex(@"\b(?:elevator|lift)\b.*\bdoor\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var doorWord=new System.Text.RegularExpressions.Regex(@"\bdoor\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        string FamilyAndName(Element e)=>((e as FamilyInstance)?.Symbol?.FamilyName??"")+" "+e.Name;
+        var categories=new List<object>();
+        var skipped=new List<object>();
+        void Count(string label,BuiltInCategory[] cats,Func<Element,bool> include,HashSet<string> written,Func<Element,string> reason)
+        {
+            int host=0,writtenCount=0,nonPrimary=0;
+            var seen=new HashSet<string>();
+            foreach(var cat in cats)
+            foreach(var element in new FilteredElementCollector(doc).OfCategory(cat).WhereElementIsNotElementType())
+            {
+                if(!include(element) || !seen.Add(element.UniqueId)) continue;
+                host++;
+                if(element.DesignOption is DesignOption option && !option.IsPrimary) nonPrimary++;
+                if(written.Contains(element.UniqueId)) { writtenCount++; continue; }
+                string why;
+                try { why=reason(element); } catch(Exception error) { why="not written: "+error.Message; }
+                skipped.Add(new{id=element.UniqueId,elementId=element.Id.Value.ToString(),category=cat.ToString(),kind=label,
+                    mark=element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString(),name=element.Name,reason=why});
+            }
+            categories.Add(new{kind=label,categories=cats.Select(c=>c.ToString()).ToArray(),hostCount=host,writtenCount,skippedCount=host-writtenCount,nonPrimaryDesignOptionCount=nonPrimary});
+        }
+        Func<Element,bool> all=_=>true;
+        Count("rooms",new[]{BuiltInCategory.OST_Rooms},all,writtenRooms,e=>e is Room ? "not written" : "not a Room element");
+        Count("doors",new[]{BuiltInCategory.OST_Doors},all,writtenDoors,e=>e is FamilyInstance ? "not written" : "not a family instance");
+        // Curtain-door candidates: curtain panels whose family or type name contains "door"; written iff the v7 door test (\bdoor\b in the family name) took them.
+        Count("curtain-door candidates",new[]{BuiltInCategory.OST_CurtainWallPanels},e=>FamilyAndName(e).Contains("door",StringComparison.OrdinalIgnoreCase),writtenDoors,
+            e=>e is not FamilyInstance ? "not a family instance" : doorWord.IsMatch((e as FamilyInstance)!.Symbol.FamilyName) ? "not written" : "family not matching the door test (whole word \"door\" in the family name): "+(e as FamilyInstance)!.Symbol.FamilyName);
+        Count("stairs",new[]{BuiltInCategory.OST_Stairs},all,writtenStairs,e=>e is not Stairs ? "not a component stair (Stairs API unavailable)" : !InAnyPhase(e,phases) ? phaseReason : e.get_BoundingBox(null)==null ? "no location (no bounding box)" : "not written");
+        Count("stair runs",new[]{BuiltInCategory.OST_StairsRuns},all,writtenRuns,e=>e is not StairsRun run ? "not a stairs run" : !InAnyPhase(e,phases) ? phaseReason : writtenStairs.Contains(doc.GetElement(run.GetStairs().Id)?.UniqueId??"") ? "not written" : "its stair is not written");
+        Count("stair landings",new[]{BuiltInCategory.OST_StairsLandings},all,writtenLandings,e=>e is not StairsLanding landing ? "not a stairs landing" : !InAnyPhase(e,phases) ? phaseReason : writtenStairs.Contains(doc.GetElement(landing.GetStairs().Id)?.UniqueId??"") ? "not written" : "its stair is not written");
+        Func<Element,string> floorReason=e=>floorGeometrySkips.TryGetValue(e.UniqueId,out var why) ? why : "not written";
+        Count("floors",new[]{BuiltInCategory.OST_Floors},all,writtenFloorGeometry,floorReason);
+        Count("toposolids",new[]{BuiltInCategory.OST_Toposolid},all,writtenFloorGeometry,floorReason);
+        Count("ramps",new[]{BuiltInCategory.OST_Ramps},all,writtenFloorGeometry,floorReason);
+        Func<Element,string> fixtureReason=e=>e is not FamilyInstance ? "not a family instance" : !InAnyPhase(e,phases) ? phaseReason : e.get_BoundingBox(null)==null ? "no location (no bounding box)"
+            : enclosureLevelIds.Length==0 ? "no enclosure level selected (fixtures are captured per enclosure level)" : "outside every captured enclosure level (level to +3 m), or not in the latest phase";
+        Count("plumbing fixtures",new[]{BuiltInCategory.OST_PlumbingFixtures},all,writtenFixtures,fixtureReason);
+        var furnitureWritten=new HashSet<string>(writtenFurnishings);
+        Count("furniture",new[]{BuiltInCategory.OST_Furniture},all,furnitureWritten,e=>!InAnyPhase(e,phases) ? phaseReason : "not written");
+        var caseworkWritten=new HashSet<string>(writtenFurnishings); caseworkWritten.UnionWith(writtenFixtures);
+        Count("casework",new[]{BuiltInCategory.OST_Casework},all,caseworkWritten,e=>!InAnyPhase(e,phases) ? phaseReason : "not written");
+        Count("lift-door equipment",new[]{BuiltInCategory.OST_SpecialityEquipment,BuiltInCategory.OST_MechanicalEquipment,BuiltInCategory.OST_PlumbingFixtures,BuiltInCategory.OST_Casework},
+            e=>liftDoor.IsMatch(FamilyAndName(e)),writtenFixtures,fixtureReason);
+        var links=new List<object>();
+        foreach(var link in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
+        {
+            Document? linked=null;
+            try { linked=link.GetLinkDocument(); } catch(Exception) { }
+            Dictionary<string,int>? counts=null;
+            if(linked!=null)
+            {
+                counts=new Dictionary<string,int>();
+                foreach(var (label,cat) in new[]{("rooms",BuiltInCategory.OST_Rooms),("doors",BuiltInCategory.OST_Doors),("curtain wall panels",BuiltInCategory.OST_CurtainWallPanels),
+                    ("stairs",BuiltInCategory.OST_Stairs),("stair runs",BuiltInCategory.OST_StairsRuns),("stair landings",BuiltInCategory.OST_StairsLandings),("floors",BuiltInCategory.OST_Floors),
+                    ("ramps",BuiltInCategory.OST_Ramps),("plumbing fixtures",BuiltInCategory.OST_PlumbingFixtures),("furniture",BuiltInCategory.OST_Furniture),("casework",BuiltInCategory.OST_Casework)})
+                    counts[label]=new FilteredElementCollector(linked).OfCategory(cat).WhereElementIsNotElementType().GetElementCount();
+            }
+            links.Add(new{id=link.UniqueId,elementId=link.Id.Value.ToString(),name=link.Name,document=linked?.Title,loaded=linked!=null,counts});
+            skipped.Add(new{id=link.UniqueId,elementId=link.Id.Value.ToString(),category="OST_RvtLinks",kind="linked model",mark=(string?)null,name=link.Name,
+                reason=linked==null ? "linked model not loaded: contents not captured" : "linked model: counted per link, contents not captured"});
+        }
+        return new{categories,links,skipped,diagnostics=diagnostics3d};
     }
 }
 
