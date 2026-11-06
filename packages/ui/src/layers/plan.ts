@@ -36,6 +36,12 @@ export const WALL_M = { exterior: 0.3, core: 0.25, demising: 0.2, partition: 0.1
 /** Rooms drawn as core poché (stairs, shafts, lift cars). */
 export const CORE_TAGS = new Set(['stair', 'elevator', 'shaft', 'riser']);
 const OPEN_EDGE = 3;
+/** Outdoor rooms (owner 2026-11-05, Snowdon L1: "the yellow part is outdoor ... so no walls here"): told by name, as the
+ *  bridge does (the loaded plan keeps the label, not the bridge's `sourceUse`). */
+const OUTDOOR_NAME = /\b(?:park|plaza|courtyard|outdoor|patio|terrace|green roof|hardscape)\b/i;
+export const isOutdoorRoom = (r: { label?: string }): boolean => OUTDOOR_NAME.test(r.label ?? '');
+/** An outdoor edge this close to (and running along) an indoor room's edge is the far face of that room's wall [m]. */
+const OUTDOOR_WALL_REACH_M = 0.5;
 
 /** The reviewed source trace, drawn at the same coordinates in every live plan and floor drape. */
 function drawReferenceCores(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string) {
@@ -91,7 +97,7 @@ export const WALL_FILL_M = 0.3;
 export function drawWallMass(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string) {
   const d = 2 * WALL_FILL_M * v.scale;
   ctx.save(); ctx.lineJoin = 'miter'; ctx.miterLimit = 2; ctx.strokeStyle = PLAN.poche; ctx.lineWidth = d;
-  for (const r of plan.rooms) if (r.level === level) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
+  for (const r of plan.rooms) if (r.level === level && !isOutdoorRoom(r)) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
   ctx.strokeStyle = PLAN.background; ctx.lineCap = 'butt'; ctx.lineWidth = d + 2;
   for (const door of plan.doors) if (door.level === level) {
     const [a, b] = [toScreen(v, door.segment[0][0], door.segment[0][1]), toScreen(v, door.segment[1][0], door.segment[1][1])];
@@ -133,8 +139,10 @@ export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, lev
 }
 
 /** Wall class of every room edge of a level (R4-FIX8a): exterior (no room on the other side), core (a stair or shaft),
- *  demising (circulation on one side), partition (rooms on both sides). Cached per plan and level. */
-type EdgeClass = 'exterior' | 'core' | 'demising' | 'partition';
+ *  demising (circulation on one side), partition (rooms on both sides). An outdoor room has no walls of its own: an edge
+ *  along an indoor room is left to that room's wall (dropped), any other edge is `open`, a thin light boundary. Cached per
+ *  plan and level. */
+type EdgeClass = 'exterior' | 'core' | 'demising' | 'partition' | 'open';
 const edgeCache = new WeakMap<Plan, Map<string, { a: [number, number]; b: [number, number]; k: EdgeClass; shared: boolean }[]>>();
 export function wallEdges(plan: Plan, levelId: string) {
   const m = edgeCache.get(plan) ?? edgeCache.set(plan, new Map()).get(plan)!;
@@ -142,19 +150,26 @@ export function wallEdges(plan: Plan, levelId: string) {
   if (hit) return hit;
   const rooms = plan.rooms.filter((r) => r.level === levelId);
   const edges = rooms.flatMap((r, ri) => r.polygon.map((p, i) => ({ ri, a: [p[0], p[1]] as [number, number], b: [r.polygon[(i + 1) % r.polygon.length][0], r.polygon[(i + 1) % r.polygon.length][1]] as [number, number] })));
-  const out = edges.map((e) => {
+  const outdoor = rooms.map(isOutdoorRoom);
+  const out = edges.flatMap((e) => {
     const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-    // The room on the other side: an edge of another room on the same line overlapping this one by ≥ 0.1 m.
-    const other = edges.find((f) => {
+    // The room on the other side: an edge of another room on the same line (within `reach`) overlapping this one by ≥ 0.1 m.
+    const along = (reach: number, f: (typeof edges)[number]) => {
       if (f.ri === e.ri) return false;
       const off = (q: readonly number[]) => Math.abs((q[0] - e.a[0]) * uy - (q[1] - e.a[1]) * ux);
-      if (off(f.a) > 0.12 || off(f.b) > 0.12) return false;
+      if (off(f.a) > reach || off(f.b) > reach) return false;
       const t0 = (f.a[0] - e.a[0]) * ux + (f.a[1] - e.a[1]) * uy, t1 = (f.b[0] - e.a[0]) * ux + (f.b[1] - e.a[1]) * uy;
       return Math.min(L, Math.max(t0, t1)) - Math.max(0, Math.min(t0, t1)) > 0.1;
-    });
+    };
+    const other = edges.find((f) => along(0.12, f));
     const me = rooms[e.ri], them = other ? rooms[other.ri] : undefined;
+    if (outdoor[e.ri]) {
+      // Along an indoor room: that room draws the wall. Otherwise a light boundary.
+      if (other ? !outdoor[other.ri] : edges.some((f) => !outdoor[f.ri] && along(OUTDOOR_WALL_REACH_M, f))) return [];
+      return [{ a: e.a, b: e.b, k: 'open' as EdgeClass, shared: !!them }];
+    }
     const k: EdgeClass = CORE_TAGS.has(me.tag) || (them && CORE_TAGS.has(them.tag)) ? 'core' : !them ? 'exterior' : me.is_circulation || them.is_circulation ? 'demising' : 'partition';
-    return { a: e.a, b: e.b, k, shared: !!them };
+    return [{ a: e.a, b: e.b, k, shared: !!them }];
   });
   m.set(levelId, out);
   return out;
@@ -170,6 +185,10 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
     // Line-weight hierarchy (R4-FIX8a), heaviest last so it reads on top.
     const trace = referenceCores(plan, levelId);
     const es = trace ? cutCoreDoors(wallEdges(plan, levelId), trace) : wallEdges(plan, levelId);
+    // Outdoor boundaries first, under every wall: a thin light line, not a wall.
+    ctx.save(); ctx.strokeStyle = PLAN.target; ctx.lineWidth = 0.8; ctx.lineCap = 'butt'; ctx.beginPath();
+    for (const e of es) if (e.k === 'open') { const [a, b] = [S(e.a[0], e.a[1]), S(e.b[0], e.b[1])]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    ctx.stroke(); ctx.restore();
     for (const k of ['partition', 'demising', 'exterior', 'core'] as const) {
       // A shared edge is a wall with no drawn thickness: true-scale weight. An unshared edge is a finish face whose wall is
       // the gap / band drawWallMass fills: the minimum weight, so the wall is not drawn thicker than it is.
