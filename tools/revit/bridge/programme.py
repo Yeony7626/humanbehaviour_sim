@@ -21,8 +21,13 @@ def programme_from_room(room):
     if re.fullmatch(r'(?:office|office unit|office suite)',text): return {'sourceUse':{'kind':'office','label':'Office','evidence':evidence}}
     if re.fullmatch(r'(?:cafe|coffee shop|restaurant)',text):
         return {'tag':'cafe-kitchen','access':'public','sourceUse':{'kind':'public-cafe','label':'Public café','evidence':evidence+'; public café visit study, distinct from kitchen service.'}}
-    if re.fullmatch(r'(?:pocket park|outdoor covered dining|outdoor dining|courtyard)',text):
-        return {'tag':'other','access':'public','capacity':0,'sourceUse':{'kind':'outdoor','label':'Outdoor walking area','evidence':evidence+'; public walking permitted, but no seating count or independent destination demand inferred.'}}
+    # §11.8 W8 (owner 2026-11-05): outdoor dining and public open space keep today's outdoor record plus sourceUse.outdoorUse.
+    # Bare "patio", "terrace", "square" and roof names are not matched (A).
+    for pattern,use in [
+        (r'(?:outdoor (?:covered )?dining|covered outdoor dining|outdoor seating|dining (?:patio|terrace)|cafe (?:patio|terrace))','dining'),
+        (r'(?:(?:pocket |public )?park|(?:public )?plaza|(?:public )?courtyard|public open space)','open-space')]:
+        if re.fullmatch(pattern,text):
+            return {'tag':'other','access':'public','capacity':0,'sourceUse':{'kind':'outdoor','label':'Outdoor walking area','evidence':evidence+'; public walking permitted, but no seating count or independent destination demand inferred.','outdoorUse':use}}
     if re.search(r'\b(?:unit|apartment|residential suite)\b',text) and not re.search(r'\b(?:office|retail|commercial|mechanical)\b',text):
         result=assigned('unit','Residential unit')
         if re.search(r'\bstudio\b',text): result['unit']={'bedrooms':0}
