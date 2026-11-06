@@ -6,7 +6,8 @@
 import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { PLAN } from './theme';
 import { levelShort } from './floors';
-import { contextMembers, contextRegistry as registry, registerUpperVolumes, type ContextRecord } from './contextRegistry';
+import { contextMembers, contextRegistry as registry, registerUpperVolumes, openToBelow, type ContextRecord } from './contextRegistry';
+import { edgeDist, inPoly, labelAnchor } from './anchor';
 import { toScreen, type View } from './transform';
 
 export const CONTEXT_LABEL = 'Residential (not simulated)';
@@ -84,15 +85,34 @@ const touches = (a: Pt[], b: Pt[]) => {
   return near(a, b) || near(b, a);
 };
 const areaOf = (p: Pt[]) => Math.abs(p.reduce((s, q, k) => { const r = p[(k + 1) % p.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
-const centroidOf = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+/**
+ * Label point of a contiguous context area (owner 2026-11-06, Snowdon L2 / L3: the vertex average of the largest room fell
+ * under kept office walls): the sampled point inside the area farthest from the walls of the context room holding it and
+ * of the kept rooms (a pole of inaccessibility), never inside a kept room; the largest room's `labelAnchor` when no
+ * sample qualifies.
+ */
+function areaAnchor(polys: Pt[][], kept: readonly Pt[][], fallback: Pt[]): Pt {
+  const all = polys.flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), N = 32;
+  const near = kept.filter((k) => k.some((p) => p[0] >= x0 - 5 && p[0] <= x1 + 5 && p[1] >= y0 - 5 && p[1] <= y1 + 5));
+  let best: Pt | null = null, bd = 0;
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) {
+    const x = x0 + ((x1 - x0) * i) / N, y = y0 + ((y1 - y0) * j) / N;
+    const home = polys.find((p) => inPoly(p, x, y));
+    if (!home || near.some((k) => inPoly(k, x, y))) continue;
+    const d = Math.min(edgeDist(home, x, y), ...near.map((k) => edgeDist(k, x, y)));
+    if (d > bd) { bd = d; best = [x, y]; }
+  }
+  return best ?? labelAnchor(fallback);
+}
 
 export interface ContextDrawList {
   rooms: { id: string; polygon: Pt[]; style: ContextStyle }[];
   doors: { id: string; segment: [Pt, Pt]; style: ContextStyle }[];
-  /** One label per contiguous context area (touching outlines) on the level, at its largest room's centroid. */
+  /** One label per contiguous context area (touching outlines) on the level, at a point well inside it (`areaAnchor`). */
   labels: { text: string; at: Pt; rooms: string[] }[];
 }
-function drawListOf(record: ContextRecord | undefined, level: string): ContextDrawList {
+function drawListOf(record: ContextRecord | undefined, level: string, kept: readonly Pt[][] = []): ContextDrawList {
   const rooms = (record?.rooms ?? []).filter((r) => r.level === level);
   const parent = rooms.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -101,7 +121,7 @@ function drawListOf(record: ContextRecord | undefined, level: string): ContextDr
   rooms.forEach((_, i) => areas.set(find(i), [...(areas.get(find(i)) ?? []), i]));
   const labels = [...areas.values()].map((ix) => {
     const big = ix.reduce((m, i) => (areaOf(rooms[i].polygon) > areaOf(rooms[m].polygon) ? i : m), ix[0]);
-    return { text: CONTEXT_LABEL, at: centroidOf(rooms[big].polygon), rooms: ix.map((i) => rooms[i].id) };
+    return { text: CONTEXT_LABEL, at: areaAnchor(ix.map((i) => rooms[i].polygon), kept, rooms[big].polygon), rooms: ix.map((i) => rooms[i].id) };
   });
   return {
     rooms: rooms.map((r) => ({ id: r.id, polygon: r.polygon, style: CONTEXT_STYLE })),
@@ -111,7 +131,7 @@ function drawListOf(record: ContextRecord | undefined, level: string): ContextDr
 }
 /** The context draw list of one level of an opened plan: each context room once, one style, one label per area. */
 export function contextDrawList(o: Opened, level: string): ContextDrawList {
-  return drawListOf(contextRecord(o.rawPlan), level);
+  return drawListOf(contextRecord(o.rawPlan), level, keptOutlines(o.plan, level));
 }
 
 /**
@@ -124,8 +144,9 @@ export function drawContext(ctx: CanvasRenderingContext2D, v: View, plan: Plan, 
   if (!reg) return;
   const members = contextMembers(plan, level);
   const S = contextStyleOf('plan');
+  const kept = keptOutlines(plan, level);
   for (const m of members) {
-    const dl = drawListOf(reg.record, m);
+    const dl = drawListOf(reg.record, m, kept);
     if (!dl.rooms.length && !dl.doors.length) continue;
     ctx.save();
     for (const r of dl.rooms) {
@@ -147,10 +168,27 @@ export function drawContext(ctx: CanvasRenderingContext2D, v: View, plan: Plan, 
     }
     if (labels) {
       ctx.globalAlpha = 0.8; ctx.fillStyle = S.colour; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const l of dl.labels) { const [x, y] = toScreen(v, l.at[0], l.at[1]); ctx.fillText(l.text, x, y); }
+      for (const l of dl.labels) {
+        const [x, y] = toScreen(v, l.at[0], l.at[1]), w = ctx.measureText(l.text).width, h = 12;
+        if (!overlapsKept(v, kept, [x - w / 2, y - h / 2, x + w / 2, y + h / 2])) ctx.fillText(l.text, x, y);
+      }
     }
     ctx.restore();
   }
+}
+/** Outlines of the kept (simulated) rooms drawn on this level, upper volumes drawn open to below excluded. */
+function keptOutlines(plan: Plan | undefined, level: string): Pt[][] {
+  if (!plan) return [];
+  const voids = openToBelow(plan);
+  return plan.rooms.filter((r) => r.level === level && !voids.has(r.id)).map((r) => r.polygon);
+}
+/** A screen text box [x0, y0, x1, y1] overlaps a kept room: a sample of the box inside the room, or a room corner inside the box. */
+function overlapsKept(v: View, kept: readonly Pt[][], b: readonly [number, number, number, number]): boolean {
+  const w = (sx: number, sy: number): Pt => [sx / v.scale + v.ox, v.oy - sy / v.scale];
+  const samples: Pt[] = [];
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) samples.push(w(b[0] + ((b[2] - b[0]) * i) / 4, b[1] + ((b[3] - b[1]) * j) / 2));
+  const [lo, hi] = [w(b[0], b[3]), w(b[2], b[1])];
+  return kept.some((k) => samples.some((p) => inPoly(k, p[0], p[1])) || k.some((p) => p[0] > lo[0] && p[0] < hi[0] && p[1] > lo[1] && p[1] < hi[1]));
 }
 /** Context room outlines of a level for the 3D model (hatched floor via the drape, light grey walls). */
 export function contextRoomsOf(raw: unknown, level: string): { id: string; polygon: Pt[] }[] {
