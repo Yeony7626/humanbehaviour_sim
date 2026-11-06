@@ -7,7 +7,7 @@ import math
 import re
 from shapely.geometry import Polygon,LineString,Point,box
 from shapely import set_precision
-from shapely.ops import unary_union,polygonize_full
+from shapely.ops import unary_union,polygonize_full,snap
 from tools.rhino.bridge.model import canonical,diagnostic
 
 
@@ -69,6 +69,17 @@ def cutout_closure(points,direction,width,z,host,*,center=None,allow_composite=F
                 if quad.intersection(host).area<=quad.area*.0001: proposals.append(quad)
         if len(proposals)==1: return set_precision(proposals[0],.000001)
     raise ValueError('Native opening jamb depth is unverified or ambiguous')
+
+
+# A closure quad comes from the cutout points, its host's cut face from the wall
+# section; the two can differ by one 1e-6 grid step (Snowdon S11B: -29.676725
+# vs -29.676726), leaving a hairline slit that joins the room behind the door to
+# the space in front of it. Closure vertices snap onto host vertices closer than
+# the 1e-5 contact tolerance used below; aligned closures are unchanged.
+CLOSURE_SNAP_M=.00001
+
+def _snapped(closure,host):
+    return snap(closure,host,CLOSURE_SNAP_M)
 
 
 def _polygons(geometry):
@@ -154,12 +165,12 @@ def detect_enclosures(source,level_id,phase_id,known):
         try:
             host=materials.get(door.get('hostId'),structural)
             closure=cutout_closure(door['cutout'],door.get('cutDirection'),door['hostWidthM'],data['sectionElevationM'],host,center=door.get('point'),allow_composite=door.get('hostId') not in materials)
-            closures[door['id']]=closure; barriers.append(closure);door_by_id[door['id']]=door
+            closures[door['id']]=closure; barriers.append(_snapped(closure,host));door_by_id[door['id']]=door
         except ValueError as error:
             result['diagnostics'].append(diagnostic('ENCLOSURE_DOOR_UNVERIFIED','Unassigned-space connection withheld: '+str(error),[door['id']]))
     for window in data.get('cutouts',[]):
         if window['hostId'] not in materials: continue
-        try: barriers.append(cutout_closure(window['points'],window['direction'],window['hostWidthM'],data['sectionElevationM'],materials[window['hostId']]))
+        try: barriers.append(_snapped(cutout_closure(window['points'],window['direction'],window['hostWidthM'],data['sectionElevationM'],materials[window['hostId']]),materials[window['hostId']]))
         except ValueError as error: result['diagnostics'].append(diagnostic('ENCLOSURE_WINDOW_UNVERIFIED',str(error),[window['id']]))
     free=set_precision(unary_union(floors),.000001).difference(unary_union(barriers))
     for poly in _polygons(free):
