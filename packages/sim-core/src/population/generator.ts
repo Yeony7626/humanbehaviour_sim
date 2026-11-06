@@ -422,7 +422,7 @@ export function presentAt(a: ScriptedActor, t: number): boolean {
 }
 
 function drawEntrance(sc: Scenario, arr: Xoshiro128, ok?: Set<string>): string {
-  // PROTOTYPE (not spec): renormalise over the entrances that reach the anchor; identical draw when every entrance reaches it.
+  // §11.8 W5 occupant entrance reach: renormalise over the entrances that reach the anchor; identical draw when every entrance reaches it.
   const narrow = !!ok && sc.shares.some((s) => ok.has(s.entrance.id) && s.share > 0) && sc.shares.some((s) => !ok.has(s.entrance.id));
   const shares = narrow ? sc.shares.filter((s) => ok!.has(s.entrance.id)) : sc.shares;
   let u = narrow ? arr.float() * shares.reduce((t, s) => t + s.share, 0) : arr.float();

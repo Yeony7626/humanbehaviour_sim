@@ -255,7 +255,7 @@ function reachable(plan: Plan, ps: Portal[], a: Room, b: Room, admit: (r: Room) 
   return false;
 }
 
-/** PROTOTYPE (not spec): ids of the entrances whose door rooms or link stop rooms reach the room (any access). */
+/** §11.8 W5 occupant entrance reach: ids of the entrances whose door rooms or link stop rooms reach the room (any access). */
 export function entrancesReaching(plan: Plan, room: Room): Set<string> {
   const ps = portals(plan), rooms = new Map(plan.rooms.map((r) => [r.id, r]));
   const starts = (e: Entrance): string[] => e.door ? (plan.doors.find((d) => d.id === e.door)?.rooms ?? []).filter((r) => r !== 'outside') : (plan.vertical_links.find((v) => v.id === e.vertical_link)?.stops ?? []).map((st) => st.room);
