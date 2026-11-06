@@ -282,9 +282,13 @@ def build_building(source, document_id, selection_id):
         if oid not in obstacle_ids:
             plan['obstacles'].append({'id': oid, 'level': room['level'], 'polygon': room['polygon'], 'walk': 'blocks', 'height_m': 3, 'name': 'Lift / elevator shaft (source proposal)'})
             obstacle_ids.add(oid)
-    # ---- entrances: street doors of the grade levels, shares renormalised ----
-    total = sum(e.get('arrival_share', 0) for e in plan['entrances'])
-    if total > 0: plan['entrances'] = [{**e, 'arrival_share': e.get('arrival_share', 0) / total} for e in plan['entrances']]
+    # ---- entrances: street doors and W10 openings of the grade levels, 1/N each over the building (§11.8 W10, D7) ----
+    street = [e for e in plan['entrances'] if e.get('kind') == 'street']
+    if street and len(street) == len(plan['entrances']):
+        plan['entrances'] = [{**e, 'arrival_share': 1 / len(street)} for e in plan['entrances']]
+    else:
+        total = sum(e.get('arrival_share', 0) for e in plan['entrances'])
+        if total > 0: plan['entrances'] = [{**e, 'arrival_share': e.get('arrival_share', 0) / total} for e in plan['entrances']]
     # ---- W3 fixtures ----
     fixture_provenance = []
     for native in by_elev:

@@ -15,11 +15,17 @@ def discover_arrivals(source,level,phase,plan,keep_links=False):
     ground=plan['levels'][0]['kind']=='ground' or plan['levels'][0].get('grade')
     if ground:
         native={d['id']:d for d in source.get('doors',[])}
-        exterior=[d for d in plan['doors'] if 'outside' in d.get('rooms',[]) and native.get(d['id'],{}).get('hostFunction')=='Exterior']
+        # Spec §11.8 W10: an open edge of a recognised outdoor room (building: path only) is a street threshold too and joins
+        # the equal split (WB31).
+        edges={row['id']:row for row in plan.get('native_source',{}).get('doorProvenance',[]) if row.get('openEdge')}
+        exterior=[d for d in plan['doors'] if 'outside' in d.get('rooms',[]) and (native.get(d['id'],{}).get('hostFunction')=='Exterior' or d['id'] in edges)]
         for door in sorted(exterior,key=lambda d:d['id']):
             identifier='revit-street-'+door['id']
             result['entrances'].append({'id':identifier,'level':plan['levels'][0]['id'],'door':door['id'],'kind':'street','arrival_share':1/len(exterior)})
-            result['provenance'].append({'id':identifier,'type':'street','sourceObjectIds':[door['id']],'locationEvidence':'Explicit grade level and verified exterior-host door.','assumptions':['Multiple exterior entries receive equal initial arrival shares; review access policy.']})
+            if door['id'] in edges:
+                result['provenance'].append({'id':identifier,'type':'street','sourceObjectIds':[door['id'],edges[door['id']]['nativeBoundaryId']],'locationEvidence':'Open edge of a recognised outdoor room on a grade level (W10).','assumptions':['Equal share per street entrance (WB31).']})
+            else:
+                result['provenance'].append({'id':identifier,'type':'street','sourceObjectIds':[door['id']],'locationEvidence':'Explicit grade level and verified exterior-host door.','assumptions':['Multiple exterior entries receive equal initial arrival shares; review access policy.']})
     data=next((d for d in source.get('enclosureGeometry',[]) if d['levelId']==level['id'] and d['phaseId']==phase['id']),None)
     if not data: return result
     try:

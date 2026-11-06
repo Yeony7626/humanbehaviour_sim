@@ -112,3 +112,101 @@ def verified_open_boundaries(source,level,phase,polys,room_rows):
         provenance.append({'id':identifier,'nativeBoundaryId':native_id,'sourceObjectIds':[native_id,a,b],
             'apertureSource':'Shared native room-separation curve; actual upward floor triangles support both sides; captured material sections and failure bounds clear the opening.'})
     return doors,provenance,diagnostics
+
+
+OPEN_EDGE_MIN_M=1.0  # spec §11.8 W10 step 3 (A, WB29): the shortest open run that gets an entrance
+OPEN_EDGE_SHORT_NOTE='open edge < 1.0 m, no entrance'
+
+
+def open_edge_runs(source,level,phase,level_id,polys,rooms,doors,epsilon=.01):
+    """Spec §11.8 W10 (owner 2026-11-05; `building:` path only, grade levels): open runs of recognised outdoor rooms.
+
+    Candidates are the parts of a room's own OST_RoomSeparationLines boundary segments within `epsilon` of no other room's
+    boundary. The parts whose 0.2 m flat-capped strip meets the captured walls, columns, curtain panels, mullions, railings,
+    failed material regions or GROUND_GEOMETRY_UNSUPPORTED bounds are removed, as is the span of any existing threshold on
+    it. Each remaining contiguous part >= 1.0 m is one `opening` threshold [room, outside]. No floor-support test (WB33).
+    Returns (doors, provenance, diagnostics)."""
+    from shapely.geometry import LineString,Point,box
+    from shapely.ops import unary_union
+    from .enclosures import failed_material_regions,section_material
+    outdoor=[r for r in rooms if (r.get('sourceUse') or {}).get('kind')=='outdoor' and r['id'] in polys]
+    if not outdoor:return [],[],[]
+    def unverified(why):
+        return [],[],[diagnostic('OPEN_EDGE_UNVERIFIED',(r.get('label') or r['id'])+': open edges not verified ('+why+'); no street entrance from the room boundary.',[r['id']]) for r in outdoor]
+    data=next((d for d in source.get('enclosureGeometry',[]) if d['levelId']==level['id'] and d['phaseId']==phase['id']),None)
+    failed=failed_material_regions(source,level['id'],phase['id'])
+    if data is None or failed is None:return unverified('no enclosure data at this level')
+    if source.get('captureVersion',0)>=5 and not {'OST_CurtainWallPanels','OST_CurtainWallMullions','OST_Railings'}.issubset(data.get('materialCategories',[])):
+        return unverified('the capture lacks curtain-panel, mullion or railing sections')
+    blocked=[];names={}
+    try:
+        for material in data.get('materials',[]):
+            if material['category'] in ('OST_Walls','OST_Columns','OST_StructuralColumns','OST_CurtainWallPanels','OST_CurtainWallMullions','OST_Railings'):
+                for section in material['solidSections']:
+                    blocked.append(section_material(section));names[len(blocked)-1]=material.get('elementId') or material.get('id')
+        for warning in source.get('diagnostics',[]):
+            if warning.get('code')!='GROUND_GEOMETRY_UNSUPPORTED':continue
+            bounds=warning.get('bounds')
+            if not bounds:return unverified('unsupported ground geometry without bounds')
+            if bounds[0][2]<=level['elevationM']+1.2 and bounds[1][2]>=level['elevationM']-.05:blocked.append(box(bounds[0][0],bounds[0][1],bounds[1][0],bounds[1][1]))
+        blocked.extend(failed)
+    except (ValueError,TypeError,KeyError):return unverified('unreadable material sections')
+    originals={r['id']:r for r in source.get('rooms',[]) if r.get('phaseId')==phase['id'] and r.get('levelId')==level['id']}
+    r8=lambda v:round(v,8)
+    out_doors=[];out_prov=[];out_diag=[]
+    for room in sorted(outdoor,key=lambda r:r['id']):
+        rid=room['id']
+        others=unary_union([p.boundary for o,p in polys.items() if o!=rid])
+        near=None if others.is_empty else others.buffer(epsilon)
+        for loop in (originals.get(rid) or {}).get('loops',[]):
+            for segment in loop.get('segments',[]):
+                if segment.get('category')!='OST_RoomSeparationLines' or not segment.get('nativeId') or len(segment.get('points',[]))<2:continue
+                line=LineString([(p[0],p[1]) for p in segment['points']])
+                if line.length<=1e-9:continue
+                free=line if near is None else line.difference(near)
+                parts=[g for g in getattr(free,'geoms',[free]) if not g.is_empty and g.length>1e-9]
+                # 1-D intervals along the line's native direction.
+                spans=sorted((min(line.project(Point(c)) for c in g.coords),max(line.project(Point(c)) for c in g.coords)) for g in parts)
+                removed=[];hits=[]
+                for a,b in spans:
+                    if b-a<=1e-9:continue
+                    strip=LineString([line.interpolate(a).coords[0],line.interpolate(b).coords[0]]).buffer(.2,cap_style=2)
+                    for index,shape in enumerate(blocked):
+                        hit=shape.intersection(strip)
+                        if hit.area<=1e-8:continue
+                        for poly in getattr(hit,'geoms',[hit]):
+                            if poly.geom_type!='Polygon' or poly.area<=1e-8:continue
+                            ts=[line.project(Point(c)) for c in poly.exterior.coords]
+                            removed.append((max(a,min(ts)),min(b,max(ts))))
+                            if index in names and names[index] not in hits:hits.append(names[index])
+                for door in doors:
+                    if rid not in door.get('rooms',[]):continue
+                    ends=[Point(p[0],p[1]) for p in door['segment']]
+                    if all(line.distance(p)<=epsilon for p in ends):
+                        ts=[line.project(p) for p in ends];removed.append((min(ts)-epsilon,max(ts)+epsilon))
+                merged=[]
+                for x,y in sorted(removed):
+                    if merged and x<=merged[-1][1]+1e-9:merged[-1]=(merged[-1][0],max(merged[-1][1],y))
+                    else:merged.append((x,y))
+                remaining=[]
+                for a,b in spans:
+                    t=a
+                    for x,y in merged:
+                        if y<=a or x>=b:continue
+                        if x>t:remaining.append((t,x))
+                        t=max(t,y)
+                    if b>t:remaining.append((t,b))
+                runs=[(a,b) for a,b in remaining if b-a>=OPEN_EDGE_MIN_M-1e-9]
+                short=[(a,b) for a,b in remaining if 1e-6<b-a<OPEN_EDGE_MIN_M-1e-9]
+                for k,(a,b) in enumerate(runs,1):
+                    identifier='revit-open-edge-%s-%d'%(segment['nativeId'],k)
+                    pa=line.interpolate(a).coords[0];pb=line.interpolate(b).coords[0]
+                    out_doors.append({'id':identifier,'level':level_id,'kind':'opening','rooms':[rid,'outside'],'segment':[[r8(pa[0]),r8(pa[1])],[r8(pb[0]),r8(pb[1])]]})
+                    row={'id':identifier,'openEdge':True,'nativeBoundaryId':segment['nativeId'],'roomId':rid,'runLengthM':r8(b-a),
+                         'removedSpansM':[[r8(x),r8(y)] for x,y in merged if y-x>1e-9],'sourceObjectIds':[segment['nativeId'],rid,*hits],
+                         'apertureSource':'Open edge of a recognised outdoor room (spec §11.8 W10): a one-owner room-separation line clear of captured walls, columns, curtain panels, mullions and railings at the level section.'}
+                    if short:row['shortPartsM']=[[r8(x),r8(y)] for x,y in short]
+                    out_prov.append(row)
+                for a,b in short:
+                    out_diag.append(diagnostic('OPEN_EDGE_SHORT','%s: %s (%.2f m of separation line %s).'%(room.get('label') or rid,OPEN_EDGE_SHORT_NOTE,b-a,segment['nativeId']),[segment['nativeId'],rid]))
+    return out_doors,out_prov,out_diag

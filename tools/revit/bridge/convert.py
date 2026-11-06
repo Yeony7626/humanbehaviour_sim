@@ -324,6 +324,11 @@ def build_snapshot(source, document_id, level_id, building=False):
             programme={'tag':'other','capacity':0,'reviewRole':'upper-unit-volume','sourceUse':{'kind':'upper-unit-volume','label':'Upper part of room — floor on '+owner_level,'evidence':'Native Room belongs to '+owner_level+'. This section of its volume is context on this level, with no destination or demand of its own.'}}
             diagnostics.append(diagnostic('UPPER_ROOM_CONTEXT',row['name']+' belongs to '+owner_level+'; its section here is context only, with no demand.',[rid]))
         rooms.append({'id':rid,'level':level_id,'label':(row.get('number','')+' · '+row['name']).strip(' ·'),'polygon':_coords(poly),**programme,**row.get('programme',{})})
+    if building and level.get('grade') is True:
+        # Spec §11.8 W10: open edges of recognised outdoor rooms are street thresholds (`building:` path only).
+        from .assembly import open_edge_runs
+        edge_doors,edge_provenance,edge_diagnostics=open_edge_runs(source,level,phase,level_id,polys,rooms,doors)
+        doors.extend(edge_doors);provenance.extend(edge_provenance);diagnostics.extend(edge_diagnostics)
     diagnostics.append(diagnostic('NOMINAL_DOOR_WIDTH', 'Door spans use the smaller of the native wall cutout and nominal family Width. Check clear jamb width; door frames/leaf clearance are not measured.', [d['id'] for d in doors]))
     diagnostics.append(diagnostic('ESTIMATED_DESTINATIONS', 'Native furniture is inventoried but footprints/seating are not imported. Review programmes and occupancy; generated destinations are estimates.'))
     connected = {i for d in doors for i in d['rooms']}
