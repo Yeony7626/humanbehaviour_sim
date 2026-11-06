@@ -215,7 +215,7 @@ def build_snapshot(source, document_id, level_id, building=False):
             for o in inner: del polys[o]; del room_rows[o]
             diagnostics.append(diagnostic('PASS_THROUGH_SHAFT_IN_VOID','Lift or stair section passing through the void of '+(room_rows[rid].get('name') or rid)+' is not drawn on this level; the void blocks walking.',inner))
             nested.remove(rid)
-    for rid in nested:
+    for rid in nested:
         diagnostics.append(diagnostic('NESTED_ROOM_UNSUPPORTED', 'Outer room withheld because its void contains another room; simple room polygons cannot represent this nesting safely.', [rid]))
         del polys[rid]
     if not polys: raise BridgeError('NO_ROOMS', 'No supported non-nested Revit rooms on this floor.')
