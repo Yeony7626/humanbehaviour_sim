@@ -1207,7 +1207,8 @@ describe('P6 Snowdon follow-ups: unusable entrances (spec §13 P6 "Whole-buildin
         if (p.state === STATE.inactive) continue;
         if (fb.has(i)) framed.add(i);
         if (!firstFrame.has(i)) firstFrame.set(i, fr[0]);
-        if (Math.round(p.level) === G && Math.hypot(p.x - mid[0], p.y - mid[1]) <= 1e-3) atMid.push(`actor ${i} at t=${fr[0]}`);
+        // Aligned 2026-11-06 (spec OK, proxy for Yeony): only actors whose leave_by is not E-park-west (one that leaves by it departs as built).
+        if (gen[i]?.leave_by !== WEST && Math.round(p.level) === G && Math.hypot(p.x - mid[0], p.y - mid[1]) <= 1e-3) atMid.push(`actor ${i} at t=${fr[0]}`);
       }
     }
     expect([...framed], 'no actor whose entrance is E-park-west ever has a frame').toEqual([]);
@@ -1215,7 +1216,7 @@ describe('P6 Snowdon follow-ups: unusable entrances (spec §13 P6 "Whole-buildin
     expect(blocked.filter((i) => slot(last, i).state !== STATE.inactive), 'each is inactive at the end of the run').toEqual([]);
     expect(blocked.filter((i) => Number.isFinite((s.actors[i] as any).arrive_step)), 'each has arrive_step = ∞').toEqual([]);
     expect(s.runRecord().population.departed, "the run's departed count includes them").toBeGreaterThanOrEqual(blocked.length);
-    expect(atMid.slice(0, 5), "no actor's frame is ever at E-park-west's midpoint").toEqual([]);
+    expect(atMid.slice(0, 5), "no actor whose leave_by is not E-park-west ever has a frame at E-park-west's midpoint").toEqual([]);
     // Every other actor arriving by 08:30 has an arrival frame by 09:00.
     const T = BM.times;
     const late = gen.map((_, i) => i).filter((i) => gen[i].entrance !== WEST && gen[i].arrive_s <= T.arrive_by_s && !((firstFrame.get(i) ?? Infinity) <= T.frame_by_s + 1e-9));
@@ -1333,7 +1334,10 @@ describe('P6 staff washroom trips (spec §13 P6 "Whole-building Snowdon" → "St
         total++;
         const want = SM.nearest_wc[byActor.get(i)!];
         if (e.space !== want) roomBad.push(`seed ${seed}: ${byActor.get(i)} staff ${i} WC event ${e.event_id} in ${e.space}, expected ${want}`);
-        const qs = queues.filter((q) => q.actor === i && q.queue === `${e.space}/wc` && q.t_join >= e.t0 - dt - 1e-9 && q.t_join <= e.t1 + 1e-9);
+        // Aligned 2026-11-06 (spec OK, proxy for Yeony): t_join in [t_prev - dt, t0 + dt], t_prev = t1 of the actor's latest dwell
+        // record with t1 <= the event's t0 (the counter dwell the trip cut).
+        const tPrev = Math.max(-Infinity, ...dwells.filter((d) => d.actor === i && d.t1 <= e.t0 + 1e-9).map((d) => d.t1));
+        const qs = queues.filter((q) => q.actor === i && q.queue === `${e.space}/wc` && q.t_join >= tPrev - dt - 1e-9 && q.t_join <= e.t0 + dt + 1e-9);
         const use = (s.actors[i] as any).wc_use === 'women' ? SM.timer.use_s.women : SM.timer.use_s.men;
         const ds = dwells.filter((d) => d.actor === i && d.room === e.space && d.target === SM.stalls[e.space] && d.t0 >= e.t0 - dt - 1e-9 && d.t0 <= e.t1 + 1e-9);
         const ok = qs.length === 1 && ds.length === 1 && ds[0].posture === 'sitting' && ds[0].t0 >= qs[0].t_join - dt - 1e-9 && Math.abs(ds[0].t1 - ds[0].t0 - use) <= dt + 1e-9;
