@@ -197,8 +197,15 @@ def build_snapshot(source, document_id, level_id, building=False):
     for room in sorted(native_rooms, key=lambda r: r['id']):
         try:
             poly = _polygon(room)
-            # Shared-edge slivers under the review's 0.001 m² minimum are not overlaps (Snowdon Bandstand R101: 0.0005 m²).
             if any(poly.intersection(p).area > .001 for p in polys.values()): raise ValueError('Overlapping native rooms')
+            # A shared-edge sliver under the review's 0.001 m² minimum (Snowdon Bandstand R101 on Green Roof R100: 0.0005 m²)
+            # is trimmed from this room, so the outlines no longer overlap.
+            touching=[p for p in polys.values() if poly.intersection(p).area > 1e-9]
+            if touching:
+                trimmed=poly.difference(unary_union(touching))
+                parts=sorted(getattr(trimmed,'geoms',[trimmed]),key=lambda g:-g.area)
+                if not parts or parts[0].geom_type!='Polygon' or not parts[0].is_valid or poly.area-parts[0].area>.001: raise ValueError('Overlapping native rooms')
+                poly=parts[0]
             polys[room['id']] = poly; room_rows[room['id']] = room
         except (ValueError, TypeError) as error:
             diagnostics.append(diagnostic('UNSUPPORTED_ROOM', 'Room %s withheld: %s' % (room.get('name'), error), [room['id']]))
