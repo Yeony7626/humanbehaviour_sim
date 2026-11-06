@@ -421,3 +421,120 @@ describe('P6 whole-building Snowdon (spec §13 P6 "Whole-building Snowdon")', ()
     expect(configHash(resolveConfig(withSeed(Z.config, 1))), 'zero rates: configHash differs').not.toBe(configHash(resolveConfig(withSeed(Z.unstated, 1))));
   });
 });
+
+// ---------- Occupant entrance reach (owner 2026-11-05, "A: adopt proposal"; spec OK 2026-11-05) ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Occupant entrance reach"; rule §11.8 W5 "Occupant entrance reach"; §14
+// "Amendment, occupant entrance reach". Lines: population.occupant_entrance_reach,
+// population.occupant_entrance_unchanged_when_all_reach. Gate-author block (test agent, 2026-11-05); appended, the tests
+// above are unchanged. Fixtures fixtures/whole-building/entrance-reach.json and entrance-reach-connected.json (hand values
+// in `meta`; `meta.unchanged_pins` = populationHash of the pre-amendment build at this commit, as the gate line asks).
+//
+// API assumed: `entrancesReaching(plan, room): Set<string>` (§11.8 W5). It is not in §6 / src/index.ts on phase-1; the build
+// (proposal/occupant-entrance-reach @ 9c6085a) exports it from src/population/public.ts, §14 names
+// src/population/generator.ts. By caller instruction this block looks it up in src/index.ts first, then in either module, so
+// any of those three exports satisfies it; while none exists every check that needs it fails with "entrancesReaching
+// exported" (expected red until the build). `populationHash`, `resolveScenario`, `isAnchor` are §6 (src/index.ts).
+// Reading (A): "default scenario" = no `scenario` key; the 07:00–09:00 run is run.duration_s 7200, and the same config is
+// used for the generated population and the run, so the asserted actors are the actors in the run (meta.config_why).
+import * as popPublic from '../src/population/public';
+import * as popGenerator from '../src/population/generator';
+import { isAnchor, populationHash, resolveScenario, type Room } from '../src/index';
+
+type EntrancesReaching = (plan: Plan, room: Room) => Set<string>;
+const entrancesReaching: EntrancesReaching | undefined =
+  (core as any).entrancesReaching ?? (popPublic as any).entrancesReaching ?? (popGenerator as any).entrancesReaching;
+
+describe('P6 occupant entrance reach (spec §13 P6 "Whole-building Snowdon" → "Occupant entrance reach", §11.8 W5)', () => {
+  const ER = fx('whole-building/entrance-reach.json'), ERC = fx('whole-building/entrance-reach-connected.json');
+  const EM = ER.meta, ECM = ERC.meta;
+  const genOf = (plan: Plan, partial: any) => {
+    const streams = createStreams(partial.run.seed);
+    const pop = generatePopulation(plan, resolveConfig(structuredClone(partial)), streams);
+    return { pop, next: streams.arrivals.float() }; // the arrivals stream's next value after generation: draw count evidence
+  };
+  const sorted = (s: Iterable<string>) => [...s].sort();
+
+  it('population.occupant_entrance_reach', { timeout: 1_800_000 }, () => {
+    expect(KEYFRAME_VERSION, 'keyframe version').toBe(EM.keyframe_version);
+    const plan = load(ER), twin = load(ERC), cfg = EM.config;
+    expect(typeof entrancesReaching, 'entrancesReaching exported (§11.8 W5)').toBe('function');
+    // Resolved shares (meta, hand) on both fixtures.
+    for (const [p, m, name] of [[plan, EM, 'entrance-reach'], [twin, ECM, 'connected']] as const) {
+      const sh = resolveScenario(p, resolveConfig(structuredClone(cfg))).shares.map((s) => [s.entrance.id, s.share]);
+      expect(Object.fromEntries(sh), `${name}: resolveScenario shares`).toEqual(m.shares);
+      for (const [room, ids] of Object.entries<string[]>(m.entrances_reaching))
+        expect(sorted(entrancesReaching!(p, p.rooms.find((r) => r.id === room)!)), `${name}: entrancesReaching(${room})`).toEqual(sorted(ids));
+    }
+    // Generation on both fixtures, same config and seed.
+    const a = genOf(plan, cfg), b = genOf(twin, cfg);
+    const A = a.pop.actors as (ScriptedActor & Record<string, any>)[], B = b.pop.actors as (ScriptedActor & Record<string, any>)[];
+    expect(A.length, 'actor count equals the twin').toBe(B.length);
+    expect(a.next, 'arrivals stream: same draw count and order as the twin (next value after generation)').toBe(b.next);
+    const covered = new Set<string>(EM.covered_anchors);
+    const isCovered = (x: ScriptedActor) => x.role === 'occupant' && covered.has(x.anchor ?? '');
+    // Non-vacuous: every class the line names that the hand calculation says exists is present.
+    const count = (f: (x: ScriptedActor & Record<string, any>) => boolean) => A.filter(f).length;
+    expect(count((x) => isCovered(x) && x.anchor === 'l2-office'), 'L2 office occupants present').toBeGreaterThan(0);
+    expect(count((x) => isCovered(x) && x.anchor !== 'l2-office'), 'corridor-unit residents present').toBeGreaterThan(0);
+    expect(count((x) => x.role === 'occupant' && x.anchor === 'unit-sealed'), 'unit-sealed residents present').toBeGreaterThan(0);
+    expect(count((x) => x.role === 'staff'), 'reception staff present').toBeGreaterThan(0);
+    expect(count((x) => x.role === 'visitor' && x.population === undefined), 'office visitors present').toBeGreaterThan(0);
+    A.forEach((x, i) => {
+      const y = B[i], who = `actor ${i} (${x.role}${x.anchor ? ' ' + x.anchor : ''}${x.population ? ' ' + x.population : ''})`;
+      if (isCovered(x)) {
+        expect(x.entrance, `${who}: drawn entrance`).toBe('E-lobby');
+        expect(entrancesReaching!(plan, plan.rooms.find((r) => r.id === x.anchor)!).has(x.entrance!), `${who}: entrance ∈ entrancesReaching(anchor)`).toBe(true);
+      } else {
+        expect(x.entrance, `${who}: entrance equals the twin's (not covered)`).toBe(y.entrance);
+      }
+      expect([x.role, x.anchor, x.arrive_s, x.depart], `${who}: role, anchor, arrive_s, depart equal the twin's`).toEqual([y.role, y.anchor, y.arrive_s, y.depart]);
+      const ag = (s: ScriptedActor) => s.agenda.map((g) => ({ target: g.target, until_s: g.until_s, dwell_s: g.dwell_s }));
+      expect(ag(x), `${who}: agenda targets, until_s, dwells equal the twin's`).toEqual(ag(y));
+    });
+    // Seed-1 run 07:00–09:00 on entrance-reach.json: no covered occupant logs W_NO_ROUTE.
+    const s = runAll(createSim(plan, structuredClone(cfg)));
+    const scr = s.actors.map((x: any) => x.script as ScriptedActor);
+    expect(scr.map((x) => [x.role, x.anchor, x.arrive_s, x.entrance]), 'the run\'s actors are the generated actors').toEqual(A.map((x) => [x.role, x.anchor, x.arrive_s, x.entrance]));
+    expect(s.actors.every((x: any, i: number) => x.id === i), 'actor id = index').toBe(true);
+    const noRoute = s.warnings.filter((w) => w.startsWith('W_NO_ROUTE')).map((w) => ({ w, i: Number(/^W_NO_ROUTE actor (\d+)/.exec(w)?.[1]) }));
+    const bad = noRoute.filter(({ i }) => Number.isInteger(i) && isCovered(scr[i])).map(({ w, i }) => `${w} [${scr[i].anchor}, ${scr[i].entrance}]`);
+    expect(bad, 'covered occupants with W_NO_ROUTE in the 07:00–09:00 run').toEqual([]);
+    expect(noRoute.every(({ i }) => Number.isInteger(i)), 'every W_NO_ROUTE names an actor').toBe(true);
+  });
+
+  it('population.occupant_entrance_unchanged_when_all_reach', { timeout: 1_800_000 }, () => {
+    const pins = Object.entries<any>(EM.unchanged_pins).filter(([k]) => k.endsWith('.json'));
+    expect(pins.map(([k]) => k).sort(), 'pinned plans').toEqual(['arch540-a-private-offices.json', 'arch540-b-open-benching.json', 'office-floor.json', 'residential-floor.json']);
+    // (1) Precondition, with entrancesReaching (§11.8 W5): every entrance reaches every anchor. Soft, so that on a build
+    // without entrancesReaching the pin checks below still run and report separately.
+    expect.soft(typeof entrancesReaching, 'entrancesReaching exported (§11.8 W5)').toBe('function');
+    for (const [f, pin] of pins) {
+      if (typeof entrancesReaching !== 'function') break;
+      const plan = load(fx('plans/' + f)), rc = resolveConfig(structuredClone(pin.partial));
+      const all = sorted(plan.entrances.map((e) => e.id)), anchors = resolveScenario(plan, rc).rooms.filter(isAnchor);
+      expect.soft(anchors.length, `${f}: anchors`).toBeGreaterThan(0);
+      for (const r of anchors) expect.soft(sorted(entrancesReaching(plan, r)), `${f}: entrancesReaching(${r.id}) = every entrance`).toEqual(all);
+    }
+    // (2) populationHash at seed 1, the plan's own preset, default scenario, no `public` key = the pre-amendment pin.
+    for (const [f, pin] of pins) {
+      expect.soft('public' in pin.partial || 'scenario' in pin.partial, `${f}: pinned partial has no public / scenario key`).toBe(false);
+      const plan = load(fx('plans/' + f));
+      expect.soft(populationHash(plan, resolveConfig(structuredClone(pin.partial))).hash, `${f}: populationHash (${pin.partial.preset}, seed 1)`).toBe(pin.hash);
+    }
+    // (3) The building.untouched_unchanged pins still hold (fixtures/whole-building/pins.json (a)–(c); (d) is not a pin).
+    for (const [k, pin] of Object.entries<any>(PINS.configs)) {
+      const rc = resolveConfig(structuredClone(pin.partial));
+      expect.soft([sha(canonicalJson(rc)), configHash(rc)], `${k}: resolved config and config.hash`).toEqual([pin.resolved_sha256, pin.config_hash]);
+    }
+    for (const [f, pin] of Object.entries<any>(PINS.runs)) {
+      const s = runAll(createSim(load(fx('plans/' + f)), structuredClone(pin.config)));
+      expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events))), sha(canonRecord(s))], `${f}: SHA-256 of frames, events, canonical run record`)
+        .toEqual([pin.frames_sha256, pin.events_sha256, pin.run_record_sha256]);
+    }
+    for (const [f, pin] of Object.entries<any>(PINS.plans)) {
+      const r = loadPlan(fx('plans/' + f));
+      if (pin.errors) { expect.soft(isErrors(r) ? r.map((e) => e.code) : [], `${f}: error list`).toEqual(pin.errors); continue; }
+      expect.soft(isErrors(r) ? [] : [hashOf(r as Plan), walkHash(r as Plan)], `${f}: plan.hash, walkHash`).toEqual([pin.plan_hash, pin.walk_hash]);
+    }
+  });
+});

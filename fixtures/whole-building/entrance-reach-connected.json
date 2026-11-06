@@ -1,0 +1,821 @@
+{
+ "schema_version": "1.0",
+ "id": "entrance-reach-connected",
+ "name": "Occupant entrance reach, connected twin (gate)",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "meta": {
+  "gate": "spec §13 P6 \"Occupant entrance reach\": the connected twin of entrance-reach.json for population.occupant_entrance_reach (packages/sim-core/test/p6-whole-building.test.ts). Gate-author fixture (test agent, 2026-11-05).",
+  "layout": "entrance-reach.json plus one door d-shop-lobby (x = 16, y 9.5..10.5) joining g-shop and g-lobby. Nothing else differs (same rooms, targets, links, entrances and their order).",
+  "shares": {
+   "E-lobby": 0.5,
+   "E-shop": 0.5
+  },
+  "entrances_reaching": {
+   "g-lobby": [
+    "E-lobby",
+    "E-shop"
+   ],
+   "g-shop": [
+    "E-lobby",
+    "E-shop"
+   ],
+   "l2-office": [
+    "E-lobby",
+    "E-shop"
+   ],
+   "u1": [
+    "E-lobby",
+    "E-shop"
+   ],
+   "u2": [
+    "E-lobby",
+    "E-shop"
+   ],
+   "unit-sealed": []
+  },
+  "entrances_reaching_why": "E-shop now reaches g-lobby through d-shop-lobby and from there everything E-lobby reaches. unit-sealed is still reached by no entrance. Every entrance reaches every anchor except unit-sealed → every occupant draw is the unfiltered §8 draw."
+ },
+ "levels": [
+  {
+   "id": "G",
+   "name": "Ground",
+   "elevation_m": 0,
+   "floor_to_floor_m": 4,
+   "kind": "ground"
+  },
+  {
+   "id": "L2",
+   "name": "Level 2",
+   "elevation_m": 4,
+   "floor_to_floor_m": 4,
+   "kind": "typical"
+  },
+  {
+   "id": "L3",
+   "name": "Level 3",
+   "elevation_m": 8,
+   "floor_to_floor_m": 4,
+   "kind": "typical"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "g-lobby",
+   "level": "G",
+   "label": "Lobby",
+   "tag": "reception",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     0,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "g-shop",
+   "level": "G",
+   "label": "Shop",
+   "tag": "retail",
+   "polygon": [
+    [
+     16,
+     0
+    ],
+    [
+     76,
+     0
+    ],
+    [
+     76,
+     20
+    ],
+    [
+     16,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "l2-landing",
+   "level": "L2",
+   "label": "Elevator Lobby",
+   "tag": "elevator-lobby",
+   "polygon": [
+    [
+     12,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     12,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "l2-office",
+   "level": "L2",
+   "label": "Open Office",
+   "tag": "open-plan",
+   "polygon": [
+    [
+     16,
+     0
+    ],
+    [
+     76,
+     0
+    ],
+    [
+     76,
+     20
+    ],
+    [
+     16,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "l3-corr",
+   "level": "L3",
+   "label": "Corridor",
+   "tag": "corridor",
+   "polygon": [
+    [
+     12,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     20
+    ],
+    [
+     12,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "u1",
+   "level": "L3",
+   "label": "Unit 301",
+   "tag": "unit",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     0,
+     10
+    ]
+   ],
+   "unit": {
+    "bedrooms": 1
+   }
+  },
+  {
+   "id": "u2",
+   "level": "L3",
+   "label": "Unit 302",
+   "tag": "unit",
+   "polygon": [
+    [
+     0,
+     10
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     12,
+     20
+    ],
+    [
+     0,
+     20
+    ]
+   ],
+   "unit": {
+    "bedrooms": 2
+   }
+  },
+  {
+   "id": "unit-sealed",
+   "level": "L3",
+   "label": "Unit 303",
+   "tag": "unit",
+   "polygon": [
+    [
+     16,
+     0
+    ],
+    [
+     28,
+     0
+    ],
+    [
+     28,
+     20
+    ],
+    [
+     16,
+     20
+    ]
+   ],
+   "unit": {
+    "bedrooms": 1
+   }
+  }
+ ],
+ "zones": [],
+ "targets": [
+  {
+   "id": "reception-counter",
+   "level": "G",
+   "room": "g-lobby",
+   "point": [
+    4,
+    14
+   ],
+   "type": "counter",
+   "assignment": "shared"
+  },
+  {
+   "id": "desk-01",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    20,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-02",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    20,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-03",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    20,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-04",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    26,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-05",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    26,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-06",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    26,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-07",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    32,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-08",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    32,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-09",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    32,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-10",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    38,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-11",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    38,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-12",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    38,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-13",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    44,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-14",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    44,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-15",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    44,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-16",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    50,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-17",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    50,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-18",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    50,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-19",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    56,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-20",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    56,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-21",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    56,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-22",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    62,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-23",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    62,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-24",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    62,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-25",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    68,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-26",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    68,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-27",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    68,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-28",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    74,
+    5
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-29",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    74,
+    10
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  },
+  {
+   "id": "desk-30",
+   "level": "L2",
+   "room": "l2-office",
+   "point": [
+    74,
+    15
+   ],
+   "type": "desk",
+   "assignment": "assigned"
+  }
+ ],
+ "obstacles": [],
+ "doors": [
+  {
+   "id": "d-lobby",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "outside"
+   ],
+   "segment": [
+    [
+     0,
+     9.5
+    ],
+    [
+     0,
+     10.5
+    ]
+   ]
+  },
+  {
+   "id": "d-shop",
+   "level": "G",
+   "rooms": [
+    "g-shop",
+    "outside"
+   ],
+   "segment": [
+    [
+     76,
+     9.5
+    ],
+    [
+     76,
+     10.5
+    ]
+   ]
+  },
+  {
+   "id": "d-shop-lobby",
+   "level": "G",
+   "rooms": [
+    "g-lobby",
+    "g-shop"
+   ],
+   "segment": [
+    [
+     16,
+     9.5
+    ],
+    [
+     16,
+     10.5
+    ]
+   ]
+  },
+  {
+   "id": "d-office",
+   "level": "L2",
+   "rooms": [
+    "l2-landing",
+    "l2-office"
+   ],
+   "segment": [
+    [
+     16,
+     9.5
+    ],
+    [
+     16,
+     10.5
+    ]
+   ]
+  },
+  {
+   "id": "d-u1",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u1"
+   ],
+   "segment": [
+    [
+     12,
+     4.5
+    ],
+    [
+     12,
+     5.5
+    ]
+   ]
+  },
+  {
+   "id": "d-u2",
+   "level": "L3",
+   "rooms": [
+    "l3-corr",
+    "u2"
+   ],
+   "segment": [
+    [
+     12,
+     14.5
+    ],
+    [
+     12,
+     15.5
+    ]
+   ]
+  }
+ ],
+ "entrances": [
+  {
+   "id": "E-lobby",
+   "level": "G",
+   "door": "d-lobby",
+   "kind": "street",
+   "arrival_share": 0.5
+  },
+  {
+   "id": "E-shop",
+   "level": "G",
+   "door": "d-shop",
+   "kind": "street",
+   "arrival_share": 0.5
+  }
+ ],
+ "service_points": [],
+ "vertical_links": [
+  {
+   "id": "stair-g-2",
+   "level": "G",
+   "type": "stair",
+   "stops": [
+    {
+     "level": "G",
+     "point": [
+      14,
+      4
+     ]
+    },
+    {
+     "level": "L2",
+     "point": [
+      14,
+      4
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.2
+   }
+  },
+  {
+   "id": "stair-2-3",
+   "level": "L2",
+   "type": "stair",
+   "stops": [
+    {
+     "level": "L2",
+     "point": [
+      14,
+      4
+     ]
+    },
+    {
+     "level": "L3",
+     "point": [
+      14,
+      4
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.2
+   }
+  },
+  {
+   "id": "lift-1",
+   "level": "G",
+   "type": "elevator",
+   "stops": [
+    {
+     "level": "G",
+     "point": [
+      14,
+      16
+     ]
+    },
+    {
+     "level": "L2",
+     "point": [
+      14,
+      16
+     ]
+    },
+    {
+     "level": "L3",
+     "point": [
+      14,
+      16
+     ]
+    }
+   ],
+   "elevator": {
+    "car_capacity": 8
+   }
+  }
+ ]
+}
