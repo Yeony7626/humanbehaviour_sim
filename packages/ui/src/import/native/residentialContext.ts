@@ -236,11 +236,12 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
 
   // Rule 6 (2026-11-06 (f2)): a room whose native name marks it residential is context, even when rule 4 keeps its component
   // or it holds an office stop (that link then loses the stop in (iv)). Never an office anchor, public room, outdoor room or
-  // kept stair room; never on a parking level. The rest of its component is left to rule 7. A section `<base>@<level>` whose
-  // base room is in the draft is read through its base by the section rule below (evidence "section of ‹base›", A).
-  const isSection = (r: NativeRoom) => r.id.includes('@') && rooms.has(r.id.split('@')[0]);
+  // kept stair room; never on a parking level. The rest of its component is left to rule 7. Rule order (2026-11-06, D2):
+  // rules 1–5, 6, 7, then the section rule; the first rule that makes a piece context claims it, so a section `<base>@<level>`
+  // whose own name matches is claimed here with its own name evidence, and "section of ‹base›" is left to the pieces the
+  // section rule decides.
   for (const r of draft.rooms) {
-    if (context.has(r.id) || isSection(r) || parking(r.level) || isOffice(r) || isPublic(r) || isOutdoor(r) || keptStair.has(r.id) || !namedResidential(r)) continue;
+    if (context.has(r.id) || parking(r.level) || isOffice(r) || isPublic(r) || isOutdoor(r) || keptStair.has(r.id) || !namedResidential(r)) continue;
     put(r.id, 6, `rule 6: the room's name marks it residential (${nativeRoomName(r) || r.id}); a residential core is not shared with other uses.`);
   }
   // Rule 7 (2026-11-06 (f3)), repeated until nothing changes: rooms with no way in once the context is removed. Read on the
