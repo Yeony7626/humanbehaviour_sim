@@ -11,8 +11,8 @@ import { paintCells, type CellGrid } from './grid';
 export const DELTA_CELL_M = 1;
 
 /** Union bounding box of one level of both plans, snapped outward to whole metres. */
-export function unionGrid(plans: Plan[], level: string): CellGrid | null {
-  const pts = plans.flatMap((p) => p.rooms.filter((r) => r.level === level).flatMap((r) => r.polygon));
+export function unionGrid(plans: Plan[], level: string | readonly string[]): CellGrid | null {
+  const pts = plans.flatMap((p) => p.rooms.filter((r) => (typeof level === 'string' ? r.level === level : level.includes(r.level))).flatMap((r) => r.polygon));
   if (!pts.length) return null;
   const x0 = Math.floor(Math.min(...pts.map((q) => q[0]))), y0 = Math.floor(Math.min(...pts.map((q) => q[1])));
   const x1 = Math.ceil(Math.max(...pts.map((q) => q[0]))), y1 = Math.ceil(Math.max(...pts.map((q) => q[1])));

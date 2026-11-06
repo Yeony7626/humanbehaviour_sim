@@ -15,6 +15,7 @@ import { cardWording, stageLabel, type Instability } from '../../fidelity/wordin
 import { meterOf } from '../../fidelity/meter';
 import { MeterChip, StageLabel, UnstableFlag } from '../../fidelity/FidelityChips';
 import { hasEmptyPopulation } from './population';
+import { floorGroups } from '../../view/floors';
 
 /** Stage of the numbers shown (fidelity dial, §11.6): k simulated days of the level's target. */
 export interface DiagStage { k: number; target: number }
@@ -178,7 +179,7 @@ export function DiagnosisPage(props: DiagnosisPageProps) {
           {v && <details className="variant-drawing">
             <summary>Edited plan · {v.name}</summary>
             <figure className="vplan"><figcaption>The edited plan, with the base dashed beneath it</figcaption>
-              {v.plan.levels.map(l => <VariantPlan key={l.id} plan={v.plan} base={v.basePlan} levelId={l.id} width={560} height={v.plan.levels.length > 1 ? 300 : 420} label={`${v.name}, level ${l.id}: edited plan with the base outline dashed`} />)}
+              {floorGroups(v.plan).map((f, _i, all) => <VariantPlan key={f.members[0]} plan={v.plan} base={v.basePlan} levelId={f.members.length > 1 ? f.members : f.members[0]} width={560} height={all.length > 1 ? 300 : 420} label={`${v.name}, level ${f.members.length > 1 ? f.name : f.members[0]}: edited plan with the base outline dashed`} />)}
             </figure>
           </details>}
         </section>

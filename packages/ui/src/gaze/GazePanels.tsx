@@ -9,7 +9,9 @@ import { useWidth } from '../charts/core';
 import { fmt } from '../charts/format';
 import { ConfidenceChip } from '../app/ConfidenceChip';
 import { fitView, levelBox } from '../view/transform';
-import { RAMPS } from '../view/theme';
+import { floorGroups, floorPlan } from '../view/floors';
+import { PLAN, RAMPS } from '../view/theme';
+import { drawScaleBar } from '../layers/design';
 import { drawElevation, drawGazeE, drawGazeG } from '../layers/gaze';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { drawFocusRing, rowLink, usePlanFocus } from '../view/focusStore';
@@ -33,7 +35,7 @@ const ramp = (r: readonly string[]) => `linear-gradient(90deg, ${r.join(',')})`;
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(100 * v)} %`);
 
 /** Canvas fitted to a level box; `draw` paints in CSS px. */
-function FitCanvas({ plan, levelId, height, draw, testId }: { plan: Plan; levelId: string; height: number; draw: (ctx: CanvasRenderingContext2D, v: ReturnType<typeof fitView>, w: number, h: number) => void; testId?: string }) {
+function FitCanvas({ plan, levelId, height, draw, testId, label }: { plan: Plan; levelId: string | readonly string[]; height: number; /** Floor name of a split floor ("L1"). */ label?: string; draw: (ctx: CanvasRenderingContext2D, v: ReturnType<typeof fitView>, w: number, h: number) => void; testId?: string }) {
   const [box, w] = useWidth(800);
   const cv = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
@@ -46,7 +48,7 @@ function FitCanvas({ plan, levelId, height, draw, testId }: { plan: Plan; levelI
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw(ctx, fitView(levelBox(plan, levelId), w, height - 24, 1.5), w, height);
   });
-  return <div ref={box} className="gazecanvas"><canvas ref={cv} data-testid={testId} role="img" aria-label={`${plan.levels.find((x) => x.id === levelId)?.id ?? levelId} plan drawing; the table beside it lists the same places (select a row to show it here)`} /></div>;
+  return <div ref={box} className="gazecanvas"><canvas ref={cv} data-testid={testId} role="img" aria-label={`${label ?? (typeof levelId === 'string' ? plan.levels.find((x) => x.id === levelId)?.id ?? levelId : levelId.join(', '))} plan drawing; the table beside it lists the same places (select a row to show it here)`} /></div>;
 }
 
 /** Left column of the Gaze tab: progress, map switch, the map(s), legend, elevations or the first-person view. */
@@ -56,6 +58,9 @@ export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2
   const [sel, setSel] = useState<number | null>(null);
   const { focus, pulse } = usePlanFocus();
   const shown = useMemo(() => (out ? levels.map((i) => out.levels.find((l) => l.id === plan.levels[i]?.id)).filter((x): x is GazeLevel => !!x) : []), [out, levels, plan]);
+  // Split levels of one floor ("L1 - Block x") on one canvas (owner 2026-11-05, "Yes, all tabs").
+  const floors = useMemo(() => floorGroups(plan).map((f) => ({ f, ls: shown.filter((l) => f.members.includes(l.id)) })).filter((g) => g.ls.length), [shown, plan]);
+  const idle = useMemo(() => { const f = floorGroups(plan).find((g) => g.indices.includes(levels[0])); return f ? { ids: f.members, drawn: floorPlan(plan, f.members) } : null; }, [plan, levels]);
   const st = run.state;
   const scale = useMemo(() => {
     const floor = p98(Float64Array.from(shown.flatMap((l) => Array.from(floorPerM2(l)))));
@@ -78,7 +83,7 @@ export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2
       {st.phase === 'error' && <div className="error"><b>Gaze error:</b> {st.message}</div>}
       {!out && st.phase !== 'running' && onCompute ? (
         <div className="gazeidle" data-testid="gaze-idle">
-          <div className="greyed" aria-hidden="true">{levels.slice(0, 1).map((i) => plan.levels[i] && <FitCanvas key={i} plan={plan} levelId={plan.levels[i].id} height={Math.min(height, 460)} draw={(ctx, v) => { drawPlan(ctx, v, plan, plan.levels[i].id, { labels: true, targets: true }); drawWalls(ctx, v, plan, plan.levels[i].id, { labels: false, targets: false }); }} />)}</div>
+          <div className="greyed" aria-hidden="true">{idle && <FitCanvas key={idle.ids[0]} plan={plan} levelId={idle.ids.length > 1 ? idle.ids : idle.ids[0]} height={Math.min(height, 460)} draw={(ctx, v) => { for (const id of idle.ids) drawPlan(ctx, v, idle.drawn, id, { labels: true, targets: true }); for (const id of idle.ids) drawWalls(ctx, v, idle.drawn, id, { labels: false, targets: false }); }} />}</div>
           <div className="gazeidle-cta">
             {queuedNote ? <p role="status"><b>{queuedNote}</b></p> : <button className="primary" onClick={onCompute}>Compute where people look ({estimate ?? 'a few minutes'})</button>}
             <p className="sub">Re-simulates one day with a gaze pass: where eyes land on floors and walls (for signage) and which desks and rooms sit in passers' view (for privacy). The other tabs keep working while it runs.</p>
@@ -91,15 +96,21 @@ export function GazeMain({ run, out, plan, levels, dim, session, height, onNeed2
           </Suspense>
         ) : (
           <>
-            <div className={`plans n${shown.length}`}>
-              {shown.map((l) => {
-                const rows = exposureRows(l, plan), zones = zoneRows(l);
-                return <FitCanvas key={`${map}-${l.id}`} plan={plan} levelId={l.id} height={shown.length > 1 ? 380 : height} testId={`gaze-${map}-${l.id}`}
+            <div className={`plans n${floors.length}`}>
+              {floors.map(({ f, ls }) => {
+                const l0 = ls[0], drawn = ls.length > 1 ? floorPlan(plan, f.members) : plan;
+                return <FitCanvas key={`${map}-${l0.id}`} plan={plan} levelId={ls.length > 1 ? ls.map((l) => l.id) : l0.id} label={ls.length > 1 ? f.name : undefined} height={floors.length > 1 ? 380 : height} testId={`gaze-${map}-${l0.id}`}
                   draw={(ctx, v, w, h) => {
-                    if (map === 'G') drawGazeG(ctx, v, w, h, plan, l, { floorMax: scale.floorMax, wallMax: scale.wallMax }, { selected: sel });
-                    else drawGazeE(ctx, v, w, h, plan, l, rows, zones, { max: scale.eMax }, scale.zMax, zoneCell(l));
-                    drawPlanLabels(ctx, v, plan, l.id, { halo: true });
-                    drawFocusRing(ctx, v, l.id, focus, pulse);
+                    // A split floor: one background, each member over it, one scale bar.
+                    const multi = ls.length > 1;
+                    if (multi) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, w, h); }
+                    for (const l of ls) {
+                      if (map === 'G') drawGazeG(ctx, v, w, h, plan, l, { floorMax: scale.floorMax, wallMax: scale.wallMax }, { selected: sel, overlay: multi });
+                      else drawGazeE(ctx, v, w, h, plan, l, exposureRows(l, plan), zoneRows(l), { max: scale.eMax }, scale.zMax, zoneCell(l), multi);
+                    }
+                    if (multi) drawScaleBar(ctx, v, w, h);
+                    for (const l of ls) drawPlanLabels(ctx, v, drawn, l.id, { halo: true });
+                    for (const l of ls) drawFocusRing(ctx, v, l.id, focus, pulse);
                   }} />;
               })}
             </div>

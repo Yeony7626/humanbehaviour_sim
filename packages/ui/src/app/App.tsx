@@ -28,6 +28,7 @@ import { computeVga, type VgaResult } from '../layers/syntaxOverlay';
 import { Timeline } from '../replay/Timeline';
 import { DEFAULT_LAYERS, type DesignOverlay, type FieldLayer, type LayerState, type Legend, type PlanRenderer } from '../view/PlanRenderer';
 import { PlanView, type Focus } from '../view/PlanView';
+import { floorGroups, floorIndexOf, floorPlan } from '../view/floors';
 import { ENCOUNTER_STYLE, LOS_COLOUR, RAMPS, STATE_GROUPS } from '../view/theme';
 import { fmt, hhmm } from '../charts/core';
 import { PLANS, SCENES, addImportedScene, sceneNameParts } from './scenes';
@@ -378,7 +379,17 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     for (const p of session.series) if (p.byState.reduce((a, b) => a + b, 0) > best.byState.reduce((a, b) => a + b, 0)) best = p;
     void session.replay.seek(best.t_s);
   }, [session, done]);
-  const levels = plan ? (levelSel === 'all' ? plan.levels.map((_, i) => i) : [levelSel]) : [];
+  // The level choice is a floor (owner 2026-11-05, "Yes, all tabs"): split levels "L1 - Block x" are one floor drawn on
+  // one canvas; `levels` = the level indices of the shown floors (3D, gaze, what-if).
+  const floors = plan ? floorGroups(plan) : [];
+  const shownFloors = levelSel === 'all' ? floors : floors[levelSel] ? [floors[levelSel]] : floors;
+  const levels = shownFloors.flatMap((f) => f.indices);
+  const allGround = !!plan && plan.levels.length > 1 && plan.levels.every((l) => l.kind === 'ground' || l.grade);
+  // The 2D canvases: one per shown floor (a split floor composites its members on one view, each room drawn once);
+  // an all-ground assembly keeps its composite of the shown levels as before.
+  const canvases: { i: number; composite?: number[]; plan?: Plan; name: string }[] = !plan ? []
+    : allGround ? levels.map((i) => ({ i, composite: levels, name: plan.levels[i].id }))
+    : shownFloors.map((f) => f.indices.length > 1 ? { i: f.indices[0], composite: f.indices, plan: floorPlan(plan, f.members), name: f.name } : { i: f.indices[0], name: plan.levels[f.indices[0]].id });
   const setL = (p: Partial<LayerState>) => setLayers((l) => ({ ...l, ...p }));
   // One trail length on Replay and Flow (R3-FIX6a): the Flow clock's trailS.
   const trailSpan = flowCtl?.trailS() ?? 20;
@@ -491,8 +502,10 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const diagProblems = useMemo(() => diagSide?.diag.problems ?? [], [diagSide]);
   const diagSelId = diagSel && diagProblems.some((x) => x.id === diagSel) ? diagSel : diagProblems[0]?.id ?? null;
   const diagPins = useMemo(() => problemPins(diagProblems), [diagProblems]);
-  const findingLevel = diagSide?.model.plan.levels.findIndex(l => l.id === diagProblems.find(x => x.id === diagSelId)?.level) ?? 0;
-  const shownDiagLevel = Math.min(diagSide ? diagSide.model.plan.levels.length - 1 : 0, diagLevel ?? Math.max(0, findingLevel));
+  // Review floors (owner 2026-11-05, "Yes, all tabs"): the floor choice of the Plan tab; a split floor is one drawing.
+  const diagFloors = diagSide ? floorGroups(diagSide.model.plan) : [];
+  const findingLevel = diagSide ? floorIndexOf(diagSide.model.plan, diagProblems.find(x => x.id === diagSelId)?.level ?? '') : 0;
+  const shownDiagLevel = Math.min(Math.max(0, diagFloors.length - 1), diagLevel ?? Math.max(0, findingLevel));
   const diagHi = useMemo(() => highlightOf(diagProblems.find((x) => x.id === diagSelId)), [diagProblems, diagSelId]);
   // "Test this →" (owner 2026-10-22): an element move is placed in the What-if variant; any other move opens the What-if
   // with the tier-2 note. A move of the partner plan first opens that plan in Design review (cache restore), then applies.
@@ -588,7 +601,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
       }
     }
     if (f.pin && plan) {
-      const li = plan.levels.findIndex((l) => l.id === f.pin!.level);
+      const li = floorIndexOf(plan, f.pin.level);
       if (levelSel !== 'all' && li >= 0) setLevelSel(li);
       setFocus({ level: f.pin.level, point: f.pin.point, key: Date.now(), extent: f.extent });
       setFocusOn(f.rank ?? 0);
@@ -617,7 +630,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
    *  zone outline), turn the ribbons on filtered to a zone row's zone → destination, and say so in the focus chip. */
   const showSpot = (s: Spot) => {
     if (!plan) return;
-    const li = plan.levels.findIndex((l) => l.id === s.level);
+    const li = floorIndexOf(plan, s.level);
     if (levelSel !== 'all' && li >= 0) setLevelSel(li);
     const extent = [...(s.pts ?? []), ...(s.box ? [[s.box[0], s.box[1]], [s.box[2], s.box[3]]] as [number, number][] : [])];
     setFocus({ level: s.level, point: s.point, key: Date.now(), extent });
@@ -677,7 +690,8 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   // The title strip (canvas, PNG, video) says which tier the numbers are: geometry, quick look (1 day) or N seeds.
   const seedsText = soFar ? `seed ${flowCtl?.clockFlow?.seed ?? 1} of ${nS}, cumulative ${hhmm(start_s)}–${hhmm(start_s + (flowCtl?.clock.t ?? 0))}`
     : tier === 'geometry' ? 'plan geometry (no simulation)' : tier === 'quick' ? 'provisional · 1 simulated day · no range yet' : `${nS} simulated day${nS > 1 ? 's' : ''}`;
-  const titleFor = (li: number) => [sceneParts.project, sceneParts.option, plan?.levels[li]?.name?.replaceAll('::',' · ') ?? plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, ENV.build_hash === 'dev' ? '' : `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
+  const splitFloorName = (li: number) => { const f = plan ? floors[floorIndexOf(plan, li)] : undefined; return f && f.members.length > 1 ? f.name : undefined; };
+  const titleFor = (li: number) => [sceneParts.project, sceneParts.option, splitFloorName(li) ?? plan?.levels[li]?.name?.replaceAll('::',' · ') ?? plan?.levels[li]?.id ?? '', sceneParts.scenario || 'scenario', soFar ? '' : winText, seedsText, ENV.build_hash === 'dev' ? '' : `build ${ENV.build_hash}`, new Date().toISOString().slice(0, 10)].filter(Boolean);
   /** Export summary (R10b): the current view as one PNG — title, what it answers, the headline text, the drawings, findings. */
   const leftCol = useRef<HTMLDivElement>(null);
   const exportSummary = () => {
@@ -793,14 +807,15 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                 plan={<><div className="diagnosis-drawing-tools"><div className="seg small" role="group" aria-label="Diagnosis drawing">
                   <button aria-pressed={diagDrawing==='plan'} className={diagDrawing==='plan'?'on':''} onClick={()=>setDiagDrawing('plan')}>Plan</button>
                   <button aria-pressed={diagDrawing==='axon'} className={diagDrawing==='axon'?'on':''} onClick={()=>setDiagDrawing('axon')}>Axonometric</button>
-                </div>{diagDrawing === 'plan' && diagSide.model.plan.levels.length > 1 && <div className="seg small" role="group" aria-label="Review floor">{diagSide.model.plan.levels.map((l, i) => <button key={l.id} aria-pressed={shownDiagLevel === i} className={shownDiagLevel === i ? 'on' : ''} onClick={() => { setDiagLevel(i); setFocus(null); }}>{l.name?.replaceAll('::',' · ') || `Level ${i+1}`} · {l.elevation_m.toFixed(3)} m</button>)}</div>}</div>{diagDrawing==='axon' ? <Suspense fallback={<p>Preparing axonometric drawing…</p>}>
+                </div>{diagDrawing === 'plan' && diagFloors.length > 1 && <div className="seg small" role="group" aria-label="Review floor">{diagFloors.map((f, i) => { const ls = f.indices.map((k) => diagSide.model.plan.levels[k]), z = ls.map((l) => l.elevation_m), lo = Math.min(...z), hi = Math.max(...z); return <button key={f.members[0]} aria-pressed={shownDiagLevel === i} className={shownDiagLevel === i ? 'on' : ''} title={ls.length > 1 ? `${ls.length} split levels drawn as one floor` : undefined} onClick={() => { setDiagLevel(i); setFocus(null); }}>{ls.length > 1 || ls[0].name ? f.name : `Level ${f.indices[0]+1}`} · {lo === hi ? `${lo.toFixed(3)} m` : `${lo.toFixed(3)} to ${hi.toFixed(3)} m`}</button>; })}</div>}</div>{diagDrawing==='axon' ? <Suspense fallback={<p>Preparing axonometric drawing…</p>}>
                   <View3D session={session} plan={diagSide.model.plan} levels={diagSide.model.plan.levels.map((_,i)=>i)}
                     layers={{...effLayers,field:'none',actors:false,queues:false,livePairs:false,doorCounts:false,encounters:false,trails:false}} design={overlay} vga={vga} version={vga.size}
                     height={570} cutaway={true} focus={focus} />
-                </Suspense> : <div className="plans n1">{[shownDiagLevel].map((i) => (
-                  <PlanView key={`diag-${diagShown}-${session.client.runId}-${i}`} session={session} plan={diagShown === 'other' ? diagSide.model.plan : undefined} level={i} layers={{ ...effLayers, actors: false }} highlightRoom={null} vga={vga} version={vga.size}
+                </Suspense> : <div className="plans n1">{[diagFloors[shownDiagLevel] ?? { name: '', members: [], indices: [0] }].map(({ indices: [i, ...more], members, name }) => (
+                  <PlanView key={`diag-${diagShown}-${session.client.runId}-${i}`} session={session} plan={more.length ? floorPlan(diagShown === 'other' ? diagSide.model.plan : session.plan, members) : diagShown === 'other' ? diagSide.model.plan : undefined} level={i}
+                    compositeLevels={more.length ? [i, ...more] : undefined} label={more.length ? name : undefined} layers={{ ...effLayers, actors: false }} highlightRoom={null} vga={vga} version={vga.size}
                     height={570} design={overlay} focus={focus} fitKey={fitKey} onPick={(id) => { setDiagSel(id); setDiagLevel(null); }}
-                    title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
+                    title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, more.length ? name : diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
                 ))}</div>}<p className="muted small">Core locations follow the supplied plan. Stair treads are schematic; stair rise is not reconstructed.</p></>}
                 diagPlan={diagSide.model.plan}
                 onTest={testMove} onDetails={() => goTab(1)} onWhatIf={() => goTab('whatif')}
@@ -843,10 +858,10 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                 <button role="tab" aria-selected={dim === '3d'} className={dim === '3d' ? 'on' : ''} onClick={() => switchDim('3d')} title="Levels stacked at true scale; the same evidence draped on the floor">3D</button>
               </div>
               {q !== null && model && <QControls model={model} q={q} amenityTag={tag} setAmenityTag={setAmenityTag} encKinds={encKinds} setEncKinds={setEncKinds} extraTag={extraTag} />}
-              {plan.levels.length > 1 && (
+              {floors.length > 1 && (
                 <div className="seg small" aria-label="level">
                   <button aria-pressed={levelSel === 'all'} className={levelSel === 'all' ? 'on' : ''} onClick={() => setLevelSel('all')}>all levels</button>
-                  {plan.levels.map((l, i) => <button key={l.id} aria-pressed={levelSel === i} className={levelSel === i ? 'on' : ''} onClick={() => setLevelSel(i)}>{l.id}</button>)}
+                  {floors.map((f, i) => <button key={f.members[0]} aria-pressed={levelSel === i} className={levelSel === i ? 'on' : ''} title={f.members.length > 1 ? `${f.members.length} split levels drawn as one floor` : undefined} onClick={() => setLevelSel(i)}>{f.name}</button>)}
                 </div>
               )}
               {q !== null && <label className="checks"><input type="checkbox" checked={showPeople} onChange={(e) => setShowPeople(e.target.checked)} />show people at {Number.isFinite(t) ? hhmm(start_s + t) : '--:--'} (Replay clock)</label>}
@@ -900,12 +915,12 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                   tabKey={String(view)} cutaway={view !== 'replay'}
                   overlay={view === 'flow' && flowCtl ? <FlowClock c={flowCtl} start_s={start_s} /> : undefined} />
               </Suspense>
-            ) : <div className={`plans n${plan.levels.length>1&&plan.levels.every(l=>l.kind==='ground'||l.grade)?1:levels.length}`}>
-              {levels.map((i) => (
-                <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} compositeLevels={plan.levels.length>1&&plan.levels.every(l=>l.kind==='ground'||l.grade)?levels:undefined} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
-                  height={plan.levels.every(l=>l.kind==='ground'||l.grade)?620:levels.length > 1 ? 380 : 620} onLegend={i === levels[0] ? setLegend : undefined} design={overlay} focus={focus} fitKey={fitKey} onPick={pickId}
+            ) : <div className={`plans n${allGround?1:canvases.length}`}>
+              {canvases.map(({ i, composite, plan: drawn, name }) => (
+                <PlanView key={`${session.client.runId}-${i}`} session={session} level={i} compositeLevels={composite} plan={drawn} label={drawn ? name : undefined} layers={effLayers} highlightRoom={hoverRoom} vga={vga} version={vga.size}
+                  height={plan.levels.every(l=>l.kind==='ground'||l.grade)?620:canvases.length > 1 ? 380 : 620} onLegend={i === canvases[0].i ? setLegend : undefined} design={overlay} focus={focus} fitKey={fitKey} onPick={pickId}
                   onCore={(k) => setHiCore((h) => (h === k ? null : k))} onFit={() => { setFocusOn(null); setSpotLabel(null); }} onViewChange={setAtFit} title={titleFor(i)} peopleTicks={q !== null}
-                  gutter={levels.length === 1 && ((view === 'flow' && (flowCtl?.show.doors || flowCtl?.show.ribbons)) || q === 2) ? CALLOUT_GUTTER_PX : 0}
+                  gutter={canvases.length === 1 &&((view === 'flow' && (flowCtl?.show.doors || flowCtl?.show.ribbons)) || q === 2) ? CALLOUT_GUTTER_PX : 0}
                   register={(lv, r) => { if (r) renderers.current.set(lv, r); else renderers.current.delete(lv); }} flow={flowCtl ?? undefined} flowOn={view === 'flow'} />
               ))}
             </div>}
@@ -940,7 +955,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
               <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-run-record.json`, () => JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
               <button disabled={!session.record||session.state.phase!=='done'} title="Plan, settings, native connector geometry and original events; restore requires this exact build and identical regenerated evidence" onClick={()=>saveText(`${session.record!.run_id}-replay-evidence.json`,()=>exportReplayArtifact(captureReplayArtifact(session)),'application/json')}>replay evidence JSON</button>
               </details>
-              {dim === '2d' && levels.map((i) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${plan.levels[i].id}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {plan.levels[i].id} PNG</button>)}
+              {dim === '2d' && canvases.map(({ i, name }) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${name}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {name} PNG</button>)}
             </div>
           </div>
           <div className="right" ref={rail}>

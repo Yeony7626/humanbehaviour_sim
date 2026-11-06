@@ -17,6 +17,7 @@ import { drawScaleBar } from '../layers/design';
 import { drawElements } from '../layers/elements';
 import { DESCRIPTIVE_DELTA, PLAN, RAMPS, rampAt, rgb } from '../view/theme';
 import { fitView, levelBox, toScreen, toWorld, type View } from '../view/transform';
+import { floorGroups, floorNameOf, floorPlan, levelAtPoint } from '../view/floors';
 import { GAZE_CONFIDENCE } from '../gaze/confidence';
 import { exposureRows, personHours, zoneCell, zoneRows } from '../gaze/derive';
 import { beforeLookup, editText, headlineOf, overlapWarnings } from './describe';
@@ -43,8 +44,8 @@ const ramp = (r: readonly string[]) => `linear-gradient(90deg, ${r.join(',')})`;
 const ELEMENT_CONF: Confidence = { cls: 'geometry', label: 'geometry · exact · element properties you set', drivers: [], assumptions: [], tip: 'Height, bottom, see-through, band, transmission and walk-through are what you set: exact inputs of the model, not estimates.' };
 
 /** Δ G floor (B − A per m² per 100 person-h) on the descriptive diverging ramp: grey = less look in B, ink = more. */
-function drawDeltaFloor(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, plan: Plan, l: GazeLevel, d: Float64Array, m: number) {
-  ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height);
+function drawDeltaFloor(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, plan: Plan, l: GazeLevel, d: Float64Array, m: number, overlay = false) {
+  if (!overlay) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height); }
   drawPlan(ctx, v, plan, l.id, { labels: false, targets: false, conventions: true });
   const f = l.G.floor, c = f.cell_m * v.scale;
   for (let r = 0; r < f.rows; r++) for (let k = 0; k < f.cols; k++) {
@@ -55,19 +56,23 @@ function drawDeltaFloor(ctx: CanvasRenderingContext2D, v: View, width: number, h
     ctx.fillRect(x, y, c + 0.5, c + 0.5);
   }
   drawWalls(ctx, v, plan, l.id, { labels: false, targets: false, conventions: true });
-  drawScaleBar(ctx, v, width, height);
+  if (!overlay) drawScaleBar(ctx, v, width, height);
 }
 
 interface Drag { kind: 'move'; id: string; from: [number, number]; to: [number, number] }
 interface Draw { kind: 'segment'; preset: string; a: [number, number]; b: [number, number] }
 
 /** One side's canvas: the map at the shared scale (or the bare plan before gaze), the elements on top. */
-function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, testId }: {
-  plan: Plan; levelId: string; l: GazeLevel | null; map: MapKind; scale: VariantScale | null; delta: { d: Float64Array; m: number } | null; w: number; h: number; ctl: WhatIfCtl; editable: boolean; testId: string;
+function SideCanvas({ plan, levelIds, ls, map, scale, delta, w, h, ctl, editable, testId }: {
+  /** Member levels of the floor (one, or the split levels "L1 - Block x" drawn together) and their gaze levels. */
+  plan: Plan; levelIds: string[]; ls: (GazeLevel | null)[]; map: MapKind; scale: VariantScale | null; delta: { ds: (Float64Array | null)[]; m: number } | null; w: number; h: number; ctl: WhatIfCtl; editable: boolean; testId: string;
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [drag, setDrag] = useState<Drag | Draw | PlanDrag | null>(null);
-  const view = useMemo(() => fitView(levelBox(plan, levelId), w, h - 24, 1.5), [plan, levelId, w, h]);
+  const levelId = levelIds[0], multi = levelIds.length > 1, idsKey = levelIds.join('|');
+  /** Level of the current edit gesture (a split floor: the member under the pointer at its start). */
+  const dragLevel = useRef(levelId);
+  const view = useMemo(() => fitView(levelBox(plan, multi ? levelIds : levelId), w, h - 24, 1.5), [plan, idsKey, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = useMemo(() => (editable ? ctl.changedIds() : new Set<string>()), [ctl, editable, plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const { focus, pulse } = usePlanFocus();
   useLayoutEffect(() => {
@@ -76,37 +81,45 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
     const dpr = window.devicePixelRatio || 1;
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = `${w}px`; c.style.height = `${h}px`;
     const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (l && scale && map === 'G') drawGazeG(ctx, view, w, h, plan, l, { floorMax: scale.G.floor[1], wallMax: scale.G.wall[1] });
-    else if (l && scale && map === 'E') drawGazeE(ctx, view, w, h, plan, l, exposureRows(l, plan), zoneRows(l), { max: scale.E.places[1] }, scale.E.zones[1], zoneCell(l));
-    else if (l && delta && map === 'dG') drawDeltaFloor(ctx, view, w, h, plan, l, delta.d, delta.m);
-    else {
-      ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, w, h);
-      drawPlan(ctx, view, plan, levelId, { labels: false, targets: true, conventions: true });
-      drawWalls(ctx, view, plan, levelId, { labels: false, targets: false, conventions: true });
-      drawScaleBar(ctx, view, w, h);
-    }
+    // A split floor: one background, each member over it, one scale bar.
+    if (multi) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, w, h); }
+    levelIds.forEach((id, k) => {
+      const l = ls[k], d = delta?.ds[k];
+      if (l && scale && map === 'G') drawGazeG(ctx, view, w, h, plan, l, { floorMax: scale.G.floor[1], wallMax: scale.G.wall[1] }, multi ? { overlay: true } : {});
+      else if (l && scale && map === 'E') drawGazeE(ctx, view, w, h, plan, l, exposureRows(l, plan), zoneRows(l), { max: scale.E.places[1] }, scale.E.zones[1], zoneCell(l), multi);
+      else if (l && d && delta && map === 'dG') drawDeltaFloor(ctx, view, w, h, plan, l, d, delta.m, multi);
+      else {
+        if (!multi) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, w, h); }
+        drawPlan(ctx, view, plan, id, { labels: false, targets: true, conventions: true });
+        drawWalls(ctx, view, plan, id, { labels: false, targets: false, conventions: true });
+        if (!multi) drawScaleBar(ctx, view, w, h);
+      }
+    });
+    if (multi) drawScaleBar(ctx, view, w, h);
     // While dragging, the element is drawn at its new place.
     let shown = plan;
     if (drag?.kind === 'move') {
       const dx = drag.to[0] - drag.from[0], dy = drag.to[1] - drag.from[1];
       shown = { ...plan, obstacles: plan.obstacles.map((o) => (o.id !== drag.id ? o : o.polygon ? { ...o, polygon: o.polygon.map((p) => [p[0] + dx, p[1] + dy] as [number, number]) } : { ...o, segment: [[o.segment![0][0] + dx, o.segment![0][1] + dy], [o.segment![1][0] + dx, o.segment![1][1] + dy]] })) };
     }
-    drawElements(ctx, view, shown, levelId, { selected: editable ? ctl.selected : null, changed, labels: editable, ghost: drag?.kind === 'segment' ? { a: drag.a, b: drag.b } : null });
+    for (const id of levelIds) drawElements(ctx, view, shown, id, { selected: editable ? ctl.selected : null, changed, labels: editable, ghost: drag?.kind === 'segment' && id === dragLevel.current ? { a: drag.a, b: drag.b } : null });
     // Plan edits (tier 2): the base's rooms dashed under the edited plan, the selected room / door, the drag, errors.
-    if (editable) drawPlanOverlay(ctx, view, ctl, levelId, drag?.kind === 'edge' || drag?.kind === 'split' ? drag : null, { baseDashed: hasPlanEdits(ctl.variant), errorIds: errorIds(ctl) });
+    if (editable) for (const id of levelIds) drawPlanOverlay(ctx, view, ctl, id, (drag?.kind === 'edge' || drag?.kind === 'split') && id === dragLevel.current ? drag : null, { baseDashed: hasPlanEdits(ctl.variant), errorIds: errorIds(ctl) });
     if (editable && drag?.kind === 'edge') { const t = edgeReadout(ctl, drag); ctx.font = '600 12px system-ui, sans-serif'; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(8, 8, tw + 12, 20); ctx.fillStyle = '#1f3d5c'; ctx.fillText(t, 14, 22); }
     // Room names on both maps (R7c) and the ring of a table row (R7b).
-    drawPlanLabels(ctx, view, plan, levelId, { halo: true });
-    drawFocusRing(ctx, view, levelId, focus, pulse);
+    const named = multi ? floorPlan(plan, levelIds) : plan;
+    for (const id of levelIds) drawPlanLabels(ctx, view, named, id, { halo: true });
+    for (const id of levelIds) drawFocusRing(ctx, view, id, focus, pulse);
   });
   const at = (e: React.PointerEvent): [number, number] => { const r = cv.current!.getBoundingClientRect(); const p = toWorld(view, e.clientX - r.left, e.clientY - r.top); return [p[0], p[1]]; };
   const snap = (x: number) => Math.round(x / 0.05) * 0.05;
   const down = (e: React.PointerEvent) => {
     if (!editable) return;
     cv.current?.focus();
-    const p = at(e), t = ctl.tool;
+    const p = at(e), t = ctl.tool, lv = levelAtPoint(ctl.shown, levelIds, p);
+    dragLevel.current = lv;
     if (isPlanTool(t)) {
-      const d = planDown(ctl, levelId, p, 8 / view.scale);
+      const d = planDown(ctl, lv, p, 8 / view.scale);
       if (d) { setDrag(d); (e.target as Element).setPointerCapture?.(e.pointerId); }
       return;
     }
@@ -114,19 +127,19 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
       const pr = presetOf(t.preset)!;
       if (pr.shape === 'polygon') {
         const id = nextElementId([ctl.base, ctl.shown], pr.key);
-        ctl.edit({ op: 'add', element: placePolygon(pr, id, levelId, [snap(p[0]), snap(p[1])]) });
+        ctl.edit({ op: 'add', element: placePolygon(pr, id, lv, [snap(p[0]), snap(p[1])]) });
         ctl.select(id); ctl.setTool({ kind: 'select' });
       } else setDrag({ kind: 'segment', preset: pr.key, a: [snap(p[0]), snap(p[1])], b: [snap(p[0]), snap(p[1])] });
       return;
     }
-    const id = elementAt(ctl.shown, levelId, p, 6 / view.scale);
+    const id = [lv, ...levelIds.filter((x) => x !== lv)].reduce<string | null>((hit, x) => hit ?? elementAt(ctl.shown, x, p, 6 / view.scale), null);
     ctl.select(id);
     if (id) { setDrag({ kind: 'move', id, from: p, to: p }); (e.target as Element).setPointerCapture?.(e.pointerId); }
   };
   const move = (e: React.PointerEvent) => { if (drag) { const p = at(e); setDrag(drag.kind === 'edge' || drag.kind === 'split' ? planMove(drag, p) : drag.kind === 'move' ? { ...drag, to: p } : { ...drag, b: [snap(p[0]), snap(p[1])] }); } };
   const up = () => {
     if (!drag) return;
-    if (drag.kind === 'edge' || drag.kind === 'split') { planUp(ctl, levelId, drag); setDrag(null); return; }
+    if (drag.kind === 'edge' || drag.kind === 'split') { planUp(ctl, dragLevel.current, drag); setDrag(null); return; }
     if (drag.kind === 'move') {
       const dx = snap(drag.to[0] - drag.from[0]), dy = snap(drag.to[1] - drag.from[1]);
       if (Math.hypot(dx, dy) >= 0.05) ctl.edit({ op: 'move', id: drag.id, translate: [dx, dy] });
@@ -134,7 +147,7 @@ function SideCanvas({ plan, levelId, l, map, scale, delta, w, h, ctl, editable, 
       const pr = presetOf(drag.preset)!, L = Math.hypot(drag.b[0] - drag.a[0], drag.b[1] - drag.a[1]);
       const [a, b] = L >= 0.3 ? [drag.a, drag.b] : [[drag.a[0] - (pr.length ?? 2) / 2, drag.a[1]] as [number, number], [drag.a[0] + (pr.length ?? 2) / 2, drag.a[1]] as [number, number]];
       const id = nextElementId([ctl.base, ctl.shown], pr.key);
-      ctl.edit({ op: 'add', element: placeSegment(pr, id, levelId, a, b) });
+      ctl.edit({ op: 'add', element: placeSegment(pr, id, dragLevel.current, a, b) });
       ctl.select(id); ctl.setTool({ kind: 'select' });
     }
     setDrag(null);
@@ -158,13 +171,29 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
   useWhatIf(ctl);
   const [map, setMap] = useState<MapKind>('G');
   const [box, width] = useWidth(1000);
-  const levelId = ctl.base.levels[levels[0] ?? 0]?.id ?? ctl.base.levels[0].id;
+  // The floor of the first shown level (owner 2026-11-05, "Yes, all tabs"): split levels "L1 - Block x" drawn together;
+  // the scale and the difference map span every member, the changes list them all.
+  const levelIds = floorGroups(ctl.base).find((f) => f.indices.includes(levels[0] ?? 0))?.members ?? [ctl.base.levels[0].id];
+  const levelId = levelIds[0];
   const outA = ctl.baseOut(), outB = ctl.variantOut();
-  const lA = outA?.levels.find((l) => l.id === levelId) ?? null, lB = outB?.levels.find((l) => l.id === levelId) ?? null;
-  const a: GazeSide | null = lA ? { plan: ctl.base, level: lA } : null, b: GazeSide | null = lB ? { plan: ctl.shown, level: lB } : null;
-  const scale = useMemo(() => (a && b ? variantScale(a, b) : a ? variantScale(a, a) : null), [lA, lB]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sides = levelIds.map((id) => {
+    const lA = outA?.levels.find((l) => l.id === id) ?? null, lB = outB?.levels.find((l) => l.id === id) ?? null;
+    return { id, lA, lB, a: lA ? { plan: ctl.base, level: lA } as GazeSide : null, b: lB ? { plan: ctl.shown, level: lB } as GazeSide : null };
+  });
+  const { lA, lB, a, b } = sides[0];
+  const scale = useMemo(() => {
+    const per = sides.flatMap((s) => (s.a && s.b ? [variantScale(s.a, s.b)] : s.a ? [variantScale(s.a, s.a)] : []));
+    if (per.length < 2) return per[0] ?? null;
+    const u = (k: 'G' | 'E', c: string): [number, number] => [Math.min(...per.map((x) => x[k][c][0])), Math.max(...per.map((x) => x[k][c][1]))];
+    return { G: { floor: u('G', 'floor'), wall: u('G', 'wall') }, E: { places: u('E', 'places'), zones: u('E', 'zones') } };
+  }, [lA, lB, sides.length > 1 ? sides : null]); // eslint-disable-line react-hooks/exhaustive-deps
   const tier1 = ctl.ev.cls?.sim_tier === 1;
-  const delta = useMemo(() => { if (!a || !b || !tier1) return null; const d = floorDelta(a, b); return d ? { d, m: deltaDomain(d)[1] } : null; }, [lA, lB, tier1]); // eslint-disable-line react-hooks/exhaustive-deps
+  const delta = useMemo(() => {
+    if (!a || !b || !tier1) return null;
+    const ds = sides.map((s) => (s.a && s.b ? floorDelta(s.a, s.b) : null));
+    if (!ds.some(Boolean)) return null;
+    return { ds, m: Math.max(...ds.map((d) => (d ? deltaDomain(d)[1] : 0))) };
+  }, [lA, lB, tier1, sides.length > 1 ? sides : null]); // eslint-disable-line react-hooks/exhaustive-deps
   // After an edit, the difference map is the default view when it exists (R8c); the user's own pick wins afterwards.
   const [picked, setPicked] = useState(false);
   const editsN = ctl.variant.edits.length;
@@ -173,17 +202,24 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
   const flat = !!delta && delta.m < 1e-6;
   const w = Math.max(320, Math.floor((width - 16) / 2)), h = height;
   const st = ctl.gazeRun.state, r = ctl.result();
-  const changes = a && b ? exposureChanges(a, b).filter((x) => Math.abs(x.b - x.a) > 1e-9).slice(0, 8) : [];
+  // Changes of every member, per 100 hours of people on the whole floor (one member: as before).
+  const floorPh = sides.reduce((t, s) => t + (s.a ? personHours(s.a.level) : 0), 0);
+  const allChanges = () => {
+    if (sides.length < 2) return a && b ? exposureChanges(a, b).map((c) => ({ ...c, level: levelId })) : [];
+    return sides.flatMap((s) => (s.a && s.b ? exposureChanges(s.a, s.b).map((c) => { const k = personHours(s.a!.level) / Math.max(1e-9, floorPh); return { ...c, a: c.a * k, b: c.b * k, level: s.id }; }) : []))
+      .sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a) || (x.id < y.id ? -1 : 1));
+  };
+  const changes = a && b ? allChanges().filter((x) => Math.abs(x.b - x.a) > 1e-9).slice(0, 8) : [];
   const split = (s: GazeSide) => { const t = s.level.G.totals.walk, wk = Math.max(1e-9, s.level.person_s.walk); return { walls: (t.wall + t.facade) / wk, floor: (t.floor + t.furniture) / wk, people: (t.people_near + t.people_far) / wk }; };
   const pc = (v: number) => `${Math.round(100 * v)} %`;
   const methods = r ? [...new Set([...r.seeds.values()].map((s) => s.method))] : [];
   // The headline sentence of the result (R8b), on the full list of exposure changes.
   const headline = useMemo(() => {
     if (!a || !b || !editsN) return '';
-    const all = exposureChanges(a, b), ph = personHours(a.level);
+    const all = allChanges(), ph = sides.length > 1 ? floorPh : personHours(a.level);
     const last = ctl.variant.edits[editsN - 1], what = editText(last, beforeLookup(ctl.base, ctl.variant.edits, editsN - 1)).split(':')[0];
     return headlineOf(all, tier1, editsN > 1 ? `These ${editsN} edits` : what.replace(/^Added /, 'The added '), (v) => (v * ph) / 100);
-  }, [lA, lB, editsN, tier1]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lA, lB, editsN, tier1, sides.length > 1 ? sides : null]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="whatifmain">
       <div className="layerbar">
@@ -192,7 +228,7 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
           <button role="radio" aria-checked={m === 'E'} className={m === 'E' ? 'on' : ''} onClick={() => { setPicked(true); setMap('E'); }} title="who is seen by passers: desks, offices, meeting rooms, lounge cells">E · who is seen</button>
           <button role="radio" aria-checked={m === 'dG'} className={m === 'dG' ? 'on' : ''} disabled={!delta} onClick={() => { setPicked(true); setMap('dG'); }} title={delta ? 'Variant − Base on the floor: the element\'s effect alone (same walks)' : undefined}>Difference (Variant − Base){!delta && <span className="why"> ({!ctl.variant.edits.length ? 'make an edit first' : tier1 ? 'when both sides are computed' : 'only for sight-only changes: this one moves people'})</span>}</button>
         </div>
-        <span className="muted">{ctl.ev.cls ? tierText(ctl.ev.cls) : 'variant does not apply'} · level {levelId}</span>
+        <span className="muted">{ctl.ev.cls ? tierText(ctl.ev.cls) : 'variant does not apply'} · level {levelIds.length > 1 ? floorNameOf(ctl.base, levelId) : levelId}</span>
       </div>
       {st.phase === 'running' && <div className="gazeprogress" role="status"><span>Base: where people look, simulated day {st.running}: {Math.round(100 * st.progress)} %</span><progress max={100} value={Math.round(100 * st.progress)} /></div>}
       {r?.phase === 'running' && <div className="gazeprogress" role="status"><span>Variant: {r.message}</span></div>}
@@ -201,9 +237,9 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
       {r?.phase === 'error' && <div className="error"><b>Variant gaze:</b> {r.message}</div>}
       <div ref={box} className="whatif-pair">
         <figure><figcaption><b>Base</b> · the plan as drawn{outA ? ` · simulated day${ctl.pairedSeeds().length > 1 ? 's' : ''} ${ctl.pairedSeeds().join(', ')}` : ' · not computed yet'}</figcaption>
-          <SideCanvas plan={ctl.base} levelId={levelId} l={lA} map={m} scale={scale} delta={null} w={w} h={h} ctl={ctl} editable={false} testId="whatif-a" /></figure>
+          <SideCanvas plan={ctl.base} levelIds={levelIds} ls={sides.map((s) => s.lA)} map={m} scale={scale} delta={null} w={w} h={h} ctl={ctl} editable={false} testId="whatif-a" /></figure>
         <figure><figcaption><b>{variantName(ctl.variant.name)}</b> · your edited copy ({ctl.variant.edits.length} edit{ctl.variant.edits.length === 1 ? '' : 's'}){lB ? (r?.phase === 'done' ? ' · ✓ up to date' : ` · ${methods.join(', ') || 'same as base'}`) : ctl.ev.cls?.sim_tier === 2 ? ' · needs simulating' : ''}</figcaption>
-          <SideCanvas plan={ctl.shown} levelId={levelId} l={m === 'dG' ? lB ?? lA : lB} map={m} scale={scale} delta={m === 'dG' ? delta : null} w={w} h={h} ctl={ctl} editable testId="whatif-b" /></figure>
+          <SideCanvas plan={ctl.shown} levelIds={levelIds} ls={sides.map((s) => (m === 'dG' ? s.lB ?? s.lA : s.lB))} map={m} scale={scale} delta={m === 'dG' ? delta : null} w={w} h={h} ctl={ctl} editable testId="whatif-b" /></figure>
       </div>
       <div className="legendbar">
         {m === 'G' && scale && <span className="lg"><span>0</span><i className="ramp" style={{ background: ramp(RAMPS.gaze) }} /><span>floor ≥ {fmt(scale.G.floor[1], 1)} · walls ≥ {fmt(scale.G.wall[1], 1)} seconds looked at per m², per 100 hours of people</span><b>one scale for Base and Variant</b></span>}
@@ -218,7 +254,7 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
           <thead><tr><th>per 100 hours of people</th><th>Base</th><th>{variantName(ctl.variant.name)}</th></tr></thead>
           <tbody>
             <tr><td>walker look on walls · floor + furniture · people</td><td>{pc(split(a).walls)} · {pc(split(a).floor)} · {pc(split(a).people)}</td><td>{pc(split(b).walls)} · {pc(split(b).floor)} · {pc(split(b).people)}</td></tr>
-            {changes.map((c) => <tr key={c.id} {...rowLink(levelId, c.point, c.name)} title={c.id}><td>{c.name} · minutes in passers' view</td><td>{fmt(c.a / 60, 1)}</td><td>{fmt(c.b / 60, 1)} <span className="muted">({c.b >= c.a ? '+' : '−'}{fmt(Math.abs(c.b - c.a) / 60, 1)})</span></td></tr>)}
+            {changes.map((c) => <tr key={c.id} {...rowLink(c.level, c.point, c.name)} title={c.id}><td>{c.name} · minutes in passers' view</td><td>{fmt(c.a / 60, 1)}</td><td>{fmt(c.b / 60, 1)} <span className="muted">({c.b >= c.a ? '+' : '−'}{fmt(Math.abs(c.b - c.a) / 60, 1)})</span></td></tr>)}
             {tier1 && <tr><td>movement (walk times, queues, encounters)</td><td colSpan={2} className="muted">unchanged (same walks)</td></tr>}
             {methods.includes('re-run') && <tr><td colSpan={3} className="muted">The Variant was simulated again: its walks differ from the Base's, so these differences include seed-to-seed noise as well as the change (average more seeds before reading small ones).</td></tr>}
           </tbody>

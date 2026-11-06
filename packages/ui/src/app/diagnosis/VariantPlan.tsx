@@ -6,9 +6,11 @@ import { drawPlan, drawPlanLabels, drawWalls } from '../../layers/plan';
 import { drawElements } from '../../layers/elements';
 import { PLAN } from '../../view/theme';
 import { fitView, levelBox, toScreen } from '../../view/transform';
+import { floorPlan } from '../../view/floors';
 
-export function VariantPlan({ plan, base, levelId, width, height, label }: { plan: Plan; base: Plan; levelId: string; width: number; height: number; label: string }) {
+export function VariantPlan({ plan, base, levelId, width, height, label }: { plan: Plan; base: Plan; /** One level, or the member levels of a split floor ("L1 - Block x") drawn together. */ levelId: string | readonly string[]; width: number; height: number; label: string }) {
   const cv = useRef<HTMLCanvasElement>(null);
+  const ids = typeof levelId === 'string' ? [levelId] : [...levelId], idsKey = ids.join('|');
   useLayoutEffect(() => {
     const c = cv.current;
     if (!c) return;
@@ -18,21 +20,22 @@ export function VariantPlan({ plan, base, levelId, width, height, label }: { pla
     const box = levelBox(base, levelId), b2 = levelBox(plan, levelId);
     const v = fitView({ x0: Math.min(box.x0, b2.x0), y0: Math.min(box.y0, b2.y0), x1: Math.max(box.x1, b2.x1), y1: Math.max(box.y1, b2.y1) }, width, height, 1.5);
     ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height);
-    drawPlan(ctx, v, plan, levelId, { labels: false, targets: true, conventions: true });
-    drawElements(ctx,v,plan,levelId);
-    drawWalls(ctx, v, plan, levelId, { labels: false, targets: false, conventions: true });
+    for (const id of ids) drawPlan(ctx, v, plan, id, { labels: false, targets: true, conventions: true });
+    for (const id of ids) drawElements(ctx,v,plan,id);
+    for (const id of ids) drawWalls(ctx, v, plan, id, { labels: false, targets: false, conventions: true });
     // Rooms whose outline changed: the variant's in accent, the base's dashed.
     const same = (a: readonly Pt[], b: readonly Pt[]) => JSON.stringify(a) === JSON.stringify(b);
     const path = (poly: readonly Pt[]) => { ctx.beginPath(); poly.forEach((q, i) => { const [x, y] = toScreen(v, q[0], q[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); };
-    for (const r of plan.rooms.filter((x) => x.level === levelId)) {
+    for (const r of plan.rooms.filter((x) => ids.includes(x.level))) {
       const was = base.rooms.find((x) => x.id === r.id);
       if (was && same(was.polygon, r.polygon) && was.tag === r.tag) continue;
       path(r.polygon); ctx.fillStyle = 'rgba(31,111,178,0.12)'; ctx.fill(); ctx.strokeStyle = '#1f6fb2'; ctx.lineWidth = 2; ctx.stroke();
     }
     ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(30,30,30,0.8)'; ctx.lineWidth = 1.2;
-    for (const r of base.rooms.filter((x) => x.level === levelId)) { path(r.polygon); ctx.stroke(); }
+    for (const r of base.rooms.filter((x) => ids.includes(x.level))) { path(r.polygon); ctx.stroke(); }
     ctx.setLineDash([]);
-    drawPlanLabels(ctx, v, plan, levelId, { halo: true });
-  }, [plan, base, levelId, width, height]);
+    const named = ids.length > 1 ? floorPlan(plan, ids) : plan;
+    for (const id of ids) drawPlanLabels(ctx, v, named, id, { halo: true });
+  }, [plan, base, idsKey, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
   return <canvas ref={cv} role="img" aria-label={label} data-testid="diag-variant-plan" />;
 }

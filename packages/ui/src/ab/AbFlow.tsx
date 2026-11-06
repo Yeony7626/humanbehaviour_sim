@@ -27,6 +27,11 @@ import { hhmm } from '../charts/core';
 import { dispatchClick, hitAt } from '../view/interact';
 import { attachPlanPointer } from '../view/pointer';
 import { PlanTips, usePlanTips } from '../view/PlanTips';
+import { floorPlan, pairedFloors } from '../view/floors';
+
+/** Member level ids in a plan of a floor key (owner 2026-11-05, "Yes, all tabs": a split floor "L1 - Block x" by its name,
+ *  any other level by its id, as before); [] = none. */
+const membersOf = (p: Plan, key: string) => pairedFloors([p]).find((f) => f.key === key)?.members ?? [];
 
 /** Clip floor of the A|B panes (R3-FIX10): 3 % of the shared top, the same absolute value in both panes. */
 export const AB_FLOOR_SHARE = 0.03;
@@ -86,11 +91,11 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
   useFlowState(ctl.A);
   const lapse = ctl.A.mode === 'clock' || ctl.A.trailsShown();
   const shared = useMemo(() => new SharedView(), []);
-  const levels = useMemo(() => [...new Set([...(a.plan?.levels ?? []), ...(b.plan?.levels ?? [])].map((l) => l.id))], [a, b]);
-  const [level, setLevel] = useState(levels[0]);
-  // One extent for both panes: the union of both plates on this level.
+  const levels = useMemo(() => pairedFloors([a.plan, b.plan].filter((p): p is Plan => !!p)).map((f) => [f.key, f.name] as const), [a, b]);
+  const [level, setLevel] = useState(levels[0]?.[0]);
+  // One extent for both panes: the union of both plates on this floor.
   const box = useMemo(() => {
-    const bs = [a.plan, b.plan].filter((p): p is Plan => !!p && p.levels.some((l) => l.id === level)).map((p) => levelBoxOf(p, level));
+    const bs = [a.plan, b.plan].filter((p): p is Plan => !!p && membersOf(p, level).length > 0).map((p) => levelBoxOf(p, membersOf(p, level)));
     return bs.reduce((u, x) => ({ x0: Math.min(u.x0, x.x0), y0: Math.min(u.y0, x.y0), x1: Math.max(u.x1, x.x1), y1: Math.max(u.y1, x.y1) }));
   }, [a, b, level]);
   useEffect(() => shared.set(null), [shared, level]);
@@ -109,7 +114,7 @@ export function AbFlow({ a, b, start_s, arrived }: { a: SeedSet; b: SeedSet; sta
       {/* Every flow block names its time window (UX loop 1, R5c), so door numbers of two windows are never read as one. */}
       <h4 className="flowwindow" data-testid="ab-flow-window">{ctl.A.mode === 'peak' && ctl.pk ? `Peak hour ${hhmm(start_s + ctl.pk.t0)}–${hhmm(start_s + ctl.pk.t1)} (the busiest 60 min of walking, both plans)` : ctl.A.mode === 'clock' ? `Time-lapse: so far, up to ${hhmm(start_s + ctl.A.clock.t)}` : 'Whole day, average per hour'}</h4>
       <FlowStrip c={ctl.A} start_s={start_s} />
-      {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
+      {levels.length > 1 && <div className="seg small">{levels.map(([l, name]) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{name}</button>)}</div>}
       <div className="abflow planwrap">
         {/* Short pane headers (R4-FIX5d): the option and its people; the clip and busiest detail sit in "how computed". */}
         <FlowPane title={`A: ${short(a.plan)}${Number.isFinite(arrA) ? ` · ${fmt(arrA, 0)} people arrived` : ''}`} side="A" c={ctl.A} plan={a.plan} level={level} box={box} shared={shared} onNote={onNote} />
@@ -131,8 +136,8 @@ export function planShort(id: string): string {
   return n.includes(' · ') ? n.split(' · ').slice(1).join(' · ') : n;
 }
 
-function levelBoxOf(plan: Plan, level: string): Box {
-  const pts = plan.rooms.filter((r) => r.level === level).flatMap((r) => r.polygon);
+function levelBoxOf(plan: Plan, levels: readonly string[]): Box {
+  const pts = plan.rooms.filter((r) => levels.includes(r.level)).flatMap((r) => r.polygon);
   return { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) };
 }
 
@@ -148,7 +153,9 @@ function FlowPane({ title, side, c, plan, level, box, shared, onNote }: { title:
   useEffect(() => {
     const canvas = cv.current, wrap = el.current;
     if (!canvas || !wrap) return;
-    const li = plan.levels.findIndex((l) => l.id === level);
+    // The floor's member levels in this plan, drawn in turn on one view (a split floor: each room once).
+    const ids = membersOf(plan, level), lis = ids.map((id) => plan.levels.findIndex((l) => l.id === id)).filter((i) => i >= 0);
+    const li = lis[0] ?? -1, named = ids.length > 1 ? floorPlan(plan, ids) : plan;
     let raf = 0;
     const paint = () => {
       cancelAnimationFrame(raf);
@@ -167,12 +174,23 @@ function FlowPane({ title, side, c, plan, level, box, shared, onNote }: { title:
         // Chevrons only when zoomed in past 1.5 × the fit (R4-FIX10a), as on the single-plan Flow.
         const fitS = fitView(box, Math.max(160, w - AB_GUTTER_PX), h - 30, 1).scale;
         const ov = { ...c.overlay(), doorLabels: AB_DOOR_LABELS, chevrons: v.scale >= 1.5 * fitS };
-        drawPlan(ctx, v, plan, level, { labels: false, targets: true, conventions: true }); // desks and benching drawn as on the plans (UX loop 1, R5b)
-        if (ov.show.heat) drawPresence(ctx, v, level, ov);
-        drawWalls(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
-        drawMovement(ctx, v, plan, li, ov);
-        hits.current = [...movementHits];
-        drawPlanLabels(ctx, v, plan, level, { priority: (id) => (calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects], halo: true });
+        for (const id of ids) drawPlan(ctx, v, named, id, { labels: false, targets: true, conventions: true }); // desks and benching drawn as on the plans (UX loop 1, R5b)
+        if (ov.show.heat) for (const id of ids) drawPresence(ctx, v, id, ov);
+        for (const id of ids) drawWalls(ctx, v, named, id, { labels: false, targets: false, conventions: true });
+        if (lis.length === 1) {
+          drawMovement(ctx, v, plan, li, ov);
+          hits.current = [...movementHits];
+          drawPlanLabels(ctx, v, plan, ids[0], { priority: (id) => (calloutRooms.has(id) ? 1 : 0), avoid: [...calloutRects], halo: true });
+        } else {
+          // A split floor: each member's movement, the gutter callouts clear of the earlier members' and right of the floor.
+          const all: Hit[] = [], avoid: [number, number, number, number][] = [], rooms = new Set<string>();
+          for (const k of lis) {
+            drawMovement(ctx, v, named, k, { ...ov, splitFloor: { levels: ids, avoid: [...avoid] } });
+            all.push(...movementHits); avoid.push(...calloutRects); for (const r of calloutRooms) rooms.add(r);
+          }
+          hits.current = all;
+          for (const id of ids) drawPlanLabels(ctx, v, named, id, { priority: (r) => (rooms.has(r) ? 1 : 0), avoid: [...avoid], halo: true });
+        }
         drawScaleBar(ctx, v, w, h);
         // Per pane (R3-FIX10, moved to "how computed" in R4-FIX5d): the absolute clip, how many links it hides and their
         // share of the crossings; the ribbon layer's own threshold; the peak-vs-day line of this option.

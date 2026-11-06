@@ -95,6 +95,8 @@ export class PlanRenderer {
   layers: LayerState = { ...DEFAULT_LAYERS };
   level = 0;
   compositeLevels: number[] | null = null;
+  /** While a composite (a split floor) is drawn: its level ids and the gutter callouts of the levels drawn so far. */
+  private floorPass: { levels: string[]; avoid: [number, number, number, number][] } | null = null;
   session: RunSession | null = null;
   plan: Plan | null = null;
   vga = new Map<string, VgaResult>();
@@ -197,7 +199,10 @@ export class PlanRenderer {
       const levels = this.compositeLevels, original = this.level;
       const hits: Hit[] = [], keys: typeof this.roomKey = [];
       this.compositeLevels = null;
-      for (let i=0;i<levels.length;i++) { this.level=levels[i]; this.render(i>0); hits.push(...this.hits); keys.push(...this.roomKey); }
+      const src = this.plan ?? this.session?.plan;
+      this.floorPass = { levels: levels.map((i) => src?.levels[i]?.id ?? ''), avoid: [] };
+      for (let i=0;i<levels.length;i++) { this.level=levels[i]; this.render(i>0); hits.push(...this.hits); keys.push(...this.roomKey); this.floorPass.avoid.push(...calloutRects); }
+      this.floorPass = null;
       this.level=original; this.compositeLevels=levels; this.hits=hits; this.roomKey=keys;
       return;
     }
@@ -274,7 +279,7 @@ export class PlanRenderer {
     if (dm && D.q === 3) designHits.push(...drawAmenity(ctx, v, dm, lvl.id, D.amenityTag, walkScaleFor(walkValues(dm, 3, D.amenityTag), 3, D.relBins)));
     if (dm && D.q === 4) this.legend.encMax = drawEncounters(ctx, v, dm, lvl.id, D.encKinds, D.encMax, !!D.showWc, designHits);
     // Chevrons only when zoomed in past CHEVRON_ZOOM × the fit scale (R4-FIX10a).
-    if (this.movement.on) drawMovement(ctx, v, plan, this.level, { ...this.movement, chevrons: this.movement.chevrons !== false && (!this.fitScale || v.scale >= CHEVRON_ZOOM * this.fitScale), bottomInset: this.title.length ? TITLE_H : 0 });
+    if (this.movement.on) drawMovement(ctx, v, plan, this.level, { ...this.movement, chevrons: this.movement.chevrons !== false && (!this.fitScale || v.scale >= CHEVRON_ZOOM * this.fitScale), bottomInset: this.title.length ? TITLE_H : 0, ...(this.floorPass ? { splitFloor: { levels: this.floorPass.levels, avoid: [...this.floorPass.avoid] } } : {}) });
     else { calloutRects.length = 0; calloutRooms.clear(); movementRingRooms.clear(); }
     // Room labels after the overlays (R2F10a): rooms carrying a pin or a door callout first; clear of callouts, desk
     // dots and pins. On the render-gate page nothing is drawn between the walls and here, so its pixels do not move.

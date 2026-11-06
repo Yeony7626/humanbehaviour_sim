@@ -35,6 +35,8 @@ export function PlanView(props: {
   session: RunSession; level: number; layers: LayerState; highlightRoom: string | null; vga: Map<string, VgaResult>;
   version: number; onLegend?: (l: Legend) => void; register?: (level: number, r: PlanRenderer | null) => void; height: number;
   compositeLevels?: number[];
+  /** Corner label instead of the level id and name (a split floor: "L1", owner 2026-11-05). */
+  label?: string;
   design?: DesignOverlay; focus?: Focus | null;
   /** Animated flow layers (drawn while `flowOn`). */
   flow?: FlowController; flowOn?: boolean;
@@ -258,9 +260,9 @@ export function PlanView(props: {
       <div className="planview" style={{ height: props.height }}>
         <div className="planview-tl">
           <button className="fitbtn" onClick={() => fit(true)} title="Fit the whole level (Esc, double-click)">Fit plan</button>
-          <span className="planview-label">{lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : ''}</span>
+          <span className="planview-label">{props.label ?? (lv ? `${lv.id}${lv.name ? ` · ${lv.name}` : ''}` : '')}</span>
         </div>
-        <div ref={box} className="planview-box"><canvas ref={cv} role="img" aria-label={lv ? `Plan of ${lv.id}${lv.name ? ` (${lv.name})` : ''}: ${planNow()?.rooms.filter((x) => x.level === lv.id).length ?? 0} rooms, ${planNow()?.targets.filter((x) => x.level === lv.id && x.type === 'desk').length ?? 0} desks. The findings list and the tables in the evidence drawer reach the same places by keyboard.` : 'plan'} /></div>
+        <div ref={box} className="planview-box"><canvas ref={cv} role="img" aria-label={lv ? `Plan of ${props.label ?? `${lv.id}${lv.name ? ` (${lv.name})` : ''}`}: ${planNow()?.rooms.filter((x) => props.label ? showsLevel(x.level) : x.level === lv.id).length ?? 0} rooms, ${planNow()?.targets.filter((x) => (props.label ? showsLevel(x.level) : x.level === lv.id) && x.type === 'desk').length ?? 0} desks. The findings list and the tables in the evidence drawer reach the same places by keyboard.` : 'plan'} /></div>
         <PlanTips t={tips} width={w} />
       </div>
       {/* The numbered room key under the title block (R5-FIX7): rooms whose name did not fit carry a number on the plan. */}

@@ -63,8 +63,8 @@ function placeBadge(ctx: CanvasRenderingContext2D, placed: Rect[], ax: number, a
 export interface GScale { floorMax: number; wallMax: number }
 
 /** G map of one level: floor heat, wall bands (all viewers), top-5 signage walls (movers). */
-export function drawGazeG(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, plan: Plan, l: GazeLevel, sc: GScale, opts: { selected?: number | null } = {}) {
-  ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height);
+export function drawGazeG(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, plan: Plan, l: GazeLevel, sc: GScale, opts: { selected?: number | null; /** Another member level of a split floor drawn over the first: no background, no scale bar. */ overlay?: boolean } = {}) {
+  if (!opts.overlay) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height); }
   drawPlan(ctx, v, plan, l.id, { labels: false, targets: false, conventions: true });
   const f = l.G.floor, vals = floorPerM2(l), c = f.cell_m * v.scale;
   for (let r = 0; r < f.rows; r++) for (let k = 0; k < f.cols; k++) {
@@ -100,14 +100,14 @@ export function drawGazeG(ctx: CanvasRenderingContext2D, v: View, width: number,
     const [nx, ny] = faceNormal(plan, s.face), [mx, my] = toScreen(v, s.mid[0], s.mid[1]);
     placeBadge(ctx, placed, mx + nx * off, my - ny * off, nx, -ny, 22, `${s.rank} · peak ${bandText(s.band)}`, ringOf(s.rank));
   }
-  drawScaleBar(ctx, v, width, height);
+  if (!opts.overlay) drawScaleBar(ctx, v, width, height);
 }
 
 export interface EScale { max: number }
 
 /** E map of one level: desks as dots, cellular / meeting rooms filled by their mean, café / lounge cells, top-5 ringed. */
-export function drawGazeE(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, plan: Plan, l: GazeLevel, rows: readonly ExposureRow[], zones: readonly { room: string; x: number; y: number; inView: number }[], sc: EScale, zoneMax: number, cell_m: number) {
-  ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height);
+export function drawGazeE(ctx: CanvasRenderingContext2D, v: View, width: number, height: number, plan: Plan, l: GazeLevel, rows: readonly ExposureRow[], zones: readonly { room: string; x: number; y: number; inView: number }[], sc: EScale, zoneMax: number, cell_m: number, overlay = false) {
+  if (!overlay) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, width, height); }
   drawPlan(ctx, v, plan, l.id, { labels: false, targets: false, conventions: true });
   for (const r of rows) {
     if (r.kind === 'desk') continue;
@@ -140,7 +140,7 @@ export function drawGazeE(ctx: CanvasRenderingContext2D, v: View, width: number,
     ctx.beginPath(); ctx.arc(x, y, rad + 6, 0, 2 * Math.PI); ctx.stroke();
     placeBadge(ctx, placed, x, y, 1, -1, rad + 18, String(i + 1), SELECTION);
   });
-  drawScaleBar(ctx, v, width, height);
+  if (!overlay) drawScaleBar(ctx, v, width, height);
 }
 
 /** Pixel size of an elevation of total length `len` drawn at true scale into a box. */

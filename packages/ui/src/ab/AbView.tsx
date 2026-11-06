@@ -41,6 +41,7 @@ import { displayName } from '../app/names';
 import { PlanTips, usePlanTips } from '../view/PlanTips';
 import { toWorld } from '../view/transform';
 import { fitView, toScreen, type View } from '../view/transform';
+import { floorPlan, pairedFloors } from '../view/floors';
 import { DELTA_BETTER, DELTA_WORSE, INK, luminance, PLAN as PLAN_INK, SELECTION, WHITE } from '../view/theme';
 import type { CellGrid } from '../layers/grid';
 import { AbFlow, planShort } from './AbFlow';
@@ -372,8 +373,14 @@ export function largestText(m: { value: number; name: string } | null, ext: numb
  * named in the sentence is ringed and printed on the map. A room click gives A · B · B − A.
  */
 function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; runsA: Parameters<typeof presenceField>[0]; runsB: Parameters<typeof presenceField>[0] }) {
-  const levels = [...new Set([...a.plan.levels, ...b.plan.levels].map((l) => l.id))];
-  const [level, setLevel] = useState(() => levels.find((l) => a.static.core.rows.some((r) => r.level === l)) ?? levels[0]);
+  // Floors, as on the Plan tab (owner 2026-11-05, "Yes, all tabs"): a split floor ("L1 - Block x") is one map over its
+  // member levels; any other level pairs A and B by its id, as before.
+  const floors = useMemo(() => pairedFloors([a.plan, b.plan]), [a, b]);
+  const levels = floors.map((f) => f.key);
+  const [level, setLevel] = useState(() => (floors.find((f) => a.static.core.rows.some((r) => f.members.includes(r.level))) ?? floors[0])?.key ?? '');
+  const lv = useMemo(() => floors.find((f) => f.key === level)?.members ?? [level], [floors, level]);
+  const floorName = lv.length > 1 ? floors.find((f) => f.key === level)?.name ?? level : level;
+  const onLv = (id: string) => lv.includes(id);
   const [field, setFieldRaw] = useState<FieldId>('core');
   // Presence needs each day's accumulators; a side restored from an earlier run keeps only its model (UX loop 1, R3e).
   const noAcc = runsA.length === 0 || runsB.length === 0;
@@ -383,8 +390,8 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   const [per, setPer] = useState<'total' | 'per100'>('per100');
   const arrA = statOf(a.people.arrived_distinct).mean, arrB = statOf(b.people.arrived_distinct).mean, canNorm = arrA > 0 && arrB > 0;
   const per100 = per === 'per100' && canNorm && field !== 'core';
-  const g = useMemo(() => unionGrid([a.plan, b.plan], level), [a, b, level]);
-  const roomsA = useMemo(() => a.plan.rooms.filter((r) => r.level === level), [a, level]), roomsB = useMemo(() => b.plan.rooms.filter((r) => r.level === level), [b, level]);
+  const g = useMemo(() => unionGrid([a.plan, b.plan], lv.length > 1 ? lv : level), [a, b, lv]); // eslint-disable-line react-hooks/exhaustive-deps
+  const roomsA = useMemo(() => a.plan.rooms.filter((r) => onLv(r.level)), [a, lv]), roomsB = useMemo(() => b.plan.rooms.filter((r) => onLv(r.level)), [b, lv]); // eslint-disable-line react-hooks/exhaustive-deps
   const idx = useMemo(() => (g ? { a: cellRoomIndex(g, roomsA), b: cellRoomIndex(g, roomsB) } : null), [g, roomsA, roomsB]);
   const T = zoneTile(b.plan);
   // Better / worse only for a normalised scored field (R4-FIX7a): encounters per 100; totals and presence descriptive.
@@ -394,7 +401,9 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   const data = useMemo(() => {
     if (!g || !idx || field === 'core') return null;
     const wb = wcMask(idx.b, roomsB), mask = field === 'encounters' && !showWc ? Uint8Array.from(wcMask(idx.a, roomsA), (x, i) => x | wb[i]) : undefined;
-    const raw = (m: DesignModel, runs: typeof runsA) => (field === 'presence' ? presenceField(runs, level, g) : encounterField(m, level, g, 'pc'));
+    const one = (m: DesignModel, runs: typeof runsA, id: string) => (field === 'presence' ? presenceField(runs, id, g) : encounterField(m, id, g, 'pc'));
+    // A split floor: the members' fields summed on the floor's grid.
+    const raw = (m: DesignModel, runs: typeof runsA) => lv.length === 1 ? one(m, runs, lv[0]) : lv.map((id) => one(m, runs, id)).reduce((t, f) => { for (let i = 0; i < t.length; i++) t[i] += f[i]; return t; });
     const fa = raw(a, runsA), fb = raw(b, runsB);
     if (per100) { const ka = 100 / arrA, kb = 100 / arrB; for (let i = 0; i < fa.length; i++) { fa[i] *= ka; fb[i] *= kb; } }
     if (mask) for (let i = 0; i < mask.length; i++) if (mask[i]) { fa[i] = 0; fb[i] = 0; }
@@ -404,15 +413,15 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     const aggA = aggregateDelta(fa, g, roomsB, idx.b, how, T, (r) => roomName(b.plan, r.id), mask), aggB = aggregateDelta(fb, g, roomsB, idx.b, how, T, (r) => roomName(b.plan, r.id), mask);
     const ext = Math.max(1e-9, deltaExtent(areas.map((x) => x.value)) || Math.max(0, ...areas.map((x) => Math.abs(x.value))));
     return { fa, fb, d, mask, top: seqTop([fa, fb], mask), topA: topCell(fa, mask), topB: topCell(fb, mask), areas, aggA: new Map(aggA.map((x) => [x.key, x.value])), aggB: new Map(aggB.map((x) => [x.key, x.value])), ext, full: Math.max(0, ...areas.map((x) => Math.abs(x.value))) };
-  }, [g, idx, field, level, a, b, runsA, runsB, showWc, roomsA, roomsB, T, per100, arrA, arrB]);
+  }, [g, idx, field, lv, a, b, runsA, runsB, showWc, roomsA, roomsB, T, per100, arrA, arrB]);
   // Desk walk-time deltas: anchors matched by id, else by position within 0.5 m (A).
   const desks = useMemo(() => {
-    const ra = a.static.core.rows.filter((r) => r.level === level), rb = b.static.core.rows.filter((r) => r.level === level);
+    const ra = a.static.core.rows.filter((r) => onLv(r.level)), rb = b.static.core.rows.filter((r) => onLv(r.level));
     return rb.map((r) => {
       const m = ra.find((x) => x.anchor === r.anchor) ?? ra.find((x) => Math.hypot(x.point[0] - r.point[0], x.point[1] - r.point[1]) < 0.5);
       return { point: r.point, a: m?.core?.s, b: r.core?.s };
     });
-  }, [a, b, level]);
+  }, [a, b, lv]); // eslint-disable-line react-hooks/exhaustive-deps
   const matched = desks.filter((x) => x.a !== undefined && x.b !== undefined);
   // Walk to core on a fixed domain (R4-FIX7c): ±10 s, no neutral band until the owner sets materiality.
   const dExt = CORE_DELTA_S;
@@ -422,11 +431,11 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     const key = (p: [number, number]) => `${Math.floor((p[0] - g.x0) / T)}:${Math.floor((p[1] - g.y0) / T)}`;
     const acc = new Map<string, { sa: number; na: number; sb: number; nb: number }>();
     const add = (p: [number, number], s: number, side: 'a' | 'b') => { const k = key(p), z = acc.get(k) ?? acc.set(k, { sa: 0, na: 0, sb: 0, nb: 0 }).get(k)!; if (side === 'a') { z.sa += s; z.na++; } else { z.sb += s; z.nb++; } };
-    for (const r of a.static.core.rows) if (r.level === level && r.core) add(r.point, r.core.s, 'a');
-    for (const r of b.static.core.rows) if (r.level === level && r.core) add(r.point, r.core.s, 'b');
+    for (const r of a.static.core.rows) if (onLv(r.level) && r.core) add(r.point, r.core.s, 'a');
+    for (const r of b.static.core.rows) if (onLv(r.level) && r.core) add(r.point, r.core.s, 'b');
     const out = [...acc.entries()].filter(([, z]) => z.na && z.nb).map(([k, z]) => { const [i, j] = k.split(':').map(Number); return { x0: g.x0 + i * T, y0: g.y0 + j * T, T, d: z.sb / z.nb - z.sa / z.na, na: z.na, nb: z.nb, ma: z.sa / z.na, mb: z.sb / z.nb }; });
     return { cells: out, ext: CORE_DELTA_S };
-  }, [g, a, b, level, matched.length, desks.length, T]);
+  }, [g, a, b, lv, matched.length, desks.length, T]); // eslint-disable-line react-hooks/exhaustive-deps
   const sc = useMemo(() => walkScaleFor([...walkValues(a, 1), ...walkValues(b, 1)], 1, relBins), [a, b, relBins]);
   const n = a.n, perR = perRun(a.config), norm = per100 ? ' per 100 arrived' : '';
   const unit = field === 'presence' ? `person-h/m² ${perR}${norm}` : field === 'encounters' ? `planned + chance encounters ${perR}${norm}` : 's walk to nearest core';
@@ -436,24 +445,24 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   const dg = field === 'presence' ? 2 : 1;
   // Desk rooms of A ∪ B (rooms with desks): the walk shading is clipped to them (R4-FIX7c).
   const deskRooms = useMemo(() => {
-    const pts = [...a.static.core.rows, ...b.static.core.rows].filter((r) => r.level === level).map((r) => r.point);
+    const pts = [...a.static.core.rows, ...b.static.core.rows].filter((r) => onLv(r.level)).map((r) => r.point);
     return [...roomsA, ...roomsB].filter((r) => !r.is_circulation && pts.some((p) => inside(r.polygon, p)));
-  }, [a, b, level, roomsA, roomsB]);
+  }, [a, b, lv, roomsA, roomsB]); // eslint-disable-line react-hooks/exhaustive-deps
   // Largest difference (R4-FIX7b): from the same aggregate that is drawn; its area is ringed on the map.
   const largest = useMemo(() => {
     if (field === 'core') {
       const src = zones ? zones.cells.map((z) => ({ d: z.d, p: [z.x0 + z.T / 2, z.y0 + z.T / 2] as [number, number], box: [z.x0, z.y0, z.T] as [number, number, number] })) : matched.map((x) => ({ d: x.b! - x.a!, p: x.point, box: undefined as [number, number, number] | undefined }));
       const m = src.reduce<(typeof src)[number] | null>((w, x) => (!w || Math.abs(x.d) > Math.abs(w.d) ? x : w), null);
       if (!m) return null;
-      const at = (p: [number, number]) => { for (const pl of [b.plan, a.plan]) { const r = pl.rooms.find((x) => x.level === level && inside(x.polygon, p)); if (r) return roomName(pl, r.id); } return level; };
+      const at = (p: [number, number]) => { for (const pl of [b.plan, a.plan]) { const r = pl.rooms.find((x) => onLv(x.level) && inside(x.polygon, p)); if (r) return roomName(pl, r.id); } return floorName; };
       // A zone is named by the room most of its B desks sit in (its centre may fall on a wall or corridor).
-      const zoneRoom = (bx: [number, number, number]) => { const cnt = new Map<string, number>(); for (const r of b.static.core.rows) if (r.level === level && r.point[0] >= bx[0] && r.point[0] < bx[0] + bx[2] && r.point[1] >= bx[1] && r.point[1] < bx[1] + bx[2]) { const rm = b.plan.rooms.find((x) => x.level === level && inside(x.polygon, r.point)); if (rm) cnt.set(rm.id, (cnt.get(rm.id) ?? 0) + 1); } const best = [...cnt.entries()].sort((p, q) => q[1] - p[1])[0]; return best ? roomName(b.plan, best[0]) : at([bx[0] + bx[2] / 2, bx[1] + bx[2] / 2]); };
+      const zoneRoom = (bx: [number, number, number]) => { const cnt = new Map<string, number>(); for (const r of b.static.core.rows) if (onLv(r.level) && r.point[0] >= bx[0] && r.point[0] < bx[0] + bx[2] && r.point[1] >= bx[1] && r.point[1] < bx[1] + bx[2]) { const rm = b.plan.rooms.find((x) => onLv(x.level) && inside(x.polygon, r.point)); if (rm) cnt.set(rm.id, (cnt.get(rm.id) ?? 0) + 1); } const best = [...cnt.entries()].sort((p, q) => q[1] - p[1])[0]; return best ? roomName(b.plan, best[0]) : at([bx[0] + bx[2] / 2, bx[1] + bx[2] / 2]); };
       return { value: m.d, name: m.box ? `the desk zone in ${zoneRoom(m.box)}` : `a desk in ${at(m.p)}`, p: m.p, box: m.box };
     }
     if (!data) return null;
     const m = data.areas.reduce<AggArea | null>((w, x) => (!w || Math.abs(x.value) > Math.abs(w.value) ? x : w), null);
     return m && m.value ? { value: m.value, name: m.name, poly: m.poly, box: m.box, key: m.key } : null;
-  }, [field, zones, matched, data, a, b, level]);
+  }, [field, zones, matched, data, a, b, lv]); // eslint-disable-line react-hooks/exhaustive-deps
   const extOf = field === 'core' ? dExt : data?.ext ?? 0;
   // Materiality (owner decision 2026-10-20, item 2): a largest walk difference under 1 s is not ringed.
   const largestShown = field === 'core' && largest && Math.abs(largest.value) < THRESHOLDS.same_abs_s.value ? null : largest;
@@ -463,7 +472,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     const m = side === 'a' ? a : b;
     // Value labels go through one collision pass after the room names (R5-FIX10): collected here, placed at the end.
     const values: ValueLabel[] = [];
-    drawPlan(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: true, conventions: true }); // desks and benching (R5b)
+    for (const id of lv) drawPlan(ctx, v, side === 'd' ? b.plan : m.plan, id, { labels: false, targets: true, conventions: true }); // desks and benching (R5b)
     if (g && data) {
       if (side === 'a') drawField(ctx, v, g, data.fa, data.top, seqRamp(field === 'presence' ? 'presence' : 'encounters'));
       if (side === 'b') drawField(ctx, v, g, data.fb, data.top, seqRamp(field === 'presence' ? 'presence' : 'encounters'));
@@ -486,16 +495,17 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
         if (s >= 30 && Number(Math.abs(z.d).toFixed(1)) !== 0) values.push({ text: `${sign(z.d, 1)} s`, x: x + s / 2, y: y + s / 2, fill: deltaFill(z.d, zones.ext, 'lower'), weight: Math.abs(z.d) });
       }
     }
-    if (side === 'd') drawGhost(ctx, v, a.plan, level);
-    drawWalls(ctx, v, side === 'd' ? b.plan : m.plan, level, { labels: false, targets: false, conventions: true });
+    if (side === 'd') for (const id of lv) drawGhost(ctx, v, a.plan, id);
+    for (const id of lv) drawWalls(ctx, v, side === 'd' ? b.plan : m.plan, id, { labels: false, targets: false, conventions: true });
     // Room names on a paper halo, readable on dark fills (R4-FIX7d).
-    const dotPts = field === 'core' ? (side === 'd' ? b : m).static.core.rows.filter((r) => r.level === level).map((r) => toScreen(v, r.point[0], r.point[1])) : [];
+    const dotPts = field === 'core' ? (side === 'd' ? b : m).static.core.rows.filter((r) => onLv(r.level)).map((r) => toScreen(v, r.point[0], r.point[1])) : [];
     // Room names and lift ids win the collision pass (R5-FIX10); the value labels place around them.
-    const named = drawPlanLabels(ctx, v, side === 'd' ? b.plan : m.plan, level, { halo: true, avoidPts: dotPts });
+    const named = lv.length === 1 ? drawPlanLabels(ctx, v, side === 'd' ? b.plan : m.plan, lv[0], { halo: true, avoidPts: dotPts })
+      : { rects: lv.reduce<ReturnType<typeof drawPlanLabels>['rects']>((rs, id) => [...rs, ...drawPlanLabels(ctx, v, floorPlan(side === 'd' ? b.plan : m.plan, lv), id, { halo: true, avoidPts: dotPts, avoid: rs }).rects], []) };
     if (side === 'd' && data) for (const ar of data.areas) if (ar.poly && shownLabels.has(ar.key) && ar.key !== (largest as { key?: string } | null)?.key) { const [cx, cy] = labelAnchor(ar.poly), [x, y] = toScreen(v, cx, cy); values.push({ text: sign(ar.value, dg), x, y: y + 12, fill: deltaFill(ar.value, data.ext, better), weight: Math.abs(ar.value) }); } // under the room name
     if (field === 'core') {
       if (side === 'd') { if (!zones) for (const x of desks) { if (x.a !== undefined && x.b !== undefined) values.push(dot(ctx, v, x.point, deltaFill(x.b - x.a, dExt, 'lower'), Number(Math.abs(x.b - x.a).toFixed(1)) ? `${sign(x.b - x.a, 1)} s` : '', Math.abs(x.b - x.a))); else cross(ctx, v, x.point); } }
-      else for (const r of m.static.core.rows.filter((x) => x.level === level)) values.push(dot(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : WHITE, r.core ? `${fmt(r.core.s, 0)} s` : '', r.core?.s ?? 0));
+      else for (const r of m.static.core.rows.filter((x) => onLv(x.level))) values.push(dot(ctx, v, r.point, r.core ? walkColour(sc, r.core.s) : WHITE, r.core ? `${fmt(r.core.s, 0)} s` : '', r.core?.s ?? 0));
     }
     const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1);
     // The largest difference ringed and printed (R4-FIX7b), its tag kept inside the pane (R5-FIX10: no "−3.7 s" clip).
@@ -504,12 +514,12 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
   };
   // Hover (R3-FIX1f): the value under the cursor, as on the plans.
   const cellAt = (wx: number, wy: number) => (g ? (() => { const i = Math.floor((wx - g.x0) / g.cell), j = Math.floor((wy - g.y0) / g.cell); return i >= 0 && j >= 0 && i < g.cols && j < g.rows ? j * g.cols + i : -1; })() : -1);
-  const where = (rooms: typeof roomsA, ix: Int32Array | undefined, c: number) => (ix && c >= 0 && ix[c] >= 0 ? displayName(rooms[ix[c]]) : level);
+  const where = (rooms: typeof roomsA, ix: Int32Array | undefined, c: number) => (ix && c >= 0 && ix[c] >= 0 ? displayName(rooms[ix[c]]) : floorName);
   const info = (side: 'a' | 'b' | 'd') => (wx: number, wy: number): string => {
     const c = cellAt(wx, wy);
     if (c < 0) return '';
     if (field === 'core') {
-      if (side !== 'd') { const m = side === 'a' ? a : b, r = m.static.core.rows.filter((x) => x.level === level).find((x) => Math.hypot(x.point[0] - wx, x.point[1] - wy) < 0.6); return r?.core ? `${side.toUpperCase()}: ${deskName(m.plan, r.anchor)}: ${fmt(r.core.s, 1)} s walk to ${verticalName(m.plan, r.core.ref, level)}` : `${side.toUpperCase()}: ${where(side === 'a' ? roomsA : roomsB, side === 'a' ? idx?.a : idx?.b, c)}`; }
+      if (side !== 'd') { const m = side === 'a' ? a : b, r = m.static.core.rows.filter((x) => onLv(x.level)).find((x) => Math.hypot(x.point[0] - wx, x.point[1] - wy) < 0.6); return r?.core ? `${side.toUpperCase()}: ${deskName(m.plan, r.anchor)}: ${fmt(r.core.s, 1)} s walk to ${verticalName(m.plan, r.core.ref, level)}` : `${side.toUpperCase()}: ${where(side === 'a' ? roomsA : roomsB, side === 'a' ? idx?.a : idx?.b, c)}`; }
       if (zones) { const z = zones.cells.find((q) => wx >= q.x0 && wx < q.x0 + q.T && wy >= q.y0 && wy < q.y0 + q.T); return z ? `B − A = ${sign(z.d, 1)} s walk to core in this ${fmt(T, 0)} m zone (A ${z.na} desks, B ${z.nb})` : ''; }
       const x = matched.find((q) => Math.hypot(q.point[0] - wx, q.point[1] - wy) < 0.6);
       return x ? `B − A = ${sign(x.b! - x.a!, 1)} s at this desk` : '';
@@ -527,7 +537,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
     const c = cellAt(wx, wy);
     const room = roomsB.find((r) => inside(r.polygon, [wx, wy])) ?? roomsA.find((r) => inside(r.polygon, [wx, wy]));
     if (field === 'core') {
-      const inRoom = (rows: DesignModel['static']['core']['rows']) => rows.filter((r) => r.level === level && r.core && room && inside(room.polygon, r.point)).map((r) => r.core!.s);
+      const inRoom = (rows: DesignModel['static']['core']['rows']) => rows.filter((r) => onLv(r.level) && r.core && room && inside(room.polygon, r.point)).map((r) => r.core!.s);
       const ma = inRoom(a.static.core.rows), mb = inRoom(b.static.core.rows);
       if (!room || (!ma.length && !mb.length)) return room ? { title: displayName(room), lines: ['no desks here in A or B'] } : null;
       const mean = (x: number[]) => (x.length ? x.reduce((s, y) => s + y, 0) / x.length : NaN);
@@ -560,7 +570,7 @@ function DeltaMaps({ a, b, runsA, runsB }: { a: DesignModel; b: DesignModel; run
           <button className={!per100 ? 'on' : ''} onClick={() => setPer('total')}>scale: total</button>
           <button className={per100 ? 'on' : ''} disabled={!canNorm} onClick={() => setPer('per100')}>per 100 people who arrived</button>
         </span>}
-        {levels.length > 1 && <div className="seg small">{levels.map((l) => <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>{l}</button>)}</div>}
+        {levels.length > 1 && <div className="seg small">{floors.map((f) => <button key={f.key} className={level === f.key ? 'on' : ''} onClick={() => setLevel(f.key)}>{f.name}</button>)}</div>}
         {field === 'encounters' && <label className="checks"><input type="checkbox" checked={showWc} onChange={(e) => setShowWc(e.target.checked)} />show WCs (not modelled reliably)</label>}
         {field === 'core' && <label className="checks"><input type="checkbox" checked={relBins} onChange={(e) => setRelBins(e.target.checked)} />relative to this plan (quantiles)</label>}
       </div>

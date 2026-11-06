@@ -121,6 +121,9 @@ export interface MovementOverlay {
   doorsOnly?: boolean;
   /** Height kept free at the canvas bottom (the title strip, R4-FIX8c): stamps and callouts stay above it. */
   bottomInset?: number;
+  /** A split floor drawn level by level on one view (owner 2026-11-05): the gutter callouts sit right of the whole
+   *  floor (these levels) and clear of the earlier levels' callouts (screen px). */
+  splitFloor?: { levels: readonly string[]; avoid: readonly Rect[] };
   /** Clock time (sim s) for trails and people; NaN = none. */
   t: number;
   /** Wall seconds since the animation started (dash phase); 0 = still. */
@@ -733,10 +736,10 @@ export function gutterCallouts(anchors: readonly { x: number; y: number; w: numb
 }
 /** Callouts on a 92 % white plate in the gutter (R3-FIX4d), above the trails; leaders as coloured dashed elbows that
  *  never read as walls (R4-FIX8d). */
-function drawCallouts(ctx: CanvasRenderingContext2D, cs: Callout[], plate: Rect, inset = 0) {
+function drawCallouts(ctx: CanvasRenderingContext2D, cs: Callout[], plate: Rect, inset = 0, avoid: readonly Rect[] = []) {
   const W = ctx.canvas.width / (ctx.getTransform().a || 1), H = ctx.canvas.height / (ctx.getTransform().d || 1) - inset;
   const sizes = cs.map((c) => boxSize(ctx, c.lines));
-  const placedBoxes = gutterCallouts(cs.map((c, i) => ({ x: c.x, y: c.y, ...sizes[i], first: c.named })), plate, W, H, [...fixedObstacles(W, H), ...extraObstacles]);
+  const placedBoxes = gutterCallouts(cs.map((c, i) => ({ x: c.x, y: c.y, ...sizes[i], first: c.named })), plate, W, H, [...fixedObstacles(W, H), ...extraObstacles, ...avoid]);
   cs.forEach((c, i) => {
     const pb = placedBoxes[i];
     if (!pb) return;
@@ -959,10 +962,10 @@ export function drawMovement(ctx: CanvasRenderingContext2D, v: View, plan: Plan,
   }
   if (trailsOn && !ov.doorsOnly) drawTrails(ctx, v, ov.store!, levelIndex, ov.t, ov.peopleMarks !== false, ov.trailS ?? TRAIL_S, wallIndex(plan, lvl.id));
   if (ov.spot) drawSpot(ctx, v, ov.spot, lvl.id);
-  const pts = plan.rooms.filter((r) => r.level === lvl.id).flatMap((r) => r.polygon.map((q) => toScreen(v, q[0], q[1])));
+  const pts = plan.rooms.filter((r) => (ov.splitFloor ? ov.splitFloor.levels.includes(r.level) : r.level === lvl.id)).flatMap((r) => r.polygon.map((q) => toScreen(v, q[0], q[1])));
   const plate: Rect = pts.length ? [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))] : [0, 0, 0, 0];
   // Door and ribbon callouts share the right-hand gutter (R4-FIX5c); none in 3D (doorLabels 0).
-  if (ov.doorLabels > 0) drawCallouts(ctx, [...callouts, ...ribbonCallouts], plate, ov.bottomInset ?? 0);
+  if (ov.doorLabels > 0) drawCallouts(ctx, [...callouts, ...ribbonCallouts], plate, ov.bottomInset ?? 0, ov.splitFloor?.avoid);
   const w = ctx.canvas.width / (ctx.getTransform().a || 1), h = ctx.canvas.height / (ctx.getTransform().d || 1) - (ov.bottomInset ?? 0);
   if (ov.scaleStamp?.length && ov.peopleMarks !== false) {
     ctx.save(); ctx.textAlign = 'right';
