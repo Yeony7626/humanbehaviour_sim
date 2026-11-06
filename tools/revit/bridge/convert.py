@@ -75,6 +75,17 @@ def _coords(poly):
     return [[round(x, 8), round(y, 8)] for x, y in list(poly.exterior.coords)[:-1]]
 
 
+def _obstacles_before_open_edges(source,level,phase,level_id,rooms,obstacles):
+    """Spec §11.8 W10 step 2, amendment (a): the level's plan obstacles as assembled before W10 runs (room voids, native raised
+    surfaces, native furniture). Only outdoor-room levels pay for it; the plan's own surface / furniture pass runs later, as built."""
+    if not any((r.get('sourceUse') or {}).get('kind')=='outdoor' for r in rooms):return []
+    from .surfaces import surface_review
+    from .furnishings import import_furnishings
+    draft={'levels':[{'id':level_id}],'rooms':rooms,'obstacles':list(obstacles),'targets':[]}
+    draft['obstacles'].extend(surface_review(source,level,phase,draft)['obstacles'])
+    draft['obstacles'].extend(import_furnishings(source,level,phase,draft)['obstacles'])
+    return draft['obstacles']
+
 def _cutout_span(door, elevation, *, allow_raised=False):
     cutout = door.get('cutout')
     width = float(door.get('widthM', 0))
@@ -327,7 +338,7 @@ def build_snapshot(source, document_id, level_id, building=False):
     if building and level.get('grade') is True:
         # Spec §11.8 W10: open edges of recognised outdoor rooms are street thresholds (`building:` path only).
         from .assembly import open_edge_runs
-        edge_doors,edge_provenance,edge_diagnostics=open_edge_runs(source,level,phase,level_id,polys,rooms,doors)
+        edge_doors,edge_provenance,edge_diagnostics=open_edge_runs(source,level,phase,level_id,polys,rooms,doors,plan_obstacles=_obstacles_before_open_edges(source,level,phase,level_id,rooms,obstacles))
         doors.extend(edge_doors);provenance.extend(edge_provenance);diagnostics.extend(edge_diagnostics)
     diagnostics.append(diagnostic('NOMINAL_DOOR_WIDTH', 'Door spans use the smaller of the native wall cutout and nominal family Width. Check clear jamb width; door frames/leaf clearance are not measured.', [d['id'] for d in doors]))
     diagnostics.append(diagnostic('ESTIMATED_DESTINATIONS', 'Native furniture is inventoried but footprints/seating are not imported. Review programmes and occupancy; generated destinations are estimates.'))

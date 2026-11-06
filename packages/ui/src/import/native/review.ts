@@ -221,15 +221,35 @@ function chairsIn(draft: NativeDraft, room: NativeRoom): number {
     Array.isArray(f.point) && f.point.length >= 2 && finitePoint([Number(f.point[0]), Number(f.point[1])]) && pointInPolygon([Number(f.point[0]), Number(f.point[1])], room.polygon)).length;
 }
 
-/** Spec §11.8 W10 review rows: each opening on an outdoor room's open edge with its street entrance and evidence. */
-export interface NativeOpenEdge { door: string; entrance?: string; room: string; label: string; evidence: string }
+/**
+ * Spec §11.8 W10 review rows: each opening on an outdoor room's open edge with its street entrance and evidence. A run removed
+ * entirely under blocking plan obstacles (amendment (a), 2026-11-06) is listed with `door` '' and `removedEntirely` true.
+ */
+export interface NativeOpenEdge { door: string; entrance?: string; room: string; label: string; evidence: string; removedEntirely?: true }
 const meters = (v: number) => `${Math.round(v * 1000) / 1000} m`;
+interface RemovedSpan { from_m: number; to_m: number; length_m: number; obstacleId: string }
+const removedSpans = (row: Record<string, unknown>): RemovedSpan[] => Array.isArray(row.removed)
+  ? row.removed.filter((r): r is RemovedSpan => record(r) && finite(r.from_m) && finite(r.to_m) && finite(r.length_m) && text(r.obstacleId)) : [];
+const obstacleName = (draft: NativeDraft, id: string) => { const o = draft.obstacles.find((x) => x.id === id) as { name?: unknown } | undefined; return o && text(o.name) ? o.name : id; };
+const underObstacles = (draft: NativeDraft, spans: RemovedSpan[]) =>
+  spans.map((r) => `${meters(r.length_m)} under ${obstacleName(draft, r.obstacleId)} (${r.obstacleId}; at ${meters(r.from_m)}–${meters(r.to_m)} along the line)`).join(', ');
 export function nativeOpenEdges(draft: NativeDraft): NativeOpenEdge[] {
   const ns = draft.native_source;
   if (!record(ns) || !Array.isArray(ns.doorProvenance)) return [];
   const out: NativeOpenEdge[] = [];
   for (const row of ns.doorProvenance) {
-    if (!record(row) || row.openEdge !== true || !text(row.id)) continue;
+    if (!record(row) || row.openEdge !== true) continue;
+    if (!text(row.id)) {
+      const gone = removedSpans(row);
+      if (!gone.length) continue;
+      const names = [...new Set(gone.map((r) => obstacleName(draft, r.obstacleId)))];
+      const shorts = Array.isArray(row.shortPartsM) ? row.shortPartsM.filter((s): s is [number, number] => Array.isArray(s) && s.length === 2 && finite(s[0]) && finite(s[1])) : [];
+      out.push({ door: '', room: text(row.roomId) ? row.roomId : '', removedEntirely: true, label: `Open edge under ${names.join(', ')}, no entrance`,
+        evidence: [`Separation line ${text(row.nativeBoundaryId) ? row.nativeBoundaryId : '(unknown)'}: open edge under ${names.join(', ')}, no entrance. Removed: ${underObstacles(draft, gone)}.`,
+          ...(shorts.length ? [`Open edge < 1.0 m, no entrance: ${shorts.map(([a, b]) => meters(b - a)).join(', ')}.`] : []),
+          'Fix it in the model (move the obstacle) or draw the entrance with the door edit.'].join(' ') });
+      continue;
+    }
     const door = draft.doors.find(d => d.id === row.id);
     if (!door) continue;
     const room = text(row.roomId) ? row.roomId : door.rooms?.find(id => id !== 'outside') ?? '';
@@ -238,6 +258,7 @@ export function nativeOpenEdges(draft: NativeDraft): NativeOpenEdge[] {
     const run = finite(row.runLengthM) ? row.runLengthM : Math.hypot(door.segment[1][0] - door.segment[0][0], door.segment[1][1] - door.segment[0][1]);
     const evidence = [`Separation line ${text(row.nativeBoundaryId) ? row.nativeBoundaryId : '(unknown)'}, open run ${meters(run)}.`,
       spans.length ? `Blocked parts removed: ${spans.map(([a, b]) => `${meters(b - a)} (at ${meters(a)}–${meters(b)} along the line)`).join(', ')}.` : 'No blocked part removed.',
+      ...(removedSpans(row).length ? [`Under plan obstacles: ${underObstacles(draft, removedSpans(row))}.`] : []),
       ...(shorts.length ? [`Open edge < 1.0 m, no entrance: ${shorts.map(([a, b]) => meters(b - a)).join(', ')}.`] : [])].join(' ');
     out.push({ door: door.id, entrance: draft.entrances.find(e => e.door === door.id)?.id, room, label: 'Street entrance from the room boundary: no wall', evidence });
   }
@@ -245,7 +266,7 @@ export function nativeOpenEdges(draft: NativeDraft): NativeOpenEdge[] {
 }
 /** Remove a W10 opening: its threshold and its entrance go, and the remaining street entrances take the equal split again. */
 export function removeOpenEdge(draft: NativeDraft, doorId: string): NativeDraft {
-  if (!nativeOpenEdges(draft).some(row => row.door === doorId)) return fail('Only an open edge from the room boundary can be removed here.');
+  if (!doorId || !nativeOpenEdges(draft).some(row => row.door === doorId)) return fail('Only an open edge from the room boundary can be removed here.');
   return applyDraftEdit(draft, next => {
     next.doors = next.doors.filter(d => d.id !== doorId);
     next.entrances = next.entrances.filter(e => e.door !== doorId);

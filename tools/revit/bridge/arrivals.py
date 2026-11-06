@@ -17,7 +17,7 @@ def discover_arrivals(source,level,phase,plan,keep_links=False):
         native={d['id']:d for d in source.get('doors',[])}
         # Spec §11.8 W10: an open edge of a recognised outdoor room (building: path only) is a street threshold too and joins
         # the equal split (WB31).
-        edges={row['id']:row for row in plan.get('native_source',{}).get('doorProvenance',[]) if row.get('openEdge')}
+        edges={row['id']:row for row in plan.get('native_source',{}).get('doorProvenance',[]) if row.get('openEdge') and 'id' in row}
         exterior=[d for d in plan['doors'] if 'outside' in d.get('rooms',[]) and (native.get(d['id'],{}).get('hostFunction')=='Exterior' or d['id'] in edges)]
         for door in sorted(exterior,key=lambda d:d['id']):
             identifier='revit-street-'+door['id']
@@ -100,7 +100,7 @@ def discover_arrivals(source,level,phase,plan,keep_links=False):
                 other=next((r for r in door['rooms'] if r!=core and r in rooms),None)
                 if other is None: continue
                 a,b=door['segment']; point=[(a[0]+b[0])/2,(a[1]+b[1])/2]
-                native=next((d for d in plan.get('native_source',{}).get('doorProvenance',[]) if d['id']==door['id']),None)
+                native=next((d for d in plan.get('native_source',{}).get('doorProvenance',[]) if d.get('id')==door['id']),None)
                 portal=LineString(door['segment']).buffer(native['finishFaceGapM']/2+plan.get('epsilon_m',.01),cap_style=2) if native else None
                 found=landing(core,point,[b[0]-a[0],b[1]-a[1]],core,inside=True,portal=portal)
                 if found: candidates.append((*found,door['id']))

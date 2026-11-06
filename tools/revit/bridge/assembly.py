@@ -118,13 +118,17 @@ OPEN_EDGE_MIN_M=1.0  # spec §11.8 W10 step 3 (A, WB29): the shortest open run t
 OPEN_EDGE_SHORT_NOTE='open edge < 1.0 m, no entrance'
 
 
-def open_edge_runs(source,level,phase,level_id,polys,rooms,doors,epsilon=.01):
+def open_edge_runs(source,level,phase,level_id,polys,rooms,doors,epsilon=.01,plan_obstacles=()):
     """Spec §11.8 W10 (owner 2026-11-05; `building:` path only, grade levels): open runs of recognised outdoor rooms.
 
     Candidates are the parts of a room's own OST_RoomSeparationLines boundary segments within `epsilon` of no other room's
     boundary. The parts whose 0.2 m flat-capped strip meets the captured walls, columns, curtain panels, mullions, railings,
     failed material regions or GROUND_GEOMETRY_UNSUPPORTED bounds are removed, as is the span of any existing threshold on
     it. Each remaining contiguous part >= 1.0 m is one `opening` threshold [room, outside]. No floor-support test (WB33).
+    Amendment (a), 2026-11-06: `plan_obstacles` (every plan obstacle of the level with walk != passable, assembled before W10:
+    native furniture, raised surfaces, any other blocking obstacle) are tested with the same strip; each span they remove is
+    recorded in the run's provenance `removed` {from_m, to_m, length_m, obstacleId}. A line whose runs are removed entirely
+    keeps one provenance row (openEdge, no `id`) carrying `removed`, for the review.
     Returns (doors, provenance, diagnostics)."""
     from shapely.geometry import LineString,Point,box
     from shapely.ops import unary_union
@@ -151,6 +155,13 @@ def open_edge_runs(source,level,phase,level_id,polys,rooms,doors,epsilon=.01):
             if bounds[0][2]<=level['elevationM']+1.2 and bounds[1][2]>=level['elevationM']-.05:blocked.append(box(bounds[0][0],bounds[0][1],bounds[1][0],bounds[1][1]))
         blocked.extend(failed)
     except (ValueError,TypeError,KeyError):return unverified('unreadable material sections')
+    from shapely.geometry import Polygon
+    obstacle_shapes=[]
+    for obstacle in plan_obstacles:
+        if obstacle.get('walk')=='passable' or len(obstacle.get('polygon') or [])<3:continue
+        shape=Polygon(obstacle['polygon'])
+        if not shape.is_valid:shape=shape.buffer(0)
+        if not shape.is_empty:obstacle_shapes.append((obstacle['id'],shape))
     originals={r['id']:r for r in source.get('rooms',[]) if r.get('phaseId')==phase['id'] and r.get('levelId')==level['id']}
     r8=lambda v:round(v,8)
     out_doors=[];out_prov=[];out_diag=[]
@@ -179,6 +190,25 @@ def open_edge_runs(source,level,phase,level_id,polys,rooms,doors,epsilon=.01):
                             ts=[line.project(Point(c)) for c in poly.exterior.coords]
                             removed.append((max(a,min(ts)),min(b,max(ts))))
                             if index in names and names[index] not in hits:hits.append(names[index])
+                # Amendment (a): blocking plan obstacles, same strip, one `removed` entry per obstacle span.
+                by_obstacle=[]
+                for a,b in spans:
+                    if b-a<=1e-9:continue
+                    strip=LineString([line.interpolate(a).coords[0],line.interpolate(b).coords[0]]).buffer(.2,cap_style=2)
+                    for oid,shape in obstacle_shapes:
+                        hit=shape.intersection(strip)
+                        if hit.area<=1e-8:continue
+                        own=[]
+                        for poly in getattr(hit,'geoms',[hit]):
+                            if poly.geom_type!='Polygon' or poly.area<=1e-8:continue
+                            ts=[line.project(Point(c)) for c in poly.exterior.coords]
+                            own.append((max(a,min(ts)),min(b,max(ts))))
+                        for x,y in sorted(own):
+                            if by_obstacle and by_obstacle[-1][2]==oid and x<=by_obstacle[-1][1]+1e-9:by_obstacle[-1]=(by_obstacle[-1][0],max(by_obstacle[-1][1],y),oid)
+                            else:by_obstacle.append((x,y,oid))
+                        if own and oid not in hits:hits.append(oid)
+                removed.extend((x,y) for x,y,_ in by_obstacle)
+                obstacle_removed=[{'from_m':r8(x),'to_m':r8(y),'length_m':r8(y-x),'obstacleId':oid} for x,y,oid in by_obstacle if y-x>1e-9]
                 for door in doors:
                     if rid not in door.get('rooms',[]):continue
                     ends=[Point(p[0],p[1]) for p in door['segment']]
@@ -205,6 +235,13 @@ def open_edge_runs(source,level,phase,level_id,polys,rooms,doors,epsilon=.01):
                     row={'id':identifier,'openEdge':True,'nativeBoundaryId':segment['nativeId'],'roomId':rid,'runLengthM':r8(b-a),
                          'removedSpansM':[[r8(x),r8(y)] for x,y in merged if y-x>1e-9],'sourceObjectIds':[segment['nativeId'],rid,*hits],
                          'apertureSource':'Open edge of a recognised outdoor room (spec §11.8 W10): a one-owner room-separation line clear of captured walls, columns, curtain panels, mullions and railings at the level section.'}
+                    if obstacle_removed:row['removed']=obstacle_removed
+                    if short:row['shortPartsM']=[[r8(x),r8(y)] for x,y in short]
+                    out_prov.append(row)
+                if not runs and obstacle_removed:
+                    row={'openEdge':True,'nativeBoundaryId':segment['nativeId'],'roomId':rid,
+                         'removedSpansM':[[r8(x),r8(y)] for x,y in merged if y-x>1e-9],'removed':obstacle_removed,'sourceObjectIds':[segment['nativeId'],rid,*hits],
+                         'apertureSource':'Open edge of a recognised outdoor room (spec §11.8 W10): removed entirely under blocking plan obstacles (amendment (a)); no opening, no street entrance.'}
                     if short:row['shortPartsM']=[[r8(x),r8(y)] for x,y in short]
                     out_prov.append(row)
                 for a,b in short:

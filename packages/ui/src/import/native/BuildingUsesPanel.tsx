@@ -9,11 +9,12 @@ import { CONTEXT_LABEL, classifyResidentialContext } from './residentialContext'
 export function BuildingUsesPanel(p: { draft: NativeDraft; ready: NativeReviewResult; commit: (edit: (next: NativeDraft) => void) => boolean; replace: (next: NativeDraft) => void; onError: (message: string) => void }) {
   const { draft, ready } = p;
   if (!isBuildingDraft(draft)) return null;
-  const rows = publicSpaceStatus(draft), edges = nativeOpenEdges(draft), ctx = classifyResidentialContext(draft);
+  const allEdges = nativeOpenEdges(draft), edges = allEdges.filter((e) => !e.removedEntirely), gone = allEdges.filter((e) => e.removedEntirely);
+  const rows = publicSpaceStatus(draft), ctx = classifyResidentialContext(draft);
   const name = (id: string) => draft.rooms.find((r) => r.id === id)?.label || draft.vertical_links.find((l) => l.id === id)?.id || id;
   const coreNoGrade = ready.issues.some((i) => i.startsWith('CORE_NO_GRADE'));
   const run = (f: () => NativeDraft) => { try { p.replace(f()); } catch (e) { p.onError((e as Error).message); } };
-  if (!rows.length && !edges.length && !ctx.reasons.length) return null;
+  if (!rows.length && !allEdges.length && !ctx.reasons.length) return null;
   return <fieldset className="native-editor" aria-label="Whole building uses">
     <legend>Whole building</legend>
     {rows.length > 0 && <details className="native-diagnostics" open><summary>Public space · {rows.filter((r) => !r.reason).length} used of {rows.length}</summary><ul>{rows.map((row) => {
@@ -27,6 +28,8 @@ export function BuildingUsesPanel(p: { draft: NativeDraft; ready: NativeReviewRe
     {edges.length > 0 && <details className="native-diagnostics" open><summary>Street entrances from open room edges · {edges.length}</summary><ul>{edges.map((row) => <li key={row.door}>
       <strong>{name(row.room)}</strong> · {row.door}: {row.label}. <span className="muted">{row.evidence}</span> Edit its kind (steps / ramp) or ends in the Openings tab.{' '}
       <button className="link" onClick={() => run(() => removeOpenEdge(draft, row.door))}>Remove entrance</button></li>)}</ul></details>}
+    {gone.length > 0 && <details className="native-diagnostics" open><summary>Open edges with no entrance · {gone.length}</summary><ul>{gone.map((row, i) => <li key={`gone-${i}`}>
+      <strong>{name(row.room)}</strong>: {row.label}. <span className="muted">{row.evidence}</span></li>)}</ul></details>}
     {ctx.reasons.length > 0 && <details className="native-diagnostics"><summary>{CONTEXT_LABEL} · {ctx.rooms.length} rooms, {ctx.links.length} links{ctx.levels.length ? ` · floors ${ctx.levels.map((l) => draft.levels.find((x) => x.id === l)?.name ?? l).join(', ')}` : ''}</summary>
       <p>Drawn hatched in every view; nobody walks there and no finding names it. From the stops served.</p>
       <ul>{ctx.reasons.map((r) => <li key={r.id}><strong>{name(r.id)}</strong> · rule {r.rule}: {r.evidence}</li>)}</ul>
