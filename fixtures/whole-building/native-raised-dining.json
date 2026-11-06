@@ -1,0 +1,7664 @@
+{
+ "meta": {
+  "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"Snowdon follow-ups (a)–(f)\" (owner 2026-11-06, \"Yes, all five\"; spec OK 2026-11-06, proxy for Yeony): building.seats_on_room_floor (python, tools/revit/bridge/test_seat_datum.py; ui, packages/ui/test/p6-native-building.test.ts, meta.draft / draft_v1 / draft_v2). Gate-author fixture (test agent, 2026-11-06); hand values.",
+  "layout": "Hand-written capture (as-built bridge input shape, captureVersion 7). Grade level G (lv-g, elevation 0) and Level 2 (lv-2, 4.0 m, one unconnected room 'Storage'; READING (A): the building: assembly needs >= 2 native levels with rooms, building.py:174). Walls 0.2 m on centrelines x = 0, 10, 26 and y = 0, 8, 10, 16 (none captured as sections, as native-open-edge.json at G); rooms at wall faces: Cafe 101 [0.1,9.9]×[0.1,7.9] (public café by name; exterior door d-cafe-street at x = 0, y 3–4; two OST_Casework 'Counter' boxes x 8.5–9.5, y 3–4 and 5–6, facing (−1,0)); Pocket Park 104 [10.1,25.9]×[0.1,9.9]; Outdoor Covered Dining 103 [10.1,19.9]×[10.1,15.9]. Doors as native-public-space.json: d-cafe-park (x = 10, y 5.5–6.5), d-park-dining (y = 10, x 14.5–15.5). Ground: floor-g (OST_Floors, z 0) over x 0–26, y 0–10; topo-dining (OST_Toposolid) over x 10–20, y 10–16, triangles (10,10,0.61)(20,10,0.60)(20,16,0.61) and (10,10,0.61)(20,16,0.61)(10,16,0.62): not flat (0.60–0.62), so no raised surface. Dining room point (15,13) lies on their shared edge, z = 0.61 → audit top 0.61 m, offset 0.61 > 0.05 → status unverified, NATIVE_FLOOR_DATUM_MISMATCH. Six OST_Furniture 'Chair-Breuer' boxes 0.5 × 0.5 × 0.8 m standing on the dining floor (z 0.61–1.41): row A centres (12, 11.5), (15, 11.5), (18, 11.5) facing (0,1); row B (12, 14.5), (15, 14.5), (18, 14.5) facing (0,−1); one 'Table-with chairs' box x 16.4–17.4, y 12.6–13.4.",
+  "selection": "building:ph",
+  "expected": {
+   "dining_seats": [
+    {
+     "id": "revit-approach-chair-a1",
+     "level": "lv-g:ph",
+     "point": [
+      12,
+      12.1
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 270.0
+    },
+    {
+     "id": "revit-approach-chair-a2",
+     "level": "lv-g:ph",
+     "point": [
+      15,
+      12.1
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 270.0
+    },
+    {
+     "id": "revit-approach-chair-a3",
+     "level": "lv-g:ph",
+     "point": [
+      18,
+      12.1
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 270.0
+    },
+    {
+     "id": "revit-approach-chair-b1",
+     "level": "lv-g:ph",
+     "point": [
+      12,
+      13.9
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 90.0
+    },
+    {
+     "id": "revit-approach-chair-b2",
+     "level": "lv-g:ph",
+     "point": [
+      15,
+      13.9
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 90.0
+    },
+    {
+     "id": "revit-approach-chair-b3",
+     "level": "lv-g:ph",
+     "point": [
+      18,
+      13.9
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 90.0
+    }
+   ],
+   "seats_why": "furnishings.py approach rule, unchanged apart from the support set: centre = the box centre; along the native facing the silhouette edge is 0.25 m away, + 0.35 m → 0.6 m: row A (cx, 12.1), heading_deg (90 + 180) mod 360 = 270; row B (cx, 13.9), heading_deg 90. Each 0.2 m disk lies in Dining 103 only, clear of the other chairs (≥ 0.15 m) and the table (≥ 0.4 m), and on the dining floor: amended (e) support = ground triangles with every vertex within 0.05 m of the audit top 0.61 (both topo-dining triangles, 0.60–0.62), covering x 10–20, y 10–16. Ids revit-approach-<native id>. Checked against the as-built approach code with the same xy on a floor at z 0 (gate author). The table family 'Table-with chairs' fails \\bchair\\b ('chairs'): no target.",
+   "cafe_targets": [
+    {
+     "id": "revit-approach-counter-1",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      3.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    },
+    {
+     "id": "revit-approach-counter-2",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      5.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    }
+   ],
+   "cafe_why": "The café's targets as the as-built level test gives them (floor-g at z 0 = the level datum; audit supported): counters x 8.5–9.5 facing (−1,0) → (9 − 0.5 − 0.35, y) = (8.15, 3.5) and (8.15, 5.5), heading_deg 0. Recorded from the pre-amendment bridge at this gate-author commit; they agree with the hand values.",
+   "v1": {
+    "replace_ground": "topo-dining",
+    "with": {
+     "id": "slab-dining",
+     "category": "OST_Floors",
+     "phaseId": "ph",
+     "surfaces": [
+      {
+       "triangles": [
+        [
+         [
+          10,
+          10,
+          0.61
+         ],
+         [
+          20,
+          10,
+          0.61
+         ],
+         [
+          20,
+          16,
+          0.61
+         ]
+        ],
+        [
+         [
+          10,
+          10,
+          0.61
+         ],
+         [
+          20,
+          16,
+          0.61
+         ],
+         [
+          10,
+          16,
+          0.61
+         ]
+        ]
+       ]
+      }
+     ]
+    },
+    "why": "(v1) the dining floor as one flat OST_Floors slab at +0.61 m over x 10–20, y 10–16: surfaces.py:40 makes it a blocking revit-raised-surface-slab-dining-lv-g-0 over the room, so every chair disk meets a blocking obstacle (clearance test): no dining seat target (the documented limit, §11.8 W8 'Unverified (A)')."
+   },
+   "v2": {
+    "remove_family": "Chair-Breuer",
+    "why": "(v2) no chairs: no dining seat target."
+   },
+   "outdoor_dining_links": [
+    {
+     "cafe": "g-cafe",
+     "rooms": [
+      "g-dining"
+     ]
+    }
+   ],
+   "links_why": "W8: Dining 103 on a grade level; public route from Cafe 101 through d-cafe-park + d-park-dining (2 passable doors, crossing only Pocket Park, a recognised outdoor room) → linked to g-cafe.",
+   "seats_unplaced": {
+    "code": "OUTDOOR_SEATS_UNPLACED",
+    "room": "g-dining",
+    "label": "103 · Outdoor Covered Dining"
+   }
+  },
+  "draft": {
+   "schema_version": "1.0",
+   "id": "revit-building:ph",
+   "name": "Raised dining fixture.rvt · Whole building",
+   "units": "m",
+   "frame": "rhino-world-xy-zup",
+   "epsilon_m": 0.01,
+   "levels": [
+    {
+     "id": "lv-g:ph",
+     "name": "G · New Construction",
+     "elevation_m": 0.0,
+     "kind": "ground",
+     "floor_to_floor_m": 4.0,
+     "grade": true
+    },
+    {
+     "id": "lv-2:ph",
+     "name": "Level 2 · New Construction",
+     "elevation_m": 4.0,
+     "kind": "typical",
+     "floor_to_floor_m": 4.0
+    }
+   ],
+   "rooms": [
+    {
+     "id": "g-cafe",
+     "level": "lv-g:ph",
+     "label": "101 · Cafe",
+     "polygon": [
+      [
+       9.9,
+       0.1
+      ],
+      [
+       0.1,
+       0.1
+      ],
+      [
+       0.1,
+       7.9
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       9.9,
+       6.5
+      ],
+      [
+       10.0,
+       6.5
+      ],
+      [
+       10.0,
+       5.5
+      ],
+      [
+       9.9,
+       5.5
+      ]
+     ],
+     "tag": "cafe-kitchen",
+     "access": "public",
+     "sourceUse": {
+      "kind": "public-cafe",
+      "label": "Public café",
+      "evidence": "Revit room name: Cafe; public café visit study, distinct from kitchen service."
+     }
+    },
+    {
+     "id": "g-dining",
+     "level": "lv-g:ph",
+     "label": "103 · Outdoor Covered Dining",
+     "polygon": [
+      [
+       10.1,
+       10.1
+      ],
+      [
+       10.1,
+       15.9
+      ],
+      [
+       19.9,
+       15.9
+      ],
+      [
+       19.9,
+       10.1
+      ],
+      [
+       15.5,
+       10.1
+      ],
+      [
+       15.5,
+       10.0
+      ],
+      [
+       14.5,
+       10.0
+      ],
+      [
+       14.5,
+       10.1
+      ]
+     ],
+     "tag": "other",
+     "access": "public",
+     "capacity": 0,
+     "sourceUse": {
+      "kind": "outdoor",
+      "label": "Outdoor walking area",
+      "evidence": "Revit room name: Outdoor Covered Dining; public walking permitted, but no seating count or independent destination demand inferred.",
+      "outdoorUse": "dining"
+     }
+    },
+    {
+     "id": "g-park",
+     "level": "lv-g:ph",
+     "label": "104 · Pocket Park",
+     "polygon": [
+      [
+       14.5,
+       9.9
+      ],
+      [
+       14.5,
+       10.0
+      ],
+      [
+       15.5,
+       10.0
+      ],
+      [
+       15.5,
+       9.9
+      ],
+      [
+       25.9,
+       9.9
+      ],
+      [
+       25.9,
+       0.1
+      ],
+      [
+       10.1,
+       0.1
+      ],
+      [
+       10.1,
+       5.5
+      ],
+      [
+       10.0,
+       5.5
+      ],
+      [
+       10.0,
+       6.5
+      ],
+      [
+       10.1,
+       6.5
+      ],
+      [
+       10.1,
+       9.9
+      ]
+     ],
+     "tag": "other",
+     "access": "public",
+     "capacity": 0,
+     "sourceUse": {
+      "kind": "outdoor",
+      "label": "Outdoor walking area",
+      "evidence": "Revit room name: Pocket Park; public walking permitted, but no seating count or independent destination demand inferred.",
+      "outdoorUse": "open-space"
+     }
+    },
+    {
+     "id": "l2-store",
+     "level": "lv-2:ph",
+     "label": "201 · Storage",
+     "polygon": [
+      [
+       0.1,
+       0.1
+      ],
+      [
+       9.9,
+       0.1
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       0.1,
+       7.9
+      ]
+     ],
+     "tag": "storage",
+     "sourceUse": {
+      "kind": "storage",
+      "label": "Storage",
+      "evidence": "Revit room name: Storage"
+     }
+    }
+   ],
+   "doors": [
+    {
+     "id": "d-cafe-park",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-b",
+     "segment": [
+      [
+       10.0,
+       5.5
+      ],
+      [
+       10.0,
+       6.5
+      ]
+     ],
+     "rooms": [
+      "g-cafe",
+      "g-park"
+     ]
+    },
+    {
+     "id": "d-cafe-street",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-a",
+     "segment": [
+      [
+       0.1,
+       3.0
+      ],
+      [
+       0.1,
+       4.0
+      ]
+     ],
+     "rooms": [
+      "g-cafe",
+      "outside"
+     ]
+    },
+    {
+     "id": "d-park-dining",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-a",
+     "segment": [
+      [
+       14.5,
+       10.0
+      ],
+      [
+       15.5,
+       10.0
+      ]
+     ],
+     "rooms": [
+      "g-park",
+      "g-dining"
+     ]
+    }
+   ],
+   "targets": [
+    {
+     "id": "revit-approach-chair-a1",
+     "level": "lv-g:ph",
+     "point": [
+      12,
+      12.1
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 270.0
+    },
+    {
+     "id": "revit-approach-chair-a2",
+     "level": "lv-g:ph",
+     "point": [
+      15,
+      12.1
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 270.0
+    },
+    {
+     "id": "revit-approach-chair-a3",
+     "level": "lv-g:ph",
+     "point": [
+      18,
+      12.1
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 270.0
+    },
+    {
+     "id": "revit-approach-chair-b1",
+     "level": "lv-g:ph",
+     "point": [
+      12,
+      13.9
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 90.0
+    },
+    {
+     "id": "revit-approach-chair-b2",
+     "level": "lv-g:ph",
+     "point": [
+      15,
+      13.9
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 90.0
+    },
+    {
+     "id": "revit-approach-chair-b3",
+     "level": "lv-g:ph",
+     "point": [
+      18,
+      13.9
+     ],
+     "room": "g-dining",
+     "type": "seat",
+     "assignment": "shared",
+     "heading_deg": 90.0
+    },
+    {
+     "id": "revit-approach-counter-1",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      3.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    },
+    {
+     "id": "revit-approach-counter-2",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      5.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    }
+   ],
+   "obstacles": [
+    {
+     "id": "chair-a1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       11.75,
+       11.25
+      ],
+      [
+       11.75,
+       11.75
+      ],
+      [
+       12.25,
+       11.75
+      ],
+      [
+       12.25,
+       11.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-a2",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       14.75,
+       11.25
+      ],
+      [
+       14.75,
+       11.75
+      ],
+      [
+       15.25,
+       11.75
+      ],
+      [
+       15.25,
+       11.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-a3",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       17.75,
+       11.25
+      ],
+      [
+       17.75,
+       11.75
+      ],
+      [
+       18.25,
+       11.75
+      ],
+      [
+       18.25,
+       11.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-b1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       11.75,
+       14.25
+      ],
+      [
+       11.75,
+       14.75
+      ],
+      [
+       12.25,
+       14.75
+      ],
+      [
+       12.25,
+       14.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-b2",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       14.75,
+       14.25
+      ],
+      [
+       14.75,
+       14.75
+      ],
+      [
+       15.25,
+       14.75
+      ],
+      [
+       15.25,
+       14.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-b3",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       17.75,
+       14.25
+      ],
+      [
+       17.75,
+       14.75
+      ],
+      [
+       18.25,
+       14.75
+      ],
+      [
+       18.25,
+       14.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "counter-1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       8.5,
+       3.0
+      ],
+      [
+       8.5,
+       4.0
+      ],
+      [
+       9.5,
+       4.0
+      ],
+      [
+       9.5,
+       3.0
+      ]
+     ],
+     "height_m": 1.0,
+     "bottom_m": 0,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Counter · Coffee Counter",
+     "category": "OST_Casework"
+    },
+    {
+     "id": "counter-2",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       8.5,
+       5.0
+      ],
+      [
+       8.5,
+       6.0
+      ],
+      [
+       9.5,
+       6.0
+      ],
+      [
+       9.5,
+       5.0
+      ]
+     ],
+     "height_m": 1.0,
+     "bottom_m": 0,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Counter · Coffee Counter",
+     "category": "OST_Casework"
+    },
+    {
+     "id": "table-1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       16.4,
+       12.6
+      ],
+      [
+       16.4,
+       13.4
+      ],
+      [
+       17.4,
+       13.4
+      ],
+      [
+       17.4,
+       12.6
+      ]
+     ],
+     "height_m": 1.36,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Table-with chairs · Table-with chairs",
+     "category": "OST_Furniture"
+    }
+   ],
+   "entrances": [
+    {
+     "id": "revit-street-d-cafe-street",
+     "level": "lv-g:ph",
+     "door": "d-cafe-street",
+     "kind": "street",
+     "arrival_share": 1.0
+    }
+   ],
+   "zones": [],
+   "service_points": [],
+   "vertical_links": [],
+   "native_source": {
+    "application": "Revit",
+    "documentId": "doc-rd",
+    "phaseId": "ph",
+    "buildingAssembly": {
+     "id": "building:ph",
+     "levelIds": [
+      "lv-g",
+      "lv-2"
+     ],
+     "phaseId": "ph"
+    },
+    "excludedLevels": [],
+    "sourceLevelKinds": [
+     {
+      "id": "lv-g:ph",
+      "kind": "ground"
+     },
+     {
+      "id": "lv-2:ph",
+      "kind": "typical"
+     }
+    ],
+    "levelProvenance": [
+     {
+      "application": "Revit",
+      "documentId": "doc-rd",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "selectedRoomIds": null,
+      "doorProvenance": [
+       {
+        "id": "d-cafe-park",
+        "cutout": [
+         [
+          10,
+          5.5,
+          0
+         ],
+         [
+          10,
+          6.5,
+          0
+         ],
+         [
+          10,
+          6.5,
+          2.1
+         ],
+         [
+          10,
+          5.5,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "finishFaceGapM": 0.20000000000001705,
+        "widthSource": "DOOR_WIDTH parameter"
+       },
+       {
+        "id": "d-cafe-street",
+        "cutout": [
+         [
+          0,
+          3.0,
+          0
+         ],
+         [
+          0,
+          4.0,
+          0
+         ],
+         [
+          0,
+          4.0,
+          2.1
+         ],
+         [
+          0,
+          3.0,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "hostFunction": "Exterior",
+        "apertureSource": "Native wall cutout",
+        "widthSource": "DOOR_WIDTH parameter"
+       },
+       {
+        "id": "d-park-dining",
+        "cutout": [
+         [
+          14.5,
+          10,
+          0
+         ],
+         [
+          15.5,
+          10,
+          0
+         ],
+         [
+          15.5,
+          10,
+          2.1
+         ],
+         [
+          14.5,
+          10,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "finishFaceGapM": 0.1999999999999318,
+        "widthSource": "DOOR_WIDTH parameter"
+       }
+      ],
+      "derivedEnclosures": [],
+      "serviceFixtures": [],
+      "unreadableStructuralBounds": [],
+      "furnishingLocations": [
+       {
+        "id": "chair-a1",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         12,
+         11.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         1
+        ]
+       },
+       {
+        "id": "chair-a2",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         15,
+         11.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         1
+        ]
+       },
+       {
+        "id": "chair-a3",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         18,
+         11.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         1
+        ]
+       },
+       {
+        "id": "chair-b1",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         12,
+         14.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         -1
+        ]
+       },
+       {
+        "id": "chair-b2",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         15,
+         14.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         -1
+        ]
+       },
+       {
+        "id": "chair-b3",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         18,
+         14.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         -1
+        ]
+       },
+       {
+        "id": "table-1",
+        "category": "OST_Furniture",
+        "family": "Table-with chairs",
+        "name": "Table-with chairs",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         16.9,
+         13
+        ],
+        "zM": 0.61,
+        "facing": [
+         1,
+         0
+        ]
+       },
+       {
+        "id": "counter-1",
+        "category": "OST_Casework",
+        "family": "Counter",
+        "name": "Coffee Counter",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         9,
+         3.5
+        ],
+        "zM": 0,
+        "facing": [
+         -1,
+         0
+        ]
+       },
+       {
+        "id": "counter-2",
+        "category": "OST_Casework",
+        "family": "Counter",
+        "name": "Coffee Counter",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         9,
+         5.5
+        ],
+        "zM": 0,
+        "facing": [
+         -1,
+         0
+        ]
+       }
+      ],
+      "walkingSurfaceAudit": [
+       {
+        "roomId": "g-cafe",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         5,
+         4
+        ],
+        "topElevations_m": [
+         0.0
+        ],
+        "sourceObjectIds": [
+         "floor-g"
+        ],
+        "status": "supported",
+        "message": "Actual top at the native room point matches its level datum."
+       },
+       {
+        "roomId": "g-dining",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         15,
+         13
+        ],
+        "topElevations_m": [
+         0.61
+        ],
+        "sourceObjectIds": [
+         "topo-dining"
+        ],
+        "status": "unverified",
+        "message": "Room ownership does not establish a walking floor at this elevation; actual top at the room point is 0.6100 m versus native level 0.0000 m."
+       },
+       {
+        "roomId": "g-park",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         18,
+         5
+        ],
+        "topElevations_m": [
+         0.0
+        ],
+        "sourceObjectIds": [
+         "floor-g"
+        ],
+        "status": "supported",
+        "message": "Actual top at the native room point matches its level datum."
+       }
+      ],
+      "raisedSurfaceProvenance": [],
+      "furnishingProvenance": [
+       {
+        "id": "chair-a1",
+        "nativeId": "chair-a1",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         12,
+         11.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 90.0,
+        "obstacleIds": [
+         "chair-a1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-chair-a1",
+        "approachPoint": [
+         12,
+         12.1
+        ],
+        "targetType": "seat"
+       },
+       {
+        "id": "chair-a2",
+        "nativeId": "chair-a2",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         15,
+         11.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 90.0,
+        "obstacleIds": [
+         "chair-a2"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-chair-a2",
+        "approachPoint": [
+         15,
+         12.1
+        ],
+        "targetType": "seat"
+       },
+       {
+        "id": "chair-a3",
+        "nativeId": "chair-a3",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         18,
+         11.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 90.0,
+        "obstacleIds": [
+         "chair-a3"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-chair-a3",
+        "approachPoint": [
+         18,
+         12.1
+        ],
+        "targetType": "seat"
+       },
+       {
+        "id": "chair-b1",
+        "nativeId": "chair-b1",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         12,
+         14.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": -90.0,
+        "obstacleIds": [
+         "chair-b1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-chair-b1",
+        "approachPoint": [
+         12,
+         13.9
+        ],
+        "targetType": "seat"
+       },
+       {
+        "id": "chair-b2",
+        "nativeId": "chair-b2",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         15,
+         14.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": -90.0,
+        "obstacleIds": [
+         "chair-b2"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-chair-b2",
+        "approachPoint": [
+         15,
+         13.9
+        ],
+        "targetType": "seat"
+       },
+       {
+        "id": "chair-b3",
+        "nativeId": "chair-b3",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         18,
+         14.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": -90.0,
+        "obstacleIds": [
+         "chair-b3"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-chair-b3",
+        "approachPoint": [
+         18,
+         13.9
+        ],
+        "targetType": "seat"
+       },
+       {
+        "id": "counter-1",
+        "nativeId": "counter-1",
+        "name": "Coffee Counter",
+        "family": "Counter",
+        "category": "OST_Casework",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         9,
+         3.5
+        ],
+        "sourceZ_m": 0,
+        "heading_deg": 180.0,
+        "obstacleIds": [
+         "counter-1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-counter-1",
+        "approachPoint": [
+         8.15,
+         3.5
+        ],
+        "targetType": "counter"
+       },
+       {
+        "id": "counter-2",
+        "nativeId": "counter-2",
+        "name": "Coffee Counter",
+        "family": "Counter",
+        "category": "OST_Casework",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         9,
+         5.5
+        ],
+        "sourceZ_m": 0,
+        "heading_deg": 180.0,
+        "obstacleIds": [
+         "counter-2"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-counter-2",
+        "approachPoint": [
+         8.15,
+         5.5
+        ],
+        "targetType": "counter"
+       },
+       {
+        "id": "table-1",
+        "nativeId": "table-1",
+        "name": "Table-with chairs",
+        "family": "Table-with chairs",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         16.9,
+         13
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 0.0,
+        "obstacleIds": [
+         "table-1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       }
+      ]
+     },
+     {
+      "application": "Revit",
+      "documentId": "doc-rd",
+      "levelId": "lv-2",
+      "phaseId": "ph",
+      "selectedRoomIds": null,
+      "doorProvenance": [],
+      "derivedEnclosures": [],
+      "serviceFixtures": [],
+      "unreadableStructuralBounds": [],
+      "furnishingLocations": [],
+      "walkingSurfaceAudit": [],
+      "raisedSurfaceProvenance": [],
+      "furnishingProvenance": []
+     }
+    ],
+    "groundGeometry": [
+     {
+      "id": "floor-g",
+      "category": "OST_Floors",
+      "phaseId": "ph",
+      "surfaces": [
+       {
+        "triangles": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           26,
+           0,
+           0
+          ],
+          [
+           26,
+           10,
+           0
+          ]
+         ],
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           26,
+           10,
+           0
+          ],
+          [
+           0,
+           10,
+           0
+          ]
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "topo-dining",
+      "category": "OST_Toposolid",
+      "phaseId": "ph",
+      "surfaces": [
+       {
+        "triangles": [
+         [
+          [
+           10,
+           10,
+           0.61
+          ],
+          [
+           20,
+           10,
+           0.6
+          ],
+          [
+           20,
+           16,
+           0.61
+          ]
+         ],
+         [
+          [
+           10,
+           10,
+           0.61
+          ],
+          [
+           20,
+           16,
+           0.61
+          ],
+          [
+           10,
+           16,
+           0.62
+          ]
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "furnishingLocations": [
+     {
+      "id": "chair-a1",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       12,
+       11.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "chair-a2",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       15,
+       11.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "chair-a3",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       18,
+       11.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "chair-b1",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       12,
+       14.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       -1
+      ]
+     },
+     {
+      "id": "chair-b2",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       15,
+       14.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       -1
+      ]
+     },
+     {
+      "id": "chair-b3",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       18,
+       14.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       -1
+      ]
+     },
+     {
+      "id": "table-1",
+      "category": "OST_Furniture",
+      "family": "Table-with chairs",
+      "name": "Table-with chairs",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       16.9,
+       13
+      ],
+      "zM": 0.61,
+      "facing": [
+       1,
+       0
+      ]
+     },
+     {
+      "id": "counter-1",
+      "category": "OST_Casework",
+      "family": "Counter",
+      "name": "Coffee Counter",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       9,
+       3.5
+      ],
+      "zM": 0,
+      "facing": [
+       -1,
+       0
+      ]
+     },
+     {
+      "id": "counter-2",
+      "category": "OST_Casework",
+      "family": "Counter",
+      "name": "Coffee Counter",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       9,
+       5.5
+      ],
+      "zM": 0,
+      "facing": [
+       -1,
+       0
+      ]
+     }
+    ],
+    "arrivalProvenance": [
+     {
+      "id": "revit-street-d-cafe-street",
+      "type": "street",
+      "sourceObjectIds": [
+       "d-cafe-street"
+      ],
+      "locationEvidence": "Explicit grade level and verified exterior-host door.",
+      "assumptions": [
+       "Multiple exterior entries receive equal initial arrival shares; review access policy."
+      ]
+     }
+    ],
+    "fixtureProvenance": [],
+    "doorProvenance": [
+     {
+      "id": "d-cafe-park",
+      "cutout": [
+       [
+        10,
+        5.5,
+        0
+       ],
+       [
+        10,
+        6.5,
+        0
+       ],
+       [
+        10,
+        6.5,
+        2.1
+       ],
+       [
+        10,
+        5.5,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "finishFaceGapM": 0.20000000000001705,
+      "widthSource": "DOOR_WIDTH parameter"
+     },
+     {
+      "id": "d-cafe-street",
+      "cutout": [
+       [
+        0,
+        3.0,
+        0
+       ],
+       [
+        0,
+        4.0,
+        0
+       ],
+       [
+        0,
+        4.0,
+        2.1
+       ],
+       [
+        0,
+        3.0,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "hostFunction": "Exterior",
+      "apertureSource": "Native wall cutout",
+      "widthSource": "DOOR_WIDTH parameter"
+     },
+     {
+      "id": "d-park-dining",
+      "cutout": [
+       [
+        14.5,
+        10,
+        0
+       ],
+       [
+        15.5,
+        10,
+        0
+       ],
+       [
+        15.5,
+        10,
+        2.1
+       ],
+       [
+        14.5,
+        10,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "finishFaceGapM": 0.1999999999999318,
+      "widthSource": "DOOR_WIDTH parameter"
+     }
+    ],
+    "derivedEnclosures": [],
+    "serviceFixtures": [],
+    "furnishingProvenance": [
+     {
+      "id": "chair-a1",
+      "nativeId": "chair-a1",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       12,
+       11.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 90.0,
+      "obstacleIds": [
+       "chair-a1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-chair-a1",
+      "approachPoint": [
+       12,
+       12.1
+      ],
+      "targetType": "seat"
+     },
+     {
+      "id": "chair-a2",
+      "nativeId": "chair-a2",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       15,
+       11.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 90.0,
+      "obstacleIds": [
+       "chair-a2"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-chair-a2",
+      "approachPoint": [
+       15,
+       12.1
+      ],
+      "targetType": "seat"
+     },
+     {
+      "id": "chair-a3",
+      "nativeId": "chair-a3",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       18,
+       11.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 90.0,
+      "obstacleIds": [
+       "chair-a3"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-chair-a3",
+      "approachPoint": [
+       18,
+       12.1
+      ],
+      "targetType": "seat"
+     },
+     {
+      "id": "chair-b1",
+      "nativeId": "chair-b1",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       12,
+       14.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": -90.0,
+      "obstacleIds": [
+       "chair-b1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-chair-b1",
+      "approachPoint": [
+       12,
+       13.9
+      ],
+      "targetType": "seat"
+     },
+     {
+      "id": "chair-b2",
+      "nativeId": "chair-b2",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       15,
+       14.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": -90.0,
+      "obstacleIds": [
+       "chair-b2"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-chair-b2",
+      "approachPoint": [
+       15,
+       13.9
+      ],
+      "targetType": "seat"
+     },
+     {
+      "id": "chair-b3",
+      "nativeId": "chair-b3",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       18,
+       14.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": -90.0,
+      "obstacleIds": [
+       "chair-b3"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-chair-b3",
+      "approachPoint": [
+       18,
+       13.9
+      ],
+      "targetType": "seat"
+     },
+     {
+      "id": "counter-1",
+      "nativeId": "counter-1",
+      "name": "Coffee Counter",
+      "family": "Counter",
+      "category": "OST_Casework",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       9,
+       3.5
+      ],
+      "sourceZ_m": 0,
+      "heading_deg": 180.0,
+      "obstacleIds": [
+       "counter-1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-counter-1",
+      "approachPoint": [
+       8.15,
+       3.5
+      ],
+      "targetType": "counter"
+     },
+     {
+      "id": "counter-2",
+      "nativeId": "counter-2",
+      "name": "Coffee Counter",
+      "family": "Counter",
+      "category": "OST_Casework",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       9,
+       5.5
+      ],
+      "sourceZ_m": 0,
+      "heading_deg": 180.0,
+      "obstacleIds": [
+       "counter-2"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-counter-2",
+      "approachPoint": [
+       8.15,
+       5.5
+      ],
+      "targetType": "counter"
+     },
+     {
+      "id": "table-1",
+      "nativeId": "table-1",
+      "name": "Table-with chairs",
+      "family": "Table-with chairs",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       16.9,
+       13
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 0.0,
+      "obstacleIds": [
+       "table-1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     }
+    ],
+    "walkingSurfaceAudit": [
+     {
+      "roomId": "g-cafe",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       5,
+       4
+      ],
+      "topElevations_m": [
+       0.0
+      ],
+      "sourceObjectIds": [
+       "floor-g"
+      ],
+      "status": "supported",
+      "message": "Actual top at the native room point matches its level datum."
+     },
+     {
+      "roomId": "g-dining",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       15,
+       13
+      ],
+      "topElevations_m": [
+       0.61
+      ],
+      "sourceObjectIds": [
+       "topo-dining"
+      ],
+      "status": "unverified",
+      "message": "Room ownership does not establish a walking floor at this elevation; actual top at the room point is 0.6100 m versus native level 0.0000 m."
+     },
+     {
+      "roomId": "g-park",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       18,
+       5
+      ],
+      "topElevations_m": [
+       0.0
+      ],
+      "sourceObjectIds": [
+       "floor-g"
+      ],
+      "status": "supported",
+      "message": "Actual top at the native room point matches its level datum."
+     }
+    ],
+    "raisedSurfaceProvenance": []
+   }
+  },
+  "draft_why": "The building: assembly's plan of the base capture as the amended bridge must give it: the pre-amendment output (recorded at this commit) with the six hand seat targets added (and their furnishingProvenance rows carrying targetId / approachPoint / targetType, as furnishings.py writes them). Pre-amendment the dining room has no seat target.",
+  "draft_v1": {
+   "schema_version": "1.0",
+   "id": "revit-building:ph",
+   "name": "Raised dining fixture.rvt · Whole building",
+   "units": "m",
+   "frame": "rhino-world-xy-zup",
+   "epsilon_m": 0.01,
+   "levels": [
+    {
+     "id": "lv-g:ph",
+     "name": "G · New Construction",
+     "elevation_m": 0.0,
+     "kind": "ground",
+     "floor_to_floor_m": 4.0,
+     "grade": true
+    },
+    {
+     "id": "lv-2:ph",
+     "name": "Level 2 · New Construction",
+     "elevation_m": 4.0,
+     "kind": "typical",
+     "floor_to_floor_m": 4.0
+    }
+   ],
+   "rooms": [
+    {
+     "id": "g-cafe",
+     "level": "lv-g:ph",
+     "label": "101 · Cafe",
+     "polygon": [
+      [
+       9.9,
+       0.1
+      ],
+      [
+       0.1,
+       0.1
+      ],
+      [
+       0.1,
+       7.9
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       9.9,
+       6.5
+      ],
+      [
+       10.0,
+       6.5
+      ],
+      [
+       10.0,
+       5.5
+      ],
+      [
+       9.9,
+       5.5
+      ]
+     ],
+     "tag": "cafe-kitchen",
+     "access": "public",
+     "sourceUse": {
+      "kind": "public-cafe",
+      "label": "Public café",
+      "evidence": "Revit room name: Cafe; public café visit study, distinct from kitchen service."
+     }
+    },
+    {
+     "id": "g-dining",
+     "level": "lv-g:ph",
+     "label": "103 · Outdoor Covered Dining",
+     "polygon": [
+      [
+       10.1,
+       10.1
+      ],
+      [
+       10.1,
+       15.9
+      ],
+      [
+       19.9,
+       15.9
+      ],
+      [
+       19.9,
+       10.1
+      ],
+      [
+       15.5,
+       10.1
+      ],
+      [
+       15.5,
+       10.0
+      ],
+      [
+       14.5,
+       10.0
+      ],
+      [
+       14.5,
+       10.1
+      ]
+     ],
+     "tag": "other",
+     "access": "public",
+     "capacity": 0,
+     "sourceUse": {
+      "kind": "outdoor",
+      "label": "Outdoor walking area",
+      "evidence": "Revit room name: Outdoor Covered Dining; public walking permitted, but no seating count or independent destination demand inferred.",
+      "outdoorUse": "dining"
+     }
+    },
+    {
+     "id": "g-park",
+     "level": "lv-g:ph",
+     "label": "104 · Pocket Park",
+     "polygon": [
+      [
+       14.5,
+       9.9
+      ],
+      [
+       14.5,
+       10.0
+      ],
+      [
+       15.5,
+       10.0
+      ],
+      [
+       15.5,
+       9.9
+      ],
+      [
+       25.9,
+       9.9
+      ],
+      [
+       25.9,
+       0.1
+      ],
+      [
+       10.1,
+       0.1
+      ],
+      [
+       10.1,
+       5.5
+      ],
+      [
+       10.0,
+       5.5
+      ],
+      [
+       10.0,
+       6.5
+      ],
+      [
+       10.1,
+       6.5
+      ],
+      [
+       10.1,
+       9.9
+      ]
+     ],
+     "tag": "other",
+     "access": "public",
+     "capacity": 0,
+     "sourceUse": {
+      "kind": "outdoor",
+      "label": "Outdoor walking area",
+      "evidence": "Revit room name: Pocket Park; public walking permitted, but no seating count or independent destination demand inferred.",
+      "outdoorUse": "open-space"
+     }
+    },
+    {
+     "id": "l2-store",
+     "level": "lv-2:ph",
+     "label": "201 · Storage",
+     "polygon": [
+      [
+       0.1,
+       0.1
+      ],
+      [
+       9.9,
+       0.1
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       0.1,
+       7.9
+      ]
+     ],
+     "tag": "storage",
+     "sourceUse": {
+      "kind": "storage",
+      "label": "Storage",
+      "evidence": "Revit room name: Storage"
+     }
+    }
+   ],
+   "doors": [
+    {
+     "id": "d-cafe-park",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-b",
+     "segment": [
+      [
+       10.0,
+       5.5
+      ],
+      [
+       10.0,
+       6.5
+      ]
+     ],
+     "rooms": [
+      "g-cafe",
+      "g-park"
+     ]
+    },
+    {
+     "id": "d-cafe-street",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-a",
+     "segment": [
+      [
+       0.1,
+       3.0
+      ],
+      [
+       0.1,
+       4.0
+      ]
+     ],
+     "rooms": [
+      "g-cafe",
+      "outside"
+     ]
+    },
+    {
+     "id": "d-park-dining",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-a",
+     "segment": [
+      [
+       14.5,
+       10.0
+      ],
+      [
+       15.5,
+       10.0
+      ]
+     ],
+     "rooms": [
+      "g-park",
+      "g-dining"
+     ]
+    }
+   ],
+   "targets": [
+    {
+     "id": "revit-approach-counter-1",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      3.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    },
+    {
+     "id": "revit-approach-counter-2",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      5.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    }
+   ],
+   "obstacles": [
+    {
+     "id": "revit-raised-surface-slab-dining-lv-g-0",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       14.5,
+       10.1
+      ],
+      [
+       10.16666667,
+       10.1
+      ],
+      [
+       10.1,
+       10.1
+      ],
+      [
+       10.1,
+       15.9
+      ],
+      [
+       19.83333333,
+       15.9
+      ],
+      [
+       19.9,
+       15.9
+      ],
+      [
+       19.9,
+       10.1
+      ],
+      [
+       15.5,
+       10.1
+      ],
+      [
+       15.5,
+       10.0
+      ],
+      [
+       14.5,
+       10.0
+      ]
+     ],
+     "height_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Native raised surface; walking underneath unsupported"
+    },
+    {
+     "id": "chair-a1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       11.75,
+       11.25
+      ],
+      [
+       11.75,
+       11.75
+      ],
+      [
+       12.25,
+       11.75
+      ],
+      [
+       12.25,
+       11.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-a2",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       14.75,
+       11.25
+      ],
+      [
+       14.75,
+       11.75
+      ],
+      [
+       15.25,
+       11.75
+      ],
+      [
+       15.25,
+       11.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-a3",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       17.75,
+       11.25
+      ],
+      [
+       17.75,
+       11.75
+      ],
+      [
+       18.25,
+       11.75
+      ],
+      [
+       18.25,
+       11.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-b1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       11.75,
+       14.25
+      ],
+      [
+       11.75,
+       14.75
+      ],
+      [
+       12.25,
+       14.75
+      ],
+      [
+       12.25,
+       14.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-b2",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       14.75,
+       14.25
+      ],
+      [
+       14.75,
+       14.75
+      ],
+      [
+       15.25,
+       14.75
+      ],
+      [
+       15.25,
+       14.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "chair-b3",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       17.75,
+       14.25
+      ],
+      [
+       17.75,
+       14.75
+      ],
+      [
+       18.25,
+       14.75
+      ],
+      [
+       18.25,
+       14.25
+      ]
+     ],
+     "height_m": 1.41,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Chair-Breuer · Chair-Breuer",
+     "category": "OST_Furniture"
+    },
+    {
+     "id": "counter-1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       8.5,
+       3.0
+      ],
+      [
+       8.5,
+       4.0
+      ],
+      [
+       9.5,
+       4.0
+      ],
+      [
+       9.5,
+       3.0
+      ]
+     ],
+     "height_m": 1.0,
+     "bottom_m": 0,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Counter · Coffee Counter",
+     "category": "OST_Casework"
+    },
+    {
+     "id": "counter-2",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       8.5,
+       5.0
+      ],
+      [
+       8.5,
+       6.0
+      ],
+      [
+       9.5,
+       6.0
+      ],
+      [
+       9.5,
+       5.0
+      ]
+     ],
+     "height_m": 1.0,
+     "bottom_m": 0,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Counter · Coffee Counter",
+     "category": "OST_Casework"
+    },
+    {
+     "id": "table-1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       16.4,
+       12.6
+      ],
+      [
+       16.4,
+       13.4
+      ],
+      [
+       17.4,
+       13.4
+      ],
+      [
+       17.4,
+       12.6
+      ]
+     ],
+     "height_m": 1.36,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Table-with chairs · Table-with chairs",
+     "category": "OST_Furniture"
+    }
+   ],
+   "entrances": [
+    {
+     "id": "revit-street-d-cafe-street",
+     "level": "lv-g:ph",
+     "door": "d-cafe-street",
+     "kind": "street",
+     "arrival_share": 1.0
+    }
+   ],
+   "zones": [],
+   "service_points": [],
+   "vertical_links": [],
+   "native_source": {
+    "application": "Revit",
+    "documentId": "doc-rd",
+    "phaseId": "ph",
+    "buildingAssembly": {
+     "id": "building:ph",
+     "levelIds": [
+      "lv-g",
+      "lv-2"
+     ],
+     "phaseId": "ph"
+    },
+    "excludedLevels": [],
+    "sourceLevelKinds": [
+     {
+      "id": "lv-g:ph",
+      "kind": "ground"
+     },
+     {
+      "id": "lv-2:ph",
+      "kind": "typical"
+     }
+    ],
+    "levelProvenance": [
+     {
+      "application": "Revit",
+      "documentId": "doc-rd",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "selectedRoomIds": null,
+      "doorProvenance": [
+       {
+        "id": "d-cafe-park",
+        "cutout": [
+         [
+          10,
+          5.5,
+          0
+         ],
+         [
+          10,
+          6.5,
+          0
+         ],
+         [
+          10,
+          6.5,
+          2.1
+         ],
+         [
+          10,
+          5.5,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "finishFaceGapM": 0.20000000000001705,
+        "widthSource": "DOOR_WIDTH parameter"
+       },
+       {
+        "id": "d-cafe-street",
+        "cutout": [
+         [
+          0,
+          3.0,
+          0
+         ],
+         [
+          0,
+          4.0,
+          0
+         ],
+         [
+          0,
+          4.0,
+          2.1
+         ],
+         [
+          0,
+          3.0,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "hostFunction": "Exterior",
+        "apertureSource": "Native wall cutout",
+        "widthSource": "DOOR_WIDTH parameter"
+       },
+       {
+        "id": "d-park-dining",
+        "cutout": [
+         [
+          14.5,
+          10,
+          0
+         ],
+         [
+          15.5,
+          10,
+          0
+         ],
+         [
+          15.5,
+          10,
+          2.1
+         ],
+         [
+          14.5,
+          10,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "finishFaceGapM": 0.1999999999999318,
+        "widthSource": "DOOR_WIDTH parameter"
+       }
+      ],
+      "derivedEnclosures": [],
+      "serviceFixtures": [],
+      "unreadableStructuralBounds": [],
+      "furnishingLocations": [
+       {
+        "id": "chair-a1",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         12,
+         11.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         1
+        ]
+       },
+       {
+        "id": "chair-a2",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         15,
+         11.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         1
+        ]
+       },
+       {
+        "id": "chair-a3",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         18,
+         11.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         1
+        ]
+       },
+       {
+        "id": "chair-b1",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         12,
+         14.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         -1
+        ]
+       },
+       {
+        "id": "chair-b2",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         15,
+         14.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         -1
+        ]
+       },
+       {
+        "id": "chair-b3",
+        "category": "OST_Furniture",
+        "family": "Chair-Breuer",
+        "name": "Chair-Breuer",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         18,
+         14.5
+        ],
+        "zM": 0.61,
+        "facing": [
+         0,
+         -1
+        ]
+       },
+       {
+        "id": "table-1",
+        "category": "OST_Furniture",
+        "family": "Table-with chairs",
+        "name": "Table-with chairs",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         16.9,
+         13
+        ],
+        "zM": 0.61,
+        "facing": [
+         1,
+         0
+        ]
+       },
+       {
+        "id": "counter-1",
+        "category": "OST_Casework",
+        "family": "Counter",
+        "name": "Coffee Counter",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         9,
+         3.5
+        ],
+        "zM": 0,
+        "facing": [
+         -1,
+         0
+        ]
+       },
+       {
+        "id": "counter-2",
+        "category": "OST_Casework",
+        "family": "Counter",
+        "name": "Coffee Counter",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         9,
+         5.5
+        ],
+        "zM": 0,
+        "facing": [
+         -1,
+         0
+        ]
+       }
+      ],
+      "walkingSurfaceAudit": [
+       {
+        "roomId": "g-cafe",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         5,
+         4
+        ],
+        "topElevations_m": [
+         0.0
+        ],
+        "sourceObjectIds": [
+         "floor-g"
+        ],
+        "status": "supported",
+        "message": "Actual top at the native room point matches its level datum."
+       },
+       {
+        "roomId": "g-dining",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         15,
+         13
+        ],
+        "topElevations_m": [
+         0.61
+        ],
+        "sourceObjectIds": [
+         "slab-dining"
+        ],
+        "status": "unverified",
+        "message": "Room ownership does not establish a walking floor at this elevation; actual top at the room point is 0.6100 m versus native level 0.0000 m."
+       },
+       {
+        "roomId": "g-park",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         18,
+         5
+        ],
+        "topElevations_m": [
+         0.0
+        ],
+        "sourceObjectIds": [
+         "floor-g"
+        ],
+        "status": "supported",
+        "message": "Actual top at the native room point matches its level datum."
+       }
+      ],
+      "raisedSurfaceProvenance": [
+       {
+        "nativeId": "slab-dining",
+        "level": "lv-g:ph",
+        "topElevation_m": 0.61,
+        "obstacleIds": [
+         "revit-raised-surface-slab-dining-lv-g-0"
+        ],
+        "evidence": "Actual horizontal top triangles above the walking datum, less than 1.5 m overhead clearance. Their projected footprint blocks walking underneath; no new elevated route inferred."
+       }
+      ],
+      "furnishingProvenance": [
+       {
+        "id": "chair-a1",
+        "nativeId": "chair-a1",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         12,
+         11.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 90.0,
+        "obstacleIds": [
+         "chair-a1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       },
+       {
+        "id": "chair-a2",
+        "nativeId": "chair-a2",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         15,
+         11.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 90.0,
+        "obstacleIds": [
+         "chair-a2"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       },
+       {
+        "id": "chair-a3",
+        "nativeId": "chair-a3",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         18,
+         11.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 90.0,
+        "obstacleIds": [
+         "chair-a3"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       },
+       {
+        "id": "chair-b1",
+        "nativeId": "chair-b1",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         12,
+         14.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": -90.0,
+        "obstacleIds": [
+         "chair-b1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       },
+       {
+        "id": "chair-b2",
+        "nativeId": "chair-b2",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         15,
+         14.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": -90.0,
+        "obstacleIds": [
+         "chair-b2"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       },
+       {
+        "id": "chair-b3",
+        "nativeId": "chair-b3",
+        "name": "Chair-Breuer",
+        "family": "Chair-Breuer",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         18,
+         14.5
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": -90.0,
+        "obstacleIds": [
+         "chair-b3"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       },
+       {
+        "id": "counter-1",
+        "nativeId": "counter-1",
+        "name": "Coffee Counter",
+        "family": "Counter",
+        "category": "OST_Casework",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         9,
+         3.5
+        ],
+        "sourceZ_m": 0,
+        "heading_deg": 180.0,
+        "obstacleIds": [
+         "counter-1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-counter-1",
+        "approachPoint": [
+         8.15,
+         3.5
+        ],
+        "targetType": "counter"
+       },
+       {
+        "id": "counter-2",
+        "nativeId": "counter-2",
+        "name": "Coffee Counter",
+        "family": "Counter",
+        "category": "OST_Casework",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         9,
+         5.5
+        ],
+        "sourceZ_m": 0,
+        "heading_deg": 180.0,
+        "obstacleIds": [
+         "counter-2"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-counter-2",
+        "approachPoint": [
+         8.15,
+         5.5
+        ],
+        "targetType": "counter"
+       },
+       {
+        "id": "table-1",
+        "nativeId": "table-1",
+        "name": "Table-with chairs",
+        "family": "Table-with chairs",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         16.9,
+         13
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 0.0,
+        "obstacleIds": [
+         "table-1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       }
+      ]
+     },
+     {
+      "application": "Revit",
+      "documentId": "doc-rd",
+      "levelId": "lv-2",
+      "phaseId": "ph",
+      "selectedRoomIds": null,
+      "doorProvenance": [],
+      "derivedEnclosures": [],
+      "serviceFixtures": [],
+      "unreadableStructuralBounds": [],
+      "furnishingLocations": [],
+      "walkingSurfaceAudit": [],
+      "raisedSurfaceProvenance": [],
+      "furnishingProvenance": []
+     }
+    ],
+    "groundGeometry": [
+     {
+      "id": "floor-g",
+      "category": "OST_Floors",
+      "phaseId": "ph",
+      "surfaces": [
+       {
+        "triangles": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           26,
+           0,
+           0
+          ],
+          [
+           26,
+           10,
+           0
+          ]
+         ],
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           26,
+           10,
+           0
+          ],
+          [
+           0,
+           10,
+           0
+          ]
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "slab-dining",
+      "category": "OST_Floors",
+      "phaseId": "ph",
+      "surfaces": [
+       {
+        "triangles": [
+         [
+          [
+           10,
+           10,
+           0.61
+          ],
+          [
+           20,
+           10,
+           0.61
+          ],
+          [
+           20,
+           16,
+           0.61
+          ]
+         ],
+         [
+          [
+           10,
+           10,
+           0.61
+          ],
+          [
+           20,
+           16,
+           0.61
+          ],
+          [
+           10,
+           16,
+           0.61
+          ]
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "furnishingLocations": [
+     {
+      "id": "chair-a1",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       12,
+       11.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "chair-a2",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       15,
+       11.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "chair-a3",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       18,
+       11.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       1
+      ]
+     },
+     {
+      "id": "chair-b1",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       12,
+       14.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       -1
+      ]
+     },
+     {
+      "id": "chair-b2",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       15,
+       14.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       -1
+      ]
+     },
+     {
+      "id": "chair-b3",
+      "category": "OST_Furniture",
+      "family": "Chair-Breuer",
+      "name": "Chair-Breuer",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       18,
+       14.5
+      ],
+      "zM": 0.61,
+      "facing": [
+       0,
+       -1
+      ]
+     },
+     {
+      "id": "table-1",
+      "category": "OST_Furniture",
+      "family": "Table-with chairs",
+      "name": "Table-with chairs",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       16.9,
+       13
+      ],
+      "zM": 0.61,
+      "facing": [
+       1,
+       0
+      ]
+     },
+     {
+      "id": "counter-1",
+      "category": "OST_Casework",
+      "family": "Counter",
+      "name": "Coffee Counter",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       9,
+       3.5
+      ],
+      "zM": 0,
+      "facing": [
+       -1,
+       0
+      ]
+     },
+     {
+      "id": "counter-2",
+      "category": "OST_Casework",
+      "family": "Counter",
+      "name": "Coffee Counter",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       9,
+       5.5
+      ],
+      "zM": 0,
+      "facing": [
+       -1,
+       0
+      ]
+     }
+    ],
+    "arrivalProvenance": [
+     {
+      "id": "revit-street-d-cafe-street",
+      "type": "street",
+      "sourceObjectIds": [
+       "d-cafe-street"
+      ],
+      "locationEvidence": "Explicit grade level and verified exterior-host door.",
+      "assumptions": [
+       "Multiple exterior entries receive equal initial arrival shares; review access policy."
+      ]
+     }
+    ],
+    "fixtureProvenance": [],
+    "doorProvenance": [
+     {
+      "id": "d-cafe-park",
+      "cutout": [
+       [
+        10,
+        5.5,
+        0
+       ],
+       [
+        10,
+        6.5,
+        0
+       ],
+       [
+        10,
+        6.5,
+        2.1
+       ],
+       [
+        10,
+        5.5,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "finishFaceGapM": 0.20000000000001705,
+      "widthSource": "DOOR_WIDTH parameter"
+     },
+     {
+      "id": "d-cafe-street",
+      "cutout": [
+       [
+        0,
+        3.0,
+        0
+       ],
+       [
+        0,
+        4.0,
+        0
+       ],
+       [
+        0,
+        4.0,
+        2.1
+       ],
+       [
+        0,
+        3.0,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "hostFunction": "Exterior",
+      "apertureSource": "Native wall cutout",
+      "widthSource": "DOOR_WIDTH parameter"
+     },
+     {
+      "id": "d-park-dining",
+      "cutout": [
+       [
+        14.5,
+        10,
+        0
+       ],
+       [
+        15.5,
+        10,
+        0
+       ],
+       [
+        15.5,
+        10,
+        2.1
+       ],
+       [
+        14.5,
+        10,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "finishFaceGapM": 0.1999999999999318,
+      "widthSource": "DOOR_WIDTH parameter"
+     }
+    ],
+    "derivedEnclosures": [],
+    "serviceFixtures": [],
+    "furnishingProvenance": [
+     {
+      "id": "chair-a1",
+      "nativeId": "chair-a1",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       12,
+       11.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 90.0,
+      "obstacleIds": [
+       "chair-a1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     },
+     {
+      "id": "chair-a2",
+      "nativeId": "chair-a2",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       15,
+       11.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 90.0,
+      "obstacleIds": [
+       "chair-a2"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     },
+     {
+      "id": "chair-a3",
+      "nativeId": "chair-a3",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       18,
+       11.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 90.0,
+      "obstacleIds": [
+       "chair-a3"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     },
+     {
+      "id": "chair-b1",
+      "nativeId": "chair-b1",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       12,
+       14.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": -90.0,
+      "obstacleIds": [
+       "chair-b1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     },
+     {
+      "id": "chair-b2",
+      "nativeId": "chair-b2",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       15,
+       14.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": -90.0,
+      "obstacleIds": [
+       "chair-b2"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     },
+     {
+      "id": "chair-b3",
+      "nativeId": "chair-b3",
+      "name": "Chair-Breuer",
+      "family": "Chair-Breuer",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       18,
+       14.5
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": -90.0,
+      "obstacleIds": [
+       "chair-b3"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     },
+     {
+      "id": "counter-1",
+      "nativeId": "counter-1",
+      "name": "Coffee Counter",
+      "family": "Counter",
+      "category": "OST_Casework",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       9,
+       3.5
+      ],
+      "sourceZ_m": 0,
+      "heading_deg": 180.0,
+      "obstacleIds": [
+       "counter-1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-counter-1",
+      "approachPoint": [
+       8.15,
+       3.5
+      ],
+      "targetType": "counter"
+     },
+     {
+      "id": "counter-2",
+      "nativeId": "counter-2",
+      "name": "Coffee Counter",
+      "family": "Counter",
+      "category": "OST_Casework",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       9,
+       5.5
+      ],
+      "sourceZ_m": 0,
+      "heading_deg": 180.0,
+      "obstacleIds": [
+       "counter-2"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-counter-2",
+      "approachPoint": [
+       8.15,
+       5.5
+      ],
+      "targetType": "counter"
+     },
+     {
+      "id": "table-1",
+      "nativeId": "table-1",
+      "name": "Table-with chairs",
+      "family": "Table-with chairs",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       16.9,
+       13
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 0.0,
+      "obstacleIds": [
+       "table-1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     }
+    ],
+    "walkingSurfaceAudit": [
+     {
+      "roomId": "g-cafe",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       5,
+       4
+      ],
+      "topElevations_m": [
+       0.0
+      ],
+      "sourceObjectIds": [
+       "floor-g"
+      ],
+      "status": "supported",
+      "message": "Actual top at the native room point matches its level datum."
+     },
+     {
+      "roomId": "g-dining",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       15,
+       13
+      ],
+      "topElevations_m": [
+       0.61
+      ],
+      "sourceObjectIds": [
+       "slab-dining"
+      ],
+      "status": "unverified",
+      "message": "Room ownership does not establish a walking floor at this elevation; actual top at the room point is 0.6100 m versus native level 0.0000 m."
+     },
+     {
+      "roomId": "g-park",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       18,
+       5
+      ],
+      "topElevations_m": [
+       0.0
+      ],
+      "sourceObjectIds": [
+       "floor-g"
+      ],
+      "status": "supported",
+      "message": "Actual top at the native room point matches its level datum."
+     }
+    ],
+    "raisedSurfaceProvenance": [
+     {
+      "nativeId": "slab-dining",
+      "level": "lv-g:ph",
+      "topElevation_m": 0.61,
+      "obstacleIds": [
+       "revit-raised-surface-slab-dining-lv-g-0"
+      ],
+      "evidence": "Actual horizontal top triangles above the walking datum, less than 1.5 m overhead clearance. Their projected footprint blocks walking underneath; no new elevated route inferred."
+     }
+    ]
+   }
+  },
+  "draft_v2": {
+   "schema_version": "1.0",
+   "id": "revit-building:ph",
+   "name": "Raised dining fixture.rvt · Whole building",
+   "units": "m",
+   "frame": "rhino-world-xy-zup",
+   "epsilon_m": 0.01,
+   "levels": [
+    {
+     "id": "lv-g:ph",
+     "name": "G · New Construction",
+     "elevation_m": 0.0,
+     "kind": "ground",
+     "floor_to_floor_m": 4.0,
+     "grade": true
+    },
+    {
+     "id": "lv-2:ph",
+     "name": "Level 2 · New Construction",
+     "elevation_m": 4.0,
+     "kind": "typical",
+     "floor_to_floor_m": 4.0
+    }
+   ],
+   "rooms": [
+    {
+     "id": "g-cafe",
+     "level": "lv-g:ph",
+     "label": "101 · Cafe",
+     "polygon": [
+      [
+       9.9,
+       0.1
+      ],
+      [
+       0.1,
+       0.1
+      ],
+      [
+       0.1,
+       7.9
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       9.9,
+       6.5
+      ],
+      [
+       10.0,
+       6.5
+      ],
+      [
+       10.0,
+       5.5
+      ],
+      [
+       9.9,
+       5.5
+      ]
+     ],
+     "tag": "cafe-kitchen",
+     "access": "public",
+     "sourceUse": {
+      "kind": "public-cafe",
+      "label": "Public café",
+      "evidence": "Revit room name: Cafe; public café visit study, distinct from kitchen service."
+     }
+    },
+    {
+     "id": "g-dining",
+     "level": "lv-g:ph",
+     "label": "103 · Outdoor Covered Dining",
+     "polygon": [
+      [
+       10.1,
+       10.1
+      ],
+      [
+       10.1,
+       15.9
+      ],
+      [
+       19.9,
+       15.9
+      ],
+      [
+       19.9,
+       10.1
+      ],
+      [
+       15.5,
+       10.1
+      ],
+      [
+       15.5,
+       10.0
+      ],
+      [
+       14.5,
+       10.0
+      ],
+      [
+       14.5,
+       10.1
+      ]
+     ],
+     "tag": "other",
+     "access": "public",
+     "capacity": 0,
+     "sourceUse": {
+      "kind": "outdoor",
+      "label": "Outdoor walking area",
+      "evidence": "Revit room name: Outdoor Covered Dining; public walking permitted, but no seating count or independent destination demand inferred.",
+      "outdoorUse": "dining"
+     }
+    },
+    {
+     "id": "g-park",
+     "level": "lv-g:ph",
+     "label": "104 · Pocket Park",
+     "polygon": [
+      [
+       14.5,
+       9.9
+      ],
+      [
+       14.5,
+       10.0
+      ],
+      [
+       15.5,
+       10.0
+      ],
+      [
+       15.5,
+       9.9
+      ],
+      [
+       25.9,
+       9.9
+      ],
+      [
+       25.9,
+       0.1
+      ],
+      [
+       10.1,
+       0.1
+      ],
+      [
+       10.1,
+       5.5
+      ],
+      [
+       10.0,
+       5.5
+      ],
+      [
+       10.0,
+       6.5
+      ],
+      [
+       10.1,
+       6.5
+      ],
+      [
+       10.1,
+       9.9
+      ]
+     ],
+     "tag": "other",
+     "access": "public",
+     "capacity": 0,
+     "sourceUse": {
+      "kind": "outdoor",
+      "label": "Outdoor walking area",
+      "evidence": "Revit room name: Pocket Park; public walking permitted, but no seating count or independent destination demand inferred.",
+      "outdoorUse": "open-space"
+     }
+    },
+    {
+     "id": "l2-store",
+     "level": "lv-2:ph",
+     "label": "201 · Storage",
+     "polygon": [
+      [
+       0.1,
+       0.1
+      ],
+      [
+       9.9,
+       0.1
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       0.1,
+       7.9
+      ]
+     ],
+     "tag": "storage",
+     "sourceUse": {
+      "kind": "storage",
+      "label": "Storage",
+      "evidence": "Revit room name: Storage"
+     }
+    }
+   ],
+   "doors": [
+    {
+     "id": "d-cafe-park",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-b",
+     "segment": [
+      [
+       10.0,
+       5.5
+      ],
+      [
+       10.0,
+       6.5
+      ]
+     ],
+     "rooms": [
+      "g-cafe",
+      "g-park"
+     ]
+    },
+    {
+     "id": "d-cafe-street",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-a",
+     "segment": [
+      [
+       0.1,
+       3.0
+      ],
+      [
+       0.1,
+       4.0
+      ]
+     ],
+     "rooms": [
+      "g-cafe",
+      "outside"
+     ]
+    },
+    {
+     "id": "d-park-dining",
+     "level": "lv-g:ph",
+     "kind": "door",
+     "swing": "into-a",
+     "segment": [
+      [
+       14.5,
+       10.0
+      ],
+      [
+       15.5,
+       10.0
+      ]
+     ],
+     "rooms": [
+      "g-park",
+      "g-dining"
+     ]
+    }
+   ],
+   "targets": [
+    {
+     "id": "revit-approach-counter-1",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      3.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    },
+    {
+     "id": "revit-approach-counter-2",
+     "level": "lv-g:ph",
+     "point": [
+      8.15,
+      5.5
+     ],
+     "room": "g-cafe",
+     "type": "counter",
+     "assignment": "shared",
+     "heading_deg": 0.0
+    }
+   ],
+   "obstacles": [
+    {
+     "id": "counter-1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       8.5,
+       3.0
+      ],
+      [
+       8.5,
+       4.0
+      ],
+      [
+       9.5,
+       4.0
+      ],
+      [
+       9.5,
+       3.0
+      ]
+     ],
+     "height_m": 1.0,
+     "bottom_m": 0,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Counter · Coffee Counter",
+     "category": "OST_Casework"
+    },
+    {
+     "id": "counter-2",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       8.5,
+       5.0
+      ],
+      [
+       8.5,
+       6.0
+      ],
+      [
+       9.5,
+       6.0
+      ],
+      [
+       9.5,
+       5.0
+      ]
+     ],
+     "height_m": 1.0,
+     "bottom_m": 0,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Counter · Coffee Counter",
+     "category": "OST_Casework"
+    },
+    {
+     "id": "table-1",
+     "level": "lv-g:ph",
+     "polygon": [
+      [
+       16.4,
+       12.6
+      ],
+      [
+       16.4,
+       13.4
+      ],
+      [
+       17.4,
+       13.4
+      ],
+      [
+       17.4,
+       12.6
+      ]
+     ],
+     "height_m": 1.36,
+     "bottom_m": 0.61,
+     "walk": "blocks",
+     "use": "none",
+     "name": "Table-with chairs · Table-with chairs",
+     "category": "OST_Furniture"
+    }
+   ],
+   "entrances": [
+    {
+     "id": "revit-street-d-cafe-street",
+     "level": "lv-g:ph",
+     "door": "d-cafe-street",
+     "kind": "street",
+     "arrival_share": 1.0
+    }
+   ],
+   "zones": [],
+   "service_points": [],
+   "vertical_links": [],
+   "native_source": {
+    "application": "Revit",
+    "documentId": "doc-rd",
+    "phaseId": "ph",
+    "buildingAssembly": {
+     "id": "building:ph",
+     "levelIds": [
+      "lv-g",
+      "lv-2"
+     ],
+     "phaseId": "ph"
+    },
+    "excludedLevels": [],
+    "sourceLevelKinds": [
+     {
+      "id": "lv-g:ph",
+      "kind": "ground"
+     },
+     {
+      "id": "lv-2:ph",
+      "kind": "typical"
+     }
+    ],
+    "levelProvenance": [
+     {
+      "application": "Revit",
+      "documentId": "doc-rd",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "selectedRoomIds": null,
+      "doorProvenance": [
+       {
+        "id": "d-cafe-park",
+        "cutout": [
+         [
+          10,
+          5.5,
+          0
+         ],
+         [
+          10,
+          6.5,
+          0
+         ],
+         [
+          10,
+          6.5,
+          2.1
+         ],
+         [
+          10,
+          5.5,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "finishFaceGapM": 0.20000000000001705,
+        "widthSource": "DOOR_WIDTH parameter"
+       },
+       {
+        "id": "d-cafe-street",
+        "cutout": [
+         [
+          0,
+          3.0,
+          0
+         ],
+         [
+          0,
+          4.0,
+          0
+         ],
+         [
+          0,
+          4.0,
+          2.1
+         ],
+         [
+          0,
+          3.0,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "hostFunction": "Exterior",
+        "apertureSource": "Native wall cutout",
+        "widthSource": "DOOR_WIDTH parameter"
+       },
+       {
+        "id": "d-park-dining",
+        "cutout": [
+         [
+          14.5,
+          10,
+          0
+         ],
+         [
+          15.5,
+          10,
+          0
+         ],
+         [
+          15.5,
+          10,
+          2.1
+         ],
+         [
+          14.5,
+          10,
+          2.1
+         ]
+        ],
+        "nominalWidthM": 1,
+        "hostWidthM": 0.2,
+        "finishFaceGapM": 0.1999999999999318,
+        "widthSource": "DOOR_WIDTH parameter"
+       }
+      ],
+      "derivedEnclosures": [],
+      "serviceFixtures": [],
+      "unreadableStructuralBounds": [],
+      "furnishingLocations": [
+       {
+        "id": "table-1",
+        "category": "OST_Furniture",
+        "family": "Table-with chairs",
+        "name": "Table-with chairs",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         16.9,
+         13
+        ],
+        "zM": 0.61,
+        "facing": [
+         1,
+         0
+        ]
+       },
+       {
+        "id": "counter-1",
+        "category": "OST_Casework",
+        "family": "Counter",
+        "name": "Coffee Counter",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         9,
+         3.5
+        ],
+        "zM": 0,
+        "facing": [
+         -1,
+         0
+        ]
+       },
+       {
+        "id": "counter-2",
+        "category": "OST_Casework",
+        "family": "Counter",
+        "name": "Coffee Counter",
+        "levelId": "lv-g",
+        "phaseId": "ph",
+        "point": [
+         9,
+         5.5
+        ],
+        "zM": 0,
+        "facing": [
+         -1,
+         0
+        ]
+       }
+      ],
+      "walkingSurfaceAudit": [
+       {
+        "roomId": "g-cafe",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         5,
+         4
+        ],
+        "topElevations_m": [
+         0.0
+        ],
+        "sourceObjectIds": [
+         "floor-g"
+        ],
+        "status": "supported",
+        "message": "Actual top at the native room point matches its level datum."
+       },
+       {
+        "roomId": "g-dining",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         15,
+         13
+        ],
+        "topElevations_m": [
+         0.61
+        ],
+        "sourceObjectIds": [
+         "topo-dining"
+        ],
+        "status": "unverified",
+        "message": "Room ownership does not establish a walking floor at this elevation; actual top at the room point is 0.6100 m versus native level 0.0000 m."
+       },
+       {
+        "roomId": "g-park",
+        "level": "lv-g:ph",
+        "nativeLevelId": "lv-g",
+        "levelElevation_m": 0.0,
+        "sourcePoint": [
+         18,
+         5
+        ],
+        "topElevations_m": [
+         0.0
+        ],
+        "sourceObjectIds": [
+         "floor-g"
+        ],
+        "status": "supported",
+        "message": "Actual top at the native room point matches its level datum."
+       }
+      ],
+      "raisedSurfaceProvenance": [],
+      "furnishingProvenance": [
+       {
+        "id": "counter-1",
+        "nativeId": "counter-1",
+        "name": "Coffee Counter",
+        "family": "Counter",
+        "category": "OST_Casework",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         9,
+         3.5
+        ],
+        "sourceZ_m": 0,
+        "heading_deg": 180.0,
+        "obstacleIds": [
+         "counter-1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-counter-1",
+        "approachPoint": [
+         8.15,
+         3.5
+        ],
+        "targetType": "counter"
+       },
+       {
+        "id": "counter-2",
+        "nativeId": "counter-2",
+        "name": "Coffee Counter",
+        "family": "Counter",
+        "category": "OST_Casework",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         9,
+         5.5
+        ],
+        "sourceZ_m": 0,
+        "heading_deg": 180.0,
+        "obstacleIds": [
+         "counter-2"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+        "targetId": "revit-approach-counter-2",
+        "approachPoint": [
+         8.15,
+         5.5
+        ],
+        "targetType": "counter"
+       },
+       {
+        "id": "table-1",
+        "nativeId": "table-1",
+        "name": "Table-with chairs",
+        "family": "Table-with chairs",
+        "category": "OST_Furniture",
+        "level": "lv-g:ph",
+        "sourceAnchor": [
+         16.9,
+         13
+        ],
+        "sourceZ_m": 0.61,
+        "heading_deg": 0.0,
+        "obstacleIds": [
+         "table-1"
+        ],
+        "geometrySource": "Native instance solid triangles",
+        "requiresReview": true,
+        "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+       }
+      ]
+     },
+     {
+      "application": "Revit",
+      "documentId": "doc-rd",
+      "levelId": "lv-2",
+      "phaseId": "ph",
+      "selectedRoomIds": null,
+      "doorProvenance": [],
+      "derivedEnclosures": [],
+      "serviceFixtures": [],
+      "unreadableStructuralBounds": [],
+      "furnishingLocations": [],
+      "walkingSurfaceAudit": [],
+      "raisedSurfaceProvenance": [],
+      "furnishingProvenance": []
+     }
+    ],
+    "groundGeometry": [
+     {
+      "id": "floor-g",
+      "category": "OST_Floors",
+      "phaseId": "ph",
+      "surfaces": [
+       {
+        "triangles": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           26,
+           0,
+           0
+          ],
+          [
+           26,
+           10,
+           0
+          ]
+         ],
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           26,
+           10,
+           0
+          ],
+          [
+           0,
+           10,
+           0
+          ]
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "topo-dining",
+      "category": "OST_Toposolid",
+      "phaseId": "ph",
+      "surfaces": [
+       {
+        "triangles": [
+         [
+          [
+           10,
+           10,
+           0.61
+          ],
+          [
+           20,
+           10,
+           0.6
+          ],
+          [
+           20,
+           16,
+           0.61
+          ]
+         ],
+         [
+          [
+           10,
+           10,
+           0.61
+          ],
+          [
+           20,
+           16,
+           0.61
+          ],
+          [
+           10,
+           16,
+           0.62
+          ]
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "furnishingLocations": [
+     {
+      "id": "table-1",
+      "category": "OST_Furniture",
+      "family": "Table-with chairs",
+      "name": "Table-with chairs",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       16.9,
+       13
+      ],
+      "zM": 0.61,
+      "facing": [
+       1,
+       0
+      ]
+     },
+     {
+      "id": "counter-1",
+      "category": "OST_Casework",
+      "family": "Counter",
+      "name": "Coffee Counter",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       9,
+       3.5
+      ],
+      "zM": 0,
+      "facing": [
+       -1,
+       0
+      ]
+     },
+     {
+      "id": "counter-2",
+      "category": "OST_Casework",
+      "family": "Counter",
+      "name": "Coffee Counter",
+      "levelId": "lv-g",
+      "phaseId": "ph",
+      "point": [
+       9,
+       5.5
+      ],
+      "zM": 0,
+      "facing": [
+       -1,
+       0
+      ]
+     }
+    ],
+    "arrivalProvenance": [
+     {
+      "id": "revit-street-d-cafe-street",
+      "type": "street",
+      "sourceObjectIds": [
+       "d-cafe-street"
+      ],
+      "locationEvidence": "Explicit grade level and verified exterior-host door.",
+      "assumptions": [
+       "Multiple exterior entries receive equal initial arrival shares; review access policy."
+      ]
+     }
+    ],
+    "fixtureProvenance": [],
+    "doorProvenance": [
+     {
+      "id": "d-cafe-park",
+      "cutout": [
+       [
+        10,
+        5.5,
+        0
+       ],
+       [
+        10,
+        6.5,
+        0
+       ],
+       [
+        10,
+        6.5,
+        2.1
+       ],
+       [
+        10,
+        5.5,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "finishFaceGapM": 0.20000000000001705,
+      "widthSource": "DOOR_WIDTH parameter"
+     },
+     {
+      "id": "d-cafe-street",
+      "cutout": [
+       [
+        0,
+        3.0,
+        0
+       ],
+       [
+        0,
+        4.0,
+        0
+       ],
+       [
+        0,
+        4.0,
+        2.1
+       ],
+       [
+        0,
+        3.0,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "hostFunction": "Exterior",
+      "apertureSource": "Native wall cutout",
+      "widthSource": "DOOR_WIDTH parameter"
+     },
+     {
+      "id": "d-park-dining",
+      "cutout": [
+       [
+        14.5,
+        10,
+        0
+       ],
+       [
+        15.5,
+        10,
+        0
+       ],
+       [
+        15.5,
+        10,
+        2.1
+       ],
+       [
+        14.5,
+        10,
+        2.1
+       ]
+      ],
+      "nominalWidthM": 1,
+      "hostWidthM": 0.2,
+      "finishFaceGapM": 0.1999999999999318,
+      "widthSource": "DOOR_WIDTH parameter"
+     }
+    ],
+    "derivedEnclosures": [],
+    "serviceFixtures": [],
+    "furnishingProvenance": [
+     {
+      "id": "counter-1",
+      "nativeId": "counter-1",
+      "name": "Coffee Counter",
+      "family": "Counter",
+      "category": "OST_Casework",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       9,
+       3.5
+      ],
+      "sourceZ_m": 0,
+      "heading_deg": 180.0,
+      "obstacleIds": [
+       "counter-1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-counter-1",
+      "approachPoint": [
+       8.15,
+       3.5
+      ],
+      "targetType": "counter"
+     },
+     {
+      "id": "counter-2",
+      "nativeId": "counter-2",
+      "name": "Coffee Counter",
+      "family": "Counter",
+      "category": "OST_Casework",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       9,
+       5.5
+      ],
+      "sourceZ_m": 0,
+      "heading_deg": 180.0,
+      "obstacleIds": [
+       "counter-2"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose. Approach point is an editable inference 0.35 m beyond the actual silhouette on its native facing side (opposite side fallback), checked for 0.2 m floor/room/obstacle clearance; no seat capacity, service queue or operational forecast inferred.",
+      "targetId": "revit-approach-counter-2",
+      "approachPoint": [
+       8.15,
+       5.5
+      ],
+      "targetType": "counter"
+     },
+     {
+      "id": "table-1",
+      "nativeId": "table-1",
+      "name": "Table-with chairs",
+      "family": "Table-with chairs",
+      "category": "OST_Furniture",
+      "level": "lv-g:ph",
+      "sourceAnchor": [
+       16.9,
+       13
+      ],
+      "sourceZ_m": 0.61,
+      "heading_deg": 0.0,
+      "obstacleIds": [
+       "table-1"
+      ],
+      "geometrySource": "Native instance solid triangles",
+      "requiresReview": true,
+      "evidence": "Footprint is the XY union of actual native solid triangles (up to 1 mm simplification); height is measured from their vertices. Family origin is not a measured sitting pose."
+     }
+    ],
+    "walkingSurfaceAudit": [
+     {
+      "roomId": "g-cafe",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       5,
+       4
+      ],
+      "topElevations_m": [
+       0.0
+      ],
+      "sourceObjectIds": [
+       "floor-g"
+      ],
+      "status": "supported",
+      "message": "Actual top at the native room point matches its level datum."
+     },
+     {
+      "roomId": "g-dining",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       15,
+       13
+      ],
+      "topElevations_m": [
+       0.61
+      ],
+      "sourceObjectIds": [
+       "topo-dining"
+      ],
+      "status": "unverified",
+      "message": "Room ownership does not establish a walking floor at this elevation; actual top at the room point is 0.6100 m versus native level 0.0000 m."
+     },
+     {
+      "roomId": "g-park",
+      "level": "lv-g:ph",
+      "nativeLevelId": "lv-g",
+      "levelElevation_m": 0.0,
+      "sourcePoint": [
+       18,
+       5
+      ],
+      "topElevations_m": [
+       0.0
+      ],
+      "sourceObjectIds": [
+       "floor-g"
+      ],
+      "status": "supported",
+      "message": "Actual top at the native room point matches its level datum."
+     }
+    ],
+    "raisedSurfaceProvenance": []
+   }
+  },
+  "drafts_v_why": "v1 / v2 drafts: the pre-amendment building: output of the variant captures; amendment (e) gives them no dining target, so the amended output is the same (hand reasoning above)."
+ },
+ "document": {
+  "id": "doc-rd",
+  "name": "Raised dining fixture.rvt",
+  "unitSystem": "Metres (converted from Revit internal feet)"
+ },
+ "applicationVersion": 2026.5,
+ "persistentProjectId": "doc-rd",
+ "captureVersion": 7,
+ "levels": [
+  {
+   "id": "lv-g",
+   "name": "G",
+   "elevationM": 0.0,
+   "grade": true
+  },
+  {
+   "id": "lv-2",
+   "name": "Level 2",
+   "elevationM": 4.0
+  }
+ ],
+ "phases": [
+  {
+   "id": "ph",
+   "name": "New Construction"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "g-cafe",
+   "number": "101",
+   "name": "Cafe",
+   "phaseId": "ph",
+   "levelId": "lv-g",
+   "point": [
+    5,
+    4
+   ],
+   "areaM2": 76.44,
+   "loops": [
+    {
+     "points": [
+      [
+       0.1,
+       0.1
+      ],
+      [
+       9.9,
+       0.1
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       0.1,
+       7.9
+      ]
+     ],
+     "segments": [
+      {
+       "nativeId": "w-cafe-0",
+       "category": "OST_Walls",
+       "points": [
+        [
+         0.1,
+         0.1
+        ],
+        [
+         9.9,
+         0.1
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-cafe-1",
+       "category": "OST_Walls",
+       "points": [
+        [
+         9.9,
+         0.1
+        ],
+        [
+         9.9,
+         7.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-cafe-2",
+       "category": "OST_Walls",
+       "points": [
+        [
+         9.9,
+         7.9
+        ],
+        [
+         0.1,
+         7.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-cafe-3",
+       "category": "OST_Walls",
+       "points": [
+        [
+         0.1,
+         7.9
+        ],
+        [
+         0.1,
+         0.1
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g-park",
+   "number": "104",
+   "name": "Pocket Park",
+   "phaseId": "ph",
+   "levelId": "lv-g",
+   "point": [
+    18,
+    5
+   ],
+   "areaM2": 154.84,
+   "loops": [
+    {
+     "points": [
+      [
+       10.1,
+       0.1
+      ],
+      [
+       25.9,
+       0.1
+      ],
+      [
+       25.9,
+       9.9
+      ],
+      [
+       10.1,
+       9.9
+      ]
+     ],
+     "segments": [
+      {
+       "nativeId": "w-park-0",
+       "category": "OST_Walls",
+       "points": [
+        [
+         10.1,
+         0.1
+        ],
+        [
+         25.9,
+         0.1
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-park-1",
+       "category": "OST_Walls",
+       "points": [
+        [
+         25.9,
+         0.1
+        ],
+        [
+         25.9,
+         9.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-park-2",
+       "category": "OST_Walls",
+       "points": [
+        [
+         25.9,
+         9.9
+        ],
+        [
+         10.1,
+         9.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-park-3",
+       "category": "OST_Walls",
+       "points": [
+        [
+         10.1,
+         9.9
+        ],
+        [
+         10.1,
+         0.1
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g-dining",
+   "number": "103",
+   "name": "Outdoor Covered Dining",
+   "phaseId": "ph",
+   "levelId": "lv-g",
+   "point": [
+    15,
+    13
+   ],
+   "areaM2": 56.84,
+   "loops": [
+    {
+     "points": [
+      [
+       10.1,
+       10.1
+      ],
+      [
+       19.9,
+       10.1
+      ],
+      [
+       19.9,
+       15.9
+      ],
+      [
+       10.1,
+       15.9
+      ]
+     ],
+     "segments": [
+      {
+       "nativeId": "w-dining-0",
+       "category": "OST_Walls",
+       "points": [
+        [
+         10.1,
+         10.1
+        ],
+        [
+         19.9,
+         10.1
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-dining-1",
+       "category": "OST_Walls",
+       "points": [
+        [
+         19.9,
+         10.1
+        ],
+        [
+         19.9,
+         15.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-dining-2",
+       "category": "OST_Walls",
+       "points": [
+        [
+         19.9,
+         15.9
+        ],
+        [
+         10.1,
+         15.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-dining-3",
+       "category": "OST_Walls",
+       "points": [
+        [
+         10.1,
+         15.9
+        ],
+        [
+         10.1,
+         10.1
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "l2-store",
+   "number": "201",
+   "name": "Storage",
+   "phaseId": "ph",
+   "levelId": "lv-2",
+   "areaM2": 76.44,
+   "loops": [
+    {
+     "points": [
+      [
+       0.1,
+       0.1
+      ],
+      [
+       9.9,
+       0.1
+      ],
+      [
+       9.9,
+       7.9
+      ],
+      [
+       0.1,
+       7.9
+      ]
+     ],
+     "segments": [
+      {
+       "nativeId": "w-store-0",
+       "category": "OST_Walls",
+       "points": [
+        [
+         0.1,
+         0.1
+        ],
+        [
+         9.9,
+         0.1
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-store-1",
+       "category": "OST_Walls",
+       "points": [
+        [
+         9.9,
+         0.1
+        ],
+        [
+         9.9,
+         7.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-store-2",
+       "category": "OST_Walls",
+       "points": [
+        [
+         9.9,
+         7.9
+        ],
+        [
+         0.1,
+         7.9
+        ]
+       ]
+      },
+      {
+       "nativeId": "w-store-3",
+       "category": "OST_Walls",
+       "points": [
+        [
+         0.1,
+         7.9
+        ],
+        [
+         0.1,
+         0.1
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "d-cafe-street",
+   "levelId": "lv-g",
+   "point": [
+    0,
+    3.5
+   ],
+   "widthM": 1,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     0,
+     3.0,
+     0
+    ],
+    [
+     0,
+     4.0,
+     0
+    ],
+    [
+     0,
+     4.0,
+     2.1
+    ],
+    [
+     0,
+     3.0,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "g-cafe",
+     "to": null
+    }
+   ],
+   "hostFunction": "Exterior"
+  },
+  {
+   "id": "d-cafe-park",
+   "levelId": "lv-g",
+   "point": [
+    10,
+    6
+   ],
+   "widthM": 1,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    0,
+    1
+   ],
+   "cutout": [
+    [
+     10,
+     5.5,
+     0
+    ],
+    [
+     10,
+     6.5,
+     0
+    ],
+    [
+     10,
+     6.5,
+     2.1
+    ],
+    [
+     10,
+     5.5,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "g-cafe",
+     "to": "g-park"
+    }
+   ]
+  },
+  {
+   "id": "d-park-dining",
+   "levelId": "lv-g",
+   "point": [
+    15,
+    10
+   ],
+   "widthM": 1,
+   "hostWidthM": 0.2,
+   "hostCurveType": "Line",
+   "tangent": [
+    1,
+    0
+   ],
+   "cutout": [
+    [
+     14.5,
+     10,
+     0
+    ],
+    [
+     15.5,
+     10,
+     0
+    ],
+    [
+     15.5,
+     10,
+     2.1
+    ],
+    [
+     14.5,
+     10,
+     2.1
+    ]
+   ],
+   "relations": [
+    {
+     "phaseId": "ph",
+     "from": "g-park",
+     "to": "g-dining"
+    }
+   ]
+  }
+ ],
+ "furnishings": [
+  {
+   "id": "chair-a1",
+   "category": "OST_Furniture",
+   "family": "Chair-Breuer",
+   "name": "Chair-Breuer",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    12,
+    11.5
+   ],
+   "zM": 0.61,
+   "facing": [
+    0,
+    1
+   ],
+   "solidTriangles": [
+    [
+     [
+      11.75,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      11.75,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.75,
+      0.61
+     ],
+     [
+      11.75,
+      11.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      11.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      11.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      11.75,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.75,
+      0.61
+     ],
+     [
+      12.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      11.25,
+      0.61
+     ],
+     [
+      12.25,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      11.75,
+      0.61
+     ],
+     [
+      11.75,
+      11.75,
+      0.61
+     ],
+     [
+      11.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      11.75,
+      0.61
+     ],
+     [
+      11.75,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      11.75,
+      0.61
+     ],
+     [
+      11.75,
+      11.25,
+      0.61
+     ],
+     [
+      11.75,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      11.75,
+      0.61
+     ],
+     [
+      11.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      11.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "chair-a2",
+   "category": "OST_Furniture",
+   "family": "Chair-Breuer",
+   "name": "Chair-Breuer",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    15,
+    11.5
+   ],
+   "zM": 0.61,
+   "facing": [
+    0,
+    1
+   ],
+   "solidTriangles": [
+    [
+     [
+      14.75,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      14.75,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.75,
+      0.61
+     ],
+     [
+      14.75,
+      11.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      14.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      14.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      14.75,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.75,
+      0.61
+     ],
+     [
+      15.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      11.25,
+      0.61
+     ],
+     [
+      15.25,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      11.75,
+      0.61
+     ],
+     [
+      14.75,
+      11.75,
+      0.61
+     ],
+     [
+      14.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      11.75,
+      0.61
+     ],
+     [
+      14.75,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      11.75,
+      0.61
+     ],
+     [
+      14.75,
+      11.25,
+      0.61
+     ],
+     [
+      14.75,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      11.75,
+      0.61
+     ],
+     [
+      14.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      14.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "chair-a3",
+   "category": "OST_Furniture",
+   "family": "Chair-Breuer",
+   "name": "Chair-Breuer",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    18,
+    11.5
+   ],
+   "zM": 0.61,
+   "facing": [
+    0,
+    1
+   ],
+   "solidTriangles": [
+    [
+     [
+      17.75,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      17.75,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.75,
+      0.61
+     ],
+     [
+      17.75,
+      11.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      17.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      17.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      17.75,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.75,
+      0.61
+     ],
+     [
+      18.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      11.25,
+      0.61
+     ],
+     [
+      18.25,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      11.75,
+      0.61
+     ],
+     [
+      17.75,
+      11.75,
+      0.61
+     ],
+     [
+      17.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      11.75,
+      0.61
+     ],
+     [
+      17.75,
+      11.75,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      11.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      11.75,
+      0.61
+     ],
+     [
+      17.75,
+      11.25,
+      0.61
+     ],
+     [
+      17.75,
+      11.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      11.75,
+      0.61
+     ],
+     [
+      17.75,
+      11.25,
+      1.4100000000000001
+     ],
+     [
+      17.75,
+      11.75,
+      1.4100000000000001
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "chair-b1",
+   "category": "OST_Furniture",
+   "family": "Chair-Breuer",
+   "name": "Chair-Breuer",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    12,
+    14.5
+   ],
+   "zM": 0.61,
+   "facing": [
+    0,
+    -1
+   ],
+   "solidTriangles": [
+    [
+     [
+      11.75,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      11.75,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.75,
+      0.61
+     ],
+     [
+      11.75,
+      14.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      11.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      11.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      11.75,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.75,
+      0.61
+     ],
+     [
+      12.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      14.25,
+      0.61
+     ],
+     [
+      12.25,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      14.75,
+      0.61
+     ],
+     [
+      11.75,
+      14.75,
+      0.61
+     ],
+     [
+      11.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      12.25,
+      14.75,
+      0.61
+     ],
+     [
+      11.75,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      12.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      14.75,
+      0.61
+     ],
+     [
+      11.75,
+      14.25,
+      0.61
+     ],
+     [
+      11.75,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      11.75,
+      14.75,
+      0.61
+     ],
+     [
+      11.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      11.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "chair-b2",
+   "category": "OST_Furniture",
+   "family": "Chair-Breuer",
+   "name": "Chair-Breuer",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    15,
+    14.5
+   ],
+   "zM": 0.61,
+   "facing": [
+    0,
+    -1
+   ],
+   "solidTriangles": [
+    [
+     [
+      14.75,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      14.75,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.75,
+      0.61
+     ],
+     [
+      14.75,
+      14.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      14.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      14.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      14.75,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.75,
+      0.61
+     ],
+     [
+      15.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      14.25,
+      0.61
+     ],
+     [
+      15.25,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      14.75,
+      0.61
+     ],
+     [
+      14.75,
+      14.75,
+      0.61
+     ],
+     [
+      14.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      15.25,
+      14.75,
+      0.61
+     ],
+     [
+      14.75,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      15.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      14.75,
+      0.61
+     ],
+     [
+      14.75,
+      14.25,
+      0.61
+     ],
+     [
+      14.75,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      14.75,
+      14.75,
+      0.61
+     ],
+     [
+      14.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      14.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "chair-b3",
+   "category": "OST_Furniture",
+   "family": "Chair-Breuer",
+   "name": "Chair-Breuer",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    18,
+    14.5
+   ],
+   "zM": 0.61,
+   "facing": [
+    0,
+    -1
+   ],
+   "solidTriangles": [
+    [
+     [
+      17.75,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      17.75,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.75,
+      0.61
+     ],
+     [
+      17.75,
+      14.75,
+      0.61
+     ]
+    ],
+    [
+     [
+      17.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      17.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      17.75,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.75,
+      0.61
+     ],
+     [
+      18.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      14.25,
+      0.61
+     ],
+     [
+      18.25,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      14.75,
+      0.61
+     ],
+     [
+      17.75,
+      14.75,
+      0.61
+     ],
+     [
+      17.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      18.25,
+      14.75,
+      0.61
+     ],
+     [
+      17.75,
+      14.75,
+      1.4100000000000001
+     ],
+     [
+      18.25,
+      14.75,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      14.75,
+      0.61
+     ],
+     [
+      17.75,
+      14.25,
+      0.61
+     ],
+     [
+      17.75,
+      14.25,
+      1.4100000000000001
+     ]
+    ],
+    [
+     [
+      17.75,
+      14.75,
+      0.61
+     ],
+     [
+      17.75,
+      14.25,
+      1.4100000000000001
+     ],
+     [
+      17.75,
+      14.75,
+      1.4100000000000001
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "table-1",
+   "category": "OST_Furniture",
+   "family": "Table-with chairs",
+   "name": "Table-with chairs",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    16.9,
+    13
+   ],
+   "zM": 0.61,
+   "facing": [
+    1,
+    0
+   ],
+   "solidTriangles": [
+    [
+     [
+      16.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      13.4,
+      0.61
+     ]
+    ],
+    [
+     [
+      16.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      13.4,
+      0.61
+     ],
+     [
+      16.4,
+      13.4,
+      0.61
+     ]
+    ],
+    [
+     [
+      16.4,
+      12.6,
+      1.3599999999999999
+     ],
+     [
+      17.4,
+      12.6,
+      1.3599999999999999
+     ],
+     [
+      17.4,
+      13.4,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      16.4,
+      12.6,
+      1.3599999999999999
+     ],
+     [
+      17.4,
+      13.4,
+      1.3599999999999999
+     ],
+     [
+      16.4,
+      13.4,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      16.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      12.6,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      16.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      12.6,
+      1.3599999999999999
+     ],
+     [
+      16.4,
+      12.6,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      17.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      13.4,
+      0.61
+     ],
+     [
+      17.4,
+      13.4,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      17.4,
+      12.6,
+      0.61
+     ],
+     [
+      17.4,
+      13.4,
+      1.3599999999999999
+     ],
+     [
+      17.4,
+      12.6,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      17.4,
+      13.4,
+      0.61
+     ],
+     [
+      16.4,
+      13.4,
+      0.61
+     ],
+     [
+      16.4,
+      13.4,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      17.4,
+      13.4,
+      0.61
+     ],
+     [
+      16.4,
+      13.4,
+      1.3599999999999999
+     ],
+     [
+      17.4,
+      13.4,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      16.4,
+      13.4,
+      0.61
+     ],
+     [
+      16.4,
+      12.6,
+      0.61
+     ],
+     [
+      16.4,
+      12.6,
+      1.3599999999999999
+     ]
+    ],
+    [
+     [
+      16.4,
+      13.4,
+      0.61
+     ],
+     [
+      16.4,
+      12.6,
+      1.3599999999999999
+     ],
+     [
+      16.4,
+      13.4,
+      1.3599999999999999
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "counter-1",
+   "category": "OST_Casework",
+   "family": "Counter",
+   "name": "Coffee Counter",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    9,
+    3.5
+   ],
+   "zM": 0,
+   "facing": [
+    -1,
+    0
+   ],
+   "solidTriangles": [
+    [
+     [
+      8.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      4.0,
+      0
+     ]
+    ],
+    [
+     [
+      8.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      4.0,
+      0
+     ],
+     [
+      8.5,
+      4.0,
+      0
+     ]
+    ],
+    [
+     [
+      8.5,
+      3.0,
+      1.0
+     ],
+     [
+      9.5,
+      3.0,
+      1.0
+     ],
+     [
+      9.5,
+      4.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      3.0,
+      1.0
+     ],
+     [
+      9.5,
+      4.0,
+      1.0
+     ],
+     [
+      8.5,
+      4.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      3.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      3.0,
+      1.0
+     ],
+     [
+      8.5,
+      3.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      4.0,
+      0
+     ],
+     [
+      9.5,
+      4.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      3.0,
+      0
+     ],
+     [
+      9.5,
+      4.0,
+      1.0
+     ],
+     [
+      9.5,
+      3.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      4.0,
+      0
+     ],
+     [
+      8.5,
+      4.0,
+      0
+     ],
+     [
+      8.5,
+      4.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      4.0,
+      0
+     ],
+     [
+      8.5,
+      4.0,
+      1.0
+     ],
+     [
+      9.5,
+      4.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      4.0,
+      0
+     ],
+     [
+      8.5,
+      3.0,
+      0
+     ],
+     [
+      8.5,
+      3.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      4.0,
+      0
+     ],
+     [
+      8.5,
+      3.0,
+      1.0
+     ],
+     [
+      8.5,
+      4.0,
+      1.0
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "counter-2",
+   "category": "OST_Casework",
+   "family": "Counter",
+   "name": "Coffee Counter",
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "point": [
+    9,
+    5.5
+   ],
+   "zM": 0,
+   "facing": [
+    -1,
+    0
+   ],
+   "solidTriangles": [
+    [
+     [
+      8.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      6.0,
+      0
+     ]
+    ],
+    [
+     [
+      8.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      6.0,
+      0
+     ],
+     [
+      8.5,
+      6.0,
+      0
+     ]
+    ],
+    [
+     [
+      8.5,
+      5.0,
+      1.0
+     ],
+     [
+      9.5,
+      5.0,
+      1.0
+     ],
+     [
+      9.5,
+      6.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      5.0,
+      1.0
+     ],
+     [
+      9.5,
+      6.0,
+      1.0
+     ],
+     [
+      8.5,
+      6.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      5.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      5.0,
+      1.0
+     ],
+     [
+      8.5,
+      5.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      6.0,
+      0
+     ],
+     [
+      9.5,
+      6.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      5.0,
+      0
+     ],
+     [
+      9.5,
+      6.0,
+      1.0
+     ],
+     [
+      9.5,
+      5.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      6.0,
+      0
+     ],
+     [
+      8.5,
+      6.0,
+      0
+     ],
+     [
+      8.5,
+      6.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      9.5,
+      6.0,
+      0
+     ],
+     [
+      8.5,
+      6.0,
+      1.0
+     ],
+     [
+      9.5,
+      6.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      6.0,
+      0
+     ],
+     [
+      8.5,
+      5.0,
+      0
+     ],
+     [
+      8.5,
+      5.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      8.5,
+      6.0,
+      0
+     ],
+     [
+      8.5,
+      5.0,
+      1.0
+     ],
+     [
+      8.5,
+      6.0,
+      1.0
+     ]
+    ]
+   ]
+  }
+ ],
+ "furnitureMeshes": [],
+ "enclosureGeometry": [
+  {
+   "levelId": "lv-g",
+   "phaseId": "ph",
+   "floorElevationM": 0.0,
+   "sectionElevationM": 1.2,
+   "floorSectionElevationM": -0.005,
+   "materialCategories": [
+    "OST_Walls",
+    "OST_StructuralColumns",
+    "OST_Columns",
+    "OST_Floors",
+    "OST_CurtainWallPanels",
+    "OST_CurtainWallMullions",
+    "OST_Railings"
+   ],
+   "materials": [
+    {
+     "id": "floor-lv-g",
+     "elementId": "floor-lv-g",
+     "category": "OST_Floors",
+     "name": "Floor",
+     "solidSections": [
+      [
+       [
+        [
+         -1,
+         -1
+        ],
+        [
+         27,
+         -1
+        ]
+       ],
+       [
+        [
+         27,
+         -1
+        ],
+        [
+         27,
+         17
+        ]
+       ],
+       [
+        [
+         27,
+         17
+        ],
+        [
+         -1,
+         17
+        ]
+       ],
+       [
+        [
+         -1,
+         17
+        ],
+        [
+         -1,
+         -1
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "cutouts": [],
+   "fixtures": [],
+   "annotations": []
+  },
+  {
+   "levelId": "lv-2",
+   "phaseId": "ph",
+   "floorElevationM": 4.0,
+   "sectionElevationM": 5.2,
+   "floorSectionElevationM": 3.995,
+   "materialCategories": [
+    "OST_Walls",
+    "OST_StructuralColumns",
+    "OST_Columns",
+    "OST_Floors",
+    "OST_CurtainWallPanels",
+    "OST_CurtainWallMullions",
+    "OST_Railings"
+   ],
+   "materials": [],
+   "cutouts": [],
+   "fixtures": [],
+   "annotations": []
+  }
+ ],
+ "groundGeometry": [
+  {
+   "id": "floor-g",
+   "category": "OST_Floors",
+   "phaseId": "ph",
+   "surfaces": [
+    {
+     "triangles": [
+      [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        26,
+        0,
+        0
+       ],
+       [
+        26,
+        10,
+        0
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        26,
+        10,
+        0
+       ],
+       [
+        0,
+        10,
+        0
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "topo-dining",
+   "category": "OST_Toposolid",
+   "phaseId": "ph",
+   "surfaces": [
+    {
+     "triangles": [
+      [
+       [
+        10,
+        10,
+        0.61
+       ],
+       [
+        20,
+        10,
+        0.6
+       ],
+       [
+        20,
+        16,
+        0.61
+       ]
+      ],
+      [
+       [
+        10,
+        10,
+        0.61
+       ],
+       [
+        20,
+        16,
+        0.61
+       ],
+       [
+        10,
+        16,
+        0.62
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "stairs": [],
+ "diagnostics": []
+}

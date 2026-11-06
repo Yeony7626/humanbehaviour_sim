@@ -431,3 +431,157 @@ describe('P6 residential as context (spec §13 P6 "Whole-building Snowdon" → "
     expect([nc.issues, nc.opened !== null], 'native-capture: the prefilled whole building still opens').toEqual([[], true]);
   });
 });
+
+// ---------- Snowdon follow-ups (a)–(f) (owner 2026-11-06, "Yes, all five"; (f) "you missed some resi. unit. check all") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Snowdon follow-ups (a)–(f)"; rules §11.8 W10 step 2 (a), W8 "Seats on the
+// room's own floor" (e), W11 parking levels (d), rules 6 / 7 and the section rule (f). Spec OK 2026-11-06 (proxy for Yeony;
+// (f2) owner "Yes, both"). Lines here (ui): building.open_edge_obstacles_removed (ui part), building.seats_on_room_floor (ui
+// part), context.parking_level_simulated, context.named_sections_and_homes, context.amendments_untouched. Their python parts are
+// tools/revit/bridge/test_open_edges.py and test_seat_datum.py. Gate-author block (test agent, 2026-11-06); appended, the tests
+// above are unchanged. Fixtures fixtures/whole-building/native-open-edge-blocked.json (meta.draft), native-raised-dining.json
+// (meta.draft, draft_v1, draft_v2), resi-context-more.json (meta.plan + hand classification), resi-context-more-open.json.
+//
+// API assumed (gate-author readings, A; the W11 / view handles are the ones the blocks above already use):
+//   - building.open_edge_obstacles_removed: the west run removed entirely is carried in the draft as a
+//     native_source.doorProvenance row with openEdge true, no `id`, and `removed` {from_m, to_m, length_m, obstacleId}[] (the
+//     fixture's draft). "The review lists the west run …" = some text in the review's channels (opened.warnings, issues, a
+//     `notes` array) or in a nativeOpenEdges(draft) row (label + evidence) that holds every meta.review.west_note_includes part:
+//     "open edge under", the obstacle's name, "no entrance", the removed length "9.4 m" and the obstacle id.
+//   - building.seats_on_room_floor: "review of the base output" = prepareNativeReview(readNativeDraft(meta.draft)); v1 / v2 =
+//     meta.draft_v1 / draft_v2 (the bridge outputs of the variants). OUTDOOR_SEATS_UNPLACED is a blocking issue naming the room
+//     label (as building.public_space_review_prefills reads it).
+//   - context lines: classifyResidentialContext(draft).reasons[].{id, rule, evidence}; contextFloors(opened) = the floor list;
+//     opened.rawPlan.native_source.residential_context as the block above. "Context levels" = classify(...).levels and
+//     residential_context.levels. A LINK_CONTEXT_ONLY link may appear in residential_context.links without a reason (as
+//     stair-M above).
+//   - context.amendments_untouched: "the six 'Residential as context' lines … pass unchanged" are those tests themselves
+//     (this file and p6-whole-building.test.ts), run in their own right; this test re-checks resi-context.json and the resi-only pin.
+describe('P6 Snowdon follow-ups (spec §13 P6 "Whole-building Snowdon" → "Snowdon follow-ups (a)–(f)", §11.8 W8, W10, W11)', () => {
+  const allNotes = (o: ReturnType<typeof prepareNativeReview>): string[] => [...(o.opened?.warnings ?? []), ...o.issues, ...(((o as any).notes ?? []) as string[])];
+  const pubOf = (o: ReturnType<typeof prepareNativeReview>) => (o.opened?.runConfig as any)?.public ?? {};
+  const stripRcx = (p: any) => { const q = structuredClone(p); delete q.meta; if (q.native_source) delete q.native_source.residential_context; return q; };
+  const sortById = <T extends { id: string }>(xs: T[]) => [...xs].sort((a, b) => a.id.localeCompare(b.id));
+
+  it('building.open_edge_obstacles_removed', () => {
+    const F = fxWB('native-open-edge-blocked.json'), X = F.meta.review, E = F.meta.expected;
+    const draft = readNativeDraft(structuredClone(F.meta.draft), E.selection);
+    const o = prepareNativeReview(draft, 'open-edge-blocked fixture');
+    const rows: { label: string; evidence: string }[] = typeof RV.nativeOpenEdges === 'function' ? RV.nativeOpenEdges(draft) : [];
+    const texts = [...allNotes(o), ...rows.map((r) => `${r.label} ${r.evidence}`)];
+    const hit = texts.filter((t) => (X.west_note_includes as string[]).every((part) => t.includes(part)));
+    expect(hit.length, `the review lists the west run "open edge under ‹raised surface name›, no entrance" with 9.4 m and the obstacle id (${X.why}); texts: ${texts.join(' | ')}`).toBeGreaterThan(0);
+    // The park is still an open space linked to Café (W8).
+    const park = draft.rooms.find((r) => r.id === X.park) as any;
+    expect([park?.publicUse?.use, park?.publicUse?.cafe], 'the park: open space linked to Café').toEqual(['open-space', X.cafe]);
+    expect(o.issues, 'the draft opens').toEqual([]);
+    expect(pubOf(o).open_space?.rooms, 'reviewed config: the park is an open space linked to Café').toEqual([{ room: X.park, cafe: X.cafe }]);
+    expect(allNotes(o).filter((w) => w.includes(X.park_label) && w.includes('not used')), 'the park is not listed "not used"').toEqual([]);
+  });
+
+  it('building.seats_on_room_floor', () => {
+    const F = fxWB('native-raised-dining.json'), E = F.meta.expected, SEL: string = F.meta.selection;
+    const open = (d: unknown, what: string) => prepareNativeReview(readNativeDraft(structuredClone(d), SEL), what);
+    const base = open(F.meta.draft, 'raised-dining fixture');
+    expect(base.issues.filter((i) => i.includes(E.seats_unplaced.code)), 'base: no OUTDOOR_SEATS_UNPLACED').toEqual([]);
+    expect(base.issues, 'base: the review opens').toEqual([]);
+    expect(pubOf(base).outdoor_dining?.links, `base: public.outdoor_dining.links (${E.links_why})`).toEqual(E.outdoor_dining_links);
+    for (const v of ['draft_v1', 'draft_v2']) {
+      const r = open(F.meta[v], `raised-dining ${v}`);
+      expect(r.opened, `${v}: the run is blocked`).toBeNull();
+      expect(r.issues.some((i) => i.includes(E.seats_unplaced.code) && i.includes(E.seats_unplaced.label)), `${v}: OUTDOOR_SEATS_UNPLACED {${E.seats_unplaced.label}} blocks (${r.issues.join(' | ')})`).toBe(true);
+    }
+  });
+
+  const RCM = fxWB('resi-context-more.json'), RCMO = fxWB('resi-context-more-open.json'), MM = RCM.meta;
+  const MCTX = { ...(MM.context.rooms as Record<string, number>), ...(MM.context.links as Record<string, number>) };
+  const moreDraft = (plan: unknown = MM.plan) => readNativeDraft(structuredClone(plan), MM.selection);
+
+  it('context.parking_level_simulated', async () => {
+    const classify = await w11('classifyResidentialContext');
+    expect(typeof classify, 'W11 handle classifyResidentialContext (A)').toBe('function');
+    const V = await tryImport('../src/view/residentialContext.ts');
+    expect(typeof V.contextFloors, 'view handle contextFloors (A)').toBe('function');
+    const P: string = MM.parking_variant.level;
+    const c = classify(moreDraft());
+    expect(c.rooms, '"Parkade" is not context').not.toContain('parkade');
+    expect(c.levels, 'P is not a context level').not.toContain(P);
+    const o = prepareNativeReview(moreDraft(), 'resi-context-more fixture');
+    expect(o.issues, 'resi-context-more opens').toEqual([]);
+    const raw: any = o.opened?.rawPlan;
+    expect(raw?.rooms.some((r: any) => r.id === 'parkade'), 'Parkade is in the opened plan').toBe(true);
+    expect(o.opened ? V.contextFloors(o.opened) : [], 'the floor list holds P').toContain(P);
+    // C keeps its P stop; R and RS (every RS flight) are removed whole, their P stops with them; R's P shaft room is rule 3.
+    expect(raw?.vertical_links.find((l: any) => l.id === 'lift-C')?.stops.map((s: any) => s.level), 'lift-C keeps P, G, L2').toEqual(MM.opened.lift_c_stops);
+    for (const id of ['lift-R', 'stair-RS-0', 'stair-RS-1', 'stair-RS-2']) expect(raw?.vertical_links.some((l: any) => l.id === id), `${id} removed whole`).toBe(false);
+    expect(raw?.vertical_links.flatMap((l: any) => l.stops.filter((s: any) => s.level === P).map(() => l.id)), 'the only stop on P is lift-C\'s').toEqual(['lift-C']);
+    expect(c.reasons.find((r: any) => r.id === 'res-shaft-p')?.rule, "R's P shaft room is context by rule 3").toBe(3);
+    // Renamed "Parking Garage", kind typical (no grade): still not context (the name test alone keeps it).
+    const PV = MM.parking_variant, renamed = structuredClone(MM.plan);
+    renamed.levels = renamed.levels.map((l: any) => (l.id === PV.level ? { ...l, name: PV.name, kind: PV.kind } : l));
+    const c2 = classify(moreDraft(renamed));
+    expect([c2.rooms.includes('parkade'), c2.levels.includes(P)], `renamed P: Parkade not context, P not a context level (${PV.why})`).toEqual([false, false]);
+  });
+
+  it('context.named_sections_and_homes', async () => {
+    const classify = await w11('classifyResidentialContext');
+    expect(typeof classify, 'W11 handle classifyResidentialContext (A)').toBe('function');
+    const draft = moreDraft(), c = classify(draft);
+    const rule = Object.fromEntries(c.reasons.map((r: any) => [r.id, r.rule]));
+    const ev = Object.fromEntries(c.reasons.map((r: any) => [r.id, String(r.evidence ?? '')]));
+    expect(rule['res-lobby'], 'Residential Lobby: rule 6').toBe(6);
+    expect([rule['res-parcel'], rule['res-bike']], 'Parcel Room and Bike Room: rule 7').toEqual([7, 7]);
+    expect(c.rooms, '"Lobby" (unnamed) stays simulated').not.toContain('lobby');
+    expect([rule['res-lobby@L2'], rule['res-unit-202@L3']], 'res-lobby@L2 rule 6, res-unit-202@L3 rule 1').toEqual([6, 1]);
+    for (const id of ['res-lobby@L2', 'res-unit-202@L3', 'res-patio-302a']) expect(ev[id], `${id}: evidence "section of …"`).toMatch(/section of/i);
+    expect([rule['res-patio-302a@L3'], rule['res-patio-302a']], 'res-patio-302a@L3 rule 4; the RF base by the section rule (its source piece\'s 4)').toEqual([4, 4]);
+    expect(c.levels, 'context levels [L3, RF]').toEqual(MM.context.levels);
+    expect([...c.rooms].sort(), `context rooms (${MM.context_why})`).toEqual(Object.keys(MM.context.rooms).sort());
+    expect([...c.links].sort(), 'context links').toEqual(Object.keys(MM.context.links).sort());
+    expect(c.reasons.map((r: any) => r.id).sort(), 'one reason per context element').toEqual(Object.keys(MCTX).sort());
+    for (const r of c.reasons) {
+      expect(r.rule, `${r.id}: rule as meta`).toBe(MCTX[r.id]);
+      expect(r.rule >= 1 && r.rule <= 7, `${r.id}: rule in 1–7`).toBe(true);
+    }
+    // The opened plan.
+    const o = prepareNativeReview(draft, 'resi-context-more fixture');
+    expect(o.issues, 'issues = []').toEqual([]);
+    const raw: any = o.opened?.rawPlan;
+    expect(raw, 'the review opens').toBeTruthy();
+    if (!raw) return;
+    expect(stripRcx(raw), `opened deep-equals resi-context-more-open.json (${RCMO.meta.derived})`).toEqual(stripRcx(RCMO));
+    const body = JSON.stringify({ ...raw, native_source: undefined });
+    for (const id of MM.opened.absent) expect(body.includes(`"${id}"`), `${id} is absent from the opened plan`).toBe(false);
+    expect(raw.entrances.find((e: any) => e.id === MM.opened.cafe_entrance)?.door, 'Café keeps E-cafe').toBe('D-cafe-street');
+    expect(raw.rooms.some((r: any) => r.id === MM.opened.lobby), '"Lobby" stays in the opened plan').toBe(true);
+    const rcx = raw.native_source?.residential_context;
+    expect(rcx?.levels, 'residential_context.levels [L3, RF]').toEqual(MM.context.levels);
+    expect(Object.fromEntries((rcx?.reasons ?? []).map((x: any) => [x.id, x.rule])), 'residential_context.reasons: rule per element as meta').toEqual(MCTX);
+    expect(sortById(rcx?.rooms ?? []), 'residential_context.rooms').toEqual(sortById(RCMO.native_source.residential_context.rooms));
+    expect(sortById(rcx?.doors ?? []), 'residential_context.doors').toEqual(sortById(RCMO.native_source.residential_context.doors));
+    const only = MM.opened.link_context_only as string[];
+    expect(sortById((rcx?.links ?? []).filter((l: any) => !only.includes(l.id))), 'residential_context.links (context links; LINK_CONTEXT_ONLY links may also be listed)').toEqual(sortById(RCMO.native_source.residential_context.links.filter((l: any) => !only.includes(l.id))));
+    const lco = o.opened!.warnings.filter((w) => w.includes('LINK_CONTEXT_ONLY'));
+    expect(only.every((id) => lco.some((w) => w.includes(id))), `LINK_CONTEXT_ONLY notes name ${only.join(', ')} (${lco.join(' | ')})`).toBe(true);
+    const lp = loadPlan(structuredClone(raw));
+    expect(Array.isArray(lp) ? lp.map((e: any) => e.code + ' ' + e.message) : [], 'loadPlan returns no error').toEqual([]);
+  });
+
+  it('context.amendments_untouched', async () => {
+    const RC = fxWB('resi-context.json'), RO = fxWB('resi-context-open.json'), ONLY = fxWB('resi-only.json'), CM = RC.meta;
+    const classify = await w11('classifyResidentialContext');
+    expect(typeof classify, 'W11 handle classifyResidentialContext (A)').toBe('function');
+    const draft = readNativeDraft(structuredClone(CM.plan), CM.selection);
+    const o = prepareNativeReview(draft, 'resi-context fixture');
+    expect(o.issues, 'resi-context opens').toEqual([]);
+    expect(stripRcx(o.opened?.rawPlan), 'resi-context.json still opens deep-equal to resi-context-open.json').toEqual(stripRcx(RO));
+    const want = { ...CM.context.rooms, ...CM.context.links };
+    expect(Object.fromEntries(classify(draft).reasons.map((x: any) => [x.id, x.rule])), 'every reasons[].rule unchanged (classification)').toEqual(want);
+    expect(Object.fromEntries(((o.opened?.rawPlan as any)?.native_source?.residential_context?.reasons ?? []).map((x: any) => [x.id, x.rule])), 'every reasons[].rule unchanged (opened plan)').toEqual(want);
+    // The resi-only.json pin.
+    const P = ONLY.meta.pins;
+    const a = prepareNativeReview(readNativeDraft(structuredClone(ONLY.meta.plan), CM.selection), 'resi-only fixture');
+    expect(a.issues, 'resi-only opens').toEqual([]);
+    const text = JSON.stringify(a.opened?.rawPlan);
+    expect([createHash('sha256').update(text).digest('hex'), a.opened?.hash], `resi-only: byte-equal to the pin (${P.why})`).toEqual([P.raw_plan_sha256, P.plan_hash]);
+  });
+});

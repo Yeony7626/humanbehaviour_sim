@@ -144,7 +144,21 @@ describe('P6 AI read at import (spec §13 P6 "AI read at import")', () => {
     expect(ready.opened, 'decided: the review opens').not.toBeNull();
     const exported = exportPlanJson(ready.opened!.rawPlan), file = JSON.parse(exported);
     // The exported plan holds the final values and native_source.ai_read with every record and decision.
-    for (const [path, v] of Object.entries<any>(R.valid.meta.finals)) expect(at(file, path), `exported ${path} (${R.valid.meta.finals_why})`).toEqual(v);
+    // Amended 2026-11-06, (c) (owner, "Yes, all five"; D2): a final on a kept room is read from the exported `rooms`; a final on
+    // a W11 context room (listed in native_source.residential_context.rooms, absent from `rooms`) from its ai_read record.
+    const ctxIds = new Set<string>(((file.native_source?.residential_context?.rooms ?? []) as any[]).map((r) => r.id));
+    const exportedIds = new Set<string>((file.rooms as any[]).map((r) => r.id));
+    const branch: Record<string, 'rooms' | 'context'> = {};
+    for (const [path, v] of Object.entries<any>(R.valid.meta.finals)) {
+      const id = /^rooms\/([^.]+)\./.exec(path)?.[1] ?? '';
+      if (exportedIds.has(id)) { branch[id] = 'rooms'; expect(at(file, path), `exported ${path} (${R.valid.meta.finals_why})`).toEqual(v); continue; }
+      expect(ctxIds.has(id), `${path}: ${id} is in the exported rooms or in native_source.residential_context.rooms`).toBe(true);
+      branch[id] = 'context';
+      expect(exportedIds.has(id), `${path}: rooms holds no room ${id}`).toBe(false);
+      const rec = (file.native_source?.ai_read ?? []).find((r: any) => r.path === path);
+      expect(rec?.final, `${path}: the ai_read record's final (${R.valid.meta.finals_why})`).toEqual(v);
+    }
+    expect(branch, 'native-capture.json: u301 and u205 are W11 context rooms, w2-office and b-retail kept').toEqual({ 'w2-office': 'rooms', u301: 'context', u205: 'context', 'b-retail': 'rooms' });
     const recs = file.native_source?.ai_read;
     expect(Array.isArray(recs), 'native_source.ai_read is written').toBe(true);
     const want = (JSON.parse(R.valid.text).proposals as any[]).map((p) => ({

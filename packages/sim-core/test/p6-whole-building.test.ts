@@ -1091,3 +1091,154 @@ describe('P6 residential as context (spec §13 P6 "Whole-building Snowdon" → "
     }
   });
 });
+
+// ---------- Snowdon follow-ups (a)–(f): unusable entrances (owner 2026-11-06, "Yes, all five"; (b) report only, owner "Yes, both") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "Snowdon follow-ups (a)–(f)"; rule §11.8 W10 "An entrance that can never admit
+// anyone". Lines here: run.unusable_entrance_reported, run.unusable_entrance_untouched. Gate-author block (test agent,
+// 2026-11-06); appended, the tests above are unchanged. Fixture fixtures/whole-building/open-edge-blocked.json (open-edge.json
+// plus blk-park-west on E-park-west's midpoint; hand values and the pre-amendment populationHash pin in `meta`).
+//
+// Readings (A), recorded in the gate-author report:
+//   - "unusable" is checked with the public grid API the run uses: buildSpatial(plan, { walk_cell_m }) → buildDensity(grid,
+//     density_cell_m) → dcell(door midpoint | link stop on its level); unusable iff dcell ≥ 0 and its walkable area is 0. A point
+//     outside every density cell (dcell −1, which Movement.admits lets in) is not "in a density cell whose walkable area is 0".
+//   - The warning is read from sim.warnings and the run record's `warnings` (§4) with the §11.8 wording; the role list is
+//     compared as a role → count map (its order is not stated). Role names are the generated scripts' `role`.
+//   - "has a frame" = a recorded frame whose state slot is not STATE.inactive; "at the midpoint" = within 1e-3 m on its level.
+//   - "arrival frame by 09:00" = a non-inactive frame with t ≤ 7 200 s (run time counts from the 07:00 window start).
+//   - run.unusable_entrance_untouched run configs: a fixtures/plans file uses its pins.json run config when it has one, else
+//     { preset: 'office', run: { seed: 1, duration_s: 3600 } }; a whole-building plan uses { preset: 'mixed-use', public: {},
+//     run: { seed: 1, duration_s: 3600 } } (07:00–08:00). no-entrance.json is rejected by the loader (E_NO_ENTRANCE) and has no
+//     entrance; it is checked to stay rejected.
+import { buildDensity, dcell } from '../src/index';
+
+/** Entrances whose arrival point lies in a density cell with no walkable area (spec §11.8 W10 (b), the static test). */
+function unusableEntrances(plan: Plan, cfg: any): string[] {
+  const rc = resolveConfig(structuredClone(cfg));
+  const { grids } = buildSpatial(plan, { walk_cell_m: rc.run.walk_cell_m });
+  const out: string[] = [];
+  for (const e of plan.entrances) {
+    let level: string, p: P;
+    if (e.door) {
+      const d = plan.doors.find((x) => x.id === e.door)!;
+      level = d.level; p = [(d.segment[0][0] + d.segment[1][0]) / 2, (d.segment[0][1] + d.segment[1][1]) / 2];
+    } else {
+      const l = plan.vertical_links.find((v) => v.id === e.vertical_link)!;
+      const st = l.stops.find((x) => x.level === e.level) ?? l.stops[0];
+      level = st.level; p = st.point as P;
+    }
+    const g = grids[plan.levels.findIndex((l) => l.id === level)];
+    const D = buildDensity(g, rc.run.density_cell_m), i = dcell(D, p[0], p[1]);
+    if (i >= 0 && !(D.area[i] > 0)) out.push(e.id);
+  }
+  return out;
+}
+
+describe('P6 Snowdon follow-ups: unusable entrances (spec §13 P6 "Whole-building Snowdon" → "Snowdon follow-ups (a)–(f)", §11.8 W10 (b))', () => {
+  const OB = fx('whole-building/open-edge-blocked.json'), BM = OB.meta;
+  const WEST: string = BM.entrance;
+  const cfg1 = () => merge(BM.configs.run, { run: { seed: 1 } });
+  const RE = new RegExp(`^W_ENTRANCE_UNUSABLE entrances/${WEST}: arrival point has no walkable area; (\\d+) actors not spawned \\(([^)]*)\\)(?:; (\\d+) actors leave by it)?$`);
+
+  it('run.unusable_entrance_reported', { timeout: 1_800_000 }, () => {
+    expect(KEYFRAME_VERSION, 'keyframe version').toBe(BM.keyframe_version);
+    const plan = load(OB), cfg = cfg1();
+    // The fixture: E-park-west is unusable by the static test (cells in meta), the other entrances are not.
+    expect(unusableEntrances(plan, cfg), `unusable entrances (${BM.cells.why})`).toEqual([WEST]);
+    // Generation is unchanged: populationHash equals the pre-amendment pin.
+    expect(populationHash(plan, resolveConfig(structuredClone(cfg))).hash, `populationHash (${BM.pins.why})`).toBe(BM.pins.population_hash_seed1);
+    const gen = (() => { const rc = resolveConfig(structuredClone(cfg)); return generatePopulation(plan, rc, createStreams(rc.run.seed)).actors; })() as (ScriptedActor & Record<string, any>)[];
+    const blocked = gen.map((_, i) => i).filter((i) => gen[i].entrance === WEST);
+    const leaveOnly = gen.filter((a) => a.entrance !== WEST && a.leave_by === WEST).length;
+    expect(blocked.length, 'the fixture has generated actors at E-park-west').toBeGreaterThan(0);
+    const s = runAll(createSim(plan, structuredClone(cfg)));
+    // Exactly one W_ENTRANCE_UNUSABLE, naming E-park-west; none for another entrance.
+    const ws = s.warnings.filter((w) => w.startsWith('W_ENTRANCE_UNUSABLE'));
+    expect(ws.length, `one W_ENTRANCE_UNUSABLE (${ws.join(' | ')})`).toBe(1);
+    const m = RE.exec(ws[0] ?? '');
+    expect(m, `the warning reads "W_ENTRANCE_UNUSABLE entrances/${WEST}: arrival point has no walkable area; <n> actors not spawned (<role> <count>, …)[; <k> actors leave by it]" (${ws[0]})`).not.toBeNull();
+    expect((s.runRecord().warnings as string[]).filter((w) => w.startsWith('W_ENTRANCE_UNUSABLE')), 'the run record carries the same warning').toEqual(ws);
+    if (m) {
+      expect(Number(m[1]), 'n = the generated actors whose entrance is E-park-west').toBe(blocked.length);
+      const roles: Record<string, number> = {};
+      for (const i of blocked) { const k = String(gen[i].role); roles[k] = (roles[k] ?? 0) + 1; }
+      const got = Object.fromEntries(m[2].split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const r = /^(.+) (\d+)$/.exec(x); return [r?.[1] ?? x, Number(r?.[2])]; }));
+      expect(got, 'per-role counts').toEqual(roles);
+      expect(m[3] === undefined ? 0 : Number(m[3]), 'k = actors with another entrance that leave by E-park-west').toBe(leaveOnly);
+      if (leaveOnly === 0) expect(m[3], 'k = 0: the "leave by it" part is absent').toBeUndefined();
+    }
+    // No entrance changed: every actor keeps its generated entrance.
+    expect(s.actors.map((a: any) => a.entrance.id), "no actor's entrance differs from its generated one").toEqual(gen.map((a) => a.entrance));
+    // Not-spawned actors: never a frame, inactive at the end, arrive_step ∞, counted as departed.
+    const fb = new Set(blocked), framed = new Set<number>(), firstFrame = new Map<number, number>(), atMid: string[] = [];
+    const d = plan.doors.find((x) => x.id === BM.door)!, mid: P = BM.midpoint, G = s.plan.levels.findIndex((l) => l.id === d.level);
+    for (let f = 0; f < s.log.count; f++) {
+      const fr = s.log.frame(f);
+      for (let i = 0; i < s.actors.length; i++) {
+        const p = slot(fr, i);
+        if (p.state === STATE.inactive) continue;
+        if (fb.has(i)) framed.add(i);
+        if (!firstFrame.has(i)) firstFrame.set(i, fr[0]);
+        if (Math.round(p.level) === G && Math.hypot(p.x - mid[0], p.y - mid[1]) <= 1e-3) atMid.push(`actor ${i} at t=${fr[0]}`);
+      }
+    }
+    expect([...framed], 'no actor whose entrance is E-park-west ever has a frame').toEqual([]);
+    const last = s.log.frame(s.log.count - 1);
+    expect(blocked.filter((i) => slot(last, i).state !== STATE.inactive), 'each is inactive at the end of the run').toEqual([]);
+    expect(blocked.filter((i) => Number.isFinite((s.actors[i] as any).arrive_step)), 'each has arrive_step = ∞').toEqual([]);
+    expect(s.runRecord().population.departed, "the run's departed count includes them").toBeGreaterThanOrEqual(blocked.length);
+    expect(atMid.slice(0, 5), "no actor's frame is ever at E-park-west's midpoint").toEqual([]);
+    // Every other actor arriving by 08:30 has an arrival frame by 09:00.
+    const T = BM.times;
+    const late = gen.map((_, i) => i).filter((i) => gen[i].entrance !== WEST && gen[i].arrive_s <= T.arrive_by_s && !((firstFrame.get(i) ?? Infinity) <= T.frame_by_s + 1e-9));
+    expect(late.map((i) => `actor ${i} (${gen[i].role}, ${gen[i].entrance}, arrive_s ${gen[i].arrive_s})`), `other actors with arrive_s ≤ 08:30 have an arrival frame by 09:00 (${T.why})`).toEqual([]);
+    // Two runs: byte-identical frames + events.
+    const again = runAll(createSim(load(OB), structuredClone(cfg)));
+    expect(Buffer.compare(Buffer.from(again.log.bytes()), Buffer.from(s.log.bytes())), 'two runs, frames byte-identical').toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(again.events)), Buffer.from(JSON.stringify(s.events))), 'two runs, events byte-identical').toBe(0);
+    // A keyframe at 09:00 restored into a same-prefix Sim (§3.2) continues equal; the not-spawned actors stay inactive.
+    const x = createSim(load(OB), structuredClone(cfg));
+    stepTo(x, T.keyframe_at_s);
+    const kf = x.keyframe(), k = new Float64Array(kf.slice(0));
+    expect(k[0], 'keyframe version').toBe(7);
+    const y = createSim(load(OB), structuredClone(cfg));
+    stepTo(y, T.keyframe_at_s);
+    y.restore(kf);
+    runAll(y);
+    const fbytes = s.frame_stride * Float32Array.BYTES_PER_ELEMENT;
+    expect(y.log.count, 'restore: frame count').toBe(s.log.count);
+    expect(Buffer.compare(Buffer.from(y.log.bytes().subarray(k[2] * fbytes)), Buffer.from(s.log.bytes().subarray(k[2] * fbytes))), 'restore: frames after the keyframe').toBe(0);
+    expect(y.events.slice(k[3]), 'restore: events after the keyframe').toEqual(s.events.slice(k[3]));
+    const yl = y.log.frame(y.log.count - 1);
+    expect(blocked.filter((i) => slot(yl, i).state !== STATE.inactive), 'restore: the not-spawned actors stay inactive').toEqual([]);
+  });
+
+  it('run.unusable_entrance_untouched', { timeout: 1_800_000 }, () => {
+    const files = readdirSync(new URL('plans/', FX)).filter((f) => f.endsWith('.json')).sort();
+    const wb = ['mixed-small', 'entrance-reach', 'entrance-reach-connected', 'public-space', 'open-edge', 'open-edge-walled', 'resi-context-open', 'resi-context-more-open'];
+    const cases: [string, any, any][] = [
+      ...files.map((f): [string, any, any] => ['plans/' + f, fx('plans/' + f), PINS.runs[f]?.config ?? { preset: 'office', run: { seed: 1, duration_s: 3600 } }]),
+      ...wb.map((f): [string, any, any] => [`whole-building/${f}.json`, fx(`whole-building/${f}.json`), { preset: 'mixed-use', public: {}, run: { seed: 1, duration_s: 3600 } }]),
+    ];
+    for (const [name, json, cfg] of cases) {
+      const p = loadPlan(structuredClone(json));
+      if (isErrors(p)) {
+        expect.soft([name, p.map((e) => e.code)], `${name}: only no-entrance.json is rejected (it has no entrance to test)`).toEqual(['plans/no-entrance.json', ['E_NO_ENTRANCE']]);
+        continue;
+      }
+      expect.soft(unusableEntrances(p as Plan, cfg), `${name}: no entrance is unusable`).toEqual([]);
+      const s = runAll(createSim(p as Plan, structuredClone(merge(cfg, { run: { seed: 1, duration_s: 3600 } }))));
+      expect.soft(s.warnings.filter((w) => w.startsWith('W_ENTRANCE_UNUSABLE')), `${name}: seed-1, 1 h run logs no W_ENTRANCE_UNUSABLE`).toEqual([]);
+    }
+    // The named pins hold (building.untouched_unchanged, population.occupant_entrance_unchanged_when_all_reach,
+    // public.public_space_off_unless_stated, building.open_edge_untouched, context.untouched_unchanged), as their lines check them.
+    untouchedPinsHold('unusable_entrance_untouched');
+    const OP = fx('whole-building/open-edge.json').meta.pins;
+    for (const [f, pin] of Object.entries<any>(OP.files)) {
+      const plan = load(fx('whole-building/' + f));
+      expect.soft(populationHash(plan, resolveConfig(structuredClone(OP.population_config))).hash, `${f}: populationHash (${OP.why})`).toBe(pin.population_hash);
+      const s = runAll(createSim(plan, structuredClone(OP.run_config)));
+      expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events)))], `${f}: seed-1, 1 h frames, events`).toEqual([pin.frames_sha256, pin.events_sha256]);
+    }
+  });
+});
