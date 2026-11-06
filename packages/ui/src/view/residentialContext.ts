@@ -5,7 +5,8 @@
 // button; the Plan tab shows one note line naming those levels.
 import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { PLAN } from './theme';
-import { levelShort, floorGroups } from './floors';
+import { levelShort } from './floors';
+import { contextMembers, contextRegistry as registry, type ContextRecord } from './contextRegistry';
 import { toScreen, type View } from './transform';
 
 export const CONTEXT_LABEL = 'Residential (not simulated)';
@@ -19,14 +20,6 @@ export function contextStyleOf(_view: 'plan' | 'movement' | 'heat' | 'flow' | 'g
   return CONTEXT_STYLE;
 }
 
-interface ContextRecord {
-  levels: string[];
-  rooms: { id: string; level: string; label?: string; polygon: Pt[] }[];
-  doors: { id: string; level: string; kind?: string; segment: [Pt, Pt] }[];
-  links: { id: string; type: string; stops: { level: string; point: Pt }[] }[];
-  entrances: string[];
-  reasons: { id: string; rule: number; evidence: string }[];
-}
 type Opened = { rawPlan: unknown; plan?: Plan };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -39,7 +32,6 @@ export function contextRecord(raw: unknown): ContextRecord | undefined {
 }
 
 // Loaded plans drop `native_source`, so the views find a plan's record by its id (registered where the stated file opens).
-const registry = new Map<string, { record: ContextRecord; levels: Plan['levels'] }>();
 /** Register the drawing record of an opened stated plan for the views (no-op when it has none). */
 export function registerContext(raw: unknown): void {
   if (!isRecord(raw) || typeof raw.id !== 'string') return;
@@ -129,8 +121,7 @@ export function contextDrawList(o: Opened, level: string): ContextDrawList {
 export function drawContext(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, labels = true): void {
   const reg = registry.get(plan.id);
   if (!reg) return;
-  const group = floorGroups({ levels: reg.levels } as Plan).find((f) => f.members.includes(level));
-  const members = (group?.members ?? [level]).filter((m) => m === level || !plan.levels.some((l) => l.id === m));
+  const members = contextMembers(plan, level);
   const S = contextStyleOf('plan');
   for (const m of members) {
     const dl = drawListOf(reg.record, m);

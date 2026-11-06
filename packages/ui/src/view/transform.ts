@@ -1,6 +1,7 @@
 // Plan view transform (spec §1.1: metres, Rhino world XY, y up). Canvas CSS px from the canvas top-left:
 // ((x − ox) × scale, (oy − y) × scale) — the render-gate contract (`/?test=1&level=&scale=&origin=ox,oy`).
 import type { Plan } from '@behavior-sim/sim-core';
+import { contextOutlines } from './contextRegistry';
 
 export interface View { scale: number; ox: number; oy: number }
 
@@ -9,9 +10,10 @@ export const toWorld = (v: View, px: number, py: number): [number, number] => [p
 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 
-/** Bounding box of one level's rooms (metres). */
+/** Bounding box of one level's rooms (metres), with its residential-context outlines (spec §11.8 W11: drawn, so fitted). */
 export function levelBox(plan: Plan, levelId: string | readonly string[]): Box {
-  const pts = plan.rooms.filter((r) => typeof levelId === 'string' ? r.level === levelId : levelId.includes(r.level)).flatMap((r) => r.polygon);
+  const ids = typeof levelId === 'string' ? [levelId] : levelId;
+  const pts = plan.rooms.filter((r) => ids.includes(r.level)).flatMap((r) => r.polygon).concat(contextOutlines(plan, ids).flat());
   if (!pts.length) return { x0: 0, y0: 0, x1: 1, y1: 1 };
   return { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) };
 }

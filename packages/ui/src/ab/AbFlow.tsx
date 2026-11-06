@@ -8,6 +8,7 @@
 // with an absolute clip floor (3 % of the shared top) instead of 10 % of A's top, "n links hidden (x % of crossings)"
 // and the peak-vs-day line per pane.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { contextOutlines } from '../view/contextRegistry';
 import type { Plan } from '@behavior-sim/sim-core';
 import type { SeedSet } from '../app/design/seedSet';
 import { FlowController } from '../app/flow/controller';
@@ -137,7 +138,7 @@ export function planShort(id: string): string {
 }
 
 function levelBoxOf(plan: Plan, levels: readonly string[]): Box {
-  const pts = plan.rooms.filter((r) => levels.includes(r.level)).flatMap((r) => r.polygon);
+  const pts = plan.rooms.filter((r) => levels.includes(r.level)).flatMap((r) => r.polygon).concat(contextOutlines(plan, levels).flat());
   return { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) };
 }
 
