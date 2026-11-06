@@ -6,7 +6,7 @@
 import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { PLAN } from './theme';
 import { levelShort } from './floors';
-import { contextMembers, contextRegistry as registry, type ContextRecord } from './contextRegistry';
+import { contextMembers, contextRegistry as registry, registerUpperVolumes, type ContextRecord } from './contextRegistry';
 import { toScreen, type View } from './transform';
 
 export const CONTEXT_LABEL = 'Residential (not simulated)';
@@ -35,6 +35,7 @@ export function contextRecord(raw: unknown): ContextRecord | undefined {
 /** Register the drawing record of an opened stated plan for the views (no-op when it has none). */
 export function registerContext(raw: unknown): void {
   if (!isRecord(raw) || typeof raw.id !== 'string') return;
+  registerUpperVolumes(raw); // open to below (owner 2026-11-06): drawing only, also for plans with no residential context
   const record = contextRecord(raw);
   if (!record) { registry.delete(raw.id); return; }
   registry.set(raw.id, { record, levels: (Array.isArray(raw.levels) ? raw.levels : []) as Plan['levels'] });

@@ -5,6 +5,7 @@ import { floorPerM2 } from '../../gaze/derive';
 import { CORE_TAGS, drawPlan, drawWalls, labelAnchor } from '../../layers/plan';
 import { hex, QUIET, WHITE, withAlpha } from '../../view/theme';
 import { toScreen, type View } from '../../view/transform';
+import { openToBelow } from '../../view/contextRegistry';
 
 /** Tint of the four "where people stay" steps (the approved mockup's alphas). */
 export const STAY_ALPHA = [0.1, 0.22, 0.36, 0.52] as const;
@@ -31,7 +32,8 @@ export function paintQuietPlan(ctx: CanvasRenderingContext2D, v: View, w: number
   drawPlan(ctx, v, plan, level, { labels: false, targets: false, conventions: true });
   // White rooms on paper (the mockup), so the faintest tint still reads; cores keep their poché.
   ctx.fillStyle = WHITE;
-  for (const r of plan.rooms) if (r.level === level && !CORE_TAGS.has(r.tag)) { polyPath(ctx, v, r.polygon); ctx.fill(); }
+  const voids = openToBelow(plan); // open to below: no floor of its own (drawWalls draws the void symbol)
+  for (const r of plan.rooms) if (r.level === level && !CORE_TAGS.has(r.tag) && !voids.has(r.id)) { polyPath(ctx, v, r.polygon); ctx.fill(); }
   if (p.stay) for (const r of plan.rooms) {
     const k = r.level === level ? p.stay.get(r.id) : undefined;
     if (!k) continue;
@@ -66,9 +68,10 @@ export function paintQuietPlan(ctx: CanvasRenderingContext2D, v: View, w: number
 /** Small grey room names, only where the name fits inside the room at this scale. */
 export function paintNames(ctx: CanvasRenderingContext2D, v: View, plan: Plan, names: readonly { room: string; text: string }[]) {
   ctx.save(); ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = QUIET.ink2;
+  const voids = openToBelow(plan);
   for (const n of names) {
     const r = plan.rooms.find((x) => x.id === n.room);
-    if (!r) continue;
+    if (!r || voids.has(r.id)) continue;
     const xs = r.polygon.map((p) => p[0]), wide = (Math.max(...xs) - Math.min(...xs)) * v.scale;
     if (ctx.measureText(n.text).width > wide - 8) continue;
     const [x, y] = labelAnchor(r.polygon), [sx, sy] = toScreen(v, x, y);

@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { exposureRows, signWalls } from '../gaze/derive';
 import { labelAnchor } from '../layers/plan';
+import { openToBelow } from '../view/contextRegistry';
 import { deskLabel, displayName } from '../app/names';
 import { defaultGaze, gazeFaceSpan, type GazeLevel, type Plan } from '@behavior-sim/sim-core';
 import type { RunSession } from '../app/session';
@@ -126,7 +127,8 @@ export default function FirstPerson({ session, plan, levels, height }: { session
       const m = new Mesh(geometry, key === 'furniture' ? fmat : smat); m.position.z = z0; scene.add(m); disposables.push(geometry);
     }
     // Floating room labels (R13a): a sprite over each named room, 2.4 m up.
-    for (const r of plan.rooms.filter((x) => x.level === level.id && !x.is_circulation)) {
+    const voids = openToBelow(plan); // open to below: no room name floating over the void
+    for (const r of plan.rooms.filter((x) => x.level === level.id && !x.is_circulation && !voids.has(x.id))) {
       const name = displayName(r, ''); if (!name) continue;
       const lc = document.createElement('canvas'), lx = lc.getContext('2d')!; lx.font = '600 28px system-ui, sans-serif';
       const tw = Math.ceil(lx.measureText(name).width) + 20; lc.width = tw; lc.height = 44;

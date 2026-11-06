@@ -6,6 +6,9 @@ import { roomLabel } from '../app/names';
 import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
 import { liftShaft } from '../drawing/liftShaft';
 import { drawContext } from '../view/residentialContext';
+import { edgeDist, inPoly, labelAnchor, polyArea } from '../view/anchor';
+import { openToBelow } from '../view/contextRegistry';
+export { labelAnchor };
 
 export interface PlanLayerOpts {
   labels: boolean; targets: boolean; /** Room-label priority (higher placed first): rooms carrying a pin or a door callout. */ labelPriority?: (roomId: string) => number;
@@ -98,7 +101,8 @@ export const WALL_FILL_M = 0.3;
 export function drawWallMass(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string) {
   const d = 2 * WALL_FILL_M * v.scale;
   ctx.save(); ctx.lineJoin = 'miter'; ctx.miterLimit = 2; ctx.strokeStyle = PLAN.poche; ctx.lineWidth = d;
-  for (const r of plan.rooms) if (r.level === level && !isOutdoorRoom(r)) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
+  const voids = openToBelow(plan);
+  for (const r of plan.rooms) if (r.level === level && !isOutdoorRoom(r) && !voids.has(r.id)) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
   ctx.strokeStyle = PLAN.background; ctx.lineCap = 'butt'; ctx.lineWidth = d + 2;
   for (const door of plan.doors) if (door.level === level) {
     const [a, b] = [toScreen(v, door.segment[0][0], door.segment[0][1]), toScreen(v, door.segment[1][0], door.segment[1][1])];
@@ -112,10 +116,10 @@ export function drawWallMass(ctx: CanvasRenderingContext2D, v: View, plan: Plan,
 export function drawPlan(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: PlanLayerOpts) {
   const traced = referenceCores(plan, levelId);
   if (o.conventions) drawWallMass(ctx, v, plan, levelId);
-  const rooms = plan.rooms.filter((r) => r.level === levelId);
+  const rooms = plan.rooms.filter((r) => r.level === levelId), voids = openToBelow(plan);
   for (const r of rooms) {
     polyPath(ctx, v, r.polygon);
-    ctx.fillStyle = r.is_circulation ? (o.conventions ? PLAN.corridorLight : PLAN.circulation) : PLAN.room;
+    ctx.fillStyle = voids.has(r.id) ? PLAN.background : r.is_circulation ? (o.conventions ? PLAN.corridorLight : PLAN.circulation) : PLAN.room;
     ctx.fill();
   }
   // Residential (not simulated), spec §11.8 W11 / WB42: the one hatch standard in every view that draws the plan.
@@ -153,7 +157,7 @@ export function wallEdges(plan: Plan, levelId: string) {
   if (hit) return hit;
   const rooms = plan.rooms.filter((r) => r.level === levelId);
   const edges = rooms.flatMap((r, ri) => r.polygon.map((p, i) => ({ ri, a: [p[0], p[1]] as [number, number], b: [r.polygon[(i + 1) % r.polygon.length][0], r.polygon[(i + 1) % r.polygon.length][1]] as [number, number] })));
-  const outdoor = rooms.map(isOutdoorRoom);
+  const outdoor = rooms.map(isOutdoorRoom), voids = openToBelow(plan);
   const out = edges.flatMap((e) => {
     const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
     // The room on the other side: an edge of another room on the same line (within `reach`) overlapping this one by ≥ 0.1 m.
@@ -166,6 +170,7 @@ export function wallEdges(plan: Plan, levelId: string) {
     };
     const other = edges.find((f) => along(0.12, f));
     const me = rooms[e.ri], them = other ? rooms[other.ri] : undefined;
+    if (voids.has(me.id)) return [];
     if (outdoor[e.ri]) {
       // Along an indoor room: that room draws the wall. Otherwise a light boundary.
       if (other ? !outdoor[other.ri] : edges.some((f) => !outdoor[f.ri] && along(OUTDOOR_WALL_REACH_M, f))) return [];
@@ -178,10 +183,42 @@ export function wallEdges(plan: Plan, levelId: string) {
   return out;
 }
 
+/** Label of a void (plain words, owner 2026-11-06). */
+export const OPEN_TO_BELOW = 'Open to below';
+/**
+ * Open to below (owner 2026-11-06, Snowdon L2 over double-height Commercial/Retail 109): the upper volume of a room whose
+ * floor is on another storey (`openToBelow`) is drawn as the architectural void symbol: paper fill over any data layer,
+ * a thin dashed outline and two dashed diagonals (bounding-box corners, clipped to the outline) in the pencil colour, and
+ * the small label "Open to below" where it fits. No wall of its own: an edge shared with a real room keeps that room's wall.
+ */
+export function drawOpenToBelow(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string) {
+  const voids = openToBelow(plan);
+  if (!voids.size) return;
+  for (const r of plan.rooms) {
+    if (r.level !== levelId || !voids.has(r.id)) continue;
+    ctx.save();
+    polyPath(ctx, v, r.polygon); ctx.fillStyle = PLAN.background; ctx.fill();
+    ctx.strokeStyle = PLAN.label; ctx.lineWidth = 0.75; ctx.setLineDash([5, 3]); ctx.stroke();
+    const sp = r.polygon.map((p) => toScreen(v, p[0], p[1])), xs = sp.map((p) => p[0]), ys = sp.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    ctx.clip(); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x1, y0); ctx.lineTo(x0, y1); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `9px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const [ax, ay] = labelAnchor(r.polygon), [x, y] = toScreen(v, ax, ay), w = ctx.measureText(OPEN_TO_BELOW).width + 6, h = 12;
+    const inside = (sx: number, sy: number) => inPoly(r.polygon, sx / v.scale + v.ox, v.oy - sy / v.scale);
+    if (w < x1 - x0 && h < y1 - y0 && inside(x - w / 2, y - h / 2) && inside(x + w / 2, y - h / 2) && inside(x - w / 2, y + h / 2) && inside(x + w / 2, y + h / 2)) {
+      ctx.fillStyle = PLAN.background; ctx.fillRect(x - w / 2, y - h / 2, w, h); // a paper plate under the label, over the diagonals
+      ctx.fillStyle = PLAN.label; ctx.fillText(OPEN_TO_BELOW, x, y + 0.5);
+    }
+    ctx.restore();
+  }
+}
+
 /** Walls and doors go over the data layers so the plan stays readable under a heatmap. */
 export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, levelId: string, o: PlanLayerOpts) {
   const S = (x: number, y: number) => toScreen(v, x, y);
   const lw = Math.max(1.5, Math.min(4, v.scale * 0.12));
+  drawOpenToBelow(ctx, v, plan, levelId);
   ctx.lineJoin = 'round';
   ctx.strokeStyle = PLAN.wall; ctx.lineWidth = lw;
   if (o.conventions) {
@@ -203,7 +240,8 @@ export function drawWalls(ctx: CanvasRenderingContext2D, v: View, plan: Plan, le
     }
     ctx.lineCap = 'butt';
   } else {
-    for (const r of plan.rooms.filter((x) => x.level === levelId)) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
+    const voids = openToBelow(plan);
+    for (const r of plan.rooms.filter((x) => x.level === levelId && !voids.has(x.id))) { polyPath(ctx, v, r.polygon); ctx.stroke(); }
   }
   // Door openings: cut the wall line, then a thin mark across the opening (conventions: a door swing, R4-FIX8a).
   // Other threshold kinds (§11.3 "On screen"; owner 2026-10-22, D1–D10, step 1) get their own mark after the cut.
@@ -397,47 +435,6 @@ const rawLabelOf = (r: { id: string; label?: string }) => (r.label ?? r.id).repl
 /** @deprecated round-1 short tags; kept for the export of `roomCode` callers only. */
 export const TAG_SHORT_NAMES = TAG_SHORT;
 
-function polyArea(p: readonly (readonly [number, number])[]) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; }
-function inPoly(p: readonly (readonly [number, number])[], x: number, y: number) {
-  let c = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
-  return c;
-}
-function edgeDist(p: readonly (readonly [number, number])[], x: number, y: number) {
-  let d = Infinity;
-  for (let i = 0; i < p.length; i++) {
-    const a = p[i], b = p[(i + 1) % p.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
-    const u = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
-    d = Math.min(d, Math.hypot(x - a[0] - u * dx, y - a[1] - u * dy));
-  }
-  return d;
-}
-const anchorCache = new WeakMap<object, [number, number]>();
-/** Label anchor: the area centroid when it lies well inside the room, else a coarse pole of inaccessibility (the
- *  sampled interior point farthest from the walls). Cached per polygon. */
-export function labelAnchor(poly: readonly (readonly [number, number])[]): [number, number] {
-  const c = anchorCache.get(poly);
-  if (c) return c;
-  const A = polyArea(poly);
-  let cx = 0, cy = 0;
-  for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], k = p[0] * q[1] - q[0] * p[1]; cx += (p[0] + q[0]) * k; cy += (p[1] + q[1]) * k; }
-  let best: [number, number] = A ? [cx / (6 * A), cy / (6 * A)] : [poly[0][0], poly[0][1]];
-  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const need = 0.25 * Math.min(x1 - x0, y1 - y0);
-  if (!inPoly(poly, best[0], best[1]) || edgeDist(poly, best[0], best[1]) < need) {
-    let bd = inPoly(poly, best[0], best[1]) ? edgeDist(poly, best[0], best[1]) : -1;
-    const N = 16;
-    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
-      const x = x0 + ((x1 - x0) * i) / N, y = y0 + ((y1 - y0) * j) / N;
-      if (!inPoly(poly, x, y)) continue;
-      const d = edgeDist(poly, x, y);
-      if (d > bd) { bd = d; best = [x, y]; }
-    }
-  }
-  anchorCache.set(poly, best);
-  return best;
-}
 
 /**
  * Room names: anchor at the area centroid / pole of inaccessibility; a hierarchy (amenity and open-plan 11 px caps,
@@ -478,7 +475,8 @@ function drawRoomLabels(ctx: CanvasRenderingContext2D, v: View, plan: Plan, leve
   ctx.clip('nonzero');
   // Rooms a callout, pin, Answer line or ring names come first (priority Infinity, R5-FIX7), then by priority, amenity
   // and area; circulation is unlabelled unless it is named.
-  const order = rooms.filter((r) => !r.is_circulation || must.has(r.id)).map((r) => ({ r, big: BIG_TAGS.has(r.tag), area: Math.abs(polyArea(r.polygon)), pr: must.has(r.id) ? Infinity : priority?.(r.id) ?? 0 }))
+  const voids = openToBelow(plan);
+  const order = rooms.filter((r) => !voids.has(r.id) && (!r.is_circulation || must.has(r.id))).map((r) => ({ r, big: BIG_TAGS.has(r.tag), area: Math.abs(polyArea(r.polygon)), pr: must.has(r.id) ? Infinity : priority?.(r.id) ?? 0 }))
     .sort((a, b) => (b.pr === a.pr ? 0 : b.pr > a.pr ? 1 : -1) || Number(b.big) - Number(a.big) || b.area - a.area);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const halo = (text: string, x: number, y: number) => { if (lo.halo || lo.keyTiers) { ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(252,252,251,0.95)'; ctx.strokeText(text, x, y + 0.5); } };

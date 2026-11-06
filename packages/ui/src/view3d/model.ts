@@ -6,6 +6,7 @@ import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
 import { liftShaft } from '../drawing/liftShaft';
 import { contextOfPlan, contextRoomsOf } from '../view/residentialContext';
+import { openToBelow } from '../view/contextRegistry';
 
 /** Owner-confirmed heights (decisions row "ARCH540 3D model: furniture as blocks and heights"; browser use = A). */
 export const CEILING_M = 2.75;
@@ -115,8 +116,9 @@ export function wallSegments(plan: Plan, levelId: string, glass: Set<string> = n
     if (!L) { if (!create) return null; L = { dx, dy, c, solid: [], glass: [] }; lines.push(L); }
     return { L, t0: L.dx * a[0] + L.dy * a[1], t1: L.dx * b[0] + L.dy * b[1] };
   };
+  const voids = openToBelow(plan); // open to below: no wall of its own; a shared edge comes from the real room
   for (const r of plan.rooms) {
-    if (r.level !== levelId) continue;
+    if (r.level !== levelId || voids.has(r.id)) continue;
     const n = r.polygon.length;
     for (let i = 0; i < n; i++) {
       const hit = lineOf(r.polygon[i], r.polygon[(i + 1) % n], tol, true);
@@ -221,7 +223,10 @@ export function buildLevelModel(plan: Plan, raw: unknown, index: number): LevelM
   const lv = plan.levels[index];
   const ftf = lv.floor_to_floor_m ?? DEFAULT_FTF_M;
   const z = levelElevations(plan)[index];
-  const rooms = plan.rooms.filter((r) => r.level === lv.id).map((r) => ({ id: r.id, polygon: r.polygon }));
+  // Open to below (owner 2026-11-06): an upper volume has no floor slab, drape or walls; its outline still sizes the level box.
+  const voids = openToBelow(plan), onLevel = plan.rooms.filter((r) => r.level === lv.id);
+  const rooms = onLevel.filter((r) => !voids.has(r.id)).map((r) => ({ id: r.id, polygon: r.polygon }));
+  const voidPts = onLevel.filter((r) => voids.has(r.id)).flatMap((r) => r.polygon);
   const trace = referenceCores(plan, lv.id);
   const originalWalls = wallSegments(plan, lv.id, glassRooms(raw));
   const walls = trace ? [...cutCoreDoors(originalWalls, trace), ...trace.lifts.flatMap(l => l.walls)] : originalWalls;
@@ -247,7 +252,7 @@ export function buildLevelModel(plan: Plan, raw: unknown, index: number): LevelM
   const cores = coreBlocks(plan, lv.id, ftf);
   let context = contextRoomsOf(raw, lv.id);
   if (!context.length) context = (contextOfPlan(plan)?.rooms ?? []).filter((r) => r.level === lv.id).map((r) => ({ id: r.id, polygon: r.polygon }));
-  const pts = rooms.flatMap((r) => r.polygon).concat(cores.flatMap((c) => c.polygon), context.flatMap((r) => r.polygon));
+  const pts = rooms.flatMap((r) => r.polygon).concat(voidPts, cores.flatMap((c) => c.polygon), context.flatMap((r) => r.polygon));
   const bbox = pts.length
     ? { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) }
     : { x0: 0, y0: 0, x1: 1, y1: 1 };
