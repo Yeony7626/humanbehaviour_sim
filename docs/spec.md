@@ -1167,7 +1167,7 @@ A WC room or café without fixtures reports room presence only, with "fixtures n
 
 **Draws, ids, keyframe.** Everything is drawn at generation. W5 actors keep their ids, order and `"pub:"` draws; W6 / W7 change only the dine-in seat goal and append the sit goal. People stopping take ids after every W5 actor, rooms in `open_space.rooms` order and arrivals in time order. The new sub-streams `"pubout:"` and `"pubsit:"` are hashed generation streams like `"pub:"`, not run streams. No keyframed field is added (the turned-away path reuses `goal_i`), so keyframe stays **v7** and restore follows §3.2.
 
-**W9 Cores by use: a residential core is not shared** (owner 2026-11-05, verbatim, on the Snowdon L5 Movement view: "ONE THING YOU SHOULD BE AWARE IS RESIDENTIAL CORE DO NOT GET SHARED WITH OTHER USES"; marked on L5: west = commercial, i.e. Office Unit 501, stair S1, lift E1; east = residential, i.e. stairs S2 and S3, lift E2, units). **Status: draft, awaiting owner spec OK.** This part is separate from W6–W8. Today office workers on L5 leave by E2 through Corridor 502 ("leave via 502 · Corridor 502").
+**W9 Cores by use: a residential core is not shared** (owner 2026-11-05, verbatim, on the Snowdon L5 Movement view: "ONE THING YOU SHOULD BE AWARE IS RESIDENTIAL CORE DO NOT GET SHARED WITH OTHER USES"; marked on L5: west = commercial, i.e. Office Unit 501, stair S1, lift E1; east = residential, i.e. stairs S2 and S3, lift E2, units). **Status: Spec OK 2026-11-05 (owner, "Spec OK, defaults").** This part is separate from W6–W8. Today office workers on L5 leave by E2 through Corridor 502 ("leave via 502 · Corridor 502").
 
 - **Why not access groups.** `admits` (§1.4) cannot express the rule: an office visitor holds {`public`}, a residential visitor {`public`, `visitor`}, a courier {`public`, `courier`}. Any group list that admits office visitors to a commercial core also admits residential visitors and couriers. So W9 adds a second filter beside `admits`; it does not replace it. `admits`, the room groups and `access_controlled` doors are unchanged, and both checks must pass.
 - **Contract 1, additive, kept as stated** (§1.3 rule 13 pattern): `vertical_links[].core?: "residential" | "commercial"` and `rooms[].core?: "residential" | "commercial"`. Both are optional; absent = shared, which is today's behaviour. Any other value → `E_CORE`. The loader writes the field only when the file states it, so a plan that states none loads byte-identically and keeps its `plan.hash` / `walkHash`.
@@ -1860,7 +1860,7 @@ Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one o
 
 - **Whole-building Snowdon amendment (owner 2026-11-03; §11.8, §12, §13, §14): spec OK 2026-11-04.** Owner questions WB1–WB13 with defaults (§11.8). Nine new §13 P6 lines. Café 101 gap diagnosed as a missing `access` on Café Kitchen 102 (semantic, not geometry). No existing gate file amended; two gate-author checks on line 4. Assumptions: fixture family table and 0.6 m approach; café arrival shape; staff hours ± 1800 s and 1800 s back-of-house cadence; customers leave by the nearest public entrance; no new tag (public café = `cafe-kitchen` + `access: "public"`).
 - **AI read amendment (owner 2026-11-04; §11.9): spec OK 2026-11-04.** Owner questions AI1–AI6 with defaults; five new §13 P6 lines, network-free.
-- **Public space amendment (owner 2026-11-05, "POKCET PARK AND OUTDOOR DINING SHOULD HAVE USES. PUBLIC SPACE"; §11.8 W6–W8): draft, awaiting owner spec OK.**
+- **Public space amendment (owner 2026-11-05, "POKCET PARK AND OUTDOOR DINING SHOULD HAVE USES. PUBLIC SPACE"; §11.8 W6–W8): Spec OK 2026-11-05 (owner, "Spec OK, defaults").**
   - Owner questions WB14–WB22. Six new §13 lines.
   - Assumptions:
     - the carrier is two stated-only `public` keys (no tag, no plan field);
@@ -1871,7 +1871,7 @@ Tier 1 = the P2/P4 literature gates re-run on the reference plan. Tier 2 = one o
     - `"pubout:"` / `"pubsit:"` sub-streams keep the `"pub:"` draws unchanged;
     - all rates **A** (no repo source).
   - Snowdon 103 today has no seat target (`NATIVE_FLOOR_DATUM_MISMATCH`), so it is blocked by `OUTDOOR_SEATS_UNPLACED`.
-- **Cores by use amendment (owner 2026-11-05, "RESIDENTIAL CORE DO NOT GET SHARED WITH OTHER USES"; §11.8 W9, §1.2): draft, awaiting owner spec OK.**
+- **Cores by use amendment (owner 2026-11-05, "RESIDENTIAL CORE DO NOT GET SHARED WITH OTHER USES"; §11.8 W9, §1.2): Spec OK 2026-11-05 (owner, "Spec OK, defaults").**
   - Owner questions WB23–WB28. Four new §13 lines.
   - Assumptions:
     - a new optional `core` field on links and rooms, kept as stated, rather than access groups (which cannot separate office visitors from residential visitors and couriers);
