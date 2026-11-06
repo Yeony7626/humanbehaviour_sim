@@ -51,6 +51,20 @@ export interface QuietPlanProps {
   onSee: (t: number) => void;
   /** What-if, coming from a room. */
   onChange: (room: string) => void;
+  /** Navigation design 2026-11-03: the layer shown (a map in Maps opens it); without it the plan keeps its own choice. */
+  layer?: QuietLayer;
+  /** The layer chips; off in "What the plan does" (the maps live in Maps). */
+  showLayers?: boolean;
+  /** The bottom-left model-notes line; off where the page shows one merged line instead. */
+  showCaveats?: boolean;
+  /** A pencil note was clicked: true = the host handled it (opened its finding), false = open the room card. */
+  onNote?: (room: string) => boolean;
+  /** Open "+ person" (a day story) on mount: the "Follow one person's day" map. */
+  openStory?: boolean;
+  /** Pencil notes on a plain plan too ("What the plan does"); without it they follow the layer. */
+  notes?: boolean;
+  /** The model notes of this day, for a host that shows them in one merged line. */
+  onNotes?: (notes: readonly (readonly [string, string])[]) => void;
 }
 
 type Sel = { kind: 'room' | 'door'; id: string };
@@ -76,18 +90,22 @@ function placeNotes(plan: Plan, notes: readonly Note[], v: View, w: number, h: n
   return out;
 }
 
+/** Pencil notes show when the host asks for them, else whenever a layer is on; never without notes to show. */
+export const notesShown = (layer: QuietLayer, forced: boolean | undefined, n: number) => n > 0 && (forced ?? layer !== 'off');
+
 export function QuietPlan(p: QuietPlanProps) {
   const { session } = p, plan: Plan = session.plan, cfg = session.resolved, done = session.state.phase === 'done';
   const start_s = cfg.scenario.window.start_s, duration = cfg.run.duration_s ?? 43200;
   const day = cfg.scenario.day_type === 'weekday' ? WEEKDAY[cfg.scenario.weekday] ?? 'Weekday' : cfg.scenario.day_type === 'saturday' ? 'Saturday' : 'Sunday';
-  const [layer, setLayer] = useState<QuietLayer>('stay');
+  const [layer, setLayer] = useState<QuietLayer>(p.layer ?? 'stay');
+  useEffect(() => { if (p.layer) setLayer(p.layer); }, [p.layer]);
   const [li, setLi] = useState(0);
   // Floors as drawn: split levels sharing a name (L1 - Block 35 / 37 / 43) are one floor (owner 2026-11-05).
   const floors = useMemo(() => floorsOf(plan), [plan]);
   const floor = floors[Math.min(li, floors.length - 1)], level = floor.level, fp = floor.plan;
   const [sel, setSel] = useState<Sel | null>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const [story, setStory] = useState<{ room?: string; person?: number } | null>(null);
+  const [story, setStory] = useState<{ room?: string; person?: number } | null>(p.openStory ? {} : null);
   const [notesOpen, setNotesOpen] = useState(false);
 
   // The day's facts, once the replay day is simulated.
@@ -101,6 +119,8 @@ export function QuietPlan(p: QuietPlanProps) {
     const atDesks = people.filter((x) => x.role !== 'visitor' && log.get(x.id)?.dwell.some((d) => d.target && targets.get(d.target)?.type === 'desk')).length;
     return { day: qd, ctx, came: new Set([...log.keys(), ...walked.keys()]).size, atDesks, notes: modelNotes(plan, people, log) };
   }, [session, done, plan, cfg, start_s, duration]);
+  const onNotes = p.onNotes;
+  useEffect(() => { onNotes?.(facts?.notes ?? []); }, [facts, onNotes]);
 
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -113,7 +133,7 @@ export function QuietPlan(p: QuietPlanProps) {
   }, []);
   // Pencil notes (owner 2026-11-03, "Four, scaled by people"): on every layer but "Plan only", in margins kept free.
   const pencil = useMemo(() => (facts ? pencilNotes(fp, facts.day, session.events, level, facts.came) : []), [facts, fp, session, level]);
-  const showNotes = layer !== 'off' && pencil.length > 0;
+  const showNotes = notesShown(layer, p.notes, pencil.length);
   const gutter = showNotes && size.w >= 900 ? NOTE_W + 34 : 0;
   const view = useMemo(() => {
     if (!(size.w > 2 * gutter && size.h > 0)) return null;
@@ -191,7 +211,7 @@ export function QuietPlan(p: QuietPlanProps) {
         {placed.length > 0 && !story && (
           <>
             <svg className="qleaders" aria-hidden="true">{placed.map((n) => <g key={n.room}><path d={`M${n.lx},${n.ly} C${(n.lx + n.ax) / 2},${n.ly} ${(n.lx + n.ax) / 2},${n.ay} ${n.ax},${n.ay}`} /><circle cx={n.ax} cy={n.ay} r="3" /></g>)}</svg>
-            {placed.map((n) => <button key={n.room} className="qnote" style={{ left: n.x, top: n.y }} data-testid="pencil-note" onClick={() => setSel({ kind: 'room', id: n.room })}>{n.text}<i>{n.sub}</i></button>)}
+            {placed.map((n) => <button key={n.room} className="qnote" style={{ left: n.x, top: n.y }} data-testid="pencil-note" onClick={() => { if (!p.onNote?.(n.room)) setSel({ kind: 'room', id: n.room }); }}>{n.text}<i>{n.sub}</i></button>)}
           </>
         )}
         {sel && cardPos && facts && (sel.kind === 'room'
@@ -200,7 +220,7 @@ export function QuietPlan(p: QuietPlanProps) {
           : <DoorCard session={session} door={sel.id} start_s={start_s} style={cardPos} onClose={() => setSel(null)} />)}
         <div className="qcorner">
           <p className="qhint">{!facts ? 'The plan is ready; its day appears when the simulation finishes.' : showNotes ? 'Click any room for its day. Pencil notes mark what stands out; nothing is graded.' : 'Click any room for its day. Nothing is graded.'}</p>
-          {facts && facts.notes.length > 0 && (
+          {p.showCaveats !== false && facts && facts.notes.length > 0 && (
             <div className="qnotes" data-testid="quiet-caveats">
               <span>Model notes: {facts.notes.map((n) => n[0]).join(' · ')}</span> <button className="link" aria-expanded={notesOpen} onClick={() => setNotesOpen(!notesOpen)}>{notesOpen ? 'less' : 'more'}</button>
               {notesOpen && <ul>{facts.notes.map((n) => <li key={n[0]}>{n[1]}</li>)}</ul>}
@@ -211,9 +231,9 @@ export function QuietPlan(p: QuietPlanProps) {
           onPick={(id) => setStory({ ...story, person: id })} onClose={() => setStory(null)} />}
       </div>
       <div className="qfoot">
-        <div className="qlayers" role="radiogroup" aria-label="layer">
+        {p.showLayers !== false && <div className="qlayers" role="radiogroup" aria-label="layer">
           {LAYERS.map((l) => <button key={l.id} role="radio" aria-checked={layer === l.id} className={layer === l.id ? 'on' : ''} disabled={!facts && l.id !== 'off'} onClick={() => { setLayer(l.id); setSel(null); }}>{l.label}</button>)}
-        </div>
+        </div>}
         <span className="qread">{read}</span>
         <DayStrip session={session} start_s={start_s} duration={duration} onSee={p.onSee} />
       </div>

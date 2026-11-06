@@ -81,7 +81,11 @@ import { compareDiagnoses } from './diagnosis/variantCards';
 import { TIER2_NOTE } from './diagnosis/derive';
 import { canonicalJson } from '@behavior-sim/sim-core';
 import './app.css';
-import { JobsPanel } from './JobsPanel';
+import { JobsPanel, useJobs } from './JobsPanel';
+import { SetupMenu } from './SetupMenu';
+import { MAP_CARDS, MAP_QUESTIONS, placeState, mapForProblem, mapView, mergeModelNotes, noteToProblem, parsePlace, placeQuery, type MapId, type Place, type Where } from './places';
+import { MapsGallery } from './MapsGallery';
+import { ChangeChooser } from './ChangeChooser';
 import { jobs, minText, workOf } from './jobs';
 import { abStore, deskCount, planPair, shortPlan } from '../ab/abStore';
 import { trackGaze } from '../gaze/store';
@@ -119,6 +123,14 @@ const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
   { id: 'los', label: 'how crowded (A = free … F = jammed)', hint: 'how crowded each spot is at the playhead: crowding grade A (free) to F (jammed)' },
   { id: 'vga', label: 'how visible each spot is (sightlines)', hint: 'how much of the floor can be seen from each spot (sightlines)' },
 ];
+/** Small live previews on the Maps cards (owner 2026-11-03): the plan with only that map's layer. "Crowded" previews the
+ *  day's average crowding (density); the card itself opens the A–F grade at the busiest hour. */
+const PREVIEW_QUIET: Partial<LayerState> = { actors: false, queues: false, livePairs: false, encounters: false, headings: false, labels: false, targets: false, doorCounts: false, trails: false };
+const MAP_PREVIEW: Record<MapId, Partial<LayerState>> = {
+  walk: { ...PREVIEW_QUIET, field: 'flow' }, doors: { ...PREVIEW_QUIET, field: 'none', doorCounts: true }, stay: { ...PREVIEW_QUIET, field: 'dwell' },
+  crowded: { ...PREVIEW_QUIET, field: 'density' }, see: { ...PREVIEW_QUIET, field: 'vga' },
+  day: { ...PREVIEW_QUIET, field: 'none', trails: true, actors: true }, play: { ...PREVIEW_QUIET, field: 'none', actors: true },
+};
 /** Width kept free right of the plate for the door callouts on the Flow tab (R3-FIX4d). */
 const CALLOUT_GUTTER_PX = 270;
 const READY_RUNSET = 'available when the simulated days finish';
@@ -128,7 +140,8 @@ type Tab = Question | 'plan' | 'diagnosis' | 'flow' | 'replay' | 'gaze' | 'whati
 const NO_FINDINGS: Finding[] = [];
 
 export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onImport?: () => void; onConnect?: () => void } = {}) {
-  const [tab, setTab] = useState<'review' | 'ab'>(() => new URLSearchParams(window.location.search).get('panel') === 'ab' ? 'ab' : 'review');
+  const [boot] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); const w = parsePlace(window.location.search, !!planPair(SCENES.some((x) => x.id === q) ? q! : SCENES[0].id)); return { w, s: placeState(w, false) }; });
+  const [tab, setTab] = useState<'review' | 'ab'>(boot.s.tab);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sceneId, setSceneId] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); return SCENES.some((s) => s.id === q) ? q! : SCENES[0].id; }); // ?scene=<id>
   // Fidelity dial (spec §2.8, owner 2026-10-23): the level sets the simulated days (Standard = 5 = today); `?seeds=N`
@@ -143,8 +156,12 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const [set, setSet] = useState<SeedSet | null>(null);
   const [, setTick] = useState(0);
   // The quiet plan-first front door is the first view (owner 2026-11-03): `?panel=plan` or no panel at all.
-  const [view, setView] = useState<Tab>(() => { const p = new URLSearchParams(window.location.search).get('panel'); return p === 'replay' || p === 'flow' || p === 'gaze' ? p : !p || p === 'plan' ? 'plan' : 'diagnosis'; });
-  const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS });
+  // Three places (owner 2026-11-03): old `?panel=` values land through aliases. A compare link without a partner falls back
+  // to a move once the pair is known (see `go`); What-if opens once it has loaded.
+  const [where, setWhere] = useState<Where>(boot.w);
+  const [quietNotes, setQuietNotes] = useState<readonly (readonly [string, string])[]>([]);
+  const [view, setView] = useState<Tab>(boot.s.view);
+  const [layers, setLayers] = useState<LayerState>({ ...DEFAULT_LAYERS, ...(boot.s.field ? { field: boot.s.field } : {}) });
   const [showPeople, setShowPeople] = useState(false);
   const [showPins, setShowPins] = useState(false);
   const [levelSel, setLevelSel] = useState<'all' | number>('all');
@@ -547,7 +564,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const testMove = (p: Problem, mv: Move) => {
     if (diagShown === 'other' && pair) {
       const sc = SCENES.find((x) => x.plan === PLANS[pair.b]?.json && x.abPartner);
-      if (sc) { setPendingTest({ raw: sc.plan, mv, p }); setSceneId(sc.id); start(sc.id); toast(`Opening ${otherName} in Design review to test “${mv.title}” (restored from the cache when it was simulated before)`, 6000); return; }
+      if (sc) { setPendingTest({ raw: sc.plan, mv, p }); setSceneId(sc.id); start(sc.id); toast(`Opening ${otherName} to test “${mv.title}” (restored from the cache when it was simulated before)`, 6000); return; }
     }
     applyMove(mv, p);
   };
@@ -573,13 +590,36 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     }
     setView(k);
   };
-  const navigate = (target: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif') => {
-    setTab(target === 'ab' ? 'ab' : 'review');
-    if (target !== 'ab') goTab(target);
-    const url = new URL(window.location.href);
-    url.searchParams.set('panel', target);
+  /** Go to a place (navigation design 2026-11-03): drives the existing view / tab state and writes `?panel` / `?map` /
+   *  `?change`. A place change without a map opens that place's front (the gallery for Maps). */
+  const goPlace = (w: Partial<Where>) => {
+    const next: Where = { ...where, ...w };
+    if (w.place && w.place !== where.place && w.map === undefined) next.map = null;
+    if (next.change === 'compare' && !pair) next.change = 'move';
+    setWhere(next);
+    const st = placeState(next, !!whatIf);
+    setTab(st.tab);
+    if (st.tab === 'review') goTab(st.view);
+    if (st.field) setL({ field: st.field });
+    if (st.peak) seekPeak();
+    const url = new URL(window.location.href), qy = placeQuery(next);
+    url.searchParams.set('panel', qy.panel);
+    for (const k of ['map', 'change'] as const) { const v = qy[k]; if (v) url.searchParams.set(k, v); else url.searchParams.delete(k); }
     window.history.replaceState({}, '', url);
   };
+  /** "Crowded at the busiest hour": the replay clock goes to the moment with most people on the floor. */
+  const seekPeak = () => {
+    if (!session) return;
+    const best = session.series.reduce<readonly [number, number] | null>((b, x) => { const n = x.byState.reduce((p, c) => p + c, 0); return !b || n > b[1] ? [x.t_s, n] : b; }, null);
+    if (best) void session.replay.seek(best[0]);
+  };
+  // A reloaded or shared crowded-map link seeks once its replay day is in.
+  const peakDone = useRef(!boot.s.peak);
+  useEffect(() => { if (!peakDone.current && session && session.state.phase === 'done') { peakDone.current = true; seekPeak(); } });
+  /** Old targets (guide, landing, quiet plan) land in their place through the same aliases as old links. */
+  const navigate = (target: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif') => goPlace(parsePlace(`?panel=${target}`, !!pair));
+  // Try a change opens What-if once it has loaded (an old `?panel=whatif` link arrives before it has).
+  useEffect(() => { if (whatIf && tab === 'review' && where.place === 'change' && view !== 'whatif') goTab('whatif'); }, [whatIf]); // eslint-disable-line react-hooks/exhaustive-deps
   const focusProblem = (id: string) => {
     setDiagSel(id); setDiagLevel(null);
     const p = diagPins.find((x) => x.id === id);
@@ -711,39 +751,66 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   };
   const chipText = spotLabel && view === 'flow' ? spotLabel : focusOn !== null && sel ? `zoomed to finding ${pinLabel(sel, true)}` : 'not at whole-plan view';
   // Top-bar views (owner 2026-11-03, "make it more easy to navigate"): every view one click away, in place of the
-  // folded "Explore more tools"; the question tables stay reachable as "Details: metric tables" from Design review.
+  // folded "Explore more tools"; the question tables stay reachable as "Details: metric tables" from each open map's numbers fold.
   const onReview = tab === 'review';
-  const navTabs: { key: GuideTarget | 'plan' | 'flow' | 'gaze' | 'whatif'; label: ReactNode; on: boolean; title: string; disabled?: boolean; testid?: string }[] = [
-    { key: 'plan', label: 'Plan', on: onReview && view === 'plan', title: VIEW_ANSWERS.plan, testid: 'tab-plan' },
-    { key: 'diagnosis', label: 'Design review', on: onReview && (isDiag || q !== null), title: VIEW_ANSWERS.diagnosis, testid: 'tab-diagnosis' },
-    { key: 'flow', label: 'Movement', on: onReview && view === 'flow', title: 'Where and which way people walk: flow lines, door counts, presence heat, walker trails, day time-lapse' },
-    { key: 'gaze', label: <>Gaze{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, on: onReview && view === 'gaze', title: 'Where eyes land (floor and walls with heights) and who is seen by passers' },
-    { key: 'replay', label: 'Replay', on: onReview && view === 'replay', title: VIEW_ANSWERS.replay },
-    { key: 'ab', label: <>Compare{abRunning && <span className="badge">running</span>}</>, on: tab === 'ab', title: 'Compare this plan with another option on the same people and day' },
-    { key: 'whatif', label: 'What-if', on: onReview && view === 'whatif', title: 'Add or change a wall, partition, screen or furniture and see its effect', disabled: !whatIf },
-  ];
-  const detailsTabs = q !== null && (
-    <div className="layerbar detailsbar">
-      <button className="ghost" onClick={() => goTab('diagnosis')} data-testid="back-diagnosis">← Plan diagnosis</button>
-      <span className="muted">Details: metric tables</span>
-      <div className="seg small" role="tablist" aria-label="metric tables">
-        {([1, 2, 3, 4] as Question[]).map((k) => {
-          const off = k !== 1 && !model;
-          return <button role="tab" aria-selected={view === k} key={pulseTab?.q === k ? `${k}-${pulseTab.key}` : k} className={`${view === k ? 'on' : ''}${pulseTab?.q === k ? ' pulse' : ''}`} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{k} · {QUESTIONS[k].title}{off && <span className="why"> (after the simulation)</span>}</button>;
-        })}
-      </div>
+  /** Every export, in the Plan & setup menu (navigation design 2026-11-03); acts on the view shown. */
+  const jobsLive = useJobs().running().length > 0;
+  const exportsNode = session && plan ? (
+    <div className="exports" id="exports">
+      <button disabled={!model} title={!model ? READY_RUNSET : 'every design-question number with readable labels and units, plus gaze rows when computed'} onClick={() => model && saveText(`${plan.id}-design-metrics.csv`, () => designReportCsv(model, gazeOut, plan))}>design metrics CSV</button>
+      <button disabled={!summaryReady} title={!summaryReady ? 'available when the results are in' : 'the current view as one image: the plan, what it shows and the findings'} onClick={() => exportSummary()}>Export summary PNG</button>
+      <details className="rawexports"><summary>raw data (exact numbers)</summary>
+      <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && saveText(`${plan.id}-runset-${set.seeds.length}days.csv`, () => runSetCsv(set.summary!))}>all simulated days, exact CSV</button>
+      <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && saveText(`${plan.id}-design-metrics-exact.csv`, () => designCsv(model))}>design metrics, exact CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-summary-metrics.csv`, () => summaryCsv(rec))}>summary metrics CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-space.csv`, () => perSpaceCsv(rec))}>per-space CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-role.csv`, () => perRoleCsv(rec))}>per-role CSV</button>
+      <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-run-record.json`, () => JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
+      <button disabled={!session.record||session.state.phase!=='done'} title="Plan, settings, native connector geometry and original events; restore requires this exact build and identical regenerated evidence" onClick={()=>saveText(`${session.record!.run_id}-replay-evidence.json`,()=>exportReplayArtifact(captureReplayArtifact(session)),'application/json')}>replay evidence JSON</button>
+      </details>
+      {dim === '2d' && canvases.map(({ i, name }) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${name}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {name} PNG</button>)}
     </div>
+  ) : <span className="muted">available when a plan is open</span>;
+  // Three places (owner 2026-11-03): the active one follows what is shown, so views reached from inside (a finding's
+  // pick, the guide) still light the right tab.
+  const activePlace: Place = tab === 'ab' || view === 'whatif' ? 'change' : isDiag ? 'read'
+    : view === 'flow' || view === 'gaze' || view === 'replay' || q !== null ? 'maps' : where.place;
+  // One model-notes line under the findings: the quiet plan's notes and the findings' artefact notes.
+  // Maps: which findings use each card, and the open map's title (a view reached from inside names its own card).
+  const mapsUsedBy = Object.fromEntries(MAP_CARDS.map((c) => [c.id, (diagSide?.diag.problems ?? []).filter((p) => mapForProblem(p.kind) === c.id).map((p) => p.rank)])) as Record<MapId, number[]>;
+  const openMapId: MapId | null = where.map ?? (view === 'flow' ? 'walk' : view === 'gaze' ? 'see' : view === 'replay' ? 'play' : null);
+  const openMapTitle = openMapId ? MAP_CARDS.find((c) => c.id === openMapId)!.title : q !== null ? `${QUESTIONS[q].title}: numbers` : '';
+  const modelNotes = mergeModelNotes(quietNotes, findings.filter((f) => f.artefact).map((f) => f.text.split(/[.;:]/)[0].trim()));
+  const navTabs: { key: Place; label: ReactNode; title: string; testid: string }[] = [
+    { key: 'read', label: 'What the plan does', title: 'The plan with what stands out, and the findings in design words', testid: 'tab-read' },
+    { key: 'maps', label: <>Maps{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, title: 'Every map of this plan, named by the question it answers', testid: 'tab-maps' },
+    { key: 'change', label: <>Try a change{abRunning && <span className="badge">running</span>}</>, title: 'Try a move from a finding, compare with another option, or draw your own change', testid: 'tab-change' },
+  ];
+  // The numbers behind an open map (navigation design 2026-11-03): its question tables, folded; a table opens in place and
+  // the crumb or "back to the map" returns.
+  const numberQs: Question[] = q !== null ? [q] : openMapId ? MAP_QUESTIONS[openMapId] : [];
+  const detailsTabs = activePlace === 'maps' && numberQs.length > 0 && (
+    <details className="numbers" data-testid="numbers-fold" open={q !== null || undefined}>
+      <summary>numbers</summary>
+      <div className="seg small" role="group" aria-label="metric tables">
+        {numberQs.map((k) => { const off = k !== 1 && !model; return <button key={k} aria-pressed={view === k} className={view === k ? 'on' : ''} disabled={off} title={off ? READY_RUNSET : QUESTIONS[k].ask} onClick={() => goTab(k)}>{QUESTIONS[k].title}{off && <span className="why"> (after the simulation)</span>}</button>; })}
+        {q !== null && where.map && <button className="ghost" onClick={() => goPlace({ place: 'maps', map: where.map })}>← back to the map</button>}
+      </div>
+    </details>
   );
+
   return (
     <div className="app">
       <header className="top">
         <button className="studio-brand" onClick={onHome} aria-label="behavior-sim home"><span className="brand-pixel" aria-hidden="true" />behavior-sim<span className="brand-period">.</span></button>
         <nav className="studio-nav" role="tablist" aria-label="mode">
-          {navTabs.map((t) => <button key={t.key} role="tab" aria-selected={t.on} className={t.on ? 'on' : ''} title={t.title} disabled={t.disabled} data-testid={t.testid} onClick={() => navigate(t.key)}>{t.label}</button>)}
+          {navTabs.map((t) => { const on = activePlace === t.key; return <button key={t.key} role="tab" aria-selected={on} className={on ? 'on' : ''} title={t.title} data-testid={t.testid} onClick={() => goPlace({ place: t.key, map: null })}>{t.label}</button>; })}
         </nav>
-        <span className="headtools">{onConnect && <button className="settings-button" onClick={onConnect}>{nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}</button>}{onImport && <button className="settings-button" onClick={onImport}>Open your plan</button>}{tab === 'review' && <button className="settings-button" aria-expanded={settingsOpen} aria-controls="studio-settings" onClick={() => setSettingsOpen(!settingsOpen)}>Run settings</button>}<GlossaryButton /><JobsPanel /></span>
+        <span className="headtools"><SetupMenu onOpenPlan={onImport} onConnect={onConnect} connectLabel={nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}
+          onSettings={() => { if (tab !== 'review') navigate('plan'); setSettingsOpen(true); }}
+          exports={exportsNode} jobs={<JobsPanel />} glossary={<GlossaryButton />} library={<LibraryPanel />} running={jobsLive} /></span>
       </header>
-      {!(tab === 'review' && view === 'plan') && <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>}
+      {activePlace !== 'read' && <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>}
         {tab === 'review' && (
           <div id="studio-settings" className="runbar run-settings" role="region" aria-label="Plan and simulation settings" hidden={!settingsOpen}>
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
@@ -781,26 +848,35 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
           onUse={(v, origin, note) => { setSuggestSpace(null); if (!whatIf) return; whatIf.origin = null; whatIf.setVariant(v); whatIf.suggestOrigin = origin; setWhatifNote(note); goTab('whatif'); }} />
       )}
 
+      {/* Try a change (owner 2026-11-03): three ways in, then the existing What-if or A/B view below. */}
+      {activePlace === 'change' && <ChangeChooser mode={tab === 'ab' ? 'compare' : where.change} partner={pair ? otherName : undefined}
+        fromFinding={where.change === 'move' ? diagSide?.diag.problems.find((p) => p.id === diagSelId)?.moves[0]?.title : undefined}
+        onPick={(m) => goPlace({ place: 'change', change: m })} />}
+      {activePlace === 'change' && tab === 'review' && view !== 'whatif' && <p className="muted pad" role="status">What-if opens as soon as the plan has loaded.</p>}
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
       {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} guide={<PixelGuide context="compare" onNavigate={navigate} />} />}
-      {tab === 'review' && session && plan && view === 'plan' && (
-        <QuietPlan session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
-          partner={pair ? otherName : undefined} onCompare={pair ? () => navigate('ab') : undefined}
-          gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
-          onSee={(ts) => { void session.replay.seek(ts); navigate('replay'); }}
-          onChange={(room) => {
-            if (!whatIf) { toast('What-if opens as soon as the plan has loaded'); return; }
-            setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
-            navigate('whatif');
-          }} />
-      )}
-      {tab === 'review'&&session&&publicStudyScenario&&isDiag&&<section className="pad" aria-label="Public study assessment"><h2>Customer and staff study</h2><p>Office desk and household recommendations do not assess this public plan. Review the recorded role journeys, venue dwell, door counts, crowding and encounters. Unsupported destinations and cross-grade connections remain source limitations; an independently reachable shop does not establish a connected whole-floor journey.</p><PublicStudyEvidence session={session}/><button onClick={()=>goTab('replay')}>View recorded journeys</button><button onClick={()=>goTab('flow')}>View circulation evidence</button></section>}
-      {tab === 'review' && session && plan && isDiag && !publicStudyScenario && (
-        <main className="run diag">
-          <div className="diagcol" ref={leftCol}>
+      {/* What the plan does (owner 2026-11-03, Option A): the quiet plan with its pencil notes beside the one findings list. */}
+      {tab === 'review' && session && plan && activePlace === 'read' && (
+        <main className="run read" data-testid="read-place">
+          <div className="readplan">
+            <QuietPlan session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
+              partner={pair ? otherName : undefined} onCompare={pair ? () => goPlace({ place: 'change', change: 'compare' }) : undefined}
+              gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
+              layer="off" notes showLayers={false} showCaveats={false} onNotes={setQuietNotes}
+              onNote={(room) => { const id = diagSide ? noteToProblem(room, diagSide.diag.problems) : null; if (id) { setDiagSel(id); setDiagLevel(null); setFocus(null); return true; } return false; }}
+              onSee={(ts) => { void session.replay.seek(ts); goPlace({ place: 'maps', map: 'play' }); }}
+              onChange={(room) => {
+                if (!whatIf) { toast('What-if opens as soon as the plan has loaded'); return; }
+                setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
+                goPlace({ place: 'change', change: 'draw' });
+              }} />
+          </div>
+          <div className="readcol diagcol" ref={leftCol}>
+            {publicStudyScenario ? <section aria-label="Public study assessment"><h2>Customer and staff study</h2><p>Office desk and household recommendations do not assess this public plan. Review the recorded role journeys, venue dwell, door counts, crowding and encounters. Unsupported destinations and cross-grade connections remain source limitations; an independently reachable shop does not establish a connected whole-floor journey.</p><PublicStudyEvidence session={session}/><button onClick={() => goPlace({ place: 'maps', map: 'play' })}>View recorded journeys</button><button onClick={() => goPlace({ place: 'maps', map: 'walk' })}>View circulation evidence</button></section> : <>
             {model && set && <TierStrip set={set} tier={tier} text={tierText} />}
             {diagData && diagSide ? (
-              <DiagnosisPage
+              <DiagnosisPage compact
+                mapLink={(p) => { const m = mapForProblem(p.kind); return m && <button className="link" onClick={() => goPlace({ place: 'maps', map: m })}>See it on the map: {MAP_CARDS.find((c) => c.id === m)!.title} →</button>; }}
                 title="Plan diagnosis"
                 subtitle={[sceneOf(ran?.sceneId ?? sceneId).project, `${fx(diagSide.diag.capacity.nia_m2)} m² net`, `${sceneOf(ran?.sceneId ?? sceneId).scenario || 'scenario'} ${cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : ''}`].filter(Boolean).join(' · ')}
                 sides={{ self: diagData.self, other: diagData.other }} shown={diagShown} setShown={(k) => { setDiagShown(k); setDiagSel(null); setDiagLevel(null); setFocus(null); }}
@@ -821,7 +897,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                     title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, more.length ? name : diagSide.model.plan.levels[i]?.id ?? '', 'Plan diagnosis', diagSide.diag.seeds]} />
                 ))}</div>}<p className="muted small">Core locations follow the supplied plan. Stair treads are schematic; stair rise is not reconstructed.</p></>}
                 diagPlan={diagSide.model.plan}
-                onTest={testMove} onDetails={() => goTab(1)} onWhatIf={() => goTab('whatif')}
+                onTest={testMove} onDetails={() => goPlace({ place: 'maps', map: null })} onWhatIf={() => goPlace({ place: 'change', change: 'draw' })}
                 variant={variantCmp && t2 && diagShown === 'self' ? {
                   name: t2.name, cmp: variantCmp, plan: t2.plan, basePlan: diagData.self.model.plan, pairing: [...t2.pairing.values()],
                   seeds: t2Tier === 'full' ? t2.seeds : t2K > 1 ? t2.set.seeds : [t2.quick_seed], full: t2Tier === 'full', k: t2K, target: t2.set.seeds.length, unstable: variantUnstable,
@@ -839,22 +915,31 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                   extra={[{ label: `replay day (Replay, time-lapse)`, done, progress: duration ? (st?.t_s ?? 0) / duration : 0 }]} />}
               </details>
             )}
-            <div className="exports" id="exports">
-              <span className="muted">Export</span>
-              <button disabled={!model} title={!model ? READY_RUNSET : 'every design-question number with readable labels and units, plus gaze rows when computed'} onClick={() => model && saveText(`${plan.id}-design-metrics.csv`, () => designReportCsv(model, gazeOut, plan))}>design metrics CSV</button>
-              <details className="rawexports"><summary>raw data (exact numbers)</summary>
-              <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && saveText(`${plan.id}-runset-${set.seeds.length}days.csv`, () => runSetCsv(set.summary!))}>all simulated days, exact CSV</button>
-              <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && saveText(`${plan.id}-design-metrics-exact.csv`, () => designCsv(model))}>design metrics, exact CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-summary-metrics.csv`, () => summaryCsv(rec))}>summary metrics CSV</button>
-              </details>
-            </div>
+            </>}
+            {modelNotes.length > 0 && <details className="model-notes" data-testid="model-notes"><summary>Model notes, not about your design ({modelNotes.length})</summary><ul>{modelNotes.map((n) => <li key={n}>{n}</li>)}</ul></details>}
           </div>
         </main>
+      )}
+      {/* Maps (owner 2026-11-03): the gallery, or the open map under a crumb back to it. */}
+      {tab === 'review' && activePlace === 'maps' && (where.map === null && view === 'plan'
+        ? <MapsGallery ready={simulated} gazeReady={!!gazeOut} usedBy={mapsUsedBy} onOpen={(m) => goPlace({ place: 'maps', map: m })}
+          preview={session ? (m) => <PlanView session={session} level={levels[0] ?? 0} layers={{ ...effLayers, ...MAP_PREVIEW[m] }} highlightRoom={null} vga={vga} version={vga.size} height={150} /> : undefined} />
+        : <div className="mapcrumb"><button className="ghost" onClick={() => goPlace({ place: 'maps', map: null })} data-testid="all-maps">← all maps</button><h2>{openMapTitle}</h2></div>)}
+      {tab === 'review' && session && plan && activePlace === 'maps' && view === 'plan' && where.map !== null && (
+        <QuietPlan key={where.map} session={session} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
+          gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
+          layer={mapView(where.map).layer ?? 'off'} showLayers={false} openStory={mapView(where.map).story}
+          onSee={(ts) => { void session.replay.seek(ts); goPlace({ place: 'maps', map: 'play' }); }}
+          onChange={(room) => {
+            if (!whatIf) { toast('What-if opens as soon as the plan has loaded'); return; }
+            setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
+            goPlace({ place: 'change', change: 'draw' });
+          }} />
       )}
       {tab === 'review' && session && plan && !isDiag && view !== 'plan' && (
         <main className={`run${view === 'replay' ? ' replay-studio' : ''}`}>
           <div className="left" ref={leftCol}>
-            {view === 'replay' && <header className="replay-heading"><h1>Follow the day.</h1><p>Pause, look closer, see where people meet.</p></header>}
+            {/* The map title above names this view (navigation design 2026-11-03); Replay's own heading is retired. */}
             <div className="layerbar">
               <div className="seg small" role="tablist" aria-label="2D or 3D">
                 <button role="tab" aria-selected={dim === '2d'} className={dim === '2d' ? 'on' : ''} onClick={() => switchDim('2d')} title={VIEW_ANSWERS['2d']}>2D plan</button>
@@ -945,21 +1030,6 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             {dim === '3d' ? <p className="sub navhint">{view === 'gaze' ? 'First person: pick a person from the list or click one in the plan inset; the Replay clock below sets the moment' : '3D: orbit / pan / zoom; click in 2D for numbers'}</p>
               : <p className="sub navhint">plan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or <button className="ghost inline" onClick={wholePlan}>Fit plan</button> = fit · click a pin, door, circle or room for details</p>}
             {(view === 'replay' || (q !== null && showPeople) || (view === 'gaze' && dim === '3d')) && <Timeline replay={session.replay} duration_s={duration} start_s={start_s} snapshots={session.snapshots.map((s) => s.t_s)} disabled={!done} />}
-            <div className="exports" id="exports">
-              <span className="muted">Export</span>
-              <button disabled={!model} title={!model ? READY_RUNSET : 'every design-question number with readable labels and units, plus gaze rows when computed'} onClick={() => model && saveText(`${plan.id}-design-metrics.csv`, () => designReportCsv(model, gazeOut, plan))}>design metrics CSV</button>
-              <button disabled={!summaryReady} title={!summaryReady ? 'available when the results are in' : 'the current view as one image: the plan, what it shows and the findings'} onClick={() => exportSummary()}>Export summary PNG</button>
-              <details className="rawexports"><summary>raw data (exact numbers)</summary>
-              <button disabled={!set?.summary} title={!set?.summary ? READY_RUNSET : undefined} onClick={() => set?.summary && saveText(`${plan.id}-runset-${set.seeds.length}days.csv`, () => runSetCsv(set.summary!))}>all simulated days, exact CSV</button>
-              <button disabled={!model} title={!model ? READY_RUNSET : undefined} onClick={() => model && saveText(`${plan.id}-design-metrics-exact.csv`, () => designCsv(model))}>design metrics, exact CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-summary-metrics.csv`, () => summaryCsv(rec))}>summary metrics CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-space.csv`, () => perSpaceCsv(rec))}>per-space CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-per-role.csv`, () => perRoleCsv(rec))}>per-role CSV</button>
-              <button disabled={!rec} onClick={() => rec && saveText(`${rec.run_id}-run-record.json`, () => JSON.stringify(rec, null, 2), 'application/json')}>run record JSON</button>
-              <button disabled={!session.record||session.state.phase!=='done'} title="Plan, settings, native connector geometry and original events; restore requires this exact build and identical regenerated evidence" onClick={()=>saveText(`${session.record!.run_id}-replay-evidence.json`,()=>exportReplayArtifact(captureReplayArtifact(session)),'application/json')}>replay evidence JSON</button>
-              </details>
-              {dim === '2d' && canvases.map(({ i, name }) => <button key={i} disabled={!pngReady} title={!pngReady ? (q !== null || view === 'flow' ? READY_RUNSET : view === 'replay' ? 'available when the replay day finishes simulating' : 'use Export summary on this tab') : undefined} onClick={() => { const r = renderers.current.get(i); if (r) downloadCanvasPng(`${plan.id}-${name}-${q ? `q${q}` : view === 'flow' ? `flow-${flowCtl?.mode ?? ''}` : Number.isFinite(t) ? hhmm(start_s + t).replace(':', '') : 'plan'}.png`, r.canvas, [...pngFooter(i), `nearest standard scale ${standardScale(r.view.scale)} at 96 dpi (screen ${fmt(r.view.scale, 1)} px per m)`]); }}>plan {name} PNG</button>)}
-            </div>
           </div>
           <div className="right" ref={rail}>
             {view === 'replay' && <PixelGuide context="replay" onNavigate={navigate} />}
@@ -969,7 +1039,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             {view === 'gaze' && gazeRun && <GazeRail run={gazeRun} out={gazeOut} plan={plan} levels={levels} runSetSeeds={set?.seeds ?? []} />}
             {view === 'whatif' && whatIf && <WhatIfRail ctl={whatIf} runSetSeeds={set?.seeds ?? []} onComputeBase={computeGaze} estimate={gazeEst}
               baseSet={set?.seeds.length ? { seeds: set.seeds, quick_seed: set.seeds[0] } : null} onDiagnosis={() => goTab('diagnosis')} baseRecords={set?.model?.records ?? []} />}
-            {model && !publicStudyScenario && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} />}
+            {model && !publicStudyScenario && <FindingsPanel model={model} findings={findings} selected={selected} onSelect={pick} q={q} collapsed={q === null} tier={tier} waiting={waiting} heading={activePlace === 'maps' ? 'What this map shows' : undefined} />}
             {model && q !== null && <QuestionPanel model={model} q={q} tier={tier} waiting={waiting} />}
             {!model && <p className="muted pad">{set?.state.phase === 'error' ? `Run set error: ${set.state.message}` : `The plan-geometry answers (walk to core, egress, amenity walks) appear in a few seconds; ${set?.quickLook ? 'the 1-day quick look and then' : ''} the ${set?.seeds.length ?? nSeeds} simulated days follow.`}</p>}
             <details className="drawer" ref={drawer} onToggle={(e) => {
@@ -1010,7 +1080,6 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
           </div>
         </main>
       )}
-      <footer className="libfoot muted" data-testid="library-footer"><LibraryPanel /></footer>
       <Toasts />
     </div>
   );
