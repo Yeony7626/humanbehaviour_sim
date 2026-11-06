@@ -7,14 +7,17 @@
 // nearest to it walking on its own level serves it (portal graph: door midpoints and stops, straight lines inside a room; ties
 // in plan order); a lift bank (§7.1: same stop rooms) is read on the union of its cars' anchors (D5). (ii) kept rooms: office
 // anchors, public rooms, recognised outdoor rooms, rooms holding an office stop, stair rooms of a stair with an office stop.
-// (iii) rooms: 1 units, 3 shafts of a residential car, 4 circulation components, 5 residential landings of a mixed corridor.
+// (iii) rooms: 1 units, 3 shafts of a residential car, 4 circulation components, 5 residential landings of a mixed corridor,
+// then (amendments 2026-11-06 (f)) 6 rooms whose native name marks them residential, 7 rooms reached only through homes, and
+// the section rule (all pieces `<base>@<level>` of one native room take one result). Parking levels ((d)): rules 4–7 and the
+// section rule make no room context there, and a parking level is never a context level.
 // (iv) links: 2 residential links, and links serving no anchor whose stops all land in context rooms.
 import { isPassable, pointInPolygon, type Door, type Entrance, type Pt, type VerticalLink } from '@behavior-sim/sim-core';
 import type { NativeDraft, NativeRoom } from './review';
 
 export const CONTEXT_LABEL = 'Residential (not simulated)';
 
-export interface ContextReason { id: string; rule: 1 | 2 | 3 | 4 | 5; evidence: string; label: string }
+export interface ContextReason { id: string; rule: 1 | 2 | 3 | 4 | 5 | 6 | 7; evidence: string; label: string }
 export interface ResidentialContext {
   /** Context room ids, in draft order. */
   rooms: string[];
@@ -53,6 +56,20 @@ export function residentialContextApplies(draft: NativeDraft): boolean {
   const ns = draft.native_source as Record<string, unknown> | undefined;
   const building = !!ns && typeof ns === 'object' && !!ns.buildingAssembly && !ns.groundAssembly;
   return building && draft.rooms.some(isUnit) && draft.rooms.some((r) => isOffice(r) || isPublic(r) || isOutdoor(r));
+}
+
+/** W11 (d): a parking level is `kind: "parkade"` or a native name matching `\bpark(?:ing|ade)\b` (the W1 / building.py test). */
+export const isParkingLevel = (l: { kind?: string; name?: string } | undefined): boolean => !!l && (l.kind === 'parkade' || /\bpark(?:ing|ade)\b/i.test(l.name ?? ''));
+
+/** W11 rule 6: the room's native name (after "Revit room name: " in `sourceUse.evidence`, up to ";"; else its label). */
+export function nativeRoomName(r: NativeRoom): string {
+  const m = /Revit room name: ([^;]*)/.exec(r.sourceUse?.evidence ?? '');
+  return m ? m[1] : r.label ?? '';
+}
+/** W11 rule 6: the native name, normalised as programme.py does (NFKD, ascii, lower case, non-alphanumerics → space), marks it residential. */
+export function namedResidential(r: NativeRoom): boolean {
+  const text = nativeRoomName(r).normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return /\bresiden(?:t|ts|tial|ce)\b/.test(text);
 }
 
 const gradeOf = (draft: NativeDraft) => {
@@ -108,6 +125,8 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
   const links = draft.vertical_links;
   const label = (id: string) => rooms.get(id)?.label || id;
   const levelName = (id: string) => draft.levels.find((l) => l.id === id)?.name || id;
+  const parkingIds = new Set(draft.levels.filter(isParkingLevel).map((l) => l.id));
+  const parking = (level: string) => parkingIds.has(level);
 
   // ---- (i) stop reading ----
   const served = links.map(() => new Set<string>());
@@ -181,7 +200,7 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
   const doorsOf = (id: string) => draft.doors.filter((d) => d.rooms?.includes(id));
   const seen = new Set<string>();
   for (const start of draft.rooms) {
-    if (seen.has(start.id) || !free(start)) continue;
+    if (seen.has(start.id) || !free(start) || parking(start.level)) continue; // (d): no rule 4 / 5 on a parking level
     const comp: NativeRoom[] = [], queue = [start];
     seen.add(start.id);
     while (queue.length) {
@@ -215,6 +234,61 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
     }
   }
 
+  // Rule 6 (2026-11-06 (f2)): a room whose native name marks it residential is context, even when rule 4 keeps its component
+  // or it holds an office stop (that link then loses the stop in (iv)). Never an office anchor, public room, outdoor room or
+  // kept stair room; never on a parking level. The rest of its component is left to rule 7. A section `<base>@<level>` whose
+  // base room is in the draft is read through its base by the section rule below (evidence "section of ‹base›", A).
+  const isSection = (r: NativeRoom) => r.id.includes('@') && rooms.has(r.id.split('@')[0]);
+  for (const r of draft.rooms) {
+    if (context.has(r.id) || isSection(r) || parking(r.level) || isOffice(r) || isPublic(r) || isOutdoor(r) || keptStair.has(r.id) || !namedResidential(r)) continue;
+    put(r.id, 6, `rule 6: the room's name marks it residential (${nativeRoomName(r) || r.id}); a residential core is not shared with other uses.`);
+  }
+  // Rule 7 (2026-11-06 (f3)), repeated until nothing changes: rooms with no way in once the context is removed. Read on the
+  // components of candidate rooms (not kept, not an anchor, not context, not on a parking level, ≥ 1 passable threshold)
+  // joined by passable thresholds: a component is context when every passable threshold out of it leads to a unit or a
+  // context room (≥ 1 does). So a room behind another such room (Bike Room → Parcel Room → lobby) is reached too.
+  const keptNow = (id: string) => kept.has(id) && !context.has(id);
+  const candidate = (r: NativeRoom | undefined): r is NativeRoom => !!r && !isAnchorRoom(r) && !keptNow(r.id) && !context.has(r.id) && !parking(r.level) && doorsOf(r.id).some(passable);
+  for (let changed = true; changed;) {
+    changed = false;
+    const seen7 = new Set<string>();
+    for (const start of draft.rooms) {
+      if (seen7.has(start.id) || !candidate(start)) continue;
+      const comp: NativeRoom[] = [], queue = [start];
+      seen7.add(start.id);
+      let closed = true, homes = false;
+      while (queue.length) {
+        const r = queue.shift()!;
+        comp.push(r);
+        for (const d of doorsOf(r.id)) if (passable(d)) for (const o of d.rooms!) {
+          if (o === r.id) continue;
+          const q = rooms.get(o);
+          if (q && (isUnit(q) || context.has(o))) { homes = true; continue; }
+          if (!candidate(q)) { closed = false; continue; }
+          if (!seen7.has(o)) { seen7.add(o); queue.push(q); }
+        }
+      }
+      if (!closed || !homes) continue;
+      const names = comp.map((x) => x.label || x.id).join(', ');
+      for (const r of comp) put(r.id, 7, `rule 7: reached only through homes or residential context (${names}); no way in once the context is removed.`);
+      changed = true;
+    }
+  }
+  // Section rule (2026-11-06 (f1)): the pieces of one native room (the base and its `<base>@<level>` sections) take one
+  // result. Any piece context and no piece kept → every piece context, with the source piece's rule number. Partly kept: the
+  // pieces keep their own results and the review notes it. Never on a parking level.
+  const pieces = new Map<string, NativeRoom[]>();
+  for (const r of draft.rooms) { const b = r.id.split('@')[0]; pieces.set(b, [...(pieces.get(b) ?? []), r]); }
+  for (const [b, ps] of pieces) {
+    if (ps.length < 2) continue;
+    const src = ps.find((p) => p.id === b && context.has(p.id)) ?? ps.find((p) => context.has(p.id));
+    if (!src) continue;
+    const baseLabel = rooms.get(b)?.label || src.label || b;
+    if (ps.some((p) => keptNow(p.id))) { notes.push(`${baseLabel} partly residential: its kept pieces stay simulated, its residential pieces are context.`); continue; }
+    const from = context.get(src.id)!;
+    for (const p of ps) if (!context.has(p.id) && !parking(p.level)) put(p.id, from.rule, `rule ${from.rule}: section of ${baseLabel}; one native room takes one result (${from.evidence.replace(/^rule \d: /, '')})`);
+  }
+
   // ---- (iv) links ----
   const ctxLinks = new Map<string, ContextReason>();
   const trimmed: ResidentialContext['trimmed'] = [];
@@ -227,7 +301,7 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
   });
   function banksOf(i: number) { return banks.get(bankKey(links[i])) ?? [i]; }
 
-  const levels = draft.levels.filter((lv) => draft.rooms.some((r) => r.level === lv.id) && draft.rooms.filter((r) => r.level === lv.id).every((r) => context.has(r.id) || keptStair.has(r.id))).map((lv) => lv.id);
+  const levels = draft.levels.filter((lv) => !parking(lv.id) && draft.rooms.some((r) => r.level === lv.id) && draft.rooms.filter((r) => r.level === lv.id).every((r) => context.has(r.id) || keptStair.has(r.id))).map((lv) => lv.id);
   return {
     rooms: draft.rooms.filter((r) => context.has(r.id)).map((r) => r.id),
     links: links.filter((l) => ctxLinks.has(l.id)).map((l) => l.id),

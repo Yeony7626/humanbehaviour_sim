@@ -6,7 +6,7 @@ import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { referenceCores, cutCoreDoors } from '../drawing/referenceCores';
 import { liftShaft } from '../drawing/liftShaft';
 import { contextOfPlan, contextRoomsOf } from '../view/residentialContext';
-import { openToBelow } from '../view/contextRegistry';
+import { contextOpenToBelow, openToBelow } from '../view/contextRegistry';
 
 /** Owner-confirmed heights (decisions row "ARCH540 3D model: furniture as blocks and heights"; browser use = A). */
 export const CEILING_M = 2.75;
@@ -252,7 +252,11 @@ export function buildLevelModel(plan: Plan, raw: unknown, index: number): LevelM
   const cores = coreBlocks(plan, lv.id, ftf);
   let context = contextRoomsOf(raw, lv.id);
   if (!context.length) context = (contextOfPlan(plan)?.rooms ?? []).filter((r) => r.level === lv.id).map((r) => ({ id: r.id, polygon: r.polygon }));
-  const pts = rooms.flatMap((r) => r.polygon).concat(voidPts, cores.flatMap((c) => c.polygon), context.flatMap((r) => r.polygon));
+  // Context and open to below (owner 2026-11-06): a context section on another floor than its base has no slab, drape or
+  // walls of its own in 3D; its outline still sizes the level box.
+  const ctxVoids = contextOpenToBelow(plan), ctxVoidPts = context.filter((r) => ctxVoids.has(r.id)).flatMap((r) => r.polygon);
+  context = context.filter((r) => !ctxVoids.has(r.id));
+  const pts = rooms.flatMap((r) => r.polygon).concat(voidPts, ctxVoidPts, cores.flatMap((c) => c.polygon), context.flatMap((r) => r.polygon));
   const bbox = pts.length
     ? { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) }
     : { x0: 0, y0: 0, x1: 1, y1: 1 };

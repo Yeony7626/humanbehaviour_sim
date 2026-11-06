@@ -1,6 +1,6 @@
 // Residential (not simulated), spec §11.8 W11: the drawing record of each opened stated plan, keyed by plan id (loaded plans
 // drop `native_source`). Kept free of view imports so `transform.ts` (fit boxes) and `residentialContext.ts` (drawing) share it.
-import type { Plan, Pt } from '@behavior-sim/sim-core';
+import { pointInPolygon, type Plan, type Pt } from '@behavior-sim/sim-core';
 import { floorGroups, floorIndexOf } from './floors';
 
 export interface ContextRecord {
@@ -73,5 +73,40 @@ export function openToBelow(plan: Plan): ReadonlySet<string> {
   voidCache.set(plan, { ids, out });
   return out;
 }
+// Context and open to below (owner 2026-11-06: "i do still see the residential lobby on level 2. it is part of residential
+// and it is supposed to be marked as open to below"; spec §11.8 W11 "Context and open to below"). A residential-context
+// section `<base>@<level>` on another floor (`floorGroups`) than its base room gets both marks: the context hatch and the
+// open-to-below symbol, no wall of its own, no 3D slab or walls. Its base is usually context too (absent from the plan), so
+// the base floor is read from the drawing record first, then from the plan's rooms.
+const ctxVoidCache = new WeakMap<object, { reg: unknown; out: Set<string> }>();
+/** Context room ids of a plan drawn with the open-to-below symbol as well as the hatch (empty when none). */
+export function contextOpenToBelow(plan: Pick<Plan, 'id' | 'rooms'>): ReadonlySet<string> {
+  const reg = contextRegistry.get(plan.id);
+  if (!reg) return NONE;
+  const hit = ctxVoidCache.get(plan);
+  if (hit && hit.reg === reg) return hit.out;
+  const levels = { levels: reg.levels } as Plan, out = new Set<string>();
+  const levelOf = new Map<string, string>();
+  for (const r of plan.rooms) levelOf.set(r.id, r.level);
+  for (const r of reg.record.rooms) levelOf.set(r.id, r.level);
+  // Stair and lift-shaft sections are vertical circulation, not upper volumes (A: the record carries no room role). A native
+  // room is one when a piece holds a stop of a context stair, a piece is a rule-3 shaft, or a kept piece is a stair / shaft.
+  const baseOf = (id: string) => id.split('@')[0];
+  const vertical = new Set<string>();
+  const stops = reg.record.links.filter((l) => l.type === 'stair').flatMap((l) => l.stops); // a lift stops in its lobby, not its shaft
+  for (const r of reg.record.rooms) if (stops.some((s) => s.level === r.level && pointInPolygon(s.point, r.polygon))) vertical.add(baseOf(r.id));
+  for (const x of reg.record.reasons) if (x.rule === 3) vertical.add(baseOf(x.id));
+  for (const r of plan.rooms) if (r.tag === 'stair' || (r as { reviewRole?: string }).reviewRole === 'elevator-shaft') vertical.add(baseOf(r.id));
+  for (const r of reg.record.rooms) {
+    if (!r.id.includes('@') || vertical.has(baseOf(r.id))) continue;
+    const base = levelOf.get(r.id.split('@')[0]);
+    if (base === undefined) continue;
+    const a = floorIndexOf(levels, r.level), b = floorIndexOf(levels, base);
+    if (a >= 0 && b >= 0 && a !== b) out.add(r.id);
+  }
+  ctxVoidCache.set(plan, { reg, out });
+  return out;
+}
+
 /** Whether this room of the plan is drawn open to below. */
 export const isOpenToBelow = (plan: Plan, roomId: string): boolean => openToBelow(plan).has(roomId);

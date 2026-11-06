@@ -6,7 +6,7 @@
 import type { Plan, Pt } from '@behavior-sim/sim-core';
 import { PLAN } from './theme';
 import { levelShort } from './floors';
-import { contextMembers, contextRegistry as registry, registerUpperVolumes, openToBelow, type ContextRecord } from './contextRegistry';
+import { contextMembers, contextOpenToBelow, contextRegistry as registry, registerUpperVolumes, openToBelow, type ContextRecord } from './contextRegistry';
 import { edgeDist, inPoly, labelAnchor } from './anchor';
 import { toScreen, type View } from './transform';
 
@@ -145,6 +145,7 @@ export function drawContext(ctx: CanvasRenderingContext2D, v: View, plan: Plan, 
   const members = contextMembers(plan, level);
   const S = contextStyleOf('plan');
   const kept = keptOutlines(plan, level);
+  const voids = contextOpenToBelow(plan); // context sections on another floor than their base: hatch + open-to-below symbol
   for (const m of members) {
     const dl = drawListOf(reg.record, m, kept);
     if (!dl.rooms.length && !dl.doors.length) continue;
@@ -159,8 +160,10 @@ export function drawContext(ctx: CanvasRenderingContext2D, v: View, plan: Plan, 
       ctx.globalAlpha = S.opacity; ctx.strokeStyle = S.colour; ctx.lineWidth = 0.75; ctx.beginPath();
       for (let k = x0 - (y1 - y0); k < x1; k += S.spacing_px) { ctx.moveTo(k, y1); ctx.lineTo(k + (y1 - y0), y0); } // 45°
       ctx.stroke(); ctx.restore();
+      if (voids.has(r.id)) continue; // its outline is the void symbol's dashed line, drawn below over the hatch
       ctx.globalAlpha = Math.min(1, S.opacity * 2); ctx.strokeStyle = S.colour; ctx.lineWidth = 0.75; ctx.stroke(path);
     }
+    for (const r of dl.rooms) if (voids.has(r.id)) drawVoidSymbol(ctx, v, r.polygon, labels, dl.labels.filter((l) => l.rooms.includes(r.id)));
     ctx.globalAlpha = Math.min(1, S.opacity * 2); ctx.strokeStyle = S.colour; ctx.lineWidth = 1;
     for (const d of dl.doors) {
       const [a, b] = [toScreen(v, d.segment[0][0], d.segment[0][1]), toScreen(v, d.segment[1][0], d.segment[1][1])];
@@ -175,6 +178,41 @@ export function drawContext(ctx: CanvasRenderingContext2D, v: View, plan: Plan, 
     }
     ctx.restore();
   }
+}
+/** Label of the void symbol (the same plain words as `layers/plan.ts` OPEN_TO_BELOW). */
+const OPEN_TO_BELOW = 'Open to below';
+const VOID_FONT = '9px system-ui, -apple-system, "Segoe UI", sans-serif';
+/**
+ * The open-to-below symbol over a context section's hatch (owner 2026-11-06): a thin dashed outline and two dashed diagonals
+ * (bounding-box corners, clipped to the outline) in the pencil colour, no paper fill (the hatch stays visible), and the small
+ * label "Open to below" on a paper plate where it fits, moved below the area's context label when the two would meet.
+ */
+function drawVoidSymbol(ctx: CanvasRenderingContext2D, v: View, polygon: Pt[], label: boolean, areaLabels: { at: Pt }[]): void {
+  const sp = polygon.map((p) => toScreen(v, p[0], p[1]));
+  const path = new Path2D();
+  sp.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y)));
+  path.closePath();
+  const xs = sp.map((p) => p[0]), ys = sp.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  ctx.save();
+  ctx.globalAlpha = 1; ctx.strokeStyle = PLAN.label; ctx.lineWidth = 0.75; ctx.setLineDash([5, 3]); ctx.stroke(path);
+  ctx.save(); ctx.clip(path); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x1, y0); ctx.lineTo(x0, y1); ctx.stroke(); ctx.restore();
+  ctx.setLineDash([]);
+  if (label) {
+    ctx.font = VOID_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(OPEN_TO_BELOW).width + 6, h = 12;
+    const inside = (sx: number, sy: number) => inPoly(polygon, sx / v.scale + v.ox, v.oy - sy / v.scale);
+    const fits = (x: number, y: number) => w < x1 - x0 && h < y1 - y0 && inside(x - w / 2, y - h / 2) && inside(x + w / 2, y - h / 2) && inside(x - w / 2, y + h / 2) && inside(x + w / 2, y + h / 2);
+    const [ax, ay] = labelAnchor(polygon);
+    let [x, y] = toScreen(v, ax, ay);
+    const near = areaLabels.map((l) => toScreen(v, l.at[0], l.at[1])).find(([lx, ly]) => Math.abs(lx - x) < w + 40 && Math.abs(ly - y) < h + 2);
+    if (near) y = near[1] + h + 2;
+    if (fits(x, y)) {
+      ctx.fillStyle = PLAN.background; ctx.fillRect(x - w / 2, y - h / 2, w, h);
+      ctx.fillStyle = PLAN.label; ctx.fillText(OPEN_TO_BELOW, x, y + 0.5);
+    }
+  }
+  ctx.restore();
 }
 /** Outlines of the kept (simulated) rooms drawn on this level, upper volumes drawn open to below excluded. */
 function keptOutlines(plan: Plan | undefined, level: string): Pt[][] {
