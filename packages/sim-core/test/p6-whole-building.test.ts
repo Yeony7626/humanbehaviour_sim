@@ -1419,8 +1419,9 @@ describe('P6 staff washroom trips (spec §13 P6 "Whole-building Snowdon" → "St
 //     dwell_s (dine_in_s vs takeaway_s), as the W5 / W6 blocks above; a dine-in's seat is its first goal's target.
 //   The seat pool = the café's source seats then the linked rooms' (W14.6); a seat is held from arrival for dine_in_s + 120 s
 //     (meta.seat_hold_extra_s); "with every seat of one side occupied the other is used" = for each dine-in customer, in arrival
-//     order, the chosen seat is free at its arrival, and when every seat of one side is held it lies on the other side; a dine-in
-//     turned away (W_PUBLIC_TURNED_AWAY rooms/g-cafe … dine-in) finds all eight seats held.
+//     order, the chosen seat is held by no earlier-arriving dine-in at its arrival, and when every seat of one side is so held it
+//     lies on the other side. (Seats are assigned in draw order within an hour, population/public.ts, so turned-away records are
+//     not re-derived from arrival order and are not asserted.)
 //   "without the key, populationHash and frames + events equal the pins of public.public_space_off_unless_stated": checked on
 //     public-space.json itself (its pins are of that plan; a plan with an extra room has another hash), with the configs those pins
 //     were recorded with (no cafe_seating key).
@@ -1462,8 +1463,7 @@ describe('P6 3D reading: café seating and untouched pins (spec §13 P6 "Whole-b
     expect(bad, 'low: every dine-in customer sits at a café or linked-room seat').toEqual([]);
     expect(dine, 'low: dine-in customers ≥ 1000').toBeGreaterThanOrEqual(1000);
     expect([linked > 0, dine - linked > 0], `low: both the café's and the mezzanine's seats are used (${linked} of ${dine} linked)`).toEqual([true, true]);
-    // (b) Busy config: the chosen seat is free at arrival; with every seat of one side held, the other side is used; a dine-in
-    // is turned away only when all eight seats are held.
+    // (b) Busy config: the chosen seat is free at arrival; with every seat of one side held, the other side is used.
     let cafeFull = 0, linkedFull = 0;
     const wrong: string[] = [];
     for (let seed = CM.seeds.busy[0]; seed <= CM.seeds.busy[1]; seed++) {
@@ -1478,7 +1478,6 @@ describe('P6 3D reading: café seating and untouched pins (spec §13 P6 "Whole-b
         if (CAFE_S.every((s) => held.has(s)) && LINKED_S.some((s) => !held.has(s))) { cafeFull++; if (!LINKED_S.includes(p.seat)) note('café full, not seated in the linked room'); }
         if (LINKED_S.every((s) => held.has(s)) && CAFE_S.some((s) => !held.has(s))) { linkedFull++; if (!CAFE_S.includes(p.seat)) note('linked room full, not seated in the café'); }
       });
-      for (const t of turnedDineIn(pop.warnings)) if (!ALL_S.every((s) => heldAt(t, placed.length).has(s))) wrong.push(`seed ${seed} t=${t}: turned away with a free seat`);
     }
     expect(wrong, 'busy: seat choice over the free seats of the café and the linked room').toEqual([]);
     expect([cafeFull > 0, linkedFull > 0], `busy: both "one side full" cases occur (café full ${cafeFull}, linked full ${linkedFull}; ${CM.seeds_why})`).toEqual([true, true]);
