@@ -590,3 +590,54 @@ describe('P6 Snowdon follow-ups (spec §13 P6 "Whole-building Snowdon" → "Snow
     expect([createHash('sha256').update(text).digest('hex'), a.opened?.hash], `resi-only: byte-equal to the pin (${P.why})`).toEqual([P.raw_plan_sha256, P.plan_hash]);
   });
 });
+
+// ---------- 3D reading (owner 2026-11-06, `51138a4`; spec OK 2026-11-06, owner, "Spec OK, defaults"; §11.8 W14) ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "3D reading". Lines here (ui): reading3d.stair_room_read_together,
+// reading3d.untouched (ui part). The other ui parts are packages/ui/test/p6-reading-report.test.ts; python parts
+// tools/revit/bridge/test_reading_3d.py; sim-core part packages/sim-core/test/p6-whole-building.test.ts. Gate-author block (test
+// agent, 2026-11-06); appended, the tests above are unchanged. Fixture fixtures/whole-building/native-3d.json: meta.draft_3d and
+// meta.draft_3d_s1_l2_door (the `building:` drafts W14 implies for the capture and its variant s1-l2-door, hand-written; see
+// meta.draft_3d_why).
+//
+// Readings (A): S1's links are found by their stops (G stop in g-s1, L2 stop in g-s1@lv-l2; L2 stop in g-s1@lv-l2, L3 stop in
+// g-s1@lv-l3), not by id; "in the opened plan" = in opened.rawPlan.vertical_links; "S1@L2 is kept" = room g-s1@lv-l2 is in
+// opened.rawPlan.rooms. reading3d.untouched (ui) = the ui checks of context.untouched_unchanged (above), re-run here.
+describe('P6 3D reading, residential context (spec §13 P6 "Whole-building Snowdon" → "3D reading", §11.8 W14.4, W11)', () => {
+  const N3 = fxWB('native-3d.json'), U3 = N3.meta.ui, SEL3: string = N3.meta.expected.selection;
+  const s1Links = (raw: any) => (raw?.vertical_links ?? [])
+    .filter((l: any) => l.type === 'stair' && l.stops.every((s: any) => s.room.split('@')[0] === 'g-s1'))
+    .map((l: any) => l.stops.map((s: any) => `${s.level}/${s.room}`).sort().join(' – ')).sort();
+  const WANT = ['lv-g:ph/g-s1 – lv-l2:ph/g-s1@lv-l2', 'lv-l2:ph/g-s1@lv-l2 – lv-l3:ph/g-s1@lv-l3'];
+
+  it('reading3d.stair_room_read_together', () => {
+    // Variant s1-l2-door: S1 holds an office stop on L3, so no S1 link is residential (W14.4: the links of one stair room are read
+    // on the union of the anchors they serve): G–L2 and L2–L3 are both in the opened plan, and S1@L2 is kept.
+    const o = prepareNativeReview(readNativeDraft(structuredClone(N3.meta.draft_3d_s1_l2_door), SEL3), 'native-3d s1-l2-door');
+    expect(o.issues, 'variant s1-l2-door opens (no CORE_NO_GRADE: no S1 link is residential)').toEqual([]);
+    const raw: any = o.opened?.rawPlan;
+    expect(s1Links(raw), 'variant: S1 G–L2 and L2–L3 in the opened plan').toEqual(WANT);
+    expect((raw?.rooms ?? []).map((r: any) => r.id), `variant: ${U3.s1_l2_piece} is kept`).toContain(U3.s1_l2_piece);
+    expect((raw?.native_source?.residential_context?.links ?? []).filter((id: string) => U3.s1_links.includes(id)), 'variant: no S1 link is context').toEqual([]);
+    // The base fixture (no L2 door) gives the same opened S1 links.
+    const b = prepareNativeReview(readNativeDraft(structuredClone(N3.meta.draft_3d), SEL3), 'native-3d');
+    expect(b.issues, 'base draft opens').toEqual([]);
+    expect(s1Links(b.opened?.rawPlan), 'base: the same opened S1 links').toEqual(WANT);
+  });
+
+  it('reading3d.untouched (ui part)', () => {
+    // context.untouched_unchanged (ui part): the resi-only pin, the ground: draft, the prefilled native-capture draft.
+    const ONLY = fxWB('resi-only.json'), P = ONLY.meta.pins;
+    const a = prepareNativeReview(readNativeDraft(structuredClone(ONLY.meta.plan), ONLY.meta.selection), 'resi-only fixture');
+    expect(a.issues, 'resi-only opens').toEqual([]);
+    const text = JSON.stringify(a.opened?.rawPlan);
+    expect([createHash('sha256').update(text).digest('hex'), a.opened?.hash], `resi-only: byte-equal to the pin (${P.why})`).toEqual([P.raw_plan_sha256, P.plan_hash]);
+    const NOE = fxWB('native-open-edge.json');
+    const g = prepareNativeReview(readNativeDraft(structuredClone(NOE.meta.ground_draft), NOE.meta.expected.ground_selection), 'open-edge ground fixture');
+    expect(g.issues, 'the ground: draft opens').toEqual([]);
+    const graw: any = g.opened?.rawPlan;
+    expect(!!graw && !(graw.native_source && 'residential_context' in graw.native_source), 'ground: no residential_context key').toBe(true);
+    const NC3 = fxWB('native-capture.json');
+    const nc = prepareNativeReview(readNativeDraft(structuredClone(NC3.meta.plan), NC3.meta.expected.selection), 'whole-building fixture');
+    expect([nc.issues, nc.opened !== null], 'native-capture: the prefilled whole building still opens').toEqual([[], true]);
+  });
+});

@@ -1,0 +1,784 @@
+{
+ "schema_version": "1.0",
+ "id": "cafe-seating",
+ "name": "Café seating (public-space.json + a mezzanine dining room)",
+ "source": {
+  "kind": "fixture"
+ },
+ "units": "m",
+ "frame": "rhino-world-xy-zup",
+ "levels": [
+  {
+   "id": "G",
+   "name": "Ground",
+   "elevation_m": 0,
+   "floor_to_floor_m": 2,
+   "kind": "ground"
+  },
+  {
+   "id": "M",
+   "name": "Mezzanine",
+   "elevation_m": 2,
+   "floor_to_floor_m": 2,
+   "kind": "typical"
+  },
+  {
+   "id": "L2",
+   "name": "Level 2",
+   "elevation_m": 4,
+   "floor_to_floor_m": 4,
+   "kind": "typical"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "g-cafe",
+   "level": "G",
+   "label": "Café",
+   "tag": "cafe-kitchen",
+   "access": "public",
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     0,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "g-park",
+   "level": "G",
+   "label": "Pocket Park",
+   "tag": "other",
+   "access": "public",
+   "ceiling_m2_per_person": 1.5,
+   "polygon": [
+    [
+     10,
+     0
+    ],
+    [
+     26,
+     0
+    ],
+    [
+     26,
+     10
+    ],
+    [
+     10,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "g-dining",
+   "level": "G",
+   "label": "Outdoor Covered Dining",
+   "tag": "other",
+   "access": "public",
+   "ceiling_m2_per_person": 1.5,
+   "polygon": [
+    [
+     10,
+     10
+    ],
+    [
+     20,
+     10
+    ],
+    [
+     20,
+     16
+    ],
+    [
+     10,
+     16
+    ]
+   ]
+  },
+  {
+   "id": "g-plaza",
+   "level": "G",
+   "label": "Plaza",
+   "tag": "other",
+   "access": "public",
+   "polygon": [
+    [
+     26,
+     0
+    ],
+    [
+     36,
+     0
+    ],
+    [
+     36,
+     10
+    ],
+    [
+     26,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "g-stair",
+   "level": "G",
+   "label": "Stair",
+   "tag": "stair",
+   "polygon": [
+    [
+     0,
+     8
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     0,
+     12
+    ]
+   ]
+  },
+  {
+   "id": "l2-stair",
+   "level": "L2",
+   "label": "Stair",
+   "tag": "stair",
+   "polygon": [
+    [
+     0,
+     8
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     0,
+     12
+    ]
+   ]
+  },
+  {
+   "id": "l2-courtyard",
+   "level": "L2",
+   "label": "Courtyard",
+   "tag": "other",
+   "access": "public",
+   "polygon": [
+    [
+     4,
+     8
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     12,
+     18
+    ],
+    [
+     4,
+     18
+    ]
+   ]
+  },
+  {
+   "id": "l2-unit",
+   "level": "L2",
+   "label": "Unit 201",
+   "tag": "unit",
+   "unit": {
+    "bedrooms": 1
+   },
+   "polygon": [
+    [
+     12,
+     8
+    ],
+    [
+     20,
+     8
+    ],
+    [
+     20,
+     18
+    ],
+    [
+     12,
+     18
+    ]
+   ]
+  },
+  {
+   "id": "m-mezz",
+   "level": "M",
+   "label": "Mezzanine Dining",
+   "tag": "other",
+   "access": "public",
+   "ceiling_m2_per_person": 1.5,
+   "polygon": [
+    [
+     4,
+     8
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     4,
+     12
+    ]
+   ]
+  }
+ ],
+ "zones": [],
+ "targets": [
+  {
+   "id": "cafe-counter-1",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    8.5,
+    6
+   ],
+   "type": "counter",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-counter-2",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    8.5,
+    4
+   ],
+   "type": "counter",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-1",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    3,
+    1.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-2",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    5,
+    1.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-3",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    3,
+    5.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "cafe-seat-4",
+   "level": "G",
+   "room": "g-cafe",
+   "point": [
+    5,
+    5.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "dining-seat-1",
+   "level": "G",
+   "room": "g-dining",
+   "point": [
+    12,
+    12.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "dining-seat-2",
+   "level": "G",
+   "room": "g-dining",
+   "point": [
+    14.5,
+    12.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "dining-seat-3",
+   "level": "G",
+   "room": "g-dining",
+   "point": [
+    17,
+    12.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "dining-seat-4",
+   "level": "G",
+   "room": "g-dining",
+   "point": [
+    12,
+    14.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "dining-seat-5",
+   "level": "G",
+   "room": "g-dining",
+   "point": [
+    14.5,
+    14.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "dining-seat-6",
+   "level": "G",
+   "room": "g-dining",
+   "point": [
+    17,
+    14.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "mezz-seat-1",
+   "level": "M",
+   "room": "m-mezz",
+   "point": [
+    5.5,
+    9.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "mezz-seat-2",
+   "level": "M",
+   "room": "m-mezz",
+   "point": [
+    8.5,
+    9.5
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "mezz-seat-3",
+   "level": "M",
+   "room": "m-mezz",
+   "point": [
+    5.5,
+    11
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  },
+  {
+   "id": "mezz-seat-4",
+   "level": "M",
+   "room": "m-mezz",
+   "point": [
+    8.5,
+    11
+   ],
+   "type": "seat",
+   "assignment": "shared"
+  }
+ ],
+ "obstacles": [],
+ "doors": [
+  {
+   "id": "d-cafe-street",
+   "level": "G",
+   "rooms": [
+    "g-cafe",
+    "outside"
+   ],
+   "segment": [
+    [
+     0,
+     2.5
+    ],
+    [
+     0,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "d-cafe-park",
+   "level": "G",
+   "rooms": [
+    "g-cafe",
+    "g-park"
+   ],
+   "segment": [
+    [
+     10,
+     5.5
+    ],
+    [
+     10,
+     7
+    ]
+   ],
+   "kind": "steps",
+   "rise_m": 0.3
+  },
+  {
+   "id": "d-park-street",
+   "level": "G",
+   "rooms": [
+    "g-park",
+    "outside"
+   ],
+   "segment": [
+    [
+     22,
+     10
+    ],
+    [
+     23.5,
+     10
+    ]
+   ],
+   "kind": "steps",
+   "rise_m": 0.3
+  },
+  {
+   "id": "d-park-dining",
+   "level": "G",
+   "rooms": [
+    "g-park",
+    "g-dining"
+   ],
+   "segment": [
+    [
+     14,
+     10
+    ],
+    [
+     15.5,
+     10
+    ]
+   ]
+  },
+  {
+   "id": "d-park-plaza",
+   "level": "G",
+   "rooms": [
+    "g-park",
+    "g-plaza"
+   ],
+   "segment": [
+    [
+     26,
+     2
+    ],
+    [
+     26,
+     3.5
+    ]
+   ]
+  },
+  {
+   "id": "d-stair-g",
+   "level": "G",
+   "rooms": [
+    "g-cafe",
+    "g-stair"
+   ],
+   "segment": [
+    [
+     1,
+     8
+    ],
+    [
+     2.5,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "d-stair-l2",
+   "level": "L2",
+   "rooms": [
+    "l2-stair",
+    "l2-courtyard"
+   ],
+   "segment": [
+    [
+     4,
+     9.5
+    ],
+    [
+     4,
+     11
+    ]
+   ]
+  },
+  {
+   "id": "d-unit",
+   "level": "L2",
+   "rooms": [
+    "l2-courtyard",
+    "l2-unit"
+   ],
+   "segment": [
+    [
+     12,
+     12
+    ],
+    [
+     12,
+     13.5
+    ]
+   ]
+  }
+ ],
+ "entrances": [
+  {
+   "id": "E-cafe",
+   "level": "G",
+   "door": "d-cafe-street",
+   "kind": "street",
+   "arrival_share": 0.5
+  },
+  {
+   "id": "E-park",
+   "level": "G",
+   "door": "d-park-street",
+   "kind": "street",
+   "arrival_share": 0.5
+  }
+ ],
+ "service_points": [],
+ "vertical_links": [
+  {
+   "id": "stair-g-2",
+   "level": "G",
+   "type": "stair",
+   "stops": [
+    {
+     "level": "G",
+     "point": [
+      2,
+      10.5
+     ]
+    },
+    {
+     "level": "L2",
+     "point": [
+      2,
+      10.5
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.2
+   }
+  },
+  {
+   "id": "stair-cafe-m",
+   "level": "G",
+   "type": "stair",
+   "exit": false,
+   "stops": [
+    {
+     "level": "G",
+     "point": [
+      7,
+      7
+     ]
+    },
+    {
+     "level": "M",
+     "point": [
+      7,
+      9
+     ]
+    }
+   ],
+   "stair": {
+    "width_m": 1.1,
+    "rise_m": 2.0,
+    "length_m": 6.0
+   }
+  }
+ ],
+ "meta": {
+  "gate": "spec §13 P6 \"Whole-building Snowdon\" → \"3D reading\": public.cafe_seating (WB45 answered yes, owner 2026-11-06, \"Spec OK, defaults\"; §11.8 W14.6) (packages/sim-core/test/p6-whole-building.test.ts). Gate-author fixture (test agent, 2026-11-06); hand values below.",
+  "layout": "fixtures/whole-building/public-space.json (rooms, targets, doors, entrances, stair-g-2 unchanged) plus a mezzanine (A: §13 \"public-space.json plus a mezzanine room in meta\" is read as a new fixture holding that plan and the room, since public-space.json and its pins stay untouched): level M (2.0 m; G floor_to_floor 4 → 2 so that the three levels stack) with Mezzanine Dining m-mezz x 4..10 y 8..12 (24 m², other, access public, ceiling_m2_per_person 1.5, the W14.6 review result) holding four source seats mezz-seat-1..4, reached from the café only by stair-cafe-m (stops café (7, 7) on G and mezzanine (7, 9) on M, rise 2.0, length 6.0, width 1.1, exit false: the W14.4 café stair). The café keeps its four seats cafe-seat-1..4.",
+  "configs": {
+   "low": {
+    "preset": "mixed-use",
+    "public": {
+     "cafe": {
+      "arrivals_per_m2_h": 0.025,
+      "dine_in_s": 60
+     },
+     "cafe_seating": {
+      "links": [
+       {
+        "cafe": "g-cafe",
+        "rooms": [
+         "m-mezz"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "low_without": {
+    "preset": "mixed-use",
+    "public": {
+     "cafe": {
+      "arrivals_per_m2_h": 0.025,
+      "dine_in_s": 60
+     }
+    }
+   },
+   "busy": {
+    "preset": "mixed-use",
+    "public": {
+     "cafe_seating": {
+      "links": [
+       {
+        "cafe": "g-cafe",
+        "rooms": [
+         "m-mezz"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "busy_without": {
+    "preset": "mixed-use",
+    "public": {}
+   },
+   "run": {
+    "preset": "mixed-use",
+    "public": {
+     "cafe_seating": {
+      "links": [
+       {
+        "cafe": "g-cafe",
+        "rooms": [
+         "m-mezz"
+        ]
+       }
+      ]
+     }
+    },
+    "scenario": {
+     "window": {
+      "start_s": 43200,
+      "end_s": 46800
+     }
+    },
+    "run": {
+     "seed": 1,
+     "duration_s": 3600
+    }
+   }
+  },
+  "configs_why": "low = the public-space.json low café rates (0.025 /m²/h, dine_in_s 60: a seat is held 60 + 120 = 180 s, no hold collides) with the key; low_without = the same rates without it (strict comparison of arrive_s, entrance and kind). busy = the W5 defaults (0.3 /m²/h, dine_in_s 1500, hold 1620 s) with the key: seats fill; busy_without = public: {}. run = busy, 12:00–13:00, seed 1, 1 h (as public-space.json pin_run).",
+  "cafe_seating": {
+   "links": [
+    {
+     "cafe": "g-cafe",
+     "rooms": [
+      "m-mezz"
+     ]
+    }
+   ]
+  },
+  "seats": {
+   "cafe": [
+    "cafe-seat-1",
+    "cafe-seat-2",
+    "cafe-seat-3",
+    "cafe-seat-4"
+   ],
+   "linked": [
+    "mezz-seat-1",
+    "mezz-seat-2",
+    "mezz-seat-3",
+    "mezz-seat-4"
+   ]
+  },
+  "seat_hold_extra_s": 120,
+  "seat_hold_why": "A dine-in seat is held from arrival for dine_in_s + 120 s (population/public.ts SEAT_MARGIN_S, as built for W5 / W6): a seat is free at t iff every earlier dine-in customer who took it arrived at or before t − (dine_in_s + 120).",
+  "seeds": {
+   "low": [
+    1,
+    300
+   ],
+   "busy": [
+    1,
+    50
+   ],
+   "compare": [
+    1,
+    50
+   ]
+  },
+  "seeds_why": "low: ≈ 9.556 × 0.35 ≈ 3.3 dine-in customers per seed → ≈ 1000 over 300 seeds, so both sides are used (with all eight seats free the pick is uniform over eight). busy: gate-author estimate on the pre-amendment population (dine-in arrivals placed + turned away, seeds 1–50, a uniform pick over the free seats of the eight): 2048 dine-in arrivals, 36 with every café seat held and a mezzanine seat free, 37 with every mezzanine seat held and a café seat free; the line needs ≥ 1 of each.",
+  "keyframe_version": 7
+ }
+}

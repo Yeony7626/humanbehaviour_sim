@@ -15,6 +15,9 @@ records the outputs of the unchanged code at this commit (building.untouched_unc
 | `native-raised-dining.json` | `tools/revit/bridge/test_seat_datum.py`; `meta.draft*` by `p6-native-building.test.ts` | follow-up (e): dining room floor 0.61 m above its level, six chairs |
 | `resi-context-more.json`, `resi-context-more-open.json` | `p6-native-building.test.ts`; the open plan also by `p6-whole-building.test.ts` | follow-ups (d), (f): parking level, named residential rooms, rooms reached only through homes, sections |
 | `staff-wc.json` | `packages/sim-core/test/p6-whole-building.test.ts` | W12 staff washroom trips: café + shop staff, two WCs; hand E[N_i], seeds, pre-amendment populationHash pins |
+| `native-3d.json` | `tools/revit/bridge/test_reading_3d.py`; `meta.draft_3d*` by `packages/ui/test/p6-reading-report.test.ts`, `p6-native-building.test.ts` | W14 3D reading: a hand-written captureVersion 8 capture (every W14.1 field, in the v8 add-in's shape), hand `meta.expected`, variants v1 / s1-l2-door, and the `building:` drafts W14 implies (hand edits listed in `meta.draft_3d_why`) |
+| `native-3d-v7.json` | `test_reading_3d.py`; `meta.plan` by `p6-reading-report.test.ts` | the same capture with every W14.1 field removed (v7); `meta.pins`: pre-amendment `building:` pins of it, `native-open-edge-blocked.json` and `native-raised-dining.json` (`reading3d.fallback_when_absent`) |
+| `cafe-seating.json` | `packages/sim-core/test/p6-whole-building.test.ts` | WB45 `public.cafe_seating`: `public-space.json` plus a mezzanine dining room on level M (four seats, café stair); hand configs, seeds and seat-hold rule in `meta` |
 
 ## Capture fields the add-in does not write yet (gate-author readings, A)
 
@@ -47,3 +50,16 @@ assembly must give them. It is not the bridge's byte output: the bridge patches 
 multistorey rooms (`<native id>@<level>` here is the gate author's choice; no test pins the bridge's ids). It carries
 `native_source.buildingAssembly { id: "building:ph", levelIds, phaseId }` (reading, beside the as-built `groundAssembly`) and
 `native_source.excludedLevels` (W1).
+
+## Snowdon trimmed capture (W14.7; held, not committed)
+
+`snowdon/capture-v8-trimmed.json`, `snowdon/expected.json` and `tools/revit/bridge/test_snowdon_reading.py` (`reading3d.snowdon_expected`)
+are ready but not committed: the W14.7 trims (drop `furnitureMeshes`, enclosure `annotations`, `sourcePath`; floor faces as
+loops only in `floorGeometry` and `groundGeometry`; the v8 capture has no enclosure material triangles) plus every float rounded to
+9 decimals give 5 949 645 bytes, against the WB60 budget of 3 MB. Without rounding the W14.7 trims give 8 268 356 bytes. The
+remaining mass is rows W14.7 keeps: enclosure `solidSections` (2.1 MB), floor-face loops (2.0 MB incl. ground), room
+`loops` / `sections` (1.1 MB). Recipe (deterministic): json.load the owner's v8 capture; pop `furnitureMeshes`, `sourcePath`; set
+every `enclosureGeometry[].annotations` and every `floorGeometry` / `groundGeometry` `surfaces[].triangles` to `[]`; round every
+float to 9 decimals (-0.0 written as 0.0); json.dumps(separators=(',', ':'), ensure_ascii=False), key order as captured, UTF-8,
+one trailing newline. With the triangles gone, the as-built W8 / W10 triangle tests (`surfaces.py`, `furnishings.py` support) and
+furniture footprints (`furnitureMeshes`) read nothing on this fixture; `reading3d.snowdon_expected` asserts none of them.

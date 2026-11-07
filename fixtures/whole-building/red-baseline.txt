@@ -36,3 +36,17 @@ for a building with street entrances only (WB2), so the kind shares have to be s
 Sanity checks run by the gate author on today's core with scenario.arrival_share overridden (not part of the gate): office
 occupants 6 (C4), residents 3 / 2 / 1 / 1 / 1 / 1 (CoV), WC queues "g-wc/wc", room peaks on all three levels.
 Every other test of the three suites is unchanged by this commit.
+
+3D reading (W14, gate-author 2026-11-06, on phase-1 fa3d820 src; stage B lines and the WB45 line):
+  reading3d.rooms_on_their_floors              RED    plan levels lack M (as built: datum-only M excluded "no rooms"; Mezzanine Dining on L2 by levelId)
+  reading3d.voids_from_slabs (python)          RED    Lobby@L2 / Shop@L2 carry no sourceUse.openToBelow / slabEvidence
+  reading3d.voids_from_slabs (ui)              RED    Shop@L2 (openToBelow false) is drawn open to below by the as-built floorGroups test
+  reading3d.connections_by_contact             RED    no D-507A / D-mz plan door; Cafe <-> Outdoor Dining kind door (floor step 0.6 > the as-built 0.4 bound); no chain links
+  reading3d.report_every_element (python)      RED    no native_source.readingReport
+  reading3d.report_every_element (ui)          RED    no readingHeader / readingReportOf / readingCountLines / readingDrawList / DROPPED_STYLE (src/import/native/readingReport.ts)
+  reading3d.stair_room_read_together           RED    variant s1-l2-door: CORE_NO_GRADE (W11 (i) reads S1's G-L2 link alone as residential and removes it)
+  reading3d.fallback_when_absent (python)      GREEN  pins recorded at this commit from the pre-amendment bridge; the four v7 fixtures equal their pins
+  reading3d.fallback_when_absent (ui)          RED    no readingHeader / readingReportOf
+  reading3d.snowdon_expected                   HELD   not committed (WB60 budget, see README.md); red on this src when placed (M1 not a plan level, no door 507A, no café stair link, no openToBelow)
+  public.cafe_seating                          RED    no linked seats: every dine-in customer sits at a café seat (0 of 1002 linked, low config)
+  reading3d.untouched                          GREEN  python, ui and sim-core parts (the named pins hold today; they must still hold after the build)

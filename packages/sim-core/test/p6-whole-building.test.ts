@@ -1406,3 +1406,120 @@ describe('P6 staff washroom trips (spec §13 P6 "Whole-building Snowdon" → "St
     expect(Buffer.compare(Buffer.from(JSON.stringify(b.events)), Buffer.from(JSON.stringify(a.events))), 'mixed-small, public rates 0: events equal').toBe(0);
   });
 });
+
+// ---------- 3D reading: café seating and untouched pins (owner 2026-11-06, `51138a4`; spec OK 2026-11-06, "Spec OK, defaults") ----------
+// P6 gate, spec §13 P6 "Whole-building Snowdon" → "3D reading" (§11.8 W14.6, WB45 answered yes). Lines here: public.cafe_seating,
+// reading3d.untouched (sim-core part; its python part is tools/revit/bridge/test_reading_3d.py, its ui part
+// packages/ui/test/p6-native-building.test.ts). Gate-author block (test agent, 2026-11-06); appended, the tests above are unchanged.
+// Fixture fixtures/whole-building/cafe-seating.json (public-space.json + a mezzanine dining room on level M; hand values in `meta`).
+//
+// API assumed (spec names; readings A, recorded in the gate-author report):
+//   resolveConfig(partial).public.cafe_seating deep-equals the stated { links: { cafe, rooms[] }[] } and is absent when not stated.
+//   A café customer = role 'customer' whose first place goal lies in the café or the linked room; dine-in vs takeaway by that goal's
+//     dwell_s (dine_in_s vs takeaway_s), as the W5 / W6 blocks above; a dine-in's seat is its first goal's target.
+//   The seat pool = the café's source seats then the linked rooms' (W14.6); a seat is held from arrival for dine_in_s + 120 s
+//     (meta.seat_hold_extra_s); "with every seat of one side occupied the other is used" = for each dine-in customer, in arrival
+//     order, the chosen seat is free at its arrival, and when every seat of one side is held it lies on the other side; a dine-in
+//     turned away (W_PUBLIC_TURNED_AWAY rooms/g-cafe … dine-in) finds all eight seats held.
+//   "without the key, populationHash and frames + events equal the pins of public.public_space_off_unless_stated": checked on
+//     public-space.json itself (its pins are of that plan; a plan with an extra room has another hash), with the configs those pins
+//     were recorded with (no cafe_seating key).
+describe('P6 3D reading: café seating and untouched pins (spec §13 P6 "Whole-building Snowdon" → "3D reading", §11.8 W14.6)', () => {
+  const CS = fx('whole-building/cafe-seating.json'), CM = CS.meta, CC = CM.configs;
+  const csPlan = load(CS);
+  const CAFE_ID = 'g-cafe';
+  const CAFE_S: string[] = CM.seats.cafe, LINKED_S: string[] = CM.seats.linked, ALL_S = [...CAFE_S, ...LINKED_S];
+  const LINKED_ROOMS: string[] = CM.cafe_seating.links[0].rooms;
+  const tRoom = (id?: string) => (id === undefined ? undefined : csPlan.targets.find((t) => t.id === id)?.room);
+  const csGoalRoom = (g: any): string | undefined => g.target !== undefined ? tRoom(g.target) : g.point ? csPlan.rooms.find((r) => r.level === (g.level ?? csPlan.levels[0].id) && pointInPolygon(g.point as P, r.polygon as P[]))?.id : undefined;
+  const firstPlace = (a: ScriptedActor) => a.agenda.find((g) => !g.exit && (g.target !== undefined || g.point !== undefined));
+  const gen = (cfg: any, seed: number) => {
+    const rc: any = resolveConfig(structuredClone(withSeed(cfg, seed)));
+    return { rc, pop: generatePopulation(csPlan, rc, createStreams(seed)) };
+  };
+  const cafeCustomers = (pop: { actors: readonly ScriptedActor[] }) => pop.actors.map((a, i) => [a, i] as const)
+    .filter(([a]) => (a.role as string) === 'customer' && [CAFE_ID, ...LINKED_ROOMS].includes(csGoalRoom(firstPlace(a) ?? {}) ?? ''));
+  const dineIns = (pop: { actors: readonly ScriptedActor[] }, rc: any) => cafeCustomers(pop).filter(([a]) => firstPlace(a)?.dwell_s === rc.public.cafe.dine_in_s);
+  const turnedDineIn = (ws: readonly string[]) => ws.filter((w) => /^W_PUBLIC_TURNED_AWAY rooms\/g-cafe\b/.test(w) && /dine-in/.test(w))
+    .map((w) => Number(/\bt=(-?[0-9.]+)/.exec(w)?.[1]));
+
+  it('public.cafe_seating', { timeout: 1_800_000 }, () => {
+    // The stated-only carrier.
+    expect((resolveConfig(structuredClone(withSeed(CC.low, 1))) as any).public?.cafe_seating, 'resolveConfig keeps public.cafe_seating as stated').toEqual(CM.cafe_seating);
+    expect('cafe_seating' in ((resolveConfig(structuredClone(withSeed(CC.low_without, 1))) as any).public ?? {}), 'absent when not stated').toBe(false);
+    // (a) Low config: every dine-in customer of the café sits at a café or linked-room seat; both sides are used.
+    let dine = 0, linked = 0;
+    const bad: string[] = [];
+    for (let seed = CM.seeds.low[0]; seed <= CM.seeds.low[1]; seed++) {
+      const { rc, pop } = gen(CC.low, seed);
+      for (const [a, i] of dineIns(pop, rc)) {
+        const t = firstPlace(a)!.target;
+        dine++;
+        if (LINKED_S.includes(t!)) linked++;
+        else if (!CAFE_S.includes(t!) && bad.length < 5) bad.push(`seed ${seed} actor ${i}: dine-in goal ${t ?? JSON.stringify(firstPlace(a)?.point)}`);
+      }
+    }
+    expect(bad, 'low: every dine-in customer sits at a café or linked-room seat').toEqual([]);
+    expect(dine, 'low: dine-in customers ≥ 1000').toBeGreaterThanOrEqual(1000);
+    expect([linked > 0, dine - linked > 0], `low: both the café's and the mezzanine's seats are used (${linked} of ${dine} linked)`).toEqual([true, true]);
+    // (b) Busy config: the chosen seat is free at arrival; with every seat of one side held, the other side is used; a dine-in
+    // is turned away only when all eight seats are held.
+    let cafeFull = 0, linkedFull = 0;
+    const wrong: string[] = [];
+    for (let seed = CM.seeds.busy[0]; seed <= CM.seeds.busy[1]; seed++) {
+      const { rc, pop } = gen(CC.busy, seed), hold = rc.public.cafe.dine_in_s + CM.seat_hold_extra_s;
+      const placed = dineIns(pop, rc).map(([a, i]) => ({ i, t: a.arrive_s, seat: firstPlace(a)!.target! })).sort((x, y) => x.t - y.t || x.i - y.i);
+      const heldAt = (t: number, before: number) => new Set(placed.filter((p, k) => k < before && p.t <= t && p.t + hold > t).map((p) => p.seat));
+      placed.forEach((p, k) => {
+        const held = heldAt(p.t, k);
+        const note = (m: string) => { if (wrong.length < 5) wrong.push(`seed ${seed} actor ${p.i} t=${p.t}: ${m}`); };
+        if (!ALL_S.includes(p.seat)) note(`seat ${p.seat} is not a café or linked seat`);
+        if (held.has(p.seat)) note(`seat ${p.seat} was held`);
+        if (CAFE_S.every((s) => held.has(s)) && LINKED_S.some((s) => !held.has(s))) { cafeFull++; if (!LINKED_S.includes(p.seat)) note('café full, not seated in the linked room'); }
+        if (LINKED_S.every((s) => held.has(s)) && CAFE_S.some((s) => !held.has(s))) { linkedFull++; if (!CAFE_S.includes(p.seat)) note('linked room full, not seated in the café'); }
+      });
+      for (const t of turnedDineIn(pop.warnings)) if (!ALL_S.every((s) => heldAt(t, placed.length).has(s))) wrong.push(`seed ${seed} t=${t}: turned away with a free seat`);
+    }
+    expect(wrong, 'busy: seat choice over the free seats of the café and the linked room').toEqual([]);
+    expect([cafeFull > 0, linkedFull > 0], `busy: both "one side full" cases occur (café full ${cafeFull}, linked full ${linkedFull}; ${CM.seeds_why})`).toEqual([true, true]);
+    // (c) Customers' arrive_s, entrance and takeaway / dine-in kind equal the run without the key.
+    const kindOf = (a: ScriptedActor, rc: any) => firstPlace(a)?.dwell_s === rc.public.cafe.takeaway_s ? 'takeaway' : 'dine-in';
+    for (let seed = CM.seeds.compare[0]; seed <= CM.seeds.compare[1]; seed++) {
+      const L = gen(CC.low, seed), U = gen(CC.low_without, seed);
+      const pick = (g: typeof L) => cafeCustomers(g.pop).map(([a]) => [a.arrive_s, a.entrance, kindOf(a, g.rc)]);
+      expect(pick(L), `low seed ${seed}: every café customer's arrive_s, entrance and kind`).toEqual(pick(U));
+      const B = gen(CC.busy, seed), W = gen(CC.busy_without, seed);
+      expect(cafeCustomers(B.pop).length + turnedDineIn(B.pop.warnings).length, `busy seed ${seed}: drawn café customers (placed + turned away) equal the run without the key`)
+        .toBe(cafeCustomers(W.pop).length + turnedDineIn(W.pop.warnings).length);
+    }
+    // (d) Without the key: the pins of public.public_space_off_unless_stated (public-space.json).
+    const PSF3 = fx('whole-building/public-space.json'), PP3 = PSF3.meta.pins, PC3 = PSF3.meta.configs;
+    expect(configHash(resolveConfig({ public: {} } as any)), 'configHash(resolveConfig({ public: {} }))').toBe(PP3.config_hash_public_empty);
+    expect(populationHash(load(PSF3), resolveConfig(structuredClone(withSeed(PC3.unlinked, 1)))).hash, 'public-space.json populationHash (public: {}, seed 1)').toBe(PP3.population_hash_unlinked_seed1);
+    const r0 = runAll(createSim(load(PSF3), structuredClone(PC3.pin_run)));
+    expect([sha(Buffer.from(r0.log.bytes())), sha(Buffer.from(JSON.stringify(r0.events)))], 'public-space.json seed-1, 1 h frames, events').toEqual([PP3.pin_run_frames_sha256, PP3.pin_run_events_sha256]);
+    // (e) Two runs byte-identical; keyframe version 7.
+    const a = runAll(createSim(load(CS), structuredClone(CC.run))), b = runAll(createSim(load(CS), structuredClone(CC.run)));
+    expect(Buffer.compare(Buffer.from(a.log.bytes()), Buffer.from(b.log.bytes())), 'two runs: frames byte-identical').toBe(0);
+    expect(Buffer.compare(Buffer.from(JSON.stringify(a.events)), Buffer.from(JSON.stringify(b.events))), 'two runs: events byte-identical').toBe(0);
+    const mid = stepTo(createSim(load(CS), structuredClone(CC.run)), 1800);
+    expect(new Float64Array(mid.keyframe().slice(0))[0], 'keyframe version').toBe(CM.keyframe_version);
+  });
+
+  it('reading3d.untouched (sim-core part)', { timeout: 1_800_000 }, () => {
+    // building.untouched_unchanged, population.occupant_entrance_unchanged_when_all_reach, public.public_space_off_unless_stated.
+    untouchedPinsHold('reading3d_untouched');
+    // building.open_edge_untouched, context.untouched_unchanged, run.unusable_entrance_untouched, public.staff_wc_untouched: the
+    // open-edge*.json pins and the typical-floor-single run pin, as public.staff_wc_untouched checks them.
+    const OP = fx('whole-building/open-edge.json').meta.pins;
+    for (const [f, pin] of Object.entries<any>(OP.files)) {
+      const plan = load(fx('whole-building/' + f));
+      expect.soft(populationHash(plan, resolveConfig(structuredClone(OP.population_config))).hash, `${f}: populationHash (${OP.why})`).toBe(pin.population_hash);
+      const s = runAll(createSim(plan, structuredClone(OP.run_config)));
+      expect.soft([sha(Buffer.from(s.log.bytes())), sha(Buffer.from(JSON.stringify(s.events)))], `${f}: seed-1, 1 h frames, events`).toEqual([pin.frames_sha256, pin.events_sha256]);
+    }
+    const PP4 = fx('programmes/pins.json').runs['typical-floor-single.json'];
+    const t = runAll(createSim(load(fx('plans/typical-floor-single.json')), structuredClone(PP4.config)));
+    expect.soft([sha(Buffer.from(t.log.bytes())), sha(Buffer.from(JSON.stringify(t.events))), sha(canonRecord(t))], 'typical-floor-single: frames, events, canonical run record (programmes/pins.json)').toEqual([PP4.frames_sha256, PP4.events_sha256, PP4.run_record_sha256]);
+  });
+});
