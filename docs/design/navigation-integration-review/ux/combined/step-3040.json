@@ -1,0 +1,270 @@
+{
+  "code": "globalThis.keyboardLog=[];globalThis.personaMatrix=[];globalThis.focusState=async()=>page.evaluate(()=>({tag:document.activeElement.tagName,name:document.activeElement.tagName==='BODY'?'':document.activeElement.getAttribute('aria-label')||document.activeElement.textContent,outline:getComputedStyle(document.activeElement).outline}));globalThis.waitSeek=async()=>page.waitForFunction(()=>document.querySelector('input[type=range]')?.getAttribute('aria-disabled')!=='true',{},{timeout:60000});for(const [width,height,motion] of [[1440,1000,'no-preference'],[1440,1000,'reduce'],[390,844,'no-preference'],[390,844,'reduce']]){await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:motion});await keyTo('Person 1 · Planned');const entry=await focusState();await keyTo('Play their day');await page.waitForTimeout(150);await page.keyboard.press('Space');await waitSeek();const pause=await focusState();await keyTo('Next moment');await waitSeek();const next={focus:await focusState(),clock:await page.getByRole('slider').getAttribute('aria-valuetext')};await keyTo('Previous moment');await waitSeek();const prev={focus:await focusState(),clock:await page.getByRole('slider').getAttribute('aria-valuetext')};await keyTo(\"Person's day time\",false);await page.keyboard.press('End');await waitSeek();const end={focus:await focusState(),clock:await page.getByRole('slider').getAttribute('aria-valuetext')};await page.keyboard.press('Home');await waitSeek();const home={focus:await focusState(),clock:await page.getByRole('slider').getAttribute('aria-valuetext')};await page.keyboard.press('ArrowRight');await waitSeek();const right=await focusState();await keyTo('Restart');await waitSeek();const restart=await focusState();await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(300);await page.screenshot({path:path.join(evidenceDir,'persona-'+width+'-'+motion+'.png'),fullPage:true});const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));await keyTo('Choose another person');const returned=await focusState();if(!await page.locator('input[type=search]').count()){await keyTo('Search all 5');await page.waitForTimeout(150);}await keyTo('Person number or space',false);await page.keyboard.type('Person 1');const filterOne=(await page.locator('body').innerText()).includes('1 recorded person matches.');await page.keyboard.press('Control+A');await page.keyboard.press('Backspace');personaMatrix.push({width,motion,entry,pause,next,prev,end,home,right,restart,overflow,returned,filterOne});await fs.writeFile(path.join(evidenceDir,'persona-matrix.json'),JSON.stringify({cases:personaMatrix,trace:keyboardLog},null,2));}return personaMatrix;",
+  "id": 3040,
+  "result": [
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "entry": {
+        "tag": "H1",
+        "name": "An open-office worker",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "pause": {
+        "tag": "BUTTON",
+        "name": "Play their day",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "next": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Next moment →",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:20"
+      },
+      "prev": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "← Previous moment",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "end": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "17:52"
+      },
+      "home": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "right": {
+        "tag": "INPUT",
+        "name": "Person's day time",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "restart": {
+        "tag": "BUTTON",
+        "name": "Restart",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "overflow": {
+        "width": 1440,
+        "scroll": 1425
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "filterOne": true
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "entry": {
+        "tag": "H1",
+        "name": "An open-office worker",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "pause": {
+        "tag": "BUTTON",
+        "name": "Play their day",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "next": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Next moment →",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:20"
+      },
+      "prev": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "← Previous moment",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "end": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "17:52"
+      },
+      "home": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "right": {
+        "tag": "INPUT",
+        "name": "Person's day time",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "restart": {
+        "tag": "BUTTON",
+        "name": "Restart",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "overflow": {
+        "width": 1440,
+        "scroll": 1425
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "filterOne": true
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "entry": {
+        "tag": "H1",
+        "name": "An open-office worker",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "pause": {
+        "tag": "BUTTON",
+        "name": "Play their day",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "next": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Next moment →",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:20"
+      },
+      "prev": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "← Previous moment",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "end": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "17:52"
+      },
+      "home": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "right": {
+        "tag": "INPUT",
+        "name": "Person's day time",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "restart": {
+        "tag": "BUTTON",
+        "name": "Restart",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "overflow": {
+        "width": 390,
+        "scroll": 375
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "filterOne": true
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "entry": {
+        "tag": "H1",
+        "name": "An open-office worker",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "pause": {
+        "tag": "BUTTON",
+        "name": "Play their day",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "next": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Next moment →",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:20"
+      },
+      "prev": {
+        "focus": {
+          "tag": "BUTTON",
+          "name": "← Previous moment",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "end": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "17:52"
+      },
+      "home": {
+        "focus": {
+          "tag": "INPUT",
+          "name": "Person's day time",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "clock": "09:18"
+      },
+      "right": {
+        "tag": "INPUT",
+        "name": "Person's day time",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "restart": {
+        "tag": "BUTTON",
+        "name": "Restart",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "overflow": {
+        "width": 390,
+        "scroll": 375
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "filterOne": true
+    }
+  ]
+}

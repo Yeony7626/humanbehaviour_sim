@@ -1,0 +1,69 @@
+Try a simpler adjustment.
+
+Choose an option. See exactly what changes. Then compare the result.
+
+Back to results
+Recorded example
+Wednesday · 100% attendance · 07:00–19:00 · 5 matched days
+Independent of the setup draft.
+
+Floors 2–4 typical · L02 · one typical-floor model, not three separately modeled floors.
+
+Choose an adjustment
+
+The intent is to test aisle clearance. A clearer drawing does not guarantee better movement.
+
+Keep the original
+No furniture changes.
+Clear the left aisle
+Remove 2 tables · lose 8 informal seats.
+Clear both aisles
+Remove 4 tables · lose 16 informal seats.
+North work area
+Show whole floor
+Original
+Proposed
+LEFT AISLE
+0
+5 m
+Dashed tables: 4 to remove
+Same framing and scale
+Whole-floor locator
+Selected area in rust
+
+Source orientation: +X right, +Y up.
+Geographic north is not established.
+Scale follows source coordinates in metres.
+
+4 tables removed · 16 fewer informal seats
+91 desk places retained · rooms and walls unchanged
+Undo change
+No reliable reduction in stops.
+
+The change gave up 16 informal seats, without a clear movement benefit in these five matched days.
+
+North work area · Clear both aisles · same scenario and seeds
+Measure	Original	This option
+Combined stops
+person-min / day	26.0	26.1
+Passing visits / day	331	334
+Informal seats removed	0	16
+
+Combined stops adds everyone’s crowd-related pauses; it is not one person’s wait.
+
+Passing visits counts trips through the space, including repeated trips by the same person.
+
+Change in combined stop time: +0.1 person-min/day; paired 95% interval -2.9 to +3.1. It spans both a decrease and an increase. This describes variation across matched runs and excludes model error.
+
+Suggested next step: keep the original for now and investigate other obstructions. This test does not justify losing the seats.
+
+Keep original
+Keep option for review
+
+Kept only in this walkthrough; reloading resets the preview and retained decision.
+
+Use this to locate a problem, not predict a wait.
+The model repeatedly used its congestion escape rule. Stop-time amounts are sensitive to how the plan is represented.
+
+Recorded source & identifiers
+Manual editing · secondary preview

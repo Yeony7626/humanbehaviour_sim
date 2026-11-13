@@ -18,7 +18,7 @@ function SmallWalkers() {
   return <canvas ref={canvas} width={180} height={110} aria-hidden="true" />;
 }
 
-export function LandingPage({ onOpenStudio, onOpenPlan, onConnect }: LandingPageProps) {
+export function LandingPage({ onOpenStudio, onOpenPlan }: LandingPageProps) {
   useEffect(() => { document.title = 'behavior-sim · Your plan. Their day.'; }, []);
   const demo = useRef<HeroCanvasHandle>(null);
   const open = (target: GuideTarget | 'plan' = 'plan') => onOpenStudio(target, 'arch540-a');
@@ -33,7 +33,7 @@ export function LandingPage({ onOpenStudio, onOpenPlan, onConnect }: LandingPage
           <p className="landing-lede">Follow the people.<br />Find the plan that works.</p>
           <p className="landing-description">Watch movement, pauses and encounters unfold in your floor plan. Test a change. See what it changes for people.</p>
           <div className="landing-actions"><button type="button" className="landing-primary" onClick={onOpenPlan}>Open your plan<Arrow /></button><button type="button" className="landing-secondary" onClick={() => open()}>Try the example<Arrow /></button></div>
-          {onConnect && <button type="button" className="landing-connect" onClick={onConnect}>Connect Rhino / Revit<Arrow diagonal /></button>}
+          <p className="landing-source-note">PDF drawing, prepared plan or Rhino / Revit model.</p>
           <div className="landing-guide-wrap" id="studio-guide"><PixelGuide context="landing" onNavigate={open} onFollow={() => demo.current?.followPerson()} /></div>
         </div>
         <HeroCanvas ref={demo} />

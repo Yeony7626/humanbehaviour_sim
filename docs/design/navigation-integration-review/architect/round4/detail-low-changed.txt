@@ -1,0 +1,215 @@
+Low detail
+Programme diagram
+Areas & adjacencies
+Mid detail
+Unfurnished plan
+Rooms & circulation
+High detail
+Furnished plan
+Furniture & actual movement
+Arrange the programme before drawing the walls.
+
+Read the area balance and change a room’s programme. Keep the geometry behind each option explicit.
+
+Detail is not simulation fidelity.
+All views retain the source model inputs.
+
+Floor
+Floors 2–4 typical
+Study room
+Stair 1 (west core, north) · stair
+Copy / Pantry · print-aux
+Elevator Lobby · elevator-lobby
+Copy / Support · print-aux
+Stair 2 (west core, south) · stair
+Stair 3 (north of reception) · stair
+Stair 4 (south of reception) · stair
+IDF · other
+Vestibule (north WC block) · corridor
+Copy (north) · print-aux
+Support (north) · other
+Proposed Women's Room · wc
+Proposed Men's Room · wc
+Vestibule (south WC block) · corridor
+Copy (south) · print-aux
+Support (south) · other
+Corridor (east) · corridor
+Private Office NE1 · cellular
+Private Office NE2 · cellular
+Furniture Storage (north) · other
+Conference (north) · meeting
+Conference (south) · meeting
+Private Office SE1 · cellular
+Private Office SE2 · cellular
+Furniture Storage (south) · other
+Conference (west wing NW) · meeting
+Conference (west wing SW) · meeting
+Conference (west wing NE) · meeting
+Conference (west wing SE) · meeting
+Private Office W1 (west wing) · cellular
+Private Office W2 (west wing) · cellular
+Private Office W3 (west wing) · cellular
+Private Office W4 (west wing) · cellular
+Private Office W5 (west wing) · cellular
+Private Office W6 (west wing) · cellular
+Private Office W7 (west wing) · cellular
+Private Office W8 (west wing) · cellular
+Private Office W9 (west wing) · cellular
+Private Office W10 (west wing) · cellular
+Private Office W11 (west wing) · cellular
+Private Office N1 (west wing) · cellular
+Private Office S1 (west wing) · cellular
+Private Office N2 (west wing) · cellular
+Private Office S2 (west wing) · cellular
+Private Office N3 (west wing) · cellular
+Private Office S3 (west wing) · cellular
+Private Office N4 (west wing) · cellular
+Private Office S4 (west wing) · cellular
+Private Office N5 (west wing) · cellular
+Private Office S5 (west wing) · cellular
+Meeting Room (west wing N1) · meeting
+Meeting Room (west wing N2) · meeting
+Meeting Room (west wing S1) · meeting
+Meeting Room (west wing S2) · meeting
+Open Plan (west wing, west half) · open-plan
+Open Plan (west wing, east half) · open-plan
+Reception · reception
+Coat / Storage · other
+Coffee Bar · cafe-kitchen
+Conference (east wing north, west corner) · meeting
+Private Office W1 (east wing north) · meeting
+Private Office W2 (east wing north) · cellular
+Meeting Room (east wing north, west) · meeting
+Private Office N1 (east wing north) · cellular
+Private Office N2 (east wing north) · cellular
+Private Office N3 (east wing north) · cellular
+Private Office N4 (east wing north) · cellular
+Private Office N5 (east wing north) · cellular
+Meeting Room (east wing north, east corner) · meeting
+Private Office E1 (east wing north) · cellular
+Private Office E2 (east wing north) · cellular
+Private Office E3 (east wing north) · cellular
+Private Office E4 (east wing north) · cellular
+Open Plan (east wing north) · open-plan
+Conference (east wing south, west corner) · meeting
+Private Office W1 (east wing south) · cellular
+Private Office W2 (east wing south) · cellular
+Meeting Room (east wing south, west) · meeting
+Private Office N1 (east wing south) · cellular
+Private Office N2 (east wing south) · cellular
+Private Office N3 (east wing south) · cellular
+Private Office N4 (east wing south) · cellular
+Private Office N5 (east wing south) · cellular
+Meeting Room (east wing south, east corner) · meeting
+Private Office E1 (east wing south) · cellular
+Private Office E2 (east wing south) · cellular
+Private Office E3 (east wing south) · cellular
+Private Office E4 (east wing south) · cellular
+Open Plan (east wing south) · open-plan
+13.6 m² drawn area
+
+Geometry study · movement consequences have not been measured for this proposal.
+
+A
+Existing arrangement
+
+Programme areas aggregated from the actual rooms
+
+Work areas
+1334.4 m²
+Meeting
+529.1 m²
+Washrooms
+119.7 m²
+Core / stairs
+287.3 m²
+Social / reception
+205.9 m²
+Circulation
+77.5 m²
+Support
+180.6 m²
+
+Positions are schematic. Lines show existing door connections between groups, not journeys.
+
+B
+Proposed arrangement
+
+Programme areas aggregated from the actual rooms
+
+Work areas
+1320.8 m²
+Meeting
+542.7 m²
+Washrooms
+119.7 m²
+Core / stairs
+287.3 m²
+Social / reception
+205.9 m²
+Circulation
+77.5 m²
+Support
+180.6 m²
+
+Positions are schematic. Lines show existing door connections between groups, not journeys.
+
+Bubbles do not define routes or a new coarse simulation. A valid room-and-door topology, people and schedules remain necessary.
+
+Make the area trade-off explicit.
+Room programme
+lobby
+reception
+open-plan
+cellular
+meeting
+cafe-kitchen
+print-aux
+wc
+corridor
+stair
+elevator-lobby
+parcel-room
+amenity
+unit
+retail
+parkade-lobby
+loading
+other
+laundry
+garbage-room
+bike-room
+storage
+
+Changing programme reallocates this room’s drawn area. To resize it, move its edges in the unfurnished plan.
+
+Edit the room’s area
+Before interpreting movement
+Resolve room shapes and door connections.
+Check people, daily activities and service assumptions.
+Compare a valid candidate using the same scenario.
+Undo last edit
+Open full plan editor
+
+Removed with this edit: L02-desk-office-e-w1-n. Check the new capacity and places.
+
+Programme changed on the actual room. Review capacity, places and access in the editor.
+
+Measure this arrangement
+
+Compare the proposal with the existing plan over 1 matched day.
+
+Run variant: quick look, then 1 days
+Review comparison evidence
+Area consequences now. Movement consequences after a matched run.
+Programme	A · drawn area	B · drawn area	Change	What still needs testing
+Work areas	1334.4 m²	1320.8 m²	-13.6 m²	Capacity, routes and movement consequences
+Meeting	529.1 m²	542.7 m²	+13.6 m²	Capacity, routes and movement consequences
+Washrooms	119.7 m²	119.7 m²	0.0 m²	Capacity, routes and movement consequences
+Core / stairs	287.3 m²	287.3 m²	0.0 m²	Capacity, routes and movement consequences
+Social / reception	205.9 m²	205.9 m²	0.0 m²	Capacity, routes and movement consequences
+Circulation	77.5 m²	77.5 m²	0.0 m²	Capacity, routes and movement consequences
+Support	180.6 m²	180.6 m²	0.0 m²	Capacity, routes and movement consequences
+Total room area	2734.4 m²	2734.4 m²	Selected floor · measured polygons, not an assumed fixed budget
+
+Programme grouping is a drawing aid. All room tags, access rules and model inputs remain available in the full editor.

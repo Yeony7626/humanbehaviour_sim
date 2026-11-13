@@ -1,0 +1,89 @@
+Start with the north work area.
+
+It accounts for 53% of modeled crowd-related stop time across the floor.
+
+Recorded simulation
+Recorded example
+Wednesday · 100% attendance · 07:00–19:00 · 5 matched days
+Independent of the setup draft.
+
+Floors 2–4 typical · L02 · one typical-floor model, not three separately modeled floors.
+
+South work area
+Show whole floor
+0
+5 m
+Actual room and furniture geometry
+Selected area outlined · no heatmap
+Whole-floor locator
+Selected area in rust
+
+Source orientation: +X right, +Y up.
+Geographic north is not established.
+Scale follows source coordinates in metres.
+
+Compare the work areas
+Crowd-related stops
+Passing visits
+
+Passing visits per day · more is not automatically better · four recorded work areas
+
+West work area · inner
+693
+West work area · outer
+401
+North work area
+331
+South work area
+220
+South work area
+
+Read movement and stops together before changing this space.
+
+Combined stop time
+<0.1
+person-min / day
+Passing visits
+220
+visits / day
+
+Everyone’s crowd-related pauses added together; not one person’s wait.
+
+Daily passing-visit totals: 208–234 over the five runs.
+
+Where to start testing
+
+The north work area has the largest recorded stop total among these work areas. Two table-removal tests are available there.
+
+Explore the north-area change
+
+Use this to locate a problem, not predict a wait.
+The model repeatedly used its congestion escape rule. Stop-time amounts are sensitive to how the plan is represented.
+
+Evidence coverage: stops, passing visits and table-removal comparisons. Speed, dwell, programme activity and encounters are unavailable.
+
+What these numbers mean
+
+Combined stop time adds the crowd-related pauses of everyone in a space. Ten people each stopped for one minute equals ten person-minutes. It is not one person’s waiting time.
+
+Passing visits counts sampled trips entering a work area from one room and leaving to another without sitting or standing there. It is not a count of unique people.
+
+Figures are averages over five simulated days. The ranges shown below are the smallest and largest daily totals. The comparison uses paired 95% confidence intervals; these cover day-to-day variation, not model error.
+
+Recorded source & identifiers
+Archive
+docs/design/mockups/seagram-circulation/results.json
+Frozen build SHA
+869e5dbfb819024fed8b4f20bba03c66f410b28caa750287e0d62926bd7db660
+Source commit
+fa3d820ae7564c6684d37220269a3d5f7e2dd42d
+Configuration hash
+3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05
+Matched seeds
+1, 2, 3, 4, 5
+Captured
+2026-11-07T01:36:33.661Z
+
+Frozen production sim-core bundle; independent of later working-tree edits. Observer lives in run.mjs.
+
+Which results are available?

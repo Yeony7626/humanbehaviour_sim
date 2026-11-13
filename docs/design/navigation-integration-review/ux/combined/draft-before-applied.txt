@@ -1,0 +1,53 @@
+Office — ground + one typical floor
+
+No decision kept yet. Original plan shown for review.
+
+A kept choice is saved in this browser for this exact plan and scenario when storage is available.
+
+Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 0%, visitor 0%, staff 0%.
+
+Observation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.
+
+Coverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.
+
+Arrival assumption: 70% arrive during 08:00–08:30; other arrivals are split equally before and after that rush, within 07:00–09:30. These shares are scenario assumptions.
+
+Each eligible office worker has one planned lunch and a bounded departure time. Other roles and scripted people retain their own schedules. Walking and exit queues can delay the actual exit. A recording that ends first does not establish when the person left.
+
+Applied step-free route shares: occupant 0% · visitor 0% · staff 0%. Flagged people require lift routes instead of stairs.
+
+These are scenario assumptions for generated role profiles, not identities or a measured population. Public customers and public-room staff, and additional residential visitors and couriers, are outside this profile-share setting. A step-free requirement does not verify door width, slopes or wheelchair clearance.
+
+The existing door-flow assumption changes standard doorway flow from 2.25 to 2 people per metre per second when any profile share reaches 5%. It is not active in these applied settings. Doors whose leaf swings into the path retain their separate rate.
+
+Existing arrangement
+
+Drawing scope: Ground · L00. Facts and diagnosis cover all modelled floors.
+
+Geometry only; no movement heatmap or replay is included.
+
+1 completed baseline day. No design comparison selected.
+
+Drawing facts: 11 desk targets, 18 seat targets, 15 rooms, 60 summed room capacity (not building headcount).
+
+Existing arrangement: 100 % of desks must change floor to reach a café / kitchen · 75.4 person-min/day · exact, from the drawing
+
+Existing arrangement: Workstations; Private Office is farthest from a stair or lift · 0.3 person-min/day · exact, from the drawing
+
+Design review note
+
+No review note added.
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+W_EVENT_DROPPED: 2 occurrences. Example: W_EVENT_DROPPED event 43 (visit) at t=17986: 0 participant(s) left
+
+W_HOST_UNAVAILABLE: 1 occurrence. Example: W_HOST_UNAVAILABLE visitor 11 host 1 at t=17986: the visitor goes alone
+
+Evidence
+
+office-floor · plan 1f6af25640f153409e301e37afc3a97fb096c2c74f7e0badef6680e4416334d3 · config d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053
+
+Seed 1 · plan 1f6af25640f153409e301e37afc3a97fb096c2c74f7e0badef6680e4416334d3 · config fbf3c36bc5c6a42597559ff279ceb0f1bf30b0fcd23c133bccb9c8cb2d6f4d30 · build 9e70ce2+dirty-296e9d888464 · run set-office-day-1-1794525736176

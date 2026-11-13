@@ -1,0 +1,21 @@
+{
+  "code": "await page.getByLabel('Design review note',{exact:true}).fill('UX review: verify Friday half-attendance before design meeting.');await page.getByRole('button',{name:'Back to workspace',exact:true}).click();await page.goBack();await page.goForward();return {url:page.url(),text:await page.locator('body').innerText(),state:await page.evaluate(()=>({s:window.__session?.state,set:window.__set?.state}))};",
+  "id": 36,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=change&scene=arch540-a&detail=mid&seeds=1&change=move",
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\nSimulating your plan…\n01\nPlan & setup\n02\nResults\n03\nMaps & replay\n04\nTry a change\nReview sheet & export\nARCH540 Seagram floors 2–4 / office day\nSimulating your plan\nSuggested adjustments\nPreview a validated design move, then test the original against the option.\nCompare with option B\nB · open-plan benching: same day and people, every finding side by side.\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\n\nTRY A CHANGE\n\nTry a simpler adjustment.\n\nChoose an option. See exactly what changes. Then compare the result.\n\nBack to results\nChoose an adjustment\n\nNo finding with a suggested adjustment is available for this plan yet.\n\nKeep the original\nNo changes to the drawn plan.\n\nRun the plan to find movement issues, or open the manual editor.\n\nARCH540 Seagram floors 2–4 · A · private offices (91 desks)\nShow whole floor\nOriginal\nNo change yet\n\nSame framing and scale. Rust marks changed geometry; dashed marks show removed geometry.\n\nYour original is the starting point.\n\nPick a validated adjustment to inspect its geometry. Keeping the original remains a valid decision.\n\nRetain original for review\nManual editing\n✓ Replay day of A · private offices (91 desks): finished",
+    "state": {
+      "s": {
+        "phase": "done",
+        "message": "done",
+        "t_s": 43200
+      },
+      "set": {
+        "phase": "analysing",
+        "message": "design metrics (routes, delays, encounters)…",
+        "progress": 1,
+        "finished": 1
+      }
+    }
+  }
+}

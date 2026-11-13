@@ -1,0 +1,24 @@
+{
+  "code": "await fs.writeFile(path.join(dir,'keyboard-trace.json'),JSON.stringify(keyTrace,null,2));return {comparison:(await page.locator('body').innerText()).slice(-1000),regions:await page.locator('[role=status],[aria-live]').evaluateAll(es=>es.map(e=>({role:e.getAttribute('role'),live:e.getAttribute('aria-live'),text:e.textContent?.slice(0,180)})))};",
+  "id": 41,
+  "result": {
+    "comparison": "er seats retained\nPreview geometry · effect not established\nOpen Plan (east wing north)\nShow whole floor\nOriginal\nProposed\n\nSame framing and scale. Rust marks changed geometry; dashed marks show removed geometry.\n\nScreen the seated people from the walkway with 1.5 m screens\n\n91 desks retained · other seats retained\n\nUndo preview\nPreview first. Compare second.\n\nseparates through-traffic from the desks; What-if shows who stays in view and, once simulated, the walk (estimated)\n\nDesign intention only. A clearer drawing does not establish better movement.\n\n1 matched days · same run settings as the existing plan. Your plan stays unchanged.\n\nSimulation progress 56% · 0 of 1 days finished\n\nStop comparison\nComparison evidence\n\nDecision for the review sheet\n\nNo decision kept yet. Browsing another option does not replace this decision.\n\nKeep original\nKeep tested option\n\nFinish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.\n\nManual editing",
+    "regions": [
+      {
+        "role": "status",
+        "live": "polite",
+        "text": "✓ Simulating 1 day of A · private offices (91 desks): finished"
+      },
+      {
+        "role": "status",
+        "live": null,
+        "text": "Simulation progress 56% · 0 of 1 days finished"
+      },
+      {
+        "role": "status",
+        "live": null,
+        "text": "No decision kept yet. Browsing another option does not replace this decision."
+      }
+    ]
+  }
+}

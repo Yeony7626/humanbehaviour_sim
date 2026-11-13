@@ -1,0 +1,27 @@
+{
+  "code": "return {tail:(await page.locator('body').innerText()).slice(-2400),fields:await page.locator('textarea,input').evaluateAll(es=>es.map(e=>({tag:e.tagName,id:e.id,aria:e.getAttribute('aria-label'),outer:e.outerHTML.slice(0,300)})))};",
+  "id": 1014,
+  "result": {
+    "tail": "ence and run provenance\n\nC:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config e03017fe2fd0f68daa05c34fdcdc43c26676309e707086afcd511a0256623bef\n\nSeed 1 · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 271e5be1c5ca1384ee06b15609a63268fe3b673cbfdb3ab6b79d33aabeee804d · build 9e70ce2+dirty-a4152566da9c · run set-arch540-a-1-1794441599735\n\nSeed 1 · plan eeeab9f7bba6794ed71beb199655c9a10c45f6d6939dc8d06f3c7244d90fdc08 · config 271e5be1c5ca1384ee06b15609a63268fe3b673cbfdb3ab6b79d33aabeee804d · build 9e70ce2+dirty-a4152566da9c · run study-1-1794441733189\n\nModel limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.\n\nW_GRIDLOCK · 52 occurrences. Example: W_GRIDLOCK actor 19 at t=6067.900000000001: entered a full cell after 30 s\n\nShow warning details\n\nW_EVENT_DROPPED · 2 occurrences. Example: W_EVENT_DROPPED event 250 (cafe-kitchen) at t=25200: pre-empted by event 6 (meeting) before it started\n\nShow warning details\nPrepare the review sheet.\nDrawing pair\nExisting arrangement only\nExisting / Screen the seated people from the walkway with 1.5 m screens\nExisting / Keep a clear 1.5–1.8 m walkway through the room\n\nDecision: keep Keep a clear 1.5–1.8 m walkway through the room. Area: Open Plan (east wing north).\n\nDrawing floor\nFloors 2–4 typical\nInclude existing-plan movement heatmap\nDesign review note\n\nReview note saved in this browser for this plan, applied scenario, seeds and build. It survives reload here; clearing browser data removes it. Download the review summary to share or keep a separate copy.\n\nSaved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.\n\nInclude full run provenance\nPrint / save PDF\nDownload review summary\n\nPrint uses the current drawing pair, floor and note. Model limitations stay visible in every export.\n\nOne question, one drawing pair.\n\nKeep the existing arrangement visible. Read any measured benefit alongside its geometry and capacity costs.",
+    "fields": [
+      {
+        "tag": "INPUT",
+        "id": "",
+        "aria": null,
+        "outer": "<input type=\"checkbox\">"
+      },
+      {
+        "tag": "TEXTAREA",
+        "id": "",
+        "aria": null,
+        "outer": "<textarea placeholder=\"Record the decision and what still needs checking.\" rows=\"7\">Independent UX: retained scenario and geometry require review.</textarea>"
+      },
+      {
+        "tag": "INPUT",
+        "id": "",
+        "aria": null,
+        "outer": "<input type=\"checkbox\" checked=\"\">"
+      }
+    ]
+  }
+}

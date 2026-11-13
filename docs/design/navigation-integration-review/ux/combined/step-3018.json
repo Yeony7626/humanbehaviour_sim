@@ -1,0 +1,18 @@
+{
+  "code": "await keyTo('Person 1 · Planned');await keyTo(\"Person's day time\",false);const before=await page.evaluate(()=>({focus:document.activeElement.tagName,html:document.activeElement.outerHTML}));await page.keyboard.press('End');await page.waitForTimeout(800);const after=await page.evaluate(()=>({focus:document.activeElement.tagName,html:document.querySelector('input[type=range]').outerHTML}));await page.keyboard.press('Home');await page.waitForTimeout(800);const home=await page.evaluate(()=>({focus:document.activeElement.tagName,html:document.querySelector('input[type=range]').outerHTML}));return {before,after,home};",
+  "id": 3018,
+  "result": {
+    "before": {
+      "focus": "INPUT",
+      "html": "<input aria-label=\"Person's day time\" aria-valuetext=\"09:18\" min=\"8320\" max=\"39139.9\" step=\"1\" type=\"range\" value=\"8320\">"
+    },
+    "after": {
+      "focus": "BODY",
+      "html": "<input aria-label=\"Person's day time\" aria-valuetext=\"17:52\" min=\"8320\" max=\"39139.9\" step=\"1\" type=\"range\" value=\"39139\">"
+    },
+    "home": {
+      "focus": "BODY",
+      "html": "<input aria-label=\"Person's day time\" aria-valuetext=\"17:52\" min=\"8320\" max=\"39139.9\" step=\"1\" type=\"range\" value=\"39139\">"
+    }
+  }
+}

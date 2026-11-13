@@ -1,0 +1,17 @@
+{
+  "code": "globalThis.evidenceDir=path.resolve('docs/design/navigation-integration-review/polish-2026-11-12');await page.goto('http://127.0.0.1:5175/?panel=maps&scene=office-morning&seeds=1&attendance=1&weekday=wed&stepfree=0.2&map=day');await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done'&&document.body.innerText.includes('Whose day would you like to follow?'),{},{timeout:90000});return {record:await page.evaluate(()=>({build:window.__session.record.build_hash,id:window.__session.record.run_id})),people:await page.locator('[data-person-origin]').allTextContents()};",
+  "id": 1794527103118,
+  "result": {
+    "record": {
+      "build": "9e70ce2+dirty-422bf5efa5e8",
+      "id": "app-office-morning-1794536463939"
+    },
+    "people": [
+      "1 of 4 in this groupAn open-office workerWorkstations2 trips · 52 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "1 of 1 in this groupA private-office workerPrivate Office1 trips · 3 s waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "1 of 4 in this groupAn open-office workerWorkstations3 trips · 6 s waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "1 of 4 in this groupAn open-office workerWorkstations1 trips · 1 s waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "1 of 4 in this groupAn open-office workerWorkstations3 trips · 15 s waitingPerson 2 · Planned 08:17–16:44Follow this person →"
+    ]
+  }
+}

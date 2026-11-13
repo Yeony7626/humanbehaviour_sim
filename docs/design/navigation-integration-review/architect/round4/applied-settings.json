@@ -1,0 +1,552 @@
+{
+  "config": {
+    "config_version": "1.0",
+    "preset": "office",
+    "parameters": {
+      "speed": {
+        "free_mean_mps": 1.34,
+        "free_sd_mps": 0.26,
+        "clip": [
+          0.5,
+          2.2
+        ],
+        "impaired_stair_mps": 0.33,
+        "age_sex_modifier": {
+          "mixed": 1
+        }
+      },
+      "kladek": {
+        "v0": 1.34,
+        "gamma": 1.913,
+        "rho_jam": 5.4
+      },
+      "density": {
+        "corridor_cap": 5.4,
+        "stair_cap": 3.4,
+        "stair_admit": 2
+      },
+      "los": {
+        "walkway": {
+          "A": [
+            12,
+            null
+          ],
+          "B": [
+            3.7,
+            12
+          ],
+          "C": [
+            2.2,
+            3.7
+          ],
+          "D": [
+            1.4,
+            2.2
+          ],
+          "E": [
+            0.6,
+            1.4
+          ],
+          "F": [
+            0,
+            0.6
+          ]
+        },
+        "stair": {
+          "A": [
+            1.9,
+            null
+          ],
+          "B": [
+            1.6,
+            1.9
+          ],
+          "C": [
+            1.1,
+            1.6
+          ],
+          "D": [
+            0.7,
+            1.1
+          ],
+          "E": [
+            0.5,
+            0.7
+          ],
+          "F": [
+            0,
+            0.5
+          ]
+        }
+      },
+      "stair": {
+        "free_mps": 0.48,
+        "free_sd_mps": 0.16,
+        "los_factor": {
+          "A": 1,
+          "B": 0.95,
+          "C": 0.91,
+          "D": 0.83,
+          "E": 0.75,
+          "F": 0
+        }
+      },
+      "door": {
+        "rate_p_per_m_s": 2.25,
+        "rate_impaired": 2,
+        "rate_leaf_into_path": 2.2,
+        "ceiling": 3.1
+      },
+      "lanes": {
+        "widths_m": {
+          "1": [
+            0.5,
+            0.7
+          ],
+          "2": [
+            0.8,
+            1.1
+          ],
+          "3": [
+            1.2,
+            1.4
+          ]
+        }
+      },
+      "elevator": {
+        "office": {
+          "interval_s": 25,
+          "wait_fraction": [
+            0.5,
+            0.6
+          ],
+          "up_peak_5min": 0.07,
+          "lunch_5min": [
+            0.03,
+            0.05
+          ]
+        },
+        "residential": {
+          "interval_s": 60,
+          "awt_s": [
+            25,
+            42
+          ],
+          "two_way_5min": [
+            0.05,
+            0.08
+          ]
+        },
+        "boarding": {
+          "board_s": 1.2,
+          "alight_s": 1,
+          "door_open_s": 2,
+          "door_close_s": 3,
+          "travel_s_per_level": 1.5
+        },
+        "wait_factor": 0.55
+      },
+      "vertical": {
+        "stair_share": {
+          "up": {
+            "1": 0.5,
+            "2": 0.2,
+            "3+": 0.05
+          },
+          "down": {
+            "1": 0.6,
+            "2": 0.3,
+            "3+": 0.05
+          },
+          "impaired_always_lift": true
+        }
+      },
+      "encounter": {
+        "r_m": 1.5,
+        "T_s": 20,
+        "facing_deg": 60,
+        "p_recruit": 0
+      },
+      "dwell_per_visit": {
+        "wc": 155,
+        "meeting": 3600,
+        "cafe-kitchen": 166,
+        "print-aux": 60,
+        "reception": 90,
+        "parcel-room": 120,
+        "amenity": 2700,
+        "lobby": 0
+      },
+      "intermediate": {
+        "per_day": {
+          "wc": 2.8,
+          "cafe-kitchen": 3.8,
+          "print-aux": 1.5
+        },
+        "min_gap_s": {
+          "wc": 3600,
+          "print-aux": 300
+        },
+        "cafe_urge": {
+          "first_mean_s": 3600,
+          "gamma_shape": 3
+        }
+      },
+      "lunch": {
+        "p": 0.9,
+        "start_mean_s": 44100,
+        "start_sd_s": 1500,
+        "start_clip_s": [
+          41400,
+          48600
+        ],
+        "duration_mean_s": 1680,
+        "duration_sd_s": 600,
+        "duration_clip_s": [
+          480,
+          2880
+        ],
+        "location": {
+          "desk": 0.45,
+          "cafe-kitchen": 0.3,
+          "out": 0.25
+        }
+      },
+      "visitor": {
+        "wait_s": [
+          120,
+          300
+        ]
+      },
+      "hybrid": {
+        "k_meas": {
+          "default": 0.34,
+          "peak": 0.6
+        },
+        "day": {
+          "mon": 0.95,
+          "tue": 1.18,
+          "wed": 1.15,
+          "thu": 1.05,
+          "fri": 0.63
+        }
+      },
+      "meeting": {
+        "duration_s": 3600,
+        "size": [
+          3,
+          7
+        ],
+        "random_window": [
+          32400,
+          41400
+        ],
+        "fixed_s": 50400
+      },
+      "desk": {
+        "hot_desk_score": {
+          "w_window": 1,
+          "w_quiet": 0.5,
+          "noise_scale": 0.25
+        }
+      },
+      "office_day": {
+        "work_s": [
+          27000,
+          28800
+        ],
+        "lunch_s": [
+          1800,
+          3600
+        ],
+        "arrival_window_s": [
+          25200,
+          34200
+        ],
+        "rush_window_s": [
+          28800,
+          30600
+        ],
+        "rush_share": 0.7
+      }
+    },
+    "profiles": [
+      {
+        "role": "occupant",
+        "share": 0.9,
+        "mobility": {
+          "impaired_share": 0.2
+        },
+        "speed_class": "mixed",
+        "presence": {
+          "own": 0.85,
+          "other": 0.01,
+          "aux": 0.02,
+          "out": 0.02
+        },
+        "access": "occupant",
+        "host_required": false
+      },
+      {
+        "role": "visitor",
+        "share": 0.08,
+        "mobility": {
+          "impaired_share": 0.2
+        },
+        "speed_class": "mixed",
+        "presence": {
+          "own": 0,
+          "other": 0,
+          "aux": 0,
+          "out": 1
+        },
+        "access": "public",
+        "host_required": true
+      },
+      {
+        "role": "staff",
+        "share": 0.02,
+        "mobility": {
+          "impaired_share": 0.2
+        },
+        "speed_class": "mixed",
+        "presence": {
+          "own": 0.5,
+          "other": 0.3,
+          "aux": 0.1,
+          "out": 0.1
+        },
+        "access": "staff",
+        "host_required": false
+      }
+    ],
+    "scenario": {
+      "day_type": "weekday",
+      "weekday": "wed",
+      "window": {
+        "start_s": 25200,
+        "end_s": 68400
+      },
+      "occupancy_fraction": 1,
+      "levels_in_run": [],
+      "arrival_share": {},
+      "population_surge": 1,
+      "hybrid": false
+    },
+    "occupancy": {
+      "density_source": "necb2020",
+      "schedules": {},
+      "office_reshape": {
+        "peak_hours": [
+          14,
+          16
+        ],
+        "mon": 1.05,
+        "fri": 0.85
+      },
+      "k_meas": {
+        "default": 1,
+        "peak": 1
+      },
+      "k_user": {},
+      "ceiling_source": "ashrae62.1",
+      "desk_policy": "assigned"
+    },
+    "population": {
+      "actors": [],
+      "events": []
+    },
+    "run": {
+      "seed": 1,
+      "dt_s": 0.1,
+      "record_every_steps": 5,
+      "batch_frames": 20,
+      "keyframe_every_s": 60,
+      "snapshot_every_s": 900,
+      "snapshot_offset_s": 450,
+      "event_manager": "v1",
+      "headless": false,
+      "density_cell_m": 1,
+      "walk_cell_m": 0.25,
+      "vga_cell_m": 1,
+      "duration_s": 43200
+    },
+    "gaze": {
+      "enabled": false,
+      "sample_s": 0.5,
+      "eye_m": {
+        "stand": 1.6,
+        "seat": 1.2
+      },
+      "max_m": 30,
+      "ceiling_m": 2.7,
+      "furniture_top_m": 0.75,
+      "az_step_deg": 2,
+      "elev_window_deg": [
+        -40,
+        35
+      ],
+      "head_pitch_deg": 0,
+      "walk": {
+        "lead_s": 1,
+        "elev_deg": -10,
+        "sigma_v_deg": 8,
+        "sigma_h_deg": 15,
+        "cut_deg": 60
+      },
+      "stand": {
+        "phone_down": 0.3,
+        "elev_deg": -10,
+        "sigma_v_deg": 8,
+        "sigma_h_deg": 30,
+        "cut_deg": 60
+      },
+      "seat": {
+        "p_task": 0.8,
+        "elev_deg": 0,
+        "sigma_v_deg": 8,
+        "sigma_h_deg": 30,
+        "cut_deg": 60
+      },
+      "seek": {
+        "duration_s": 1.5,
+        "p_regular": 0.1,
+        "entry_m": 5,
+        "final_m": 10,
+        "branch_degree": 3,
+        "elev_deg": 0,
+        "sigma_v_deg": 8,
+        "sigma_h_deg": 30,
+        "cut_deg": 60
+      },
+      "body": {
+        "r_m": 0.25,
+        "h_stand_m": 1.7,
+        "h_seat_m": 1.3
+      },
+      "near_m": 4,
+      "in_view_deg": 100,
+      "floor_cell_m": 0.5,
+      "face_chunk_m": 2,
+      "z_bin_m": 0.1,
+      "u_bin_m": 0.25,
+      "zone_cell_m": 0.5,
+      "target_z_m": 1.2
+    }
+  },
+  "set": {
+    "preset": "office",
+    "run": {
+      "seed": 1,
+      "walk_cell_m": 0.25,
+      "snapshot_every_s": 900,
+      "snapshot_offset_s": 450
+    },
+    "occupancy": {
+      "k_meas": {
+        "default": 1,
+        "peak": 1
+      },
+      "desk_policy": "assigned"
+    },
+    "parameters": {
+      "office_day": {
+        "work_s": [
+          27000,
+          28800
+        ],
+        "lunch_s": [
+          1800,
+          3600
+        ],
+        "arrival_window_s": [
+          25200,
+          34200
+        ],
+        "rush_window_s": [
+          28800,
+          30600
+        ],
+        "rush_share": 0.7
+      },
+      "vertical": {
+        "stair_share": {
+          "up": {
+            "1": 0.5,
+            "2": 0.2,
+            "3+": 0.05
+          },
+          "down": {
+            "1": 0.6,
+            "2": 0.3,
+            "3+": 0.05
+          },
+          "impaired_always_lift": true
+        }
+      }
+    },
+    "profiles": [
+      {
+        "role": "occupant",
+        "share": 0.9,
+        "mobility": {
+          "impaired_share": 0.2
+        },
+        "speed_class": "mixed",
+        "presence": {
+          "own": 0.85,
+          "other": 0.01,
+          "aux": 0.02,
+          "out": 0.02
+        },
+        "access": "occupant",
+        "host_required": false
+      },
+      {
+        "role": "visitor",
+        "share": 0.08,
+        "mobility": {
+          "impaired_share": 0.2
+        },
+        "speed_class": "mixed",
+        "presence": {
+          "own": 0,
+          "other": 0,
+          "aux": 0,
+          "out": 1
+        },
+        "access": "public",
+        "host_required": true
+      },
+      {
+        "role": "staff",
+        "share": 0.02,
+        "mobility": {
+          "impaired_share": 0.2
+        },
+        "speed_class": "mixed",
+        "presence": {
+          "own": 0.5,
+          "other": 0.3,
+          "aux": 0.1,
+          "out": 0.1
+        },
+        "access": "staff",
+        "host_required": false
+      }
+    ],
+    "scenario": {}
+  },
+  "url": "http://127.0.0.1:5175/?scene=arch540-a&seeds=1&panel=setup&desks=assigned&workspace=setup&stepfree=0.2",
+  "phase": {
+    "phase": "running",
+    "message": "simulating 11:24",
+    "t_s": 15899.5
+  },
+  "setState": {
+    "phase": "running",
+    "message": "1 seed, headless",
+    "progress": 0.36110879629629633,
+    "finished": 0
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "code": "globalThis.evidenceDir=path.join(dir,'final-retest');await page.goto('about:blank');globalThis.glBrowser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});globalThis.glContext=await glBrowser.newContext({viewport:{width:1440,height:1000}});globalThis.glPage=await glContext.newPage();globalThis.glMessages=[];glPage.on('console',m=>{if(['error','warning'].includes(m.type()))glMessages.push({type:m.type(),text:m.text()})});glPage.on('pageerror',e=>glMessages.push({type:'pageerror',text:String(e)}));await glPage.goto('http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=1&attendance=0.5&weekday=fri&stepfree=0.5&map=day');await glPage.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done'&&document.body.innerText.includes('Whose day would you like to follow?'),{},{timeout:90000});return {record:await glPage.evaluate(()=>window.__session.record),messages:glMessages};",
+  "id": 1794527103092,
+  "result": {
+    "record": {
+      "record_version": "1.0",
+      "run_id": "app-office-day-1794527151333",
+      "plan": {
+        "id": "office-floor",
+        "hash": "1f6af25640f153409e301e37afc3a97fb096c2c74f7e0badef6680e4416334d3"
+      },
+      "config": {
+        "hash": "af688c1e2441a3581c0c9bd124620fe2264b0b6713a5a4e07fa5867d42e05c96"
+      },
+      "seed": 1,
+      "build_hash": "9e70ce2+dirty-17a36a075608",
+      "engine": "Chrome/157.0.0.0",
+      "duration_s": 43200,
+      "steps": 432001,
+      "headless": false,
+      "event_manager": "v1",
+      "levels_in_run": [
+        "L00",
+        "L01"
+      ],
+      "population": {
+        "generated": 5,
+        "arrived": 5,
+        "departed": 5
+      },
+      "summary": {
+        "metrics": {
+          "queue_wait_mean_s": 12.544444444444354,
+          "queue_wait_p95_s": 29.899999999999636,
+          "lift_awt_s": 13.746341463414588,
+          "utilisation_average": 0.2585637626262627,
+          "utilisation_peak_hour": 0.4468535353535354,
+          "copresence_share": 0,
+          "copresence_per_100m2": 0,
+          "chance_encounters_per_person_hour": 0
+        },
+        "per_space": {
+          "L00-lobby": {
+            "time_of_use_s": 82.4,
+            "mean_occupancy": 0.002187494936354314,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L00-corr": {
+            "time_of_use_s": 507.90000000000003,
+            "mean_occupancy": 0.012157379265325775,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L00-cafe": {
+            "time_of_use_s": 6307.200000000001,
+            "mean_occupancy": 0.18865465589200026,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L00-reception": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L00-wc": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L00-elev": {
+            "time_of_use_s": 613.4,
+            "mean_occupancy": 0.01427774472744276,
+            "peak_occupancy": 2,
+            "copresence_mean": 0
+          },
+          "L00-stair": {
+            "time_of_use_s": 84.10000000000001,
+            "mean_occupancy": 0.0019467547528825165,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L01-work": {
+            "time_of_use_s": 33531.700000000004,
+            "mean_occupancy": 2.3420779118566855,
+            "peak_occupancy": 4,
+            "copresence_mean": 0
+          },
+          "L01-corr": {
+            "time_of_use_s": 1264.9,
+            "mean_occupancy": 0.03018974493114599,
+            "peak_occupancy": 4,
+            "copresence_mean": 0
+          },
+          "L01-meet": {
+            "time_of_use_s": 3618.6000000000004,
+            "mean_occupancy": 0.33462885502579853,
+            "peak_occupancy": 4,
+            "copresence_mean": 0
+          },
+          "L01-office": {
+            "time_of_use_s": 22262.600000000002,
+            "mean_occupancy": 0.515336770053773,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L01-print": {
+            "time_of_use_s": 669.1,
+            "mean_occupancy": 0.016645794801400923,
+            "peak_occupancy": 2,
+            "copresence_mean": 0
+          },
+          "L01-wc": {
+            "time_of_use_s": 2233.5,
+            "mean_occupancy": 0.05170126921002498,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L01-elev": {
+            "time_of_use_s": 545.9,
+            "mean_occupancy": 0.013759227409195812,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L01-stair": {
+            "time_of_use_s": 126.5,
+            "mean_occupancy": 0.002928233962421383,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          }
+        },
+        "per_role": {
+          "occupant": {
+            "travel_time_s_mean": 886.9199999999998,
+            "distance_m_mean": 738.3007790136402
+          }
+        }
+      },
+      "warnings": [],
+      "started_at": "2026-11-12T23:45:51.622Z",
+      "finished_at": "2026-11-12T23:46:00.561Z"
+    },
+    "messages": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "code": "globalThis.shortChecks=[];for(const [width,height,motion] of [[1440,1000,'no-preference'],[1440,1000,'reduce'],[390,844,'no-preference'],[390,844,'reduce']]){await glPage.setViewportSize({width,height});await glPage.emulateMedia({reducedMotion:motion});await keyGl(\"Person's day time\",false);for(const key of ['End','Home','End']){await glPage.keyboard.press(key);await waitGlSeek();const state=await glState();shortChecks.push({width,motion,key,...state,frameTime:await glPage.evaluate(()=>window.__session.replay.frame()[0]),focus:await glPage.evaluate(()=>({tag:document.activeElement.tagName,outline:getComputedStyle(document.activeElement).outline})),errorText:(await glPage.locator('body').innerText()).includes('could not')});}await glPage.evaluate(()=>scrollTo(0,0));await glPage.screenshot({path:path.join(evidenceDir,'short-'+width+'-'+motion+'.png'),fullPage:true});}await fs.writeFile(path.join(evidenceDir,'short-end-matrix.json'),JSON.stringify({cases:shortChecks,messages:glMessages},null,2));return shortChecks;",
+  "id": 1794527103098,
+  "result": [
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "key": "Home",
+      "time": 5581,
+      "phase": "done",
+      "fallback": false,
+      "clock": "08:33",
+      "eyeContextLost": false,
+      "frameTime": 5581,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "key": "Home",
+      "time": 5581,
+      "phase": "done",
+      "fallback": false,
+      "clock": "08:33",
+      "eyeContextLost": false,
+      "frameTime": 5581,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "key": "Home",
+      "time": 5581,
+      "phase": "done",
+      "fallback": false,
+      "clock": "08:33",
+      "eyeContextLost": false,
+      "frameTime": 5581,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "key": "Home",
+      "time": 5581,
+      "phase": "done",
+      "fallback": false,
+      "clock": "08:33",
+      "eyeContextLost": false,
+      "frameTime": 5581,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "key": "End",
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false,
+      "frameTime": 10800,
+      "focus": {
+        "tag": "INPUT",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "errorText": false
+    }
+  ]
+}

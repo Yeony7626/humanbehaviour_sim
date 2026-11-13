@@ -1,0 +1,282 @@
+{
+  "cases": [
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    }
+  ],
+  "messages": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    }
+  ]
+}

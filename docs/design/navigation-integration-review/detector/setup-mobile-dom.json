@@ -1,0 +1,254 @@
+{
+  "viewport": {
+    "width": 390,
+    "clientWidth": 375,
+    "scrollWidth": 375
+  },
+  "tableParents": [
+    {
+      "width": 0,
+      "parents": [
+        {
+          "tag": "DETAILS",
+          "class": "",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        },
+        {
+          "tag": "DETAILS",
+          "class": "library-panel",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        }
+      ]
+    },
+    {
+      "width": 849.1666870117188,
+      "parents": [
+        {
+          "tag": "DETAILS",
+          "class": "",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        },
+        {
+          "tag": "DETAILS",
+          "class": "library-panel",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        }
+      ]
+    },
+    {
+      "width": 650.1666870117188,
+      "parents": [
+        {
+          "tag": "DETAILS",
+          "class": "",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        },
+        {
+          "tag": "DETAILS",
+          "class": "library-panel",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        }
+      ]
+    },
+    {
+      "width": 654.1458740234375,
+      "parents": [
+        {
+          "tag": "DETAILS",
+          "class": "",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        },
+        {
+          "tag": "DETAILS",
+          "class": "library-panel",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        }
+      ]
+    },
+    {
+      "width": 730.9479370117188,
+      "parents": [
+        {
+          "tag": "DETAILS",
+          "class": "",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        },
+        {
+          "tag": "DETAILS",
+          "class": "library-panel",
+          "overflowX": "visible",
+          "width": 243,
+          "scrollWidth": 243,
+          "tabindex": null,
+          "role": null
+        }
+      ]
+    },
+    {
+      "width": 580,
+      "parents": [
+        {
+          "tag": "DIV",
+          "class": "workspace-table",
+          "overflowX": "auto",
+          "width": 359,
+          "scrollWidth": 580,
+          "tabindex": null,
+          "role": null
+        },
+        {
+          "tag": "SECTION",
+          "class": "setup-workspace-plan",
+          "overflowX": "visible",
+          "width": 375,
+          "scrollWidth": 375,
+          "tabindex": null,
+          "role": null
+        }
+      ]
+    }
+  ],
+  "buttons": [
+    {
+      "text": "behavior-sim.",
+      "aria": "behavior-sim home",
+      "width": 112.39583587646484,
+      "height": 44,
+      "current": null
+    },
+    {
+      "text": "Jobs (2) · ≈ 3 min",
+      "aria": null,
+      "width": 113.21875,
+      "height": 44,
+      "current": null
+    },
+    {
+      "text": "Glossary",
+      "aria": null,
+      "width": 65.47917175292969,
+      "height": 44,
+      "current": null
+    },
+    {
+      "text": "01Plan & setupSource, spaces, people & day",
+      "aria": null,
+      "width": 172.33334350585938,
+      "height": 42,
+      "current": "page"
+    },
+    {
+      "text": "02ResultsUnderstand what stands out",
+      "aria": null,
+      "width": 172.33334350585938,
+      "height": 42,
+      "current": null
+    },
+    {
+      "text": "03Maps & replayExplore the recorded day",
+      "aria": null,
+      "width": 172.33334350585938,
+      "height": 42,
+      "current": null
+    },
+    {
+      "text": "04Try a changePreview, test and compare",
+      "aria": null,
+      "width": 172.33334350585938,
+      "height": 42,
+      "current": null
+    },
+    {
+      "text": "Review sheet & export",
+      "aria": null,
+      "width": 149.11459350585938,
+      "height": 42,
+      "current": null
+    },
+    {
+      "text": "View results",
+      "aria": null,
+      "width": 94.78125,
+      "height": 36,
+      "current": null
+    },
+    {
+      "text": "1 Source",
+      "aria": null,
+      "width": 54.38541793823242,
+      "height": 36,
+      "current": null
+    },
+    {
+      "text": "2 Check plan",
+      "aria": null,
+      "width": 78.95833587646484,
+      "height": 36,
+      "current": "step"
+    },
+    {
+      "text": "3 People & day",
+      "aria": null,
+      "width": 87.95833587646484,
+      "height": 36,
+      "current": null
+    },
+    {
+      "text": "4 Run",
+      "aria": null,
+      "width": 38.208335876464844,
+      "height": 36,
+      "current": null
+    },
+    {
+      "text": "Review plan detail",
+      "aria": null,
+      "width": 342.66668701171875,
+      "height": 36,
+      "current": null
+    },
+    {
+      "text": "Next: people & day",
+      "aria": null,
+      "width": 342.66668701171875,
+      "height": 36,
+      "current": null
+    }
+  ]
+}

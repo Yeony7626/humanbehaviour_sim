@@ -1,0 +1,31 @@
+{
+  "code": "return {buttons:await page.locator('button').allTextContents(),text:(await page.locator('body').innerText()).slice(-3500)};",
+  "id": 3046,
+  "result": {
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "Back to results",
+      "Keep the originalNo changes to the drawn plan.",
+      "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "Show whole floor",
+      "Original",
+      "Proposed",
+      "Undo preview",
+      "Keep original",
+      "Keep tested option",
+      "View review sheet",
+      "Open manual editor",
+      "Adjust this suggested move"
+    ],
+    "text": "Skip to workspace\nbehavior-sim\n.\nStress test\n2 simulated days requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nStress test / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · source individual route flags.\n2 simulated days\nLayout not drawn · fit-out results have low confidence\nSuggested adjustments\nFrom this finding: Widen the door to about 1.3 m, or add a second opening\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\nTry a simpler adjustment.\n\nChoose an option. See exactly what changes. Then compare the result.\n\nBack to results\nFinding\n1 · People get held up in the hold\n2 · People queue at the run door\nL00 · hold\nChoose an adjustment\n\n88 people a day wait here, 1.2 s each; the longest queue is 7 at 07:00.\n\nKeep the original\nNo changes to the drawn plan.\nWiden the door to about 1.3 m, or add a second opening\n0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.\nPreview geometry · effect not established\nrun door\nShow whole floor\nOriginal\nProposed\n\nSame framing and scale. Rust marks changed geometry; dashed marks show removed geometry.\n\nWiden the door to about 1.3 m, or add a second opening\n\n0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.\n\nExact geometry changes\nUndo preview\nPreview first. Compare second.\n\nthe queue clears faster (estimated)\n\nDesign intention only. A clearer drawing does not establish better movement.\n\n2 matched days · same run settings as the existing plan. Your plan stays unchanged.\n\n2 simulated days · comparison complete\n\nMeasured consequence\n\nFinding no longer flagged\n\nNo paired estimate\n\nThis finding is no longer flagged; that does not establish zero time lost.\n\nDraft · 2 days · provisional\n\nElsewhere on the plan\n\nNo new ranked findings in the analysed days.\n\nComparison evidence\n\nDecision for the review sheet\n\nKept: original plan. Browsing another option does not replace this decision.\n\nKeep original\nKeep tested option\nOriginal retained\n\nThe original plan is the review decision.\n\nRetained area: hold.\n\nLater previews do not replace this decision. Keeping a choice does not replace the source plan.\n\nSaved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.\n\nView review sheet\nManual editing"
+  }
+}

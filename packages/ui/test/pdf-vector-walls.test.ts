@@ -12,6 +12,20 @@ const rect = (x: number, y: number, width: number, height: number): Point[] => [
 const columnStrokes=(points:Point[],layer='Column',prefix='edge')=>points.map((a,i)=>path([],{id:`${prefix}-${i}`,layer,paint:'stroke',subpaths:[{points:[a,points[(i+1)%points.length]],closed:false}]}));
 
 describe('vector wall evidence', () => {
+  it('retains unlayered dark jamb caps beside a wall but rejects isolated and white caps', () => {
+    const wall=path(rect(0,0,5,60),{id:'wall',fillColor:[0,0,0]});
+    const cap=path(rect(0,60,5,8),{id:'cap',fillColor:[0,0,0]});
+    const found=detectVectorWalls([wall,cap],options);
+    expect(found.jambs?.map(c=>c.sourceIds)).toEqual([['cap']]);
+    expect(detectVectorWalls([cap],options).jambs).toEqual([]);
+    expect(detectVectorWalls([wall,{...cap,fillColor:[1,1,1]}],options).jambs).toEqual([]);
+  });
+  it('keeps a short bevel-ended unlayered wall return only beside confirmed structure', () => {
+    const wall=path(rect(0,0,100,5),{id:'wall',fillColor:[0,0,0]});
+    const tip=path([[100,0],[100,20],[95,20],[95,5]],{id:'return',fillColor:[0,0,0]});
+    expect(detectVectorWalls([wall,tip],options).walls.some(w=>w.sourceIds.includes('return'))).toBe(true);
+    expect(detectVectorWalls([tip],options).walls).toEqual([]);
+  });
   it('finds paired outline walls with explicit wall-layer support, but not floor cutout pairs', () => {
     const stroke=(x:number,layer:string,id:string):VectorPath=>path([],{id,layer,paint:'stroke',subpaths:[{closed:false,points:[[x,0],[x,150]]}]});
     const found=detectVectorWalls([stroke(0,'Wall','face-a'),stroke(7.5,'Structural - Bearing','face-b')],options);

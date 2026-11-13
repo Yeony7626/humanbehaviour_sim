@@ -1,0 +1,1306 @@
+{
+  "counts": {
+    "configured": 2,
+    "recorded": 2
+  },
+  "people": [
+    {
+      "id": 0,
+      "role": "occupant",
+      "entrance": "e-street",
+      "impaired": true,
+      "always_lift": false,
+      "stepFreeRequired": true,
+      "officeDay": {
+        "arrival_clock_s": 29416.50069952011,
+        "work_s": 28263.3629322052,
+        "lunch_s": 2323.3048796653748,
+        "lunch_start_clock_s": 43548.18216562271,
+        "lunch_end_clock_s": 45871.487045288086,
+        "departure_clock_s": 60003.168511390686,
+        "lunch_location_u": 0.4182342290878296
+      }
+    },
+    {
+      "id": 1,
+      "role": "occupant",
+      "entrance": "e-street",
+      "impaired": true,
+      "always_lift": false,
+      "stepFreeRequired": true,
+      "officeDay": {
+        "arrival_clock_s": 33519.59888935089,
+        "work_s": 27631.148779392242,
+        "lunch_s": 3082.8104496002197,
+        "lunch_start_clock_s": 47335.17327904701,
+        "lunch_end_clock_s": 50417.98372864723,
+        "departure_clock_s": 64233.55811834335,
+        "lunch_location_u": 0.23338007926940918
+      }
+    },
+    {
+      "id": 2,
+      "role": "occupant",
+      "entrance": "e-street",
+      "impaired": false,
+      "always_lift": false,
+      "stepFreeRequired": false,
+      "officeDay": {
+        "arrival_clock_s": 29859.104990959167,
+        "work_s": 27561.888670921326,
+        "lunch_s": 2833.32177400589,
+        "lunch_start_clock_s": 43640.04932641983,
+        "lunch_end_clock_s": 46473.37110042572,
+        "departure_clock_s": 60254.31543588638,
+        "lunch_location_u": 0.30888795852661133
+      }
+    },
+    {
+      "id": 3,
+      "role": "occupant",
+      "entrance": "e-street",
+      "impaired": false,
+      "always_lift": false,
+      "stepFreeRequired": false,
+      "officeDay": {
+        "arrival_clock_s": 28984.178280830383,
+        "work_s": 28374.687588214874,
+        "lunch_s": 2666.711747646332,
+        "lunch_start_clock_s": 43171.52207493782,
+        "lunch_end_clock_s": 45838.23382258415,
+        "departure_clock_s": 60025.57761669159,
+        "lunch_location_u": 0.6324687600135803
+      }
+    },
+    {
+      "id": 4,
+      "role": "occupant",
+      "entrance": "e-street",
+      "impaired": false,
+      "always_lift": false,
+      "stepFreeRequired": false,
+      "officeDay": {
+        "arrival_clock_s": 30780.58669567108,
+        "work_s": 27351.080560684204,
+        "lunch_s": 1887.9685163497925,
+        "lunch_start_clock_s": 44456.12697601318,
+        "lunch_end_clock_s": 46344.095492362976,
+        "departure_clock_s": 60019.63577270508,
+        "lunch_location_u": 0.4539601802825928
+      }
+    }
+  ],
+  "stories": [
+    {
+      "id": 0,
+      "role": "occupant",
+      "lines": [
+        {
+          "t": 4217,
+          "clock": "08:10",
+          "kind": "arrive",
+          "text": "Arrives on the floor through the Lobby door."
+        },
+        {
+          "t": 4236.7,
+          "clock": "08:10",
+          "kind": "wait",
+          "text": "Waits 6 s for lift."
+        },
+        {
+          "t": 4271.400000000001,
+          "clock": "08:11",
+          "kind": "desk",
+          "text": "Sits down at the desk in Workstations.",
+          "room": "L01-work"
+        },
+        {
+          "t": 6305.8,
+          "clock": "08:45",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 6486.8,
+          "clock": "08:48",
+          "kind": "wait",
+          "text": "Waits 29 s for lift.",
+          "back": true
+        },
+        {
+          "t": 6544.5,
+          "clock": "08:49",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 6571.1,
+          "clock": "08:49",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 6752.8,
+          "clock": "08:52",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 7501.700000000001,
+          "clock": "09:05",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 7582.700000000001,
+          "clock": "09:06",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 7661.900000000001,
+          "clock": "09:07",
+          "kind": "meeting",
+          "text": "Meeting in MR-1 (meeting room) with 3 others, 60 min.",
+          "room": "L01-meet",
+          "back": true
+        },
+        {
+          "t": 11279.5,
+          "clock": "10:07",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 11929.7,
+          "clock": "10:18",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 12110.7,
+          "clock": "10:21",
+          "kind": "wait",
+          "text": "Waits 26 s for lift.",
+          "back": true
+        },
+        {
+          "t": 12166.1,
+          "clock": "10:22",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 13949.6,
+          "clock": "10:52",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 14131.300000000001,
+          "clock": "10:55",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 17011.9,
+          "clock": "11:43",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 17222.4,
+          "clock": "11:47",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 18348.2,
+          "clock": "12:05",
+          "kind": "lunch",
+          "text": "Lunch in Workstations, 39 min recorded.",
+          "room": "L01-work",
+          "back": true
+        },
+        {
+          "t": 20671.5,
+          "clock": "12:44",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 20719.9,
+          "clock": "12:45",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 20900.9,
+          "clock": "12:48",
+          "kind": "wait",
+          "text": "Waits 26 s for lift.",
+          "back": true
+        },
+        {
+          "t": 20955.800000000003,
+          "clock": "12:49",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 27932.100000000002,
+          "clock": "14:45",
+          "kind": "wait",
+          "text": "Waits 12 s for lift."
+        },
+        {
+          "t": 27965.4,
+          "clock": "14:46",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 28179.300000000003,
+          "clock": "14:49",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 28200.100000000002,
+          "clock": "14:50",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 28281.100000000002,
+          "clock": "14:51",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 30307.800000000003,
+          "clock": "15:25",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 30489.5,
+          "clock": "15:28",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 32515.5,
+          "clock": "16:01",
+          "kind": "wait",
+          "text": "Waits 26 s for lift."
+        },
+        {
+          "t": 32563.800000000003,
+          "clock": "16:02",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 32744.800000000003,
+          "clock": "16:05",
+          "kind": "wait",
+          "text": "Waits 10 s for lift.",
+          "back": true
+        },
+        {
+          "t": 32784.4,
+          "clock": "16:06",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 34825,
+          "clock": "16:40",
+          "kind": "wait",
+          "text": "Waits 33 s for lift."
+        },
+        {
+          "t": 34884.9,
+          "clock": "16:41",
+          "kind": "leave",
+          "text": "Leaves through the recorded exit."
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "role": "occupant",
+      "lines": [
+        {
+          "t": 8320,
+          "clock": "09:18",
+          "kind": "arrive",
+          "text": "Arrives on the floor through the Lobby door."
+        },
+        {
+          "t": 8406.1,
+          "clock": "09:20",
+          "kind": "desk",
+          "text": "Sits down at the desk in Workstations.",
+          "room": "L01-work"
+        },
+        {
+          "t": 10913.800000000001,
+          "clock": "10:01",
+          "kind": "wait",
+          "text": "Waits 12 s for lift."
+        },
+        {
+          "t": 10963.5,
+          "clock": "10:02",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 11160.7,
+          "clock": "10:06",
+          "kind": "wait",
+          "text": "Waits 15 s for lift.",
+          "back": true
+        },
+        {
+          "t": 11217.400000000001,
+          "clock": "10:06",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 14897.900000000001,
+          "clock": "11:08",
+          "kind": "wait",
+          "text": "Waits 20 s for lift."
+        },
+        {
+          "t": 14956.7,
+          "clock": "11:09",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 15153.900000000001,
+          "clock": "11:12",
+          "kind": "wait",
+          "text": "Waits 6 s for lift.",
+          "back": true
+        },
+        {
+          "t": 15202.2,
+          "clock": "11:13",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 17482.8,
+          "clock": "11:51",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 17576.600000000002,
+          "clock": "11:52",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 18546,
+          "clock": "12:09",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 18780.600000000002,
+          "clock": "12:13",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 20124.5,
+          "clock": "12:35",
+          "kind": "wait",
+          "text": "Waits 23 s for lift."
+        },
+        {
+          "t": 20184.4,
+          "clock": "12:36",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 20424.7,
+          "clock": "12:40",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 22135.2,
+          "clock": "13:08",
+          "kind": "lunch",
+          "text": "Lunch in Workstations, 51 min recorded.",
+          "room": "L01-work",
+          "back": true
+        },
+        {
+          "t": 25218,
+          "clock": "14:00",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 25252.100000000002,
+          "clock": "14:00",
+          "kind": "wait",
+          "text": "Waits 21 s for lift."
+        },
+        {
+          "t": 25312,
+          "clock": "14:01",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 25509.2,
+          "clock": "14:05",
+          "kind": "wait",
+          "text": "Waits 18 s for lift.",
+          "back": true
+        },
+        {
+          "t": 25569.800000000003,
+          "clock": "14:06",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 26002.5,
+          "clock": "14:13",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 26237.100000000002,
+          "clock": "14:17",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 34611.6,
+          "clock": "16:36",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 34808.8,
+          "clock": "16:40",
+          "kind": "wait",
+          "text": "Waits 20 s for lift.",
+          "back": true
+        },
+        {
+          "t": 34870.9,
+          "clock": "16:41",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 37552.3,
+          "clock": "17:25",
+          "kind": "wait",
+          "text": "Waits 19 s for lift."
+        },
+        {
+          "t": 37608.8,
+          "clock": "17:26",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 37806,
+          "clock": "17:30",
+          "kind": "wait",
+          "text": "Waits 31 s for lift.",
+          "back": true
+        },
+        {
+          "t": 37878.1,
+          "clock": "17:31",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 37922.8,
+          "clock": "17:32",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 38157.4,
+          "clock": "17:35",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 39067.6,
+          "clock": "17:51",
+          "kind": "wait",
+          "text": "Waits 23 s for lift."
+        },
+        {
+          "t": 39139.9,
+          "clock": "17:52",
+          "kind": "leave",
+          "text": "Leaves through the recorded exit."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "role": "occupant",
+      "lines": [
+        {
+          "t": 4660,
+          "clock": "08:17",
+          "kind": "arrive",
+          "text": "Arrives on the floor through the Lobby door."
+        },
+        {
+          "t": 4713.6,
+          "clock": "08:18",
+          "kind": "desk",
+          "text": "Sits down at the desk in Workstations.",
+          "room": "L01-work"
+        },
+        {
+          "t": 6223.1,
+          "clock": "08:43",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 6432.1,
+          "clock": "08:47",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 7654.6,
+          "clock": "09:07",
+          "kind": "meeting",
+          "text": "Meeting in MR-1 (meeting room) with 3 others, 60 min.",
+          "room": "L01-meet",
+          "back": true
+        },
+        {
+          "t": 11272.1,
+          "clock": "10:07",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 11311.300000000001,
+          "clock": "10:08",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 11526.7,
+          "clock": "10:12",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 11540.800000000001,
+          "clock": "10:12",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 11615.1,
+          "clock": "10:13",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 17500.4,
+          "clock": "11:51",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 17574.7,
+          "clock": "11:52",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 17915.5,
+          "clock": "11:58",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 18124.5,
+          "clock": "12:02",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 18440,
+          "clock": "12:07",
+          "kind": "lunch",
+          "text": "Lunch in Workstations, 47 min recorded.",
+          "room": "L01-work",
+          "back": true
+        },
+        {
+          "t": 21273.300000000003,
+          "clock": "12:54",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 21322.4,
+          "clock": "12:55",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 21502.9,
+          "clock": "12:58",
+          "kind": "wait",
+          "text": "Waits 20 s for lift.",
+          "back": true
+        },
+        {
+          "t": 21544.600000000002,
+          "clock": "12:59",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 21558.7,
+          "clock": "12:59",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 21633,
+          "clock": "13:00",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 21945.5,
+          "clock": "13:05",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 22154.5,
+          "clock": "13:09",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 22210.7,
+          "clock": "13:10",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 22285,
+          "clock": "13:11",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 27007.100000000002,
+          "clock": "14:30",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 27216.100000000002,
+          "clock": "14:33",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 35108.8,
+          "clock": "16:45",
+          "kind": "leave",
+          "text": "Leaves through the recorded exit."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "role": "occupant",
+      "lines": [
+        {
+          "t": 3785,
+          "clock": "08:03",
+          "kind": "arrive",
+          "text": "Arrives on the floor through the Lobby door."
+        },
+        {
+          "t": 3803.6000000000004,
+          "clock": "08:03",
+          "kind": "wait",
+          "text": "Waits 13 s for lift."
+        },
+        {
+          "t": 3842,
+          "clock": "08:04",
+          "kind": "desk",
+          "text": "Sits down at the desk in Workstations.",
+          "room": "L01-work"
+        },
+        {
+          "t": 4919.5,
+          "clock": "08:21",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 5128.8,
+          "clock": "08:25",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 7658.900000000001,
+          "clock": "09:07",
+          "kind": "meeting",
+          "text": "Meeting in MR-1 (meeting room) with 3 others, 60 min.",
+          "room": "L01-meet",
+          "back": true
+        },
+        {
+          "t": 11276.900000000001,
+          "clock": "10:07",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 11296.1,
+          "clock": "10:08",
+          "kind": "wait",
+          "text": "Waits 30 s for lift."
+        },
+        {
+          "t": 11345.900000000001,
+          "clock": "10:09",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 11525.1,
+          "clock": "10:12",
+          "kind": "wait",
+          "text": "Waits 9 s for lift.",
+          "back": true
+        },
+        {
+          "t": 11560.1,
+          "clock": "10:12",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 17815.8,
+          "clock": "11:56",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 17971.5,
+          "clock": "11:59",
+          "kind": "lunch",
+          "text": "Lunch in Café, 44 min recorded.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 20691.100000000002,
+          "clock": "12:44",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 26958.100000000002,
+          "clock": "14:29",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 27036.5,
+          "clock": "14:30",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 30224.7,
+          "clock": "15:23",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 30303.100000000002,
+          "clock": "15:25",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-work"
+        },
+        {
+          "t": 34883.5,
+          "clock": "16:41",
+          "kind": "leave",
+          "text": "Leaves through the recorded exit."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "role": "occupant",
+      "lines": [
+        {
+          "t": 5581,
+          "clock": "08:33",
+          "kind": "arrive",
+          "text": "Arrives on the floor through the Lobby door."
+        },
+        {
+          "t": 5603.6,
+          "clock": "08:33",
+          "kind": "wait",
+          "text": "Waits 11 s for lift."
+        },
+        {
+          "t": 5632.1,
+          "clock": "08:33",
+          "kind": "desk",
+          "text": "Sits down at the desk in Private Office.",
+          "room": "L01-office"
+        },
+        {
+          "t": 7654.6,
+          "clock": "09:07",
+          "kind": "meeting",
+          "text": "Meeting in MR-1 (meeting room) with 3 others, 60 min.",
+          "room": "L01-meet",
+          "back": true
+        },
+        {
+          "t": 11272.1,
+          "clock": "10:07",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 11283.2,
+          "clock": "10:08",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 11354.300000000001,
+          "clock": "10:09",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 13642.7,
+          "clock": "10:47",
+          "kind": "print",
+          "text": "Printer at Print, 60 s.",
+          "room": "L01-print",
+          "back": true
+        },
+        {
+          "t": 13713.800000000001,
+          "clock": "10:48",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 13928.800000000001,
+          "clock": "10:52",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 14111.800000000001,
+          "clock": "10:55",
+          "kind": "wait",
+          "text": "Waits 14 s for lift.",
+          "back": true
+        },
+        {
+          "t": 14143.800000000001,
+          "clock": "10:55",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 19072.4,
+          "clock": "12:17",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 19244.7,
+          "clock": "12:20",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 19308,
+          "clock": "12:21",
+          "kind": "lunch",
+          "text": "Lunch in Café, 31 min recorded.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 21248.2,
+          "clock": "12:54",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 22219.800000000003,
+          "clock": "13:10",
+          "kind": "wait",
+          "text": "Waits 15 s for lift."
+        },
+        {
+          "t": 22258.2,
+          "clock": "13:10",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe"
+        },
+        {
+          "t": 22441.2,
+          "clock": "13:14",
+          "kind": "wait",
+          "text": "Waits 14 s for lift.",
+          "back": true
+        },
+        {
+          "t": 22473,
+          "clock": "13:14",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 26732,
+          "clock": "14:25",
+          "kind": "wait",
+          "text": "Waits 6 s for lift."
+        },
+        {
+          "t": 26762.4,
+          "clock": "14:26",
+          "kind": "cafe",
+          "text": "Café, 3 min, seated.",
+          "room": "L00-cafe",
+          "back": true
+        },
+        {
+          "t": 26967.300000000003,
+          "clock": "14:29",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 32595.7,
+          "clock": "16:03",
+          "kind": "wc",
+          "text": "Washroom (Washroom), 3 min.",
+          "room": "L01-wc",
+          "back": true
+        },
+        {
+          "t": 32768,
+          "clock": "16:06",
+          "kind": "desk",
+          "text": "Back at the desk.",
+          "room": "L01-office"
+        },
+        {
+          "t": 34830.700000000004,
+          "clock": "16:40",
+          "kind": "wait",
+          "text": "Waits 27 s for lift."
+        },
+        {
+          "t": 34887.700000000004,
+          "clock": "16:41",
+          "kind": "leave",
+          "text": "Leaves through the recorded exit."
+        }
+      ]
+    }
+  ],
+  "record": {
+    "record_version": "1.0",
+    "run_id": "app-office-day-1794525767426",
+    "plan": {
+      "id": "office-floor",
+      "hash": "1f6af25640f153409e301e37afc3a97fb096c2c74f7e0badef6680e4416334d3"
+    },
+    "config": {
+      "hash": "af688c1e2441a3581c0c9bd124620fe2264b0b6713a5a4e07fa5867d42e05c96"
+    },
+    "seed": 1,
+    "build_hash": "9e70ce2+dirty-296e9d888464",
+    "engine": "Chrome/157.0.0.0",
+    "duration_s": 43200,
+    "steps": 432001,
+    "headless": false,
+    "event_manager": "v1",
+    "levels_in_run": [
+      "L00",
+      "L01"
+    ],
+    "population": {
+      "generated": 5,
+      "arrived": 5,
+      "departed": 5
+    },
+    "summary": {
+      "metrics": {
+        "queue_wait_mean_s": 12.544444444444354,
+        "queue_wait_p95_s": 29.899999999999636,
+        "lift_awt_s": 13.746341463414588,
+        "utilisation_average": 0.2585637626262627,
+        "utilisation_peak_hour": 0.4468535353535354,
+        "copresence_share": 0,
+        "copresence_per_100m2": 0,
+        "chance_encounters_per_person_hour": 0
+      },
+      "per_space": {
+        "L00-lobby": {
+          "time_of_use_s": 82.4,
+          "mean_occupancy": 0.002187494936354314,
+          "peak_occupancy": 3,
+          "copresence_mean": 0
+        },
+        "L00-corr": {
+          "time_of_use_s": 507.90000000000003,
+          "mean_occupancy": 0.012157379265325775,
+          "peak_occupancy": 3,
+          "copresence_mean": 0
+        },
+        "L00-cafe": {
+          "time_of_use_s": 6307.200000000001,
+          "mean_occupancy": 0.18865465589200026,
+          "peak_occupancy": 3,
+          "copresence_mean": 0
+        },
+        "L00-reception": {
+          "time_of_use_s": 0,
+          "mean_occupancy": 0,
+          "peak_occupancy": 0,
+          "copresence_mean": 0
+        },
+        "L00-wc": {
+          "time_of_use_s": 0,
+          "mean_occupancy": 0,
+          "peak_occupancy": 0,
+          "copresence_mean": 0
+        },
+        "L00-elev": {
+          "time_of_use_s": 613.4,
+          "mean_occupancy": 0.01427774472744276,
+          "peak_occupancy": 2,
+          "copresence_mean": 0
+        },
+        "L00-stair": {
+          "time_of_use_s": 84.10000000000001,
+          "mean_occupancy": 0.0019467547528825165,
+          "peak_occupancy": 1,
+          "copresence_mean": 0
+        },
+        "L01-work": {
+          "time_of_use_s": 33531.700000000004,
+          "mean_occupancy": 2.3420779118566855,
+          "peak_occupancy": 4,
+          "copresence_mean": 0
+        },
+        "L01-corr": {
+          "time_of_use_s": 1264.9,
+          "mean_occupancy": 0.03018974493114599,
+          "peak_occupancy": 4,
+          "copresence_mean": 0
+        },
+        "L01-meet": {
+          "time_of_use_s": 3618.6000000000004,
+          "mean_occupancy": 0.33462885502579853,
+          "peak_occupancy": 4,
+          "copresence_mean": 0
+        },
+        "L01-office": {
+          "time_of_use_s": 22262.600000000002,
+          "mean_occupancy": 0.515336770053773,
+          "peak_occupancy": 1,
+          "copresence_mean": 0
+        },
+        "L01-print": {
+          "time_of_use_s": 669.1,
+          "mean_occupancy": 0.016645794801400923,
+          "peak_occupancy": 2,
+          "copresence_mean": 0
+        },
+        "L01-wc": {
+          "time_of_use_s": 2233.5,
+          "mean_occupancy": 0.05170126921002498,
+          "peak_occupancy": 1,
+          "copresence_mean": 0
+        },
+        "L01-elev": {
+          "time_of_use_s": 545.9,
+          "mean_occupancy": 0.013759227409195812,
+          "peak_occupancy": 3,
+          "copresence_mean": 0
+        },
+        "L01-stair": {
+          "time_of_use_s": 126.5,
+          "mean_occupancy": 0.002928233962421383,
+          "peak_occupancy": 1,
+          "copresence_mean": 0
+        }
+      },
+      "per_role": {
+        "occupant": {
+          "travel_time_s_mean": 886.9199999999998,
+          "distance_m_mean": 738.3007790136402
+        }
+      }
+    },
+    "warnings": [],
+    "started_at": "2026-11-12T23:22:47.952Z",
+    "finished_at": "2026-11-12T23:22:59.476Z"
+  }
+}

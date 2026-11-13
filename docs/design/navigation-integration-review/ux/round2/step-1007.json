@@ -1,0 +1,32 @@
+{
+  "code": "globalThis.keyTrace=[];globalThis.keyTo=async(name)=>{for(let i=0;i<130;i++){await page.keyboard.press('Tab');const f=await page.evaluate(()=>{const e=document.activeElement,c=getComputedStyle(e);return {text:(e.getAttribute('aria-label')||e.textContent||'').trim(),tag:e.tagName,outline:c.outline,box:c.boxShadow}});keyTrace.push(f);if(f.text.startsWith(name)){await page.keyboard.press('Enter');return f}}throw Error('No keyboard target '+name)};await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'no-preference'});await keyTo('Screen the seated people');await page.screenshot({path:path.join(r2dir,'02-desktop-normal-preview.png'),fullPage:true});const sizes=await page.getByRole('button',{name:'Test original vs option'}).evaluate(e=>({button:e.getBoundingClientRect().toJSON(),svg:e.querySelector('svg').getBoundingClientRect().toJSON()}));await keyTo('Test original vs option');return {sizes,focus:await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent.slice(0,160)}))};",
+  "id": 1007,
+  "result": {
+    "sizes": {
+      "button": {
+        "x": 1096.5,
+        "y": 715.390625,
+        "width": 292.5,
+        "height": 44.09375,
+        "top": 715.390625,
+        "right": 1389,
+        "bottom": 759.484375,
+        "left": 1096.5
+      },
+      "svg": {
+        "x": 1358,
+        "y": 729.4375,
+        "width": 16,
+        "height": 16,
+        "top": 729.4375,
+        "right": 1374,
+        "bottom": 745.4375,
+        "left": 1358
+      }
+    },
+    "focus": {
+      "tag": "SECTION",
+      "text": "1 matched days · same run settings as the existing plan. Your plan stays unchanged.Simulation progress 0% · 0 of 1 days finishedStop comparisonComparison eviden"
+    }
+  }
+}

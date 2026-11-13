@@ -1,0 +1,20 @@
+{
+  "code": "await page.getByRole('button',{name:/^Run A/}).click();await page.getByRole('button',{name:/04 Try a change/}).click();await page.waitForTimeout(2000);return {text:(await page.locator('body').innerText()).slice(-1800),state:await page.evaluate(()=>({s:window.__session.state,set:window.__set.state}))};",
+  "id": 53,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\nSettings changed · apply in Plan & setup\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nARCH540 Seagram floors 2–4 / office day\nSettings changed · apply in Plan & setup\nSuggested adjustments\nPreview a validated design move, then test the original against the option.\nCompare with option B\nB · open-plan benching: same day and people, every finding side by side.\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\n\nTRY A CHANGE\n\nTry a simpler adjustment.\n\nChoose an option. See exactly what changes. Then compare the result.\n\nBack to results\nChoose an adjustment\n\nNo finding with a suggested adjustment is available for this plan yet.\n\nKeep the original\nNo changes to the drawn plan.\n\nRun the plan to find movement issues, or open the manual editor.\n\nARCH540 Seagram floors 2–4 · A · private offices (91 desks)\nShow whole floor\nOriginal\nNo change yet\n\nSame framing and scale. Rust marks changed geometry; dashed marks show removed geometry.\n\nYour original is the starting point.\n\nPick a validated adjustment to inspect its geometry. Keeping the original remains a valid decision.\n\nRetain original for review\nManual editing\nA · private offices (91 desks) queued: starts when A · private offices (91 desks) finishes",
+    "state": {
+      "s": {
+        "phase": "running",
+        "message": "simulating 10:49",
+        "t_s": 13799.5
+      },
+      "set": {
+        "phase": "running",
+        "message": "1 seed, headless",
+        "progress": 0.31944212962962965,
+        "finished": 0
+      }
+    }
+  }
+}

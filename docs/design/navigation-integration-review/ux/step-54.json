@@ -1,0 +1,20 @@
+{
+  "code": "await page.getByRole('button',{name:'Review sheet & export',exact:true}).click();await page.screenshot({path:path.join(dir,'15-after-reload-loss.png'),fullPage:true});await fs.writeFile(path.join(dir,'keyboard-trace.json'),JSON.stringify(keyTrace,null,2));return {text:(await page.locator('body').innerText()).slice(0,1300),state:await page.evaluate(()=>({s:window.__session.state,set:window.__set.state}))};",
+  "id": 54,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\nSettings changed · apply in Plan & setup\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nARCH540 Seagram floors 2–4 / office day\nSettings changed · apply in Plan & setup\nShare a decision, with its evidence attached.\n\nA drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.\n\nBack to workspace\nARCH540 Seagram floors 2–4 · A · private offices (91 desks)\n\nExisting arrangement · drawing: Floors 2–4 typical\n\nDesign review\nA3 landscape\nPlan only. Simulation results are pending.\n\nNo decision kept yet. Original plan shown for review.\n\nA\nExisting arrangement\n\nFloors 2–4 typical · 91 desk targets across all modelled floors\n\nSource geometry · Floors 2–4 typical (L02). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.\n\nA drawing can be reviewed before results are ready.\n\nPlan only. Simulation results are pending.\n\nGeometry and capacity trade-offs · all modelled floors\nDrawing fact\tExisting\nRooms\t89\nRoom area (m²)\t2734.4\nDesk targets\t91\nSeat targets\t218",
+    "state": {
+      "s": {
+        "phase": "running",
+        "message": "simulating 13:14",
+        "t_s": 22499.5
+      },
+      "set": {
+        "phase": "running",
+        "message": "1 seed, headless",
+        "progress": 0.527775462962963,
+        "finished": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+[
+  {
+    "id": "T01",
+    "status": "PASS",
+    "detail": [
+      "PDF drawing: example review, no file picker",
+      "Rhino / Revit model: example review, no file picker",
+      "Prepared plan JSON: example review, no file picker"
+    ]
+  },
+  {
+    "id": "T02",
+    "status": "PASS",
+    "detail": {
+      "pantry": "Model review\n✓\nSource and scale\nIncluded example fixture · geometry in metres\n✓\nSpaces and programmes\n89 spaces in the source fixture\n✓\nDoors and access\n102 door segments in the source fixture\n\nThese are source counts, not a new validation of the plan.\n\nI’ve reviewed the example model.\nSelected space\n\nCopy / Pantry\n\nProgramme: Copy / pantry\nFloors 2–4 typical · source floor\n\nClear selection",
+      "prerequisite": "Next and run gated; keyboard confirmation/advance worked"
+    }
+  },
+  {
+    "id": "T03",
+    "status": "PASS",
+    "detail": {
+      "values": [
+        "Friday",
+        "50%",
+        "1"
+      ],
+      "download": "T03-draft-differs.txt"
+    }
+  },
+  {
+    "id": "T04",
+    "status": "PASS",
+    "detail": "All six map choices bounded; west-inner selection retained; manual preview explicit"
+  },
+  {
+    "id": "T09",
+    "status": "PASS",
+    "detail": "Retained one-aisle summary byte-identical after unkept both-aisle preview; original retains both-aisle evidence; return matches"
+  },
+  {
+    "id": "T10",
+    "status": "FAIL",
+    "detail": "Focus invisible/lost: [{\"reducedMotion\":\"no-preference\",\"action\":\"[data-study-action=\\\"save\\\"]\",\"tag\":\"H2\",\"id\":\"retained-title\",\"label\":\"Option kept for review\",\"top\":1040.578125,\"bottom\":1063.375,\"visible\":false,\"outline\":\"solid\",\"scrollY\":345},{\"reducedMotion\":\"reduce\",\"action\":\"[data-study-action=\\\"save\\\"]\",\"tag\":\"H2\",\"id\":\"retained-title\",\"label\":\"Option kept for review\",\"top\":1040.578125,\"bottom\":1063.375,\"visible\":false,\"outline\":\"solid\",\"scrollY\":345}]"
+  },
+  {
+    "id": "T11",
+    "status": "PASS",
+    "detail": {
+      "history": "Back/Forward retained decision; restart reload clears access",
+      "cancelFocus": {
+        "tag": "BODY",
+        "id": "",
+        "label": "Navigation walkthrough · Example screens, no simulation or upload",
+        "top": 0,
+        "bottom": 1001,
+        "visible": true,
+        "outline": "none",
+        "scrollY": 0
+      }
+    }
+  },
+  {
+    "id": "T12",
+    "status": "PASS",
+    "detail": {
+      "order": [
+        "change-choices study-reading",
+        "change-plan",
+        "change-outcome study-reading"
+      ],
+      "width": {
+        "scroll": 390,
+        "viewport": 390
+      },
+      "optionFocus": {
+        "tag": "BUTTON",
+        "id": "",
+        "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+        "top": -189.140625,
+        "bottom": -106.640625,
+        "visible": false,
+        "outline": "none",
+        "scrollY": 975
+      }
+    }
+  }
+]

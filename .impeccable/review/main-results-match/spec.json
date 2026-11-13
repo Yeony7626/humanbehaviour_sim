@@ -1,0 +1,31 @@
+{
+  "surface": "Main results and design suggestions",
+  "reference": "../seagram-circulation/desktop.png",
+  "mobileReference": "../seagram-circulation/mobile.png",
+  "ownerRequest": "Match mockup icons, typography, colour scheme, map render and comparison table columns",
+  "scope": "Phase 6 presentation; no simulation or ranking changes",
+  "geometry": "Live plan, immutable previews from existing templates, equal extents",
+  "tokens": {
+    "ink": "#252e32",
+    "paper": "#ffffff",
+    "muted": "#5b666b",
+    "line": "#d8dedf",
+    "edit": "#b84424",
+    "teal": "#206875",
+    "font": "Manrope"
+  },
+  "layout": {
+    "desktop": "paired drawings + 322px evidence column",
+    "mobile": "stacked matched drawings",
+    "comparison": [
+      "Design move",
+      "Finding time lost",
+      "Change from existing",
+      "Whole-floor time lost",
+      "Seating cost"
+    ]
+  },
+  "evidenceBoundary": "Existing recorded day supplies heat and replay. Untested geometry has neither. Missing whole-floor metric is explicitly unavailable.",
+  "qualityBar": "Approved Seagram circulation artifact, not a new visual concept",
+  "measurement": "No raw pixel equality claim: live findings and proposed edits differ from the frozen study. Compare structure, tokens, geometry grammar and state labels."
+}

@@ -1,0 +1,138 @@
+{
+  "code": "globalThis.polishTrace=[];globalThis.keyPolish=async(needle,activate=true)=>{for(let i=0;i<160;i++){await page.keyboard.press('Tab');const f=await page.evaluate(()=>({tag:document.activeElement.tagName,name:document.activeElement.tagName==='BODY'?'':document.activeElement.getAttribute('aria-label')||document.activeElement.textContent?.trim()||'',outline:getComputedStyle(document.activeElement).outline}));polishTrace.push(f);if(f.tag!=='BODY'&&f.name.includes(needle)){if(activate)await page.keyboard.press('Enter');return f;}}throw Error('Missing '+needle)};globalThis.waitPolish=async()=>page.waitForFunction(()=>document.querySelector('input[type=range]')?.getAttribute('aria-busy')==='false',{},{timeout:60000});globalThis.polishPersona=[];for(const [label,width,height,motion]of[['desktop-normal',1440,1000,'no-preference'],['desktop-reduced',1440,1000,'reduce'],['mobile-normal',390,844,'no-preference'],['mobile-reduced',390,844,'reduce']]){await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:motion});await keyPolish('Person 4 · Planned');await waitPolish();const heading=await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent}));await page.keyboard.press('Tab');const firstTab=await page.evaluate(()=>document.activeElement.textContent);await page.keyboard.press('Enter');await page.waitForTimeout(160);await page.keyboard.press('Space');await waitPolish();await keyPolish(\"Person's day time\",false);await page.keyboard.press('End');await waitPolish();const end=await page.evaluate(()=>({time:window.__session.replay.time(),frame:window.__session.replay.frame()[0],focus:document.activeElement.tagName}));await page.keyboard.press('Home');await waitPolish();const home=await page.evaluate(()=>({time:window.__session.replay.time(),frame:window.__session.replay.frame()[0],focus:document.activeElement.tagName}));await keyPolish('Recording ends.',false);const before=await page.evaluate(()=>window.__session.replay.time());await keyPolish('Back to playback controls');await page.waitForTimeout(350);const returned=await page.evaluate(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),c=document.querySelector('.persona-controls'),v=document.querySelector('.persona-replay-grid');return {tag:e.tagName,text:e.textContent,time:window.__session.replay.time(),outline:getComputedStyle(e).outline,notOccluded:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e,controlPosition:getComputedStyle(c).position,controlsBeforeViews:!!(c.compareDocumentPosition(v)&Node.DOCUMENT_POSITION_FOLLOWING),controlsBottom:c.getBoundingClientRect().bottom,viewsTop:v.getBoundingClientRect().top,overflow:document.documentElement.scrollWidth>innerWidth}});await page.screenshot({path:path.join(evidenceDir,'persona-'+label+'.png'),fullPage:true});polishPersona.push({label,width,motion,heading,firstTab,end,home,returnTimeBefore:before,returned});await keyPolish('Choose another person');}await fs.writeFile(path.join(evidenceDir,'persona-four-cells.json'),JSON.stringify({cases:polishPersona,trace:polishTrace},null,2));return polishPersona;",
+  "id": 1794527103119,
+  "result": [
+    {
+      "label": "desktop-normal",
+      "width": 1440,
+      "motion": "no-preference",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 328.21875,
+        "viewsTop": 352.21875,
+        "overflow": false
+      }
+    },
+    {
+      "label": "desktop-reduced",
+      "width": 1440,
+      "motion": "reduce",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 328.21875,
+        "viewsTop": 352.21875,
+        "overflow": false
+      }
+    },
+    {
+      "label": "mobile-normal",
+      "width": 390,
+      "motion": "no-preference",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 569.375,
+        "viewsTop": 593.375,
+        "overflow": false
+      }
+    },
+    {
+      "label": "mobile-reduced",
+      "width": 390,
+      "motion": "reduce",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 569.375,
+        "viewsTop": 593.375,
+        "overflow": false
+      }
+    }
+  ]
+}

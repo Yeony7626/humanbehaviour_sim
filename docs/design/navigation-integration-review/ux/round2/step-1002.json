@@ -1,0 +1,41 @@
+{
+  "code": "await page.goto('http://127.0.0.1:5175/?panel=change&scene=arch540-a&detail=mid&seeds=1&weekday=fri&attendance=0.5&desks=assigned&change=move');await page.waitForTimeout(1500);return {text:(await page.locator('body').innerText()).slice(0,1600),config:await page.evaluate(()=>window.__session?.config),states:await page.evaluate(()=>({session:window.__session?.state,set:window.__set?.state}))};",
+  "id": 1002,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\nSimulating your plan…\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nARCH540 Seagram floors 2–4 / Applied scenario: Friday · 50% attendance · office preset · assigned desks.\nSimulating your plan\nSuggested adjustments\nPreview a validated design move, then test the original against the option.\nCompare with option B\nB · open-plan benching: same day and people, every finding side by side.\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\nTry a change\n\nSuggested adjustments appear when the plan analysis is ready. You can review the maps or start a manual edit.\n\nView maps & replay\nOpen manual editor",
+    "config": {
+      "preset": "office",
+      "run": {
+        "seed": 1,
+        "walk_cell_m": 0.25,
+        "snapshot_every_s": 900,
+        "snapshot_offset_s": 450
+      },
+      "occupancy": {
+        "k_meas": {
+          "default": 1,
+          "peak": 1
+        },
+        "desk_policy": "assigned"
+      },
+      "scenario": {
+        "occupancy_fraction": 0.5,
+        "weekday": "fri",
+        "day_type": "weekday"
+      }
+    },
+    "states": {
+      "session": {
+        "phase": "running",
+        "message": "loading plan…",
+        "t_s": 0
+      },
+      "set": {
+        "phase": "running",
+        "message": "1 seed, headless",
+        "progress": 0,
+        "finished": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "code": "const errorMessages=glMessages.filter(m=>m.type==='error'||m.type==='pageerror');return {errors:errorMessages,warningCount:glMessages.filter(m=>m.type==='warning').length,current:await glState(),text:(await glPage.locator('body').innerText()).slice(-900)};",
+  "id": 1794527103099,
+  "result": {
+    "errors": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "warningCount": 32,
+    "current": {
+      "time": 10800,
+      "phase": "done",
+      "fallback": false,
+      "clock": "10:00",
+      "eyeContextLost": false
+    },
+    "text": "ice worker\n\nPerson 4 · Private Office · Wednesday\n\nPlanned office day: arrive 08:33 · 7 h 36 min work · 31 min lunch · begin leaving 16:40. The moments below are recorded outcomes.\n\nLevel 1 · recorded route up to this moment\nThrough their eyes · recorded heading · illustrative pixel characters\n10:00 · Now\nSeated in Private Office\n\nLatest recorded moment: Recording ends. Departure not observed.\n\nTheir day\n56 m\nwalked\n1\ntrips\n3 s\nwaiting\n0\nchance encounters\n08:33\nArrives on the floor through the Lobby door.\n08:33\nSits down at the desk in Private Office.\n09:53\nPrinter at Print, 60 s.\n10:00\nRecording ends. Departure not observed.\n← Previous moment\nPlay their day\nNext moment →\nSpeed \n1×\n10×\n60×\n300×\nRestart\n08:33\n10:00\n\nThe planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed."
+  }
+}

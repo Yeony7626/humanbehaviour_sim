@@ -1,0 +1,24 @@
+{
+  "code": "await page.getByRole('button',{name:/01 Plan & setup/}).click();await page.getByRole('button',{name:'Review plan detail',exact:true}).click();return {url:page.url(),text:(await page.locator('body').innerText()).slice(0,2500),buttons:await page.getByRole('button').allTextContents()};",
+  "id": 1024,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=maps&scene=arch540-a&detail=mid&seeds=1&weekday=fri&attendance=0.5&desks=assigned&workspace=detail",
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\n1 simulated day requested\n01\nPlan & setup\n02\nResults\n03\nMaps & replay\n04\nTry a change\nReview sheet & export\nARCH540 Seagram floors 2–4 / Applied scenario: Friday · 50% attendance · office preset · assigned desks.\n1 simulated day\nLow detail\nProgramme diagram\nAreas & adjacencies\nMid detail\nUnfurnished plan\nRooms & circulation\nHigh detail\nFurnished plan\nFurniture & actual movement\nTest circulation before fixing the room edges.\n\nMove a room edge and see the area it takes from neighbouring rooms. Resolve the whole plan before comparing movement.\n\nDetail is not simulation fidelity.\nAll views retain the source model inputs.\n\nFloor\nFloors 2–4 typical\nStudy room\nStair 1 (west core, north) · stair\nCopy / Pantry · print-aux\nElevator Lobby · elevator-lobby\nCopy / Support · print-aux\nStair 2 (west core, south) · stair\nStair 3 (north of reception) · stair\nStair 4 (south of reception) · stair\nIDF · other\nVestibule (north WC block) · corridor\nCopy (north) · print-aux\nSupport (north) · other\nProposed Women's Room · wc\nProposed Men's Room · wc\nVestibule (south WC block) · corridor\nCopy (south) · print-aux\nSupport (south) · other\nCorridor (east) · corridor\nPrivate Office NE1 · cellular\nPrivate Office NE2 · cellular\nFurniture Storage (north) · other\nConference (north) · meeting\nConference (south) · meeting\nPrivate Office SE1 · cellular\nPrivate Office SE2 · cellular\nFurniture Storage (south) · other\nConference (west wing NW) · meeting\nConference (west wing SW) · meeting\nConference (west wing NE) · meeting\nConference (west wing SE) · meeting\nPrivate Office W1 (west wing) · cellular\nPrivate Office W2 (west wing) · cellular\nPrivate Office W3 (west wing) · cellular\nPrivate Office W4 (west wing) · cellular\nPrivate Office W5 (west wing) · cellular\nPrivate Office W6 (west wing) · cellular\nPrivate Office W7 (west wing) · cellular\nPrivate Office W8 (west wing) · cellular\nPrivate Office W9 (west wing) · cellular\nPrivate Office W10 (west wing) · cellular\nPrivate Office W11 (west wing) · cellular\nPrivate Office N1 (west wing) · cellular\nPrivate Office S1 (west wing) · cellular\nPrivate Office N2 (west wing) · cellular\nPrivate Office S2 (west wing) · cellular\nPrivate Office N3 (west wing) · cellular\nPrivate Office S3 (west wing) · cellular\nPrivate Office N4 (west wing) · cellular\nPrivate Office S4 (west wing) · cellular\nPrivate Office N5 (west wing) · cellular\nPrivate Office S5 (west wing) · cellular\nMeeting Room (west wing N1) · m",
+    "buttons": [
+      "behavior-sim.",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "Low detailProgramme diagramAreas & adjacencies",
+      "Mid detailUnfurnished planRooms & circulation",
+      "High detailFurnished planFurniture & actual movement",
+      "Apply room-edge move",
+      "Undo last edit",
+      "Open full plan editor",
+      "Run variant: quick look, then 1 days",
+      "Review comparison evidence"
+    ]
+  }
+}

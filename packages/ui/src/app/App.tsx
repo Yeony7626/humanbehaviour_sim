@@ -1,3 +1,4 @@
+import recordingBuild from 'virtual:recording-build';
 import {isPublicStudyScenario} from '../import/native/publicStudy';
 import {captureReplayArtifact,exportReplayArtifact} from '../export/replayArtifact';
 import {PublicStudyEvidence} from '../import/native/PublicStudyEvidence';
@@ -94,18 +95,35 @@ import { VIEW_ANSWERS, viewAnswer } from './viewAnswers';
 import { PixelGuide, type GuideTarget } from './PixelGuide';
 import { GlossaryButton } from './Glossary';
 import { abHeader, diagnose, highlightOf, occupancyCurve, problemPins, singleHeader, fx, type Diagnosis, type Move, type Problem, type CurvePoint } from './diagnosis/derive';
-import { DiagnosisPage, type DiagSide } from './diagnosis/DiagnosisPage';
+import { DiagnosisPage, StudyArrow, type DiagSide } from './diagnosis/DiagnosisPage';
+import { StudyComparisons } from './diagnosis/studyComparison';
 import { QuietPlan } from './quiet/QuietPlan';
+import { PersonaDay } from './persona/PersonaDay';
+import { modelNotes as recordedModelNotes, roster, indexLog } from './quiet/stories';
+import { ResultsDrawing } from './diagnosis/ResultsDrawing';
+import { previewMove } from './diagnosis/movePreview';
 import { nativeSession } from '../import/native/session';
 import './diagnosis/diagnosis.css';
+import './diagnosis/results-study.css';
 import { scorecardRows } from '../ab/scorecard';
 import { findings as deriveFindings } from './design/findings';
 import { refreshModel, type DesignModel } from './design/model';
-import { configHash, hashOf, loadPlan, resolveConfig, type Plan, type SpaceRef } from '@behavior-sim/sim-core';
+import { configHash, hashOf, loadPlan, resolveConfig, layoutKits, type Plan, type SpaceRef } from '@behavior-sim/sim-core';
 import { SuggestPanel } from '../whatif/suggest/SuggestPanel';
 import { seedScoresOf } from '../whatif/suggest/score';
 import { presetOf } from '../whatif/presets';
 import { nextElementId, placeSegment } from '../whatif/model';
+import { MapsWorkspace, type MapNavigation } from './workspace/MapsWorkspace';
+import { SuggestedChanges } from './workspace/SuggestedChanges';
+import { DetailWorkspace } from './workspace/DetailWorkspace';
+import { SetupWorkspace } from './workspace/SetupWorkspace';
+import { ReviewSheet } from './workspace/ReviewSheet';
+import { appliedScenarioLines } from './workspace/scenarioReceipt';
+import { officeWorkdayConfig, readAppliedSettings, sameAppliedSettings, writeAppliedSettings, workspaceConfig, type AppliedSettings, type WorkspaceSettings } from './workspace/settings';
+import { PlanIntakeReview } from './workspace/PlanIntakeReview';
+import { suggestPlanDetail } from './workspace/planDetail';
+import './workspace/workspace.css';
+import './workspace/navigation.css';
 
 // Quick-look schedule (owner decision 2026-10-20; default 'parallel', see seedSet.ts): `?quick=alone` runs seed 1 alone first.
 { const qs = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('quick') : null; if (qs === 'alone' || qs === 'parallel') SeedSet.schedule = qs; }
@@ -113,7 +131,7 @@ import { nextElementId, placeSegment } from '../whatif/model';
 // 3D view (P6 scope addition): loaded on first use, so three.js stays out of the 2D app and the render-gate page.
 const View3D = lazy(() => import('../view3d/View3D'));
 
-const ENV = { build_hash: typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev', engine: typeof navigator !== 'undefined' ? navigator.userAgent.match(/Chrom(e|ium)\/[\d.]+/)?.[0] ?? 'browser' : 'browser' };
+const ENV = { build_hash: recordingBuild, engine: typeof navigator !== 'undefined' ? navigator.userAgent.match(/Chrom(e|ium)\/[\d.]+/)?.[0] ?? 'browser' : 'browser' };
 
 /** Replay field layers, in plain words (R2F6h); the method sits in the legend's "how computed". */
 const FIELDS: { id: FieldLayer; label: string; hint: string }[] = [
@@ -144,17 +162,41 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const [boot] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); const w = parsePlace(window.location.search, !!planPair(SCENES.some((x) => x.id === q) ? q! : SCENES[0].id)); return { w, s: placeState(w, false) }; });
   const [tab, setTab] = useState<'review' | 'ab'>(boot.s.tab);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [workspace, setWorkspace] = useState<'setup' | 'detail' | 'report' | null>(() => { const s = new URLSearchParams(window.location.search).get('workspace'); return s === 'setup' || s === 'detail' || s === 'report' ? s : null; });
+  const [detailStage, setDetailStage] = useState<'low' | 'mid' | 'high'>(() => { const s = new URLSearchParams(window.location.search).get('detail'); return s === 'low' || s === 'mid' ? s : 'high'; });
+  const [initialSettings] = useState(() => readAppliedSettings(new URLSearchParams(window.location.search), fidelity.seeds ?? DEFAULT_SEEDS));
+  const [runDraft, setRunDraft] = useState<WorkspaceSettings>(initialSettings.draft);
+  const [appliedDraft, setAppliedDraft] = useState<WorkspaceSettings>(initialSettings.draft);
+  const appliedSettings = useRef<AppliedSettings>(initialSettings);
+  const [pendingImport, setPendingImport] = useState<OpenedPlan | null>(null);
+  const [mapNavigation, setMapNavigation] = useState<MapNavigation | null>(null);
+  const routeFocus = useRef(false);
+  const restoreRoute = useRef<() => void>(() => {});
+  const content = useRef<HTMLDivElement>(null);
+  const openWorkspace = (next: 'setup' | 'detail' | 'report' | null) => {
+    routeFocus.current = true;
+    setWorkspace(next); setSettingsOpen(false);
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('workspace', next); else url.searchParams.delete('workspace');
+    if (url.href !== window.location.href) window.history.pushState({}, '', url);
+  };
+  const chooseDetail = (stage: 'low' | 'mid' | 'high') => {
+    setDetailStage(stage);
+    const url = new URL(window.location.href); url.searchParams.set('detail', stage); window.history.replaceState({}, '', url);
+  };
   const [sceneId, setSceneId] = useState(() => { const q = new URLSearchParams(window.location.search).get('scene'); return SCENES.some((s) => s.id === q) ? q! : SCENES[0].id; }); // ?scene=<id>
   // Fidelity dial (spec §2.8, owner 2026-10-23): the level sets the simulated days (Standard = 5 = today); `?seeds=N`
   // and the days box still set a custom N. The stress overlay (§2.4) is a named change of existing config fields.
   const fid = useFidelity();
-  const [nSeeds, setNSeeds] = useState(() => { const n = Number(new URLSearchParams(window.location.search).get('seeds')); return Number.isInteger(n) && n >= 1 && n <= 20 ? n : fidelity.seeds ?? DEFAULT_SEEDS; });
+  const [nSeeds, setNSeeds] = useState(initialSettings.days);
   const chooseLevel = (l: Fidelity) => { fidelity.setLevel(l); setNSeeds(FIDELITY[l].seeds); ab.setForm({ nSeeds: FIDELITY[l].seeds }); };
   const [ran, setRan] = useState<{ sceneId: string; nSeeds: number; deskPolicy?: DeskPolicy; stress?: string | null } | null>(null);
-  const [deskPolicy, setDeskPolicy] = useState<DeskPolicy>('assigned');
+  const [deskPolicy, setDeskPolicy] = useState<DeskPolicy>(initialSettings.deskPolicy);
   const [lastRunMin, setLastRunMin] = useState<number | null>(null);
   const [session, setSession] = useState<RunSession | null>(null);
   const [set, setSet] = useState<SeedSet | null>(null);
+  const studyComparisons = useMemo(() => set ? new StudyComparisons(set, ENV) : null, [set]);
+  useEffect(() => () => studyComparisons?.dispose(), [studyComparisons]);
   const [, setTick] = useState(0);
   // The quiet plan-first front door is the first view (owner 2026-11-03): `?panel=plan` or no panel at all.
   // Three places (owner 2026-11-03): old `?panel=` values land through aliases. A compare link without a partner falls back
@@ -208,19 +250,26 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const activeRun = useRef<{ session: RunSession; set: SeedSet } | null>(null);
   (window as unknown as { __renderers?: Map<number, PlanRenderer> }).__renderers = renderers.current; // console inspection
 
-  const start = (id: string) => {
+  const start = (id: string, settings: AppliedSettings = { draft: runDraft, days: nSeeds, deskPolicy, stress: fidelity.stress?.id ?? null }) => {
+    const route = new URL(window.location.href);
+    route.searchParams.set('scene', id); writeAppliedSettings(route.searchParams, settings);
+    window.history.replaceState(window.history.state, '', route);
+    appliedSettings.current = settings;
+    setRunDraft({ ...settings.draft }); setNSeeds(settings.days); setDeskPolicy(settings.deskPolicy);
+    fidelity.setStress(stressById(settings.stress));
     // A run set the A/B comparison reuses is left running for it (R3e); finished gaze runs stay cached.
     session?.dispose(); if (!ab.uses(set)) set?.cancel(); cancelRunningGaze();
     jobs.remove('review'); jobs.remove('replay'); setCancelled(false); setQueued(null);
-    const sc = SCENES.find((s) => s.id === id)!, stress = fidelity.stress, scene = { ...sc, config: applyStress(withDeskPolicy(sc.config, deskPolicy), stress) }; // run, set and cache key
-    const s = browserSession(`app-${id}-${Date.now()}`, ENV);
-    const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, nSeeds), ENV, `set-${id}`);
+    const sc = SCENES.find((s) => s.id === id)!, stress = stressById(settings.stress), scene = { ...sc, config: applyStress(withDeskPolicy(workspaceConfig(officeWorkdayConfig(sc.config, sc.plan), settings.draft), settings.deskPolicy), stress) }; // identical office day, replay, set and cache key
+    setAppliedDraft({ ...settings.draft });
+    const s = browserSession(`app-${id}-${Date.now()}`, ENV, true);
+    const ss = new SeedSet(scene.plan, scene.config, seedsFrom(scene.config.run?.seed ?? 1, settings.days), ENV, `set-${id}`);
     activeRun.current = { session: s, set: ss };
     ss.stress = stress?.id ?? null;
     ss.trajectoriesFirst = true; // the time-lapse of day 1, so an A/B that reuses this set (R3e) keeps its time-lapse and trails
     // A new run starts with the people off (R4-FIX1d): only the "show people" box turns them on.
     setSession(s); setSet(ss); setVga(new Map()); setLevelSel('all'); setSelected(null); setFocus(null); setAmenityTag(''); setExtraTag(null); setHiCore(null); setFocusOn(null); setShowPeople(false); setSpotLabel(null);
-    setRan({ sceneId: id, nSeeds, deskPolicy, stress: stress?.id ?? null });
+    setRan({ sceneId: id, nSeeds: settings.days, deskPolicy: settings.deskPolicy, stress: stress?.id ?? null });
     (window as unknown as { __session?: RunSession; __set?: SeedSet }).__session = s; // console inspection
     (window as unknown as { __set?: SeedSet; __SeedSet?: typeof SeedSet }).__set = ss;
     (window as unknown as { __SeedSet?: typeof SeedSet }).__SeedSet = SeedSet; // schedule switch for measuring
@@ -263,10 +312,15 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   }; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   // Own plans (spec §11.3 "Import entry"; owner 2026-10-22, D1–D10, step 1): every plan opened before is back in the
   // picker (IndexedDB, keyed by plan.hash); a newly opened one is stored and run as any plan (geometry answers, quick look).
-  const openImported = async (p: OpenedPlan) => {
+  const openImported = (p: OpenedPlan) => setPendingImport(p);
+  const confirmImported = async (detail: 'low' | 'mid' | 'high') => {
+    const p = pendingImport; if (!p) return;
+    const reading = suggestPlanDetail(p);
+    if (reading.topologyIncomplete) throw new Error(reading.readinessIssues.join(' '));
     const name = p.plan.name ?? p.plan.id;
     const id=await registerImportedPlan(p);
-    setSceneId(id); start(id);
+    setSceneId(id); start(id, { draft: {}, days: nSeeds, deskPolicy: 'assigned', stress: null }); setPendingImport(null); setDetailStage(detail); setWorkspace('setup');
+    const url = new URL(window.location.href); url.searchParams.set('scene', id); url.searchParams.set('workspace','setup'); url.searchParams.set('detail',detail); window.history.replaceState({},'',url);
     toast(`Opened ${p.file}: ${name}${p.warnings.length ? ` · ${p.warnings.length} loader warning${p.warnings.length > 1 ? 's' : ''}` : ''}`, 5000);
   };
   // A one-time label choice (§11.5): the stated file with the plan-level synonym, opened as its own plan.
@@ -459,15 +513,16 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   useEffect(() => {
     const raw = pair ? PLANS[pair.b]?.json : undefined;
     if (!raw || !set) { setPartner(null); return; }
-    const abSet = ab.sets?.find((x) => x.rawPlan === raw && !!x.model && x.state.phase === 'done' && x.seeds.join() === set.seeds.join() && x.stress === set.stress);
+    const expectedConfig = configHash(resolveConfig(set.config));
+    const abSet = ab.sets?.find((x) => x.rawPlan === raw && !!x.model && x.state.phase === 'done' && x.seeds.join() === set.seeds.join() && x.stress === set.stress && configHash(resolveConfig(x.config)) === expectedConfig);
     if (abSet?.model) { setPartner({ model: abSet.model, snaps: abSet.runs.map((r) => r.snapshots), source: 'ab' }); return; }
     const sc = SCENES.find((x) => x.plan === raw && x.abPartner) ?? SCENES.find((x) => x.id === (ran?.sceneId ?? sceneId));
     if (!sc) { setPartner(null); return; }
     let live = true;
-    void loadCached(cacheKey(raw, applyStress(withDeskPolicy(sc.config, ran?.deskPolicy ?? deskPolicy), stressById(set.stress)), set.seeds, ENV.build_hash)).then((c) => {
+    void loadCached(cacheKey(raw, set.config, set.seeds, ENV.build_hash)).then((c) => {
       if (!live) return;
       const pl = c ? loadPlan(raw) : null;
-      setPartner(c && pl && !Array.isArray(pl) ? { model: refreshModel({ ...c.model, plan: pl as Plan }), snaps: [], source: 'cache' } : null);
+      setPartner(c && configHash(c.model.config) === expectedConfig && pl && !Array.isArray(pl) ? { model: refreshModel({ ...c.model, plan: pl as Plan }), snaps: [], source: 'cache' } : null);
     }).catch(() => { if (live) setPartner(null); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -475,16 +530,16 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   // Robustness of the A/B verdicts, when the A/B store holds this pair and its check has run.
   const robust = useMemo(() => {
     const c = ab.check, sets = ab.sets, raws = pair ? [PLANS[pair.a]?.json, PLANS[pair.b]?.json] : [];
-    if (!c || !sets || !sets[0].model || !sets[1].model || !raws.length || !raws.every((r) => sets.some((x) => x.rawPlan === r))) return null;
+    if (!c || !sets || !set || !sets[0].model || !sets[1].model || !raws.length || !raws.every((r) => sets.some((x) => x.rawPlan === r)) || sets.some(s => configHash(resolveConfig(s.config)) !== configHash(resolveConfig(set.config)) || s.seeds.join() !== set.seeds.join())) return null;
     return c.result(scorecardRows(sets[0].model, sets[1].model));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abTick, pair, ab.check?.version]);
+  }, [abTick, pair, ab.check?.version, set]);
   const diagData = useMemo((): { self: DiagSide & { model: DesignModel }; other: (DiagSide & { model: DesignModel }) | null } | null => {
     if (!model) return null;
     const curveFor = (m: DesignModel, snaps: Snaps[]) => { const room = m.cafe?.room; return room && snaps.length ? { curve: occupancyCurve(snaps, [room]), seeds: snaps.length } : null; };
     const selfSnaps: Snaps[] = set?.runs.length ? set.runs.map((r) => r.snapshots) : done && session ? [session.snapshots] : [];
     // The comparison waits until both sides rest on the same seeds (a quick look is 1 day, the partner N).
-    const om = partner && partner.model.n === model.n && model.n > 0 ? partner.model : null;
+    const om = partner && partner.model.n === model.n && model.n > 0 && configHash(partner.model.config) === configHash(model.config) && partner.model.seeds.join() === model.seeds.join() ? partner.model : null;
     const rowsSelf = om ? scorecardRows(om, model) : null;
     const dSelf: Diagnosis = diagnose({ model, findings, name: selfName, other: om ? { model: om, name: otherName } : null, rows: rowsSelf, robust, cafeCurve: curveFor(model, selfSnaps) });
     if (!om || !rowsSelf) return { self: { key: 'self', name: selfName, diag: dSelf, header: singleHeader(selfName, dSelf), model }, other: null };
@@ -527,6 +582,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   }, [session, whatIf, whatIf?.ev]); // eslint-disable-line react-hooks/exhaustive-deps
   const diagProblems = useMemo(() => diagSide?.diag.problems ?? [], [diagSide]);
   const diagSelId = diagSel && diagProblems.some((x) => x.id === diagSel) ? diagSel : diagProblems[0]?.id ?? null;
+  const layoutRoom = diagShown === 'self' ? diagProblems.find(p => p.id === diagSelId)?.rooms.map(r => plan?.rooms.find(x => x.id === r.id)).find(r => r && layoutKits.some(k => k.tag === r.tag)) : undefined;
   const diagPins = useMemo(() => problemPins(diagProblems), [diagProblems]);
   // Review floors (owner 2026-11-05, "Yes, all tabs"): the floor choice of the Plan tab; a split floor is one drawing.
   const diagFloors = diagSide ? floorGroups(diagSide.model.plan) : [];
@@ -565,7 +621,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
         setWhatifNote(`From the Plan diagnosis: “${mv.title}”. ${mv.action.note} Its effect is estimated until the variant is simulated.`);
       }
     }
-    goTab('whatif');
+    goPlace({place:'change',change:'draw'});
   };
   const testMove = (p: Problem, mv: Move) => {
     if (diagShown === 'other' && pair) {
@@ -599,6 +655,8 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   /** Go to a place (navigation design 2026-11-03): drives the existing view / tab state and writes `?panel` / `?map` /
    *  `?change`. A place change without a map opens that place's front (the gallery for Maps). */
   const goPlace = (w: Partial<Where>) => {
+    routeFocus.current = true;
+    setWorkspace(null); setSettingsOpen(false);
     const next: Where = { ...where, ...w };
     if (w.place && w.place !== where.place && w.map === undefined) next.map = null;
     if (next.change === 'compare' && !pair) next.change = 'move';
@@ -609,10 +667,38 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     if (st.field) setL({ field: st.field });
     if (st.peak) seekPeak();
     const url = new URL(window.location.href), qy = placeQuery(next);
+    url.searchParams.delete('workspace');
     url.searchParams.set('panel', qy.panel);
     for (const k of ['map', 'change'] as const) { const v = qy[k]; if (v) url.searchParams.set(k, v); else url.searchParams.delete(k); }
-    window.history.replaceState({}, '', url);
+    if (url.href !== window.location.href) window.history.pushState({}, '', url);
   };
+  // Browser Back/Forward restores navigation without throwing away running workers or studies.
+  restoreRoute.current = () => {
+      const q = new URLSearchParams(window.location.search);
+      if (!q.has('scene') || ['source', 'import', 'connect', 'prepared'].includes(q.get('panel') ?? '')) return;
+      const requested = q.get('scene')!;
+      const routedSettings = readAppliedSettings(q, initialSettings.days);
+      if ((requested !== (ran?.sceneId ?? sceneId) || !sameAppliedSettings(routedSettings, appliedSettings.current)) && SCENES.some(s => s.id === requested)) { setSceneId(requested); start(requested, routedSettings); }
+      const ws = q.get('workspace');
+      setWorkspace(ws === 'setup' || ws === 'detail' || ws === 'report' ? ws : null);
+      const detail = q.get('detail'); if (detail === 'low' || detail === 'mid' || detail === 'high') setDetailStage(detail);
+      const next = parsePlace(window.location.search, !!planPair(requested));
+      setWhere(next); const state = placeState(next, !!whatIf);
+      setTab(state.tab); setView(state.view); if (state.field) setL({ field: state.field });
+      if (state.peak) seekPeak();
+      routeFocus.current = true;
+  };
+  useEffect(() => {
+    const restore = () => restoreRoute.current();
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+  useEffect(() => {
+    if (!routeFocus.current) return;
+    routeFocus.current = false;
+    const frame = requestAnimationFrame(() => content.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [workspace, where, tab]);
   /** "Crowded at the busiest hour": the replay clock goes to the moment with most people on the floor. */
   const seekPeak = () => {
     if (!session) return;
@@ -629,7 +715,9 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const focusProblem = (id: string) => {
     setDiagSel(id); setDiagLevel(null);
     const p = diagPins.find((x) => x.id === id);
-    if (p?.pin) setFocus({ level: p.pin.level, point: p.pin.point, extent: p.extent, key: Date.now() });
+    const selectedRooms = diagProblems.find(x => x.id === id)?.rooms.filter(r => r.role === 'selected').map(r => r.id) ?? [];
+    const area = diagSide?.model.plan.rooms.filter(r => selectedRooms.includes(r.id)).flatMap(r => r.polygon) ?? [];
+    if (p?.pin) setFocus({ level: p.pin.level, point: p.pin.point, extent: area.length ? area : p.extent, key: Date.now() });
   };
   const scrollRailTo = (el: HTMLElement | null) => {
     const col = rail.current;
@@ -695,7 +783,10 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const fanOut = () => { const k = legend.clusterKey; if (!k) return; for (const r of renderers.current.values()) { r.expanded.clear(); r.expanded.add(k); r.render(); } };
   const perRunText = model ? perRun(model.config) : '';
   const sel = findings.find((f) => f.id === selected);
-  const changed = !!ran && (ran.sceneId !== sceneId || ran.nSeeds !== nSeeds || ran.deskPolicy !== deskPolicy || (ran.stress ?? null) !== (fid.stress?.id ?? null));
+  const settingsScene = SCENES.find(s => s.id === sceneId);
+  const settingsSource = useMemo(() => settingsScene ? officeWorkdayConfig(settingsScene.config, settingsScene.plan) : { run: { seed: 1 } }, [settingsScene]);
+  const settingsChanged = configHash(resolveConfig(workspaceConfig(settingsSource, runDraft))) !== configHash(resolveConfig(workspaceConfig(settingsSource, appliedDraft)));
+  const changed = !!ran && (ran.sceneId !== sceneId || ran.nSeeds !== nSeeds || ran.deskPolicy !== deskPolicy || (ran.stress ?? null) !== (fid.stress?.id ?? null) || settingsChanged);
   const busy = !cancelled && (st?.phase === 'running' || set?.state.phase === 'running' || set?.state.phase === 'analysing');
   const failed = st?.phase === 'error' || set?.state.phase === 'error';
   const estMin = lastRunMin && ran ? lastRunMin * (nSeeds / ran.nSeeds) : nSeeds * 1.3;
@@ -786,10 +877,12 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
   const mapsUsedBy = Object.fromEntries(MAP_CARDS.map((c) => [c.id, (diagSide?.diag.problems ?? []).filter((p) => mapForProblem(p.kind) === c.id).map((p) => p.rank)])) as Record<MapId, number[]>;
   const openMapId: MapId | null = where.map ?? (view === 'flow' ? 'walk' : view === 'gaze' ? 'see' : view === 'replay' ? 'play' : null);
   const openMapTitle = openMapId ? MAP_CARDS.find((c) => c.id === openMapId)!.title : q !== null ? `${QUESTIONS[q].title}: numbers` : '';
-  const modelNotes = mergeModelNotes(quietNotes, findings.filter((f) => f.artefact).map((f) => f.text.split(/[.;:]/)[0].trim()));
+  const recordedNotes = useMemo(() => session && done && plan && cfg ? recordedModelNotes(plan, roster(plan, cfg), indexLog(session.events)) : [], [session, done, plan, cfg]);
+  const modelNotes = mergeModelNotes([...quietNotes, ...recordedNotes], findings.filter((f) => f.artefact).map((f) => f.text.split(/[.;:]/)[0].trim()));
+  const gridlockCount = session?.record?.warnings.filter(w => w.startsWith('W_GRIDLOCK')).length ?? 0;
   const navTabs: { key: Place; label: ReactNode; title: string; testid: string }[] = [
-    { key: 'read', label: 'What the plan does', title: 'The plan with what stands out, and the findings in design words', testid: 'tab-read' },
-    { key: 'maps', label: <>Maps{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, title: 'Every map of this plan, named by the question it answers', testid: 'tab-maps' },
+    { key: 'read', label: 'Results', title: 'Findings, evidence and suggested adjustments', testid: 'tab-read' },
+    { key: 'maps', label: <>Maps &amp; replay{gazeRun?.state.phase === 'running' && <span className="badge">{Math.round(100 * gazeRun.state.progress)} %</span>}</>, title: 'Movement, crowding and recorded journeys on the plan', testid: 'tab-maps' },
     { key: 'change', label: <>Try a change{abRunning && <span className="badge">running</span>}</>, title: 'Try a move from a finding, compare with another option, or draw your own change', testid: 'tab-change' },
   ];
   // The numbers behind an open map (navigation design 2026-11-03): its question tables, folded; a table opens in place and
@@ -805,25 +898,12 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
     </details>
   );
 
-  return (
-    <div className="app">
-      <header className="top">
-        <button className="studio-brand" onClick={onHome} aria-label="behavior-sim home"><span className="brand-pixel" aria-hidden="true" />behavior-sim<span className="brand-period">.</span></button>
-        <nav className="studio-nav" role="tablist" aria-label="mode">
-          {navTabs.map((t) => { const on = activePlace === t.key; return <button key={t.key} role="tab" aria-selected={on} className={on ? 'on' : ''} title={t.title} data-testid={t.testid} onClick={() => goPlace({ place: t.key, map: null })}>{t.label}</button>; })}
-        </nav>
-        <span className="headtools"><SetupMenu onOpenPlan={onImport} onConnect={onConnect} connectLabel={nativeSession() ? 'Sync model floor' : 'Connect Rhino / Revit'}
-          onSettings={() => { if (tab !== 'review') navigate('plan'); setSettingsOpen(true); }}
-          exports={exportsNode} jobs={<JobsPanel />} glossary={<GlossaryButton />} library={<LibraryPanel />} running={jobsLive} /></span>
-      </header>
-      {activePlace !== 'read' && <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · open Run settings to apply' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>}
-        {tab === 'review' && (
-          <div id="studio-settings" className="runbar run-settings" role="region" aria-label="Plan and simulation settings" hidden={!settingsOpen}>
+  const runControls = (          <div id="studio-settings" className="runbar run-settings" role="region" aria-label="Plan and simulation settings">
             <select aria-label="plan and scenario" value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{SCENES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <OpenPlanButton onOpen={openImported} current={set ? { rawPlan: set.rawPlan, id: plan?.id ?? 'plan' } : undefined} />
             {set && <LabelChoices rawPlan={set.rawPlan} onChoose={chooseLabel} />}
             {/* Fidelity dial (spec §2.8): how much is computed, never how people behave; outside every hash. */}
-            <label className="fidelity" title={`Speed ↔ accuracy. ${FIDELITY_LEVELS.map((l) => `${FIDELITY_NAME[l]}: ${LEVEL_HINT[l]}`).join('. ')}. Results show first and refine in place; changing the level never discards days already simulated.`}>fidelity <select aria-label="fidelity" data-testid="fidelity-select" value={levelOfN(nSeeds) ?? 'custom'} onChange={(e) => e.target.value !== 'custom' && chooseLevel(e.target.value as Fidelity)}>
+            <label className="fidelity" title={`Speed ↔ accuracy. ${FIDELITY_LEVELS.map((l) => `${FIDELITY_NAME[l]}: ${LEVEL_HINT[l]}`).join('. ')}. Results show first and refine in place; changing the level never discards days already simulated.`}>Simulation coverage <select aria-label="fidelity" data-testid="fidelity-select" value={levelOfN(nSeeds) ?? 'custom'} onChange={(e) => e.target.value !== 'custom' && chooseLevel(e.target.value as Fidelity)}>
               {FIDELITY_LEVELS.map((l) => <option key={l} value={l}>{FIDELITY_NAME[l]} · {FIDELITY[l].seeds} day{FIDELITY[l].seeds > 1 ? 's' : ''}</option>)}
               {!levelOfN(nSeeds) && <option value="custom">custom · {nSeeds} days</option>}
             </select></label>
@@ -831,7 +911,13 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             <label className="stress" title={`Stress-test scenario (A): a named change of existing settings, its own run set. ${STRESS.map(stressText).join('; ')}.`}>scenario <select aria-label="stress scenario" data-testid="stress-select" value={fid.stress?.id ?? ''} onChange={(e) => { const x = stressById(e.target.value); fidelity.setStress(x); ab.setForm({ stress: x?.id ?? null }); }}>
               <option value="">as set</option>{STRESS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select></label>
+            <label>Attendance <select aria-label="Attendance" value={runDraft.occupancy ?? resolveConfig(SCENES.find(s => s.id === sceneId)?.config ?? {run:{seed:1}}).scenario.occupancy_fraction} onChange={e => setRunDraft(d => ({...d,occupancy:Number(e.target.value)}))}>{[1,.75,.5,.25,0,resolveConfig(SCENES.find(s => s.id === sceneId)?.config ?? {run:{seed:1}}).scenario.occupancy_fraction].filter((n,i,a) => a.indexOf(n)===i).sort((a,b)=>b-a).map(n=><option key={n} value={n}>{Math.round(n*100)}%</option>)}</select></label>
+            <label>Weekday <select aria-label="Weekday" value={runDraft.weekday ?? resolveConfig(SCENES.find(s => s.id === sceneId)?.config ?? {run:{seed:1}}).scenario.weekday} onChange={e => setRunDraft(d => ({...d,weekday:e.target.value as WorkspaceSettings['weekday']}))}>{[['mon','Monday'],['tue','Tuesday'],['wed','Wednesday'],['thu','Thursday'],['fri','Friday']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
             <DeskPolicySelect value={deskPolicy} onChange={setDeskPolicy} />
+            <label>Step-free route share <select aria-label="Step-free route share" aria-describedby="step-free-help" value={settingsSource.population?.actors?.length ? '' : runDraft.stepFree ?? ''} disabled={!!settingsSource.population?.actors?.length} onChange={e => setRunDraft(d => ({ ...d, stepFree: e.target.value === '' ? undefined : Number(e.target.value) }))}>
+              <option value="">Use source settings</option>{[0,.05,.1,.2,.5,1,...(runDraft.stepFree === undefined ? [] : [runDraft.stepFree])].filter((n,i,a) => a.indexOf(n) === i).sort((a,b) => a-b).map(n => <option key={n} value={n}>{Number((n*100).toFixed(2))}%</option>)}
+            </select></label>
+            <p id="step-free-help" style={{ flexBasis: '100%', fontSize: 13, lineHeight: 1.6 }}>{settingsSource.population?.actors?.length ? 'This source supplies individual people and route flags, so this share cannot replace them.' : 'Draft assumption for generated role profiles. Run applies it to replay and results. Flagged people use lifts instead of stairs; 5% or more also changes the doorway-flow assumption.'} Coverage and model limits are listed above.</p>
             {/* Never a disabled primary with only a tooltip (R3-FIX1a): a "results current" chip and an enabled Re-run, or
                 the primary Run of what changed. */}
             {changed || failed
@@ -844,27 +930,53 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
               {set?.state.phase === 'error' && <>simulation error: {set.state.message}</>}
               {st?.phase === 'error' && <> · replay error: {st.message}</>}
             </span>}
-          </div>
-        )}
+          </div>);
+  const showChangeStudy = activePlace === 'change' && tab === 'review' && where.change !== 'draw';
+
+  return (
+    <div className="app architect-workspace">
+      <a className="workspace-skip" href="#workspace-content">Skip to workspace</a>
+      <header className="top">
+        <button className="studio-brand" onClick={onHome} aria-label="behavior-sim home"><span className="brand-pixel" aria-hidden="true" />behavior-sim<span className="brand-period">.</span></button>
+        <div className="workspace-project"><strong>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)}</strong><span>{changed ? 'Settings changed · apply in Plan & setup' : busy ? 'Simulating your plan…' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''} requested`}</span></div>
+        <span className="headtools"><details className="workspace-utilities"><summary aria-label="More tools"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12"/></svg></summary><div><JobsPanel /><GlossaryButton /><LibraryPanel /></div></details></span>
+      </header>
+      <div className="navigation-shell">
+      <aside className="workspace-sidebar"><nav aria-label="Workspace">
+        <button aria-current={workspace === 'setup' ? 'page' : undefined} className={workspace === 'setup' ? 'on' : ''} onClick={() => openWorkspace('setup')}><span>01</span><div>Plan &amp; setup<small>Source, spaces, people &amp; day</small></div></button>
+        {navTabs.map((t, i) => { const on = t.key === 'change' ? workspace === 'detail' || !workspace && activePlace === t.key : !workspace && activePlace === t.key; return <button key={t.key} aria-current={on ? 'page' : undefined} className={on ? 'on' : ''} title={t.title} data-testid={t.testid} onClick={() => goPlace({ place: t.key, map: null, ...(t.key === 'change' ? {change:'move' as const} : {}) })}><span>0{i + 2}</span><div>{t.label}<small>{t.key === 'read' ? 'Understand what stands out' : t.key === 'maps' ? 'Explore the recorded day' : 'Preview, test and compare'}</small></div></button>; })}
+      </nav><div className="workspace-sidebar-bottom"><button aria-current={workspace === 'report' ? 'page' : undefined} className={workspace === 'report' ? 'on' : ''} onClick={() => openWorkspace('report')}>Review sheet &amp; export</button></div></aside>
+      <div id="workspace-content" className="workspace-content" ref={content} tabIndex={-1}>
+      {pendingImport && <PlanIntakeReview opened={pendingImport} onConfirm={confirmImported} onBack={() => setPendingImport(null)} />}
+      {!pendingImport && <>
+      <div className="studio-context"><span>{sceneOf(ran?.sceneId ?? sceneId).project || sceneShort(sceneId)} <span className="context-separator">/</span> {cfg ? appliedScenarioLines(cfg, set?.seeds ?? [], shownN)[0] : sceneOf(ran?.sceneId ?? sceneId).scenario}</span><span>{changed ? 'Settings changed · apply in Plan & setup' : busy ? 'Simulating your plan' : `${ran?.nSeeds ?? nSeeds} simulated day${(ran?.nSeeds ?? nSeeds) > 1 ? 's' : ''}`}</span></div>
+
+      {workspace && (!session || !plan) && <p className="workspace-notice" role="status">Loading plan geometry…</p>}
+      {workspace === 'setup' && session && plan && <SetupWorkspace session={session} controls={runControls} exports={exportsNode} changed={changed} onRun={go} busy={busy} runSummary={<>{sceneShort(sceneId)} · {nSeeds} simulated day{nSeeds === 1 ? '' : 's'} · {Math.round((runDraft.occupancy ?? resolveConfig(settingsSource).scenario.occupancy_fraction) * 100)}% attendance · {runDraft.weekday ?? resolveConfig(settingsSource).scenario.weekday} · {settingsSource.population?.actors?.length ? 'source individual route flags' : runDraft.stepFree === undefined ? 'source route settings' : `${Number((runDraft.stepFree * 100).toFixed(2))}% step-free route share`}</>} onImport={onImport} onConnect={onConnect} onStudy={() => openWorkspace('detail')} onReport={() => openWorkspace('report')} onClose={() => goPlace({place:'read'})} />}
+      {workspace === 'detail' && session && plan && <DetailWorkspace stage={detailStage} onStage={chooseDetail} session={session} ctl={whatIf} baseSet={set} onEditor={() => goPlace({place:'change',change:'draw'})} onResults={() => goPlace({place:'read'})} />}
+      {workspace === 'report' && session && plan && <ReviewSheet session={session} baseSet={set} comparisons={studyComparisons} whatIf={whatIf} onClose={() => openWorkspace(null)} />}
+      {!workspace && <>
       {tab === 'review' && plan && (layoutNotDrawn(plan) || plan.levels.length > 1) && <details className="plan-caveats"><summary>{layoutNotDrawn(plan) ? 'Layout not drawn · fit-out results have low confidence' : 'Modelled floors and drawing notes'}</summary>{layoutNotDrawn(plan) && <LayoutBanner plan={plan} />}{plan.levels.length > 1 && <p>Stair preference counts the levels represented in this plan. Omitted floors are not inferred.</p>}</details>}
       {suggestSpace && set?.plan && (
         <SuggestPanel space={suggestSpace} plan={set.plan} rawPlan={set.rawPlan} config={set.config} env={ENV} config_hash={suggestConfigHash}
           quick_seed={set.seeds[0]} seeds={set.seeds} baseScores={suggestBase} quick_wall_s={set.timings.quick_seed_s ?? set.timings.quick_s ?? null}
           onClose={() => setSuggestSpace(null)}
-          onUse={(v, origin, note) => { setSuggestSpace(null); if (!whatIf) return; whatIf.origin = null; whatIf.setVariant(v); whatIf.suggestOrigin = origin; setWhatifNote(note); goTab('whatif'); }} />
+          onUse={(v, origin, note) => { setSuggestSpace(null); if (!whatIf) return; whatIf.origin = null; whatIf.setVariant(v); whatIf.suggestOrigin = origin; setWhatifNote(note); goPlace({place:'change',change:'draw'}); }} />
       )}
 
       {/* Try a change (owner 2026-11-03): three ways in, then the existing What-if or A/B view below. */}
       {activePlace === 'change' && <ChangeChooser mode={tab === 'ab' ? 'compare' : where.change} partner={pair ? otherName : undefined}
         fromFinding={where.change === 'move' ? diagSide?.diag.problems.find((p) => p.id === diagSelId)?.moves[0]?.title : undefined}
         onPick={(m) => goPlace({ place: 'change', change: m })} />}
-      {activePlace === 'change' && tab === 'review' && view !== 'whatif' && <p className="muted pad" role="status">What-if opens as soon as the plan has loaded.</p>}
+      {showChangeStudy && session && plan && diagData && !publicStudyScenario && <SuggestedChanges plan={plan} rawPlan={set?.rawPlan} diagnosis={diagData.self.diag} comparisons={studyComparisons} previewStore={set?.store ?? undefined} selectedFinding={diagSelId} onSelectFinding={setDiagSel} onEditor={(problem, move) => { if (problem && move && whatIf && set) { const preview = previewMove(plan, set.rawPlan, move, set.store ?? undefined); if (!preview.plan || !preview.variant) { toast(preview.note || 'This adjustment is not available for the current plan.'); return; } whatIf.origin = null; whatIf.suggestOrigin = null; whatIf.setVariant(preview.variant); if (problem.rooms[0]) whatIf.selectRoom(problem.rooms[0].id); goPlace({place:'change',change:'draw'}); } else { if (problem?.rooms[0] && whatIf) whatIf.selectRoom(problem.rooms[0].id); goPlace({place:'change',change:'draw'}); } }} onSuggestLayouts={setSuggestSpace} onResults={() => goPlace({place:'read'})} onReport={() => openWorkspace('report')} />}
+      {activePlace === 'change' && !showChangeStudy && tab === 'review' && view !== 'whatif' && <p className="muted pad" role="status">What-if opens as soon as the plan has loaded.</p>}
+      {showChangeStudy && (!diagData || publicStudyScenario) && <section className="workspace"><header className="workspace-intro"><div><h1>Try a change</h1><p>{publicStudyScenario ? 'Suggested office adjustments do not apply to this public building. Use the recorded maps to identify an area, then draw your change.' : 'Suggested adjustments appear when the plan analysis is ready. You can review the maps or start a manual edit.'}</p></div></header><div className="workspace-intro"><button onClick={() => goPlace({place:'maps',map:null})}>View maps &amp; replay</button><button onClick={() => goPlace({place:'change',change:'draw'})}>Open manual editor</button></div></section>}
       {/* One tab's canvases alive at a time (R1b): A/B mounts only on its tab; its comparison lives in the A/B store. */}
       {tab === 'ab' && <AbView env={ENV} reviewScene={sceneId} deskPolicy={deskPolicy} reviewSet={set} guide={<PixelGuide context="compare" onNavigate={navigate} />} />}
       {/* What the plan does (owner 2026-11-03, Option A): the quiet plan with its pencil notes beside the one findings list. */}
       {tab === 'review' && session && plan && activePlace === 'read' && (
-        <main className="run read" data-testid="read-place">
-          <div className="readplan">
+        <main className={`run read${publicStudyScenario ? '' : ' results-study'}`} data-testid="read-place">
+          {publicStudyScenario && <div className="readplan">
             <QuietPlan session={session} floor={pickedFloor} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
               partner={pair ? otherName : undefined} onCompare={pair ? () => goPlace({ place: 'change', change: 'compare' }) : undefined}
               gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
@@ -876,34 +988,31 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
                 setWhatifNote(`From the plan: ${roomName(plan, room)}. Draw the change with the Plan tools, then Run variant; its effect is estimated until the variant is simulated.`);
                 goPlace({ place: 'change', change: 'draw' });
               }} />
-          </div>
+          </div>}
           <div className="readcol diagcol" ref={leftCol}>
             {publicStudyScenario ? <section aria-label="Public study assessment"><h2>Customer and staff study</h2><p>Office desk and household recommendations do not assess this public plan. Review the recorded role journeys, venue dwell, door counts, crowding and encounters. Unsupported destinations and cross-grade connections remain source limitations; an independently reachable shop does not establish a connected whole-floor journey.</p><PublicStudyEvidence session={session}/><button onClick={() => goPlace({ place: 'maps', map: 'play' })}>View recorded journeys</button><button onClick={() => goPlace({ place: 'maps', map: 'walk' })}>View circulation evidence</button></section> : <>
             {model && set && <TierStrip set={set} tier={tier} text={tierText} />}
             {diagData && diagSide ? (
-              <DiagnosisPage compact
-                mapLink={(p) => { const m = mapForProblem(p.kind); return m && <button className="link" onClick={() => goPlace({ place: 'maps', map: m })}>See it on the map: {MAP_CARDS.find((c) => c.id === m)!.title} →</button>; }}
-                title="Plan diagnosis"
+              <DiagnosisPage
+                mapLink={(p) => { const m = mapForProblem(p.kind); return m && <button className="link" onClick={() => goPlace({ place: 'maps', map: m })}>See it on the map: {MAP_CARDS.find((c) => c.id === m)!.title}<StudyArrow /></button>; }}
+                title="Results"
                 subtitle={[sceneOf(ran?.sceneId ?? sceneId).project, `${fx(diagSide.diag.capacity.nia_m2)} m² net`, `${sceneOf(ran?.sceneId ?? sceneId).scenario || 'scenario'} ${cfg ? `${clock(cfg, 0)}–${clock(cfg, duration)}` : ''}`].filter(Boolean).join(' · ')}
                 sides={{ self: diagData.self, other: diagData.other }} shown={diagShown} setShown={(k) => { setDiagShown(k); setDiagSel(null); setDiagLevel(null); setFocus(null); }}
                 selected={diagSelId} onSelect={(id) => { setDiagSel(id); setDiagLevel(null); setFocus(null); setFitKey((k) => k + 1); }} onFocusProblem={focusProblem}
-                guide={<PixelGuide context="review" onNavigate={navigate} onFollow={diagSelId ? () => focusProblem(diagSelId) : undefined} />}
+
                 planHead={`${diagSide.diag.capacity.desks} ${diagSide.diag.capacity.noun} · ${fx(diagSide.diag.capacity.m2PerDesk, 1)} m² per ${anchorOne(diagSide.diag.capacity.noun)} · ${fx(diagSide.diag.capacity.nia_m2)} m² net`}
-                plan={<><div className="diagnosis-drawing-tools"><div className="seg small" role="group" aria-label="Diagnosis drawing">
-                  <button aria-pressed={diagDrawing==='plan'} className={diagDrawing==='plan'?'on':''} onClick={()=>setDiagDrawing('plan')}>Plan</button>
-                  <button aria-pressed={diagDrawing==='axon'} className={diagDrawing==='axon'?'on':''} onClick={()=>setDiagDrawing('axon')}>Axonometric</button>
-                </div>{diagDrawing === 'plan' && diagFloors.length > 1 && <div className="seg small" role="group" aria-label="Review floor">{diagFloors.map((f, i) => { const ls = f.indices.map((k) => diagSide.model.plan.levels[k]), z = ls.map((l) => l.elevation_m), lo = Math.min(...z), hi = Math.max(...z); return <button key={f.members[0]} aria-pressed={shownDiagLevel === i} className={shownDiagLevel === i ? 'on' : ''} title={ls.length > 1 ? `${ls.length} split levels drawn as one floor` : undefined} onClick={() => { setDiagLevel(i); setFocus(null); }}>{ls.length > 1 || ls[0].name ? f.name : `Level ${f.indices[0]+1}`} · {lo === hi ? `${lo.toFixed(3)} m` : `${lo.toFixed(3)} to ${hi.toFixed(3)} m`}</button>; })}</div>}</div>{diagDrawing==='axon' ? <Suspense fallback={<p>Preparing axonometric drawing…</p>}>
-                  <View3D session={session} plan={diagSide.model.plan} levels={diagSide.model.plan.levels.map((_,i)=>i)}
-                    layers={{...effLayers,field:'none',actors:false,queues:false,livePairs:false,doorCounts:false,encounters:false,trails:false}} design={overlay} vga={vga} version={vga.size}
-                    height={570} cutaway={true} focus={focus} />
-                </Suspense> : <div className="plans n1">{[diagFloors[shownDiagLevel] ?? { name: '', members: [], indices: [0] }].map(({ indices: [i, ...more], members, name }) => (
-                  <PlanView key={`diag-${diagShown}-${session.client.runId}-${i}`} session={session} plan={more.length ? floorPlan(diagShown === 'other' ? diagSide.model.plan : session.plan, members) : diagShown === 'other' ? diagSide.model.plan : undefined} level={i}
-                    compositeLevels={more.length ? [i, ...more] : undefined} label={more.length ? name : undefined} layers={{ ...effLayers, actors: false }} highlightRoom={null} vga={vga} version={vga.size}
-                    height={570} design={overlay} focus={focus} fitKey={fitKey} onPick={(id) => { setDiagSel(id); setDiagLevel(null); }}
-                    title={[sceneOf(ran?.sceneId ?? sceneId).project, diagSide.name, more.length ? name : floorNameOf(diagSide.model.plan, i), 'Plan diagnosis', diagSide.diag.seeds]} />
-                ))}</div>}<p className="muted small">Core locations follow the supplied plan. Stair treads are schematic; stair rise is not reconstructed.</p></>}
+                rawPlan={diagShown === 'self' ? set?.rawPlan : undefined} previewStore={diagShown === 'self' ? set?.store ?? undefined : undefined}
+                comparisons={diagShown === 'self' ? studyComparisons ?? undefined : undefined}
+                plan={(preview) => <ResultsDrawing session={session} plan={diagSide.model.plan} floor={shownDiagLevel}
+                  proposed={preview.plan} moveTitle={preview.move?.title} previewNote={preview.note} roomIds={preview.roomIds} letter={preview.letter} tested={preview.tested}
+                  onFloor={i => { setDiagLevel(i); setFocus(null); }}
+                  overlay={{ ...overlay, q: null, model: diagSide.model, findings: diagPins, selected: diagSelId, diagnosis: diagHi }}
+                  focus={focus} onFocus={() => { if (diagSelId) focusProblem(diagSelId); }}
+                  onWhole={() => { setFocus(null); setFitKey(k => k + 1); }} onFit={() => setFocus(null)} fitKey={fitKey}
+                  onPick={focusProblem} partner={diagShown === 'other'} days={shownN} title={diagSide.name} />}
                 diagPlan={diagSide.model.plan}
-                onTest={testMove} onDetails={() => goPlace({ place: 'maps', map: null })} onWhatIf={() => goPlace({ place: 'change', change: 'draw' })}
+                onSuggestLayouts={layoutRoom ? () => setSuggestSpace({ kind: 'room', id: layoutRoom.id }) : undefined}
+                onTest={testMove} onDetails={() => goPlace({ place: 'maps', map: null })} onWhatIf={() => goPlace({ place: 'change', change: 'move' })}
                 variant={variantCmp && t2 && diagShown === 'self' ? {
                   name: t2.name, cmp: variantCmp, plan: t2.plan, basePlan: diagData.self.model.plan, pairing: [...t2.pairing.values()],
                   seeds: t2Tier === 'full' ? t2.seeds : t2K > 1 ? t2.set.seeds : [t2.quick_seed], full: t2Tier === 'full', k: t2K, target: t2.set.seeds.length, unstable: variantUnstable,
@@ -922,21 +1031,17 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
               </details>
             )}
             </>}
+            {gridlockCount > 0 && <p className="results-model-limit" role="note">Model limit: {gridlockCount} gridlock escapes in the recorded day. After 30 seconds blocked, the model forces entry into a full cell. Treat stop-time hotspots as diagnostic; their durations are not calibrated real-world waits.</p>}
             {modelNotes.length > 0 && <details className="model-notes" data-testid="model-notes"><summary>Model notes, not about your design ({modelNotes.length})</summary><ul>{modelNotes.map((n) => <li key={n}>{n}</li>)}</ul></details>}
           </div>
         </main>
       )}
       {/* Maps (owner 2026-11-03): the gallery, or the open map under a crumb back to it. */}
       {tab === 'review' && activePlace === 'maps' && (where.map === null && view === 'plan'
-        ? <MapsGallery ready={simulated} gazeReady={!!gazeOut} usedBy={mapsUsedBy} onOpen={(m) => goPlace({ place: 'maps', map: m })}
-          preview={session && plan ? (m) => <>
-            <PlanView session={session} level={oneFloorLevels[0] ?? 0} compositeLevels={oneFloor && oneFloor.indices.length > 1 ? oneFloor.indices : undefined}
-              plan={oneFloor && oneFloor.indices.length > 1 ? floorPlan(plan, oneFloor.members) : undefined} label=""
-              layers={{ ...effLayers, ...MAP_PREVIEW[m] }} highlightRoom={null} vga={vga} version={vga.size} height={132} />
-            {floors.length > 1 && oneFloor && <small className="mapthumb-floor">{oneFloor.name}</small>}
-          </> : undefined} />
+        ? session && plan ? <MapsWorkspace session={session} model={model} navigation={mapNavigation} onNavigation={setMapNavigation} days={set?.seeds.length ?? nSeeds} busy={busy} onRun={go} onDetailedMap={m => goPlace({place:'maps',map:m})} onChange={room => { if(whatIf) whatIf.selectRoom(room); goPlace({place:'change',change:'draw'}); }} /> : <p className="workspace-notice" role="status">Preparing the plan and simulation…</p>
         : <div className="mapcrumb"><button className="ghost" onClick={() => goPlace({ place: 'maps', map: null })} data-testid="all-maps">← all maps</button><h2>{openMapTitle}</h2></div>)}
-      {tab === 'review' && session && plan && activePlace === 'maps' && view === 'plan' && where.map !== null && (
+      {tab === 'review' && session && plan && activePlace === 'maps' && view === 'plan' && where.map === 'day' && <PersonaDay key={session.client.runId} session={session} />}
+      {tab === 'review' && session && plan && activePlace === 'maps' && view === 'plan' && where.map !== null && where.map !== 'day' && (
         <QuietPlan key={where.map} session={session} floor={pickedFloor} title={[sceneOf(ran?.sceneId ?? sceneId).project, sceneOf(ran?.sceneId ?? sceneId).option].filter(Boolean).join(' · ')}
           gaze={gazeOut} gazeProgress={gazeRun?.state.phase === 'running' ? gazeRun.state.progress : null} gazeEstimate={gazeEst} onComputeGaze={computeGaze}
           layer={mapView(where.map).layer ?? 'off'} showLayers={false} openStory={mapView(where.map).story}
@@ -947,7 +1052,7 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
             goPlace({ place: 'change', change: 'draw' });
           }} />
       )}
-      {tab === 'review' && session && plan && !isDiag && view !== 'plan' && (
+      {tab === 'review' && session && plan && !isDiag && !showChangeStudy && view !== 'plan' && (
         <main className={`run${view === 'replay' ? ' replay-studio' : ''}`}>
           <div className="left" ref={leftCol}>
             {/* The map title above names this view (navigation design 2026-11-03); Replay's own heading is retired. */}
@@ -1091,6 +1196,9 @@ export function App({ onHome, onImport, onConnect }: { onHome?: () => void; onIm
           </div>
         </main>
       )}
+      </>}
+      </>}
+      </div></div>
       <Toasts />
     </div>
   );

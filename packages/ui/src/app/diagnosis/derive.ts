@@ -505,13 +505,13 @@ export function diagnose(input: DiagInput): Diagnosis {
       const m2seat = cafe.area / cafe.seats, add = Math.max(0, Math.ceil(cafe.peak.mean) - cafe.seats);
       out.push(base({ id: `cafe-${cafe.room}`, kind: 'cafe', findings: [fCrowd?.id, fHeld?.id].filter((x): x is string => !!x),
         title: over ? `The ${name} is too small for this headcount at its peak` : `The ${name} has seats to spare, yet people still stop in it`,
-        tag: name, short: over ? `the ${name} is too small for ${fx(arrived)} people` : `people stop in the ${name}`,
+        tag: name, short: over ? `the ${name} has fewer seats than its peak ${fx(cafe.peak.mean)} people` : `people stop in the ${name}`,
         where: `${name}, ${placeWords(plan, cafe.level, cafe.point)} · ${cafe.seats} seats in ${fx(cafe.area)} m²`,
         why: over
-          ? `At the peak **${fx(cafe.peak.mean)} people** are in a room with **${cafe.seats} seats**${span ? `, roughly **${span[0]}–${span[1]}**` : ''}. Where it is full, people stop and wait: about **${fx(L / 60)} person-minutes a day** on this floor${known ? `, ${fx(per!)} s for each of the ${fx(arrived)} people who come in` : ''}.`
-          : `Seat count is not the issue (peak ${fx(cafe.peak.mean)} people for ${cafe.seats} seats). People are still held inside the room: **${fx(L / 60)} person-minutes a day**${known ? `, ${fx(per!)} s per person` : ''} — a layout issue around the counter and entry, not a size one.`,
+          ? `At the peak **${fx(cafe.peak.mean)} people** are in a room with **${cafe.seats} seats**${span ? `, roughly **${span[0]}–${span[1]}**` : ''}. Where it is full, people stop and wait: about **${fx(L / 60)} person-minutes a day** on this floor${known ? `, ${fx(per!)} s per distinct person arriving in the whole modelled building (${fx(arrived)} arrivals, not café entrants)` : ''}.`
+          : `Seat count is not the issue (peak ${fx(cafe.peak.mean)} people for ${cafe.seats} seats). People are still held inside the room: **${fx(L / 60)} person-minutes a day**${known ? `, ${fx(per!)} s per distinct person arriving in the whole modelled building (${fx(arrived)} arrivals, not café entrants)` : ''} — a layout issue around the counter and entry, not a size one.`,
         people, perPerson_s: per, score: per !== null ? per * people : null, code: false,
-        rankBasis: per !== null ? 'held-in-a-crowd time in the room ÷ people who arrived' : 'people without a seat at the peak; time lost not quantified',
+        rankBasis: per !== null ? 'held-in-a-crowd time in the room ÷ distinct arrivals to the whole modelled building (not room entrants)' : 'people without a seat at the peak; time lost not quantified',
         bench: [...(oc ? [`${other!.name}: ${fx(oc.peak.mean)} people for ${oc.seats} seats (${pctOf(oc.ratio)})`] : []), `This plan: ${pctOf(cafe.ratio)} of seats`, 'Aim: peak ≤ seats'],
         moves: over
           ? [(() => { const w = W('cafe-grow', { name, n: Math.ceil(cafe.peak.mean), add, m2: fx(add * m2seat), m2seat: fx(m2seat, 1) }); return planEdit(w.title, w.effect, 'grow-room', { room: cafe.room, N: Math.ceil(cafe.peak.mean) }); })(),
@@ -529,6 +529,8 @@ export function diagnose(input: DiagInput): Diagnosis {
     if (!z || !z.room) continue;
     const room = roomById(plan, z.room)!, name = displayName(room), per = z.perPerson.mean, worst = m.held?.[0]?.room === z.room;
     const work = ['open-plan', 'cellular', 'workspace'].includes(room.tag);
+    const hasDesks = plan.targets.some(target => target.room === room.id && target.type === 'desk');
+    const hasSeatedPlaces = plan.targets.some(target => target.room === room.id && (target.type === 'desk' || target.type === 'seat'));
     const next = (m.held ?? []).find((h) => h.room && h.room !== z.room && !['wc', 'reception'].includes(roomById(plan, h.room)?.tag ?? ''));
     const oz = om ? (om.held ?? []).find((h) => h.room === z.room) : undefined;
     const wScreen = W('held-screen'), wWalk = W('held-walkway'), seg = longAxisSegment(room.polygon, moveParam(wScreen.rec, 'length'));
@@ -536,13 +538,13 @@ export function diagnose(input: DiagInput): Diagnosis {
       title: work ? `The ${name} works as a through-route, and people get held up in it` : `People get held up in the ${name}`,
       tag: name, short: `people get held up in the ${name}`,
       where: `${name}${openOnto(plan, room.id) ? ` · ${openOnto(plan, room.id)} rooms and corridors open straight onto it` : ''}`,
-      why: `${work ? 'People going to the rooms beyond walk through the desks. ' : ''}Where it is full they stop: **${fx(z.stat.mean / 60)} person-minutes a day**, about **${fx(per)} s** for each person who comes in${worst ? ' — the most of any room on this floor' : ''}.`,
-      ...(Number.isFinite(arrived) && arrived > 0 && Number.isFinite(per) ? { people: arrived, perPerson_s: per, score: per * arrived } : { people: 0, perPerson_s: null, score: null }), code: false, rankBasis: 'held-in-a-crowd time in the room ÷ people who arrived',
+      why: `${work && hasDesks ? 'People going to the rooms beyond walk through the desks. ' : ''}Where it is full they stop: **${fx(z.stat.mean / 60)} person-minutes a day**, about **${fx(per)} s per distinct person arriving in the whole modelled building** (not per room entrant)${worst ? ' — the most of any room on this floor' : ''}.`,
+      ...(Number.isFinite(arrived) && arrived > 0 && Number.isFinite(per) ? { people: arrived, perPerson_s: per, score: per * arrived } : { people: 0, perPerson_s: null, score: null }), code: false, rankBasis: 'held-in-a-crowd time in the room ÷ distinct arrivals to the whole modelled building (not room entrants)',
       bench: [...(om ? [oz ? `${other!.name}, same room: ${fx(oz.perPerson.mean, 1)} s per person` : `${other!.name}: no hold-up in this room`] : []), ...(next ? [`Next room here: ${next.name}, ${fx(next.perPerson.mean)} s per person`] : [])],
       moves: [
-        { title: wScreen.title, effect: wScreen.effect,
-          action: { kind: 'element', preset: 'screen', level: room.level, segment: seg, note: `A 1.5 m screen is placed along the middle of the ${name}: drag it to where the walkway meets the desks.` } },
-        planEdit(wWalk.title, wWalk.effect, 'clear-walkway', { room: room.id, width: moveParam(wWalk.rec, 'width'), route: walkwayRoute(m, room.id) }),
+        ...(hasSeatedPlaces ? [{ title: wScreen.title, effect: wScreen.effect,
+          action: { kind: 'element', preset: 'screen', level: room.level, segment: seg, note: `A 1.5 m screen is placed along the middle of the ${name}: drag it to where the walkway meets the seated places.` } } satisfies Move] : []),
+        planEdit(wWalk.title, 'Proposed route clearance. No crowding benefit has been estimated; any change must be measured in a matched comparison.', 'clear-walkway', { room: room.id, width: moveParam(wWalk.rec, 'width'), route: walkwayRoute(m, room.id) }),
         np('held-corridor'),
       ],
       confidence: findingConfidence(f, m), level: room.level, pin: centroid(room.polygon), rooms: [{ id: room.id, role: 'selected' }], desks: [],

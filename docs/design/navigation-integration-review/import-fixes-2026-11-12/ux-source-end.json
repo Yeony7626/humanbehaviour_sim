@@ -1,0 +1,8 @@
+{
+  "changed": [],
+  "fixtureHashes": {
+    "fixtures/whole-building/native-3d.json": "da6690132287bfee1283b411de71963792496c1a56e4789697bddd66bc397d4a",
+    "fixtures/whole-building/native-3d-v7.json": "7f82e0f23005811610597179c4cfafa9bc5212cfa186bf2b02aae9a41e387035"
+  },
+  "files": {}
+}

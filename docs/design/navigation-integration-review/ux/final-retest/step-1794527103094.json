@@ -1,0 +1,166 @@
+{
+  "code": "globalThis.waitGlSeek=async()=>glPage.waitForFunction(()=>document.querySelector('input[type=range]')?.getAttribute('aria-busy')==='false',{},{timeout:90000});globalThis.glState=async()=>glPage.evaluate(()=>({time:window.__session.replay.time(),phase:window.__session.state.phase,error:window.__session.state.error,fallback:document.body.innerText.includes('unavailable on this device'),clock:document.querySelector('input[type=range]')?.getAttribute('aria-valuetext'),eyeContextLost:document.querySelector('.persona-eye canvas')?.getContext('webgl2')?.isContextLost()}));await glPage.getByRole('button').filter({hasText:'Person 1 · Planned'}).click();await waitGlSeek();globalThis.levelChecks=[];for(const [width,height,motion] of [[1440,1000,'no-preference'],[1440,1000,'reduce'],[390,844,'no-preference'],[390,844,'reduce']]){await glPage.setViewportSize({width,height});await glPage.emulateMedia({reducedMotion:motion});for(const moment of ['09:18','09:20','09:18','09:20']){await glPage.getByRole('button',{name:new RegExp('^'+moment)}).click();await waitGlSeek();levelChecks.push({width,motion,moment,...await glState()});}await glPage.evaluate(()=>scrollTo(0,0));await glPage.waitForTimeout(250);await glPage.screenshot({path:path.join(evidenceDir,'eye-'+width+'-'+motion+'.png'),fullPage:true});}await fs.writeFile(path.join(evidenceDir,'eye-floor-matrix.json'),JSON.stringify({cases:levelChecks,messages:glMessages},null,2));return levelChecks;",
+  "id": 1794527103094,
+  "result": [
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:18",
+      "time": 8320,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:18",
+      "eyeContextLost": false
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "moment": "09:20",
+      "time": 8406.5,
+      "phase": "done",
+      "fallback": false,
+      "clock": "09:20",
+      "eyeContextLost": false
+    }
+  ]
+}

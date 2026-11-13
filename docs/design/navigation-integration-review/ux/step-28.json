@@ -1,0 +1,20 @@
+{
+  "code": "await page.getByRole('button',{name:/04 Try a change/}).click(); return {text:await page.locator('body').innerText(),state:await page.evaluate(()=>({s:window.__session?.state,set:window.__set?.state}))};",
+  "id": 28,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\nSimulating your plan…\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nARCH540 Seagram floors 2–4 / office day\nSimulating your plan\nSuggested adjustments\nPreview a validated design move, then test the original against the option.\nCompare with option B\nB · open-plan benching: same day and people, every finding side by side.\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\nTry a change\n\nSuggested adjustments appear when the plan analysis is ready. You can review the maps or start a manual edit.\n\nView maps & replay\nOpen manual editor",
+    "state": {
+      "s": {
+        "phase": "running",
+        "message": "simulating 07:39",
+        "t_s": 2399.5
+      },
+      "set": {
+        "phase": "running",
+        "message": "1 seed, headless",
+        "progress": 0.05555324074074074,
+        "finished": 0
+      }
+    }
+  }
+}

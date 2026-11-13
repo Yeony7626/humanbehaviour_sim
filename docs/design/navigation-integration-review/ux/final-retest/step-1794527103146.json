@@ -1,0 +1,66 @@
+{
+  "code": "globalThis.markerChecks=[];for(const cell of [{name:'desktop-normal',w:1440,h:1000,m:'no-preference'},{name:'mobile-reduced',w:390,h:844,m:'reduce'}]){await page.setViewportSize({width:cell.w,height:cell.h});await page.emulateMedia({reducedMotion:cell.m});const marker=page.locator('svg g[aria-label=\"Dropped: Planter\"]');await marker.scrollIntoViewIfNeeded();await page.screenshot({path:evidenceDir+'/planter-'+cell.name+'.png'});markerChecks.push({cell,markers:await page.locator('svg g[aria-label^=\"Dropped:\"]').evaluateAll(es=>es.map(e=>({label:e.getAttribute('aria-label'),reason:e.querySelector('title').textContent,cx:e.querySelector('circle').getAttribute('cx'),cy:e.querySelector('circle').getAttribute('cy'),stroke:getComputedStyle(e.querySelector('circle')).stroke,textFill:getComputedStyle(e.querySelector('text')).fill}))),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});}const levels=[];for(const room of ['l2-unit201','l3-office']){const found=await page.getByLabel('Selected room',{exact:true}).locator('option').evaluateAll((es,value)=>es.some(e=>e.value===value),room);if(found){await page.getByLabel('Selected room',{exact:true}).selectOption(room);levels.push({room,markers:await page.locator('svg g[aria-label^=\"Dropped:\"]').count()});}}return{markerChecks,levels,roomOptions:await page.getByLabel('Selected room',{exact:true}).locator('option').evaluateAll(es=>es.filter(e=>/201|Cafe/.test(e.textContent)).map(e=>({value:e.value,text:e.textContent})))};",
+  "id": 1794527103146,
+  "result": {
+    "markerChecks": [
+      {
+        "cell": {
+          "name": "desktop-normal",
+          "w": 1440,
+          "h": 1000,
+          "m": "no-preference"
+        },
+        "markers": [
+          {
+            "label": "Dropped: Planter",
+            "reason": "Planter · Dropped · zM 7.5 m rests on no room floor",
+            "cx": "8",
+            "cy": "-22",
+            "stroke": "rgb(164, 49, 38)",
+            "textFill": "rgb(164, 49, 38)"
+          }
+        ],
+        "overflow": false
+      },
+      {
+        "cell": {
+          "name": "mobile-reduced",
+          "w": 390,
+          "h": 844,
+          "m": "reduce"
+        },
+        "markers": [
+          {
+            "label": "Dropped: Planter",
+            "reason": "Planter · Dropped · zM 7.5 m rests on no room floor",
+            "cx": "8",
+            "cy": "-22",
+            "stroke": "rgb(164, 49, 38)",
+            "textFill": "rgb(164, 49, 38)"
+          }
+        ],
+        "overflow": false
+      }
+    ],
+    "levels": [
+      {
+        "room": "l3-office",
+        "markers": 1
+      }
+    ],
+    "roomOptions": [
+      {
+        "value": "g-cafe@lv-g2",
+        "text": "1. 101 · Cafe"
+      },
+      {
+        "value": "g-cafe",
+        "text": "6. 101 · Cafe"
+      },
+      {
+        "value": "l2-u201",
+        "text": "17. 201 · Unit 201"
+      }
+    ]
+  }
+}

@@ -1,0 +1,166 @@
+[
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "Hash": "5C0B26ADF6E648543B712E368BDD4861E8207ADDEF05890ACC6A5E2C82212EAF"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detailGeometry.ts",
+    "Hash": "EF06AE35C02E6ACE8FC39C3D537F385DADDCAF51C33B3B049EE8896D2757D9C3"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\DetailWorkspace.tsx",
+    "Hash": "355365D708AFC2AF6F085F4402C7B080278DF6D7AA4F66F631A70CF4471722CD"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\evidenceContext.ts",
+    "Hash": "2A4B70858E1E98703D7F5DE56F4AE92C8E8A099B89B618F1A48A25237DA638DA"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\geometryReceipt.ts",
+    "Hash": "8FA2FBD2298E2DBA220A6C7B971EB00CD391B609A528F93F2F3970A6E014FEC1"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\mapEvidence.ts",
+    "Hash": "72774E01C31429A90DA02DCE5181A8B22193571A5120C74059DB9A9CBFDAD491"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "Hash": "BB6261880C075C3E58130ECE02CCD08269B3385A9933174B4FEBDE02A5BD4CB0"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\MapsWorkspace.tsx",
+    "Hash": "7AD5AC65A5FED525C6867B54A6D67D9D6C6013A4E71BEFEE29AEB823E4B46697"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\navigation.css",
+    "Hash": "173D55938A685C5E55A86C1785D1D9EE2C5F099F1B7E934E9844CF341664586D"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "Hash": "D8187B1EB12FDE0237B4CB14E2F2E7B17C8374F1E88A286F2B5C4B093C2B7D51"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\planDetail.ts",
+    "Hash": "2F01862189B55A2C598DF2F1A80B086ADF9F7AAFBA325539FB9FBE2A8AC51AEA"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\PlanIntakeReview.tsx",
+    "Hash": "1FDEFA204D84C7C362616BDF423D818939CB9491495A737BE960ED89D668397D"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "Hash": "D85BD53529008A6BA774FF202DB1FD0AFB42564010E9B516A5D9FC2EF35AD49C"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\reviewEvidence.ts",
+    "Hash": "073891AAA30DC14B9B92A2D03B948AFCAC64466D5AEF55AE2571F0C7FD037957"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\reviewNote.ts",
+    "Hash": "7C6550A553652D69BDA35B660EBC515C9EE21373220C522CF0C35F5085AC4392"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\ReviewSheet.tsx",
+    "Hash": "4C3BF2A73B5DB7C7A89B5376C9548D7F7D83B9AF27DF935B25DDEBD0781428F8"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\scenarioReceipt.ts",
+    "Hash": "A73AB53A30B28F76B5764F75F7C82702F267942FB5EDBFE06081785BA09A9BB4"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\settings.ts",
+    "Hash": "F789DB78A74CDB9854E6648C1D4AD0ADA6A75002936B7BC68FBCB65F7187C1BE"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\SetupWorkspace.tsx",
+    "Hash": "1583D6CF602C99E2951F01FB516AB7A0D600D49A898E7E3C2CDE3B8F31624DC3"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\suggested-changes.css",
+    "Hash": "F4A84D20244F0DDB26B228255E0FCDEAD7AA8310F347E944F7CF27A6619D8FCB"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\SuggestedChanges.tsx",
+    "Hash": "F89339169B5733F5475A8558C0EF0AA973C0543219420616E5F1954E9F5CAACC"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\suggestionOptions.ts",
+    "Hash": "55A61FDE158BA3F56EA2E39671C7F7DBE4E441453EA03546F7C510ACD2EF361A"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "Hash": "6E36BD0D459671194F136549C4AB23B94ECE6AEE8F2BF7A2814E84A921182298"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\compare.ts",
+    "Hash": "600E239EC357F169A740AFE9594440F827F79EB23463DD1CDA5F103F86D203CA"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\comparison-control.css",
+    "Hash": "08EC477845526E1C7DB466B4F7131DFB9EAA5BECF5D95ED8F126A962C1627916"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\ComparisonControl.tsx",
+    "Hash": "843ED5CE2E44FF86A011E69F68C9191C63556E9F0B010614AFF99E91F6070D82"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\derive.ts",
+    "Hash": "C001BBCC58BA674C839AE633A8435DD4A7B11A231505C9CDC5C76619C2341297"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\DESIGN.md",
+    "Hash": "72D585EED4B19379567054F6962E7F43B8CDF4C9434F61F508EDE4320A5046BF"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\diagnosis.css",
+    "Hash": "596743E38B562535C07C4BBEB7B16FD325C6D313E4C247D5BD0EBA733F2E23A4"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\DiagnosisPage.tsx",
+    "Hash": "5624380CE6A684B2B04709AC58883E02787F91077CDD778F3DEB22E9AA45C3BC"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\movePreview.ts",
+    "Hash": "8BF3D49706FA5CB6E57D4B38A2BF78716C1D59654A8B3B5CC2B5C13638C3B944"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\population.ts",
+    "Hash": "8C2FF1AD05778DAEF8A4439AE935CFB627C4868D9DC20550C2852582950AA764"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\residential.ts",
+    "Hash": "DB0D03A771A24D97EEBD8846D11AA4CA9A9132555E82644B8643B0D9BDB38680"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\results-study.css",
+    "Hash": "10492FFA045A6EB2A65F7DA63D8E84E7C5AAE9150FDBE7EFA7E55E76AAFCFC33"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\ResultsDrawing.tsx",
+    "Hash": "69DF7A03DD0AC3D7ED2BA81CC69C93504510210E8F646ECA92B39E61C5E890CA"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\studyBearings.ts",
+    "Hash": "1F04832F4C6C5F5272115EDEE16AE00ABEEAD318CCEF06F9AEA28A385BA259EB"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\StudyCanvas.tsx",
+    "Hash": "B42F60D02FBF174F620435EA77EB503B1F22FBA1D33549106710D4E1C0989D82"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\studyComparison.ts",
+    "Hash": "1D4F60F6F66803D5DD6B248F8B44841FFF3A349B384F26A87C4DE67EC2C451D0"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\studyRetention.ts",
+    "Hash": "F6C7F9300423838B8CE42FD0801E9C55334D44D2B5189EC0443D354E8D1C9B47"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\variantCards.ts",
+    "Hash": "0047199AF6644606B0465E93E845F9F2FDA49B5E3F9BC2679EB10DA63730618A"
+  },
+  {
+    "Path": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\VariantPlan.tsx",
+    "Hash": "10619B66560619639F90765758E992AD64FBB4D19C7CF420DE179CF760F57809"
+  }
+]

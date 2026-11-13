@@ -1,0 +1,285 @@
+{
+  "code": "const source=fixture3.meta.draft_3d.native_source; const drops=source.readingReport.rows.filter(r=>r.status==='dropped'); const positions={furnishingLocations:source.furnishingLocations,serviceFixtures:source.serviceFixtures}; await fs.writeFile(evidenceDir+'/source-coordinate-audit.json',JSON.stringify({drops,positions},null,2)); mockVersion=7; await page.getByRole('button',{name:'Disconnect',exact:true}).click(); await page.getByPlaceholder('Paste the link from your connector').fill('http://127.0.0.1:5175/#revit='+encodeURIComponent(JSON.stringify({endpoint:'http://127.0.0.1:19117',token:'synthetic_fixture_token_12345678901234567890'}))); await page.getByRole('button',{name:'Connect model',exact:true}).click();await page.getByRole('button',{name:'Sync floor',exact:true}).click(); const report=page.getByRole('region',{name:'Capture report',exact:true}); await report.waitFor();await page.screenshot({path:evidenceDir+'/import-v7-mobile-reduced.png'});return{header:await report.innerText(),tabs:await page.getByRole('tab').allTextContents(),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),drops:source.readingReport.rows.filter(r=>r.status==='dropped'),positions};",
+  "id": 1794527103129,
+  "result": {
+    "header": "Read by levels: capture version 7: no room heights or floors above grade; re-capture with the current add-in\n\nWhat was read",
+    "tabs": [
+      "Rooms",
+      "Doors",
+      "Arrival"
+    ],
+    "overflow": false,
+    "drops": [],
+    "positions": {
+      "furnishingLocations": [
+        {
+          "id": "chair-a1",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            12,
+            1.5
+          ],
+          "zM": 0.6,
+          "facing": [
+            0,
+            1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-a2",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            15,
+            1.5
+          ],
+          "zM": 0.6,
+          "facing": [
+            0,
+            1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-a3",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            18,
+            1.5
+          ],
+          "zM": 0.6,
+          "facing": [
+            0,
+            1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-b1",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            12,
+            4.5
+          ],
+          "zM": 0.6,
+          "facing": [
+            0,
+            -1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-b2",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            15,
+            4.5
+          ],
+          "zM": 0.6,
+          "facing": [
+            0,
+            -1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-b3",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            18,
+            4.5
+          ],
+          "zM": 0.6,
+          "facing": [
+            0,
+            -1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "table-1",
+          "name": "Table-with chairs",
+          "family": "Table-with chairs",
+          "category": "OST_Furniture",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            16.9,
+            3
+          ],
+          "zM": 0.6,
+          "facing": [
+            1,
+            0
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-m1",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-l2",
+          "phaseId": "ph",
+          "point": [
+            4,
+            10
+          ],
+          "zM": 2,
+          "facing": [
+            0,
+            1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-m2",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-l2",
+          "phaseId": "ph",
+          "point": [
+            7,
+            10
+          ],
+          "zM": 2,
+          "facing": [
+            0,
+            1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-m3",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-l2",
+          "phaseId": "ph",
+          "point": [
+            4,
+            12.5
+          ],
+          "zM": 2,
+          "facing": [
+            0,
+            -1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "chair-m4",
+          "name": "Chair-Breuer",
+          "family": "Chair-Breuer",
+          "category": "OST_Furniture",
+          "levelId": "lv-l2",
+          "phaseId": "ph",
+          "point": [
+            7,
+            12.5
+          ],
+          "zM": 2,
+          "facing": [
+            0,
+            -1
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "counter-1",
+          "name": "Coffee Counter",
+          "family": "Counter",
+          "category": "OST_Casework",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            9,
+            3.5
+          ],
+          "zM": 0,
+          "facing": [
+            -1,
+            0
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "counter-2",
+          "name": "Coffee Counter",
+          "family": "Counter",
+          "category": "OST_Casework",
+          "levelId": "lv-g",
+          "phaseId": "ph",
+          "point": [
+            9,
+            5.5
+          ],
+          "zM": 0,
+          "facing": [
+            -1,
+            0
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        },
+        {
+          "id": "planter-1",
+          "name": "Planter",
+          "family": "Planter-Box",
+          "category": "OST_Furniture",
+          "levelId": "lv-l3",
+          "phaseId": "ph",
+          "point": [
+            8,
+            22
+          ],
+          "zM": 7.5,
+          "facing": [
+            1,
+            0
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        }
+      ],
+      "serviceFixtures": []
+    }
+  }
+}

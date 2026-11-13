@@ -1,0 +1,42 @@
+{
+  "code": "globalThis.personaFollowup=[];for(const [width,height,motion] of [[1440,1000,'no-preference'],[1440,1000,'reduce'],[390,844,'no-preference'],[390,844,'reduce']]){await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:motion});if(!await page.locator('input[type=search]').count()){await keyTo('Search all 5');await page.waitForTimeout(200);}await keyTo('Person number or space',false);await page.keyboard.type('Person 1');await page.waitForTimeout(100);const filterOne=(await page.locator('body').innerText()).includes('1 recorded person matches.');await page.keyboard.press('Control+A');await page.keyboard.press('Backspace');await keyTo('Person 1 · Planned');await keyTo(\"Person's day time\",false);await page.keyboard.press('End');await page.waitForTimeout(450);const end=await page.getByRole('slider').getAttribute('aria-valuetext');await page.keyboard.press('Home');await page.waitForTimeout(450);const home=await page.getByRole('slider').getAttribute('aria-valuetext');await page.keyboard.press('ArrowRight');await page.waitForTimeout(450);const right=await page.getByRole('slider').getAttribute('aria-valuetext');await keyTo('Choose another person');await page.waitForTimeout(200);personaFollowup.push({width,motion,filterOne,end,home,right,returnFocus:await page.evaluate(()=>document.activeElement.tagName)});}await fs.writeFile(path.join(evidenceDir,'persona-matrix-followup.json'),JSON.stringify(personaFollowup,null,2));return personaFollowup;",
+  "id": 3017,
+  "result": [
+    {
+      "width": 1440,
+      "motion": "no-preference",
+      "filterOne": true,
+      "end": "17:52",
+      "home": "17:52",
+      "right": "17:52",
+      "returnFocus": "BUTTON"
+    },
+    {
+      "width": 1440,
+      "motion": "reduce",
+      "filterOne": true,
+      "end": "17:52",
+      "home": "17:52",
+      "right": "17:52",
+      "returnFocus": "BUTTON"
+    },
+    {
+      "width": 390,
+      "motion": "no-preference",
+      "filterOne": true,
+      "end": "17:52",
+      "home": "17:52",
+      "right": "17:52",
+      "returnFocus": "BUTTON"
+    },
+    {
+      "width": 390,
+      "motion": "reduce",
+      "filterOne": true,
+      "end": "17:52",
+      "home": "17:52",
+      "right": "17:52",
+      "returnFocus": "BUTTON"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "code": "await glPage.getByRole('button',{name:'← Choose another person'}).click();await glPage.getByText('Search all 100 recorded people',{exact:true}).click();await glPage.getByRole('searchbox',{name:'Person number or space'}).fill('Person 90');await glPage.getByRole('button',{name:/^Person 90/}).click();await waitGlSeek();await glPage.locator('.persona-eye canvas').waitFor({state:'visible'});await keyGl(\"Person's day time\",false);await glPage.keyboard.press('Home');await waitGlSeek();for(let i=0;i<10;i++){await glPage.keyboard.press('ArrowRight');await waitGlSeek();}await glPage.evaluate(()=>scrollTo(0,0));await glPage.waitForTimeout(300);await glPage.screenshot({path:path.join(evidenceDir,'crowd-characters-eye.png'),fullPage:true});return {state:await glState(),person:(await glPage.locator('body').innerText()).match(/Person \\d+[^\\n]*/),canvases:await glPage.locator('.persona-eye canvas').count()};",
+  "id": 1794527103101,
+  "result": {
+    "state": {
+      "time": 35,
+      "phase": "done",
+      "fallback": false,
+      "clock": "07:00",
+      "eyeContextLost": false
+    },
+    "person": [
+      "Person 90"
+    ],
+    "canvases": 1
+  }
+}

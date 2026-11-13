@@ -1,0 +1,86 @@
+{
+  "code": "globalThis.importPersona=[]; for(const cell of [{name:'desktop-normal',w:1440,h:1000,m:'no-preference'},{name:'mobile-reduced',w:390,h:844,m:'reduce'},{name:'desktop-reduced',w:1440,h:1000,m:'reduce'},{name:'mobile-normal',w:390,h:844,m:'no-preference'}]){await page.setViewportSize({width:cell.w,height:cell.h});await page.emulateMedia({reducedMotion:cell.m});if(await page.getByRole('button',{name:/Person 4 · Planned/}).count())await page.getByRole('button',{name:/Person 4 · Planned/}).click();else {await page.getByRole('button',{name:/Choose another/}).click();await page.getByRole('button',{name:/Person 4 · Planned/}).click();}await waitPolish();const headingFocus=await page.evaluate(()=>document.activeElement.tagName);await page.keyboard.press('Tab');const playFocus=await page.evaluate(()=>document.activeElement.textContent);await keyPolish(\"Person's day time\",false);await page.keyboard.press('End');await waitPolish();const end=await page.evaluate(()=>window.__session.replay.time());await page.keyboard.press('Home');await waitPolish();const home=await page.evaluate(()=>window.__session.replay.time());await keyPolish('Recording ends.',false);await keyPolish('Back to playback controls');const returned=await page.evaluate(()=>({focus:document.activeElement.textContent,time:window.__session.replay.time(),pos:getComputedStyle(document.querySelector('.persona-controls')).position,overflow:document.documentElement.scrollWidth>innerWidth,order:!!(document.querySelector('.persona-controls').compareDocumentPosition(document.querySelector('.persona-replay-grid'))&Node.DOCUMENT_POSITION_FOLLOWING)}));await page.waitForTimeout(350);const stable=await page.evaluate(()=>window.__session.replay.time());await page.screenshot({path:evidenceDir+'/persona-'+cell.name+'.png'});importPersona.push({cell,headingFocus,playFocus,end,home,returned,stable});}await fs.writeFile(evidenceDir+'/persona-regression.json',JSON.stringify({cells:importPersona,record:await page.evaluate(()=>({run:window.__session.record.run_id,build:window.__session.record.build_hash}))},null,2));return importPersona;",
+  "id": 1794527103137,
+  "result": [
+    {
+      "cell": {
+        "name": "desktop-normal",
+        "w": 1440,
+        "h": 1000,
+        "m": "no-preference"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    },
+    {
+      "cell": {
+        "name": "mobile-reduced",
+        "w": 390,
+        "h": 844,
+        "m": "reduce"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    },
+    {
+      "cell": {
+        "name": "desktop-reduced",
+        "w": 1440,
+        "h": 1000,
+        "m": "reduce"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    },
+    {
+      "cell": {
+        "name": "mobile-normal",
+        "w": 390,
+        "h": 844,
+        "m": "no-preference"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    }
+  ]
+}

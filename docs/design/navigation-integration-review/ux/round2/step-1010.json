@@ -1,0 +1,7 @@
+{
+  "code": "await page.emulateMedia({reducedMotion:'reduce'});await keyTo('Keep a clear 1.5–1.8 m walkway');await keyTo('Test original vs option');flow={phase:'desktop-reduced comparison running'};background=finishChain('desktop-reduced','Keep a clear 1.5–1.8 m walkway').catch(e=>{flow.error=e.stack;flow.phase='failed'});return flow;",
+  "id": 1010,
+  "result": {
+    "phase": "desktop-reduced comparison running"
+  }
+}

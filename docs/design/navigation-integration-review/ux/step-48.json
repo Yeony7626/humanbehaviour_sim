@@ -1,0 +1,8 @@
+{
+  "code": "return {progress:(await page.locator('body').innerText()).match(/Simulation progress[^\\n]+/)?.[0],traceCount:keyTrace.length};",
+  "id": 48,
+  "result": {
+    "progress": "Simulation progress 35% · 0 of 1 days finished",
+    "traceCount": 172
+  }
+}

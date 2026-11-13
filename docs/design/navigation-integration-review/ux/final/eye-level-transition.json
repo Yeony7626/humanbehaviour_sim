@@ -1,0 +1,29 @@
+{
+  "start": {
+    "fallback": true,
+    "time": 8320
+  },
+  "floor1": {
+    "fallback": true,
+    "time": 8406.5
+  },
+  "back": {
+    "fallback": true,
+    "time": 8320
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "THREE.WebGLRenderer: Cannot read properties of null (reading 'precision')"
+    },
+    {
+      "type": "error",
+      "text": "THREE.WebGLRenderer: Cannot read properties of null (reading 'precision')"
+    },
+    {
+      "type": "error",
+      "text": "THREE.WebGLRenderer: Cannot read properties of null (reading 'precision')"
+    }
+  ],
+  "errors": []
+}

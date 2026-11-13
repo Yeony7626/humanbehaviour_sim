@@ -1,0 +1,194 @@
+{
+  "code": "const get=()=>page.evaluate(()=>({base:window.__whatIf.base.obstacles.find(o=>o.id==='L00-planter'),shown:window.__whatIf.shown.obstacles.find(o=>o.id==='L00-planter'),errors:window.__whatIf.ev.errors,run:window.__session.record.run_id}));const before=await get();await page.getByRole('button',{name:'Apply element move',exact:true}).click();await page.waitForTimeout(200);const changed=await get();await page.getByRole('button',{name:'Undo last edit',exact:true}).click();await page.waitForTimeout(100);const undone=await get();await fs.writeFile(path.join(evidenceDir,'high-detail-geometry.json'),JSON.stringify({before,changed,undone},null,2));await page.goto('http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=2&desks=assigned&attendance=0.5&weekday=fri&stepfree=0.5&map=day');await page.waitForFunction(()=>document.body.innerText.includes('Whose day would you like to follow?'),{},{timeout:90000});await page.getByRole('button').filter({hasText:'Person 1 · Planned'}).click();await waitSeek();await keyTo(\"Person's day time\",false);await page.keyboard.press('End');await waitSeek();const end=await page.evaluate(()=>({time:window.__session.replay.time(),range:document.querySelector('input[type=range]')?.outerHTML,phase:window.__session.state.phase,error:window.__session.state.error,body:document.body.innerText.slice(-500),record:window.__session.record}));await page.keyboard.press('Home');await waitSeek();const home=await page.evaluate(()=>({time:window.__session.replay.time(),range:document.querySelector('input[type=range]')?.outerHTML,phase:window.__session.state.phase,error:window.__session.state.error}));return {geometryChanged:changed.shown.polygon,geometryOriginal:before.shown.polygon,geometryRestored:JSON.stringify(before.shown)===JSON.stringify(undone.shown),end,home};",
+  "id": 3060,
+  "result": {
+    "geometryChanged": [
+      [
+        17.25,
+        7.5
+      ],
+      [
+        18.25,
+        7.5
+      ],
+      [
+        18.25,
+        8.5
+      ],
+      [
+        17.25,
+        8.5
+      ]
+    ],
+    "geometryOriginal": [
+      [
+        17,
+        7.5
+      ],
+      [
+        18,
+        7.5
+      ],
+      [
+        18,
+        8.5
+      ],
+      [
+        17,
+        8.5
+      ]
+    ],
+    "geometryRestored": true,
+    "end": {
+      "time": 39139,
+      "range": "<input aria-label=\"Person's day time\" aria-valuetext=\"17:52\" min=\"8320\" max=\"39139.9\" step=\"1\" aria-disabled=\"false\" aria-busy=\"false\" type=\"range\" value=\"39139\">",
+      "phase": "done",
+      "body": "é, 3 min, seated.\n17:30\nWaits 31 s for lift.\n17:31\nBack at the desk.\n17:32\nWashroom (Washroom), 3 min.\n17:35\nBack at the desk.\n17:51\nWaits 23 s for lift.\n17:52\nLeaves through the recorded exit.\n← Previous moment\nPlay their day\nNext moment →\nSpeed \n1×\n10×\n60×\n300×\nRestart\n09:18\n17:52\n\nThe planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed.\n\n✓ Replay day of office-floor: finished",
+      "record": {
+        "record_version": "1.0",
+        "run_id": "app-office-day-1794526805771",
+        "plan": {
+          "id": "office-floor",
+          "hash": "1f6af25640f153409e301e37afc3a97fb096c2c74f7e0badef6680e4416334d3"
+        },
+        "config": {
+          "hash": "af688c1e2441a3581c0c9bd124620fe2264b0b6713a5a4e07fa5867d42e05c96"
+        },
+        "seed": 1,
+        "build_hash": "9e70ce2+dirty-0b4b8ea0d14b",
+        "engine": "Chrome/157.0.0.0",
+        "duration_s": 43200,
+        "steps": 432001,
+        "headless": false,
+        "event_manager": "v1",
+        "levels_in_run": [
+          "L00",
+          "L01"
+        ],
+        "population": {
+          "generated": 5,
+          "arrived": 5,
+          "departed": 5
+        },
+        "summary": {
+          "metrics": {
+            "queue_wait_mean_s": 12.544444444444354,
+            "queue_wait_p95_s": 29.899999999999636,
+            "lift_awt_s": 13.746341463414588,
+            "utilisation_average": 0.2585637626262627,
+            "utilisation_peak_hour": 0.4468535353535354,
+            "copresence_share": 0,
+            "copresence_per_100m2": 0,
+            "chance_encounters_per_person_hour": 0
+          },
+          "per_space": {
+            "L00-lobby": {
+              "time_of_use_s": 82.4,
+              "mean_occupancy": 0.002187494936354314,
+              "peak_occupancy": 3,
+              "copresence_mean": 0
+            },
+            "L00-corr": {
+              "time_of_use_s": 507.90000000000003,
+              "mean_occupancy": 0.012157379265325775,
+              "peak_occupancy": 3,
+              "copresence_mean": 0
+            },
+            "L00-cafe": {
+              "time_of_use_s": 6307.200000000001,
+              "mean_occupancy": 0.18865465589200026,
+              "peak_occupancy": 3,
+              "copresence_mean": 0
+            },
+            "L00-reception": {
+              "time_of_use_s": 0,
+              "mean_occupancy": 0,
+              "peak_occupancy": 0,
+              "copresence_mean": 0
+            },
+            "L00-wc": {
+              "time_of_use_s": 0,
+              "mean_occupancy": 0,
+              "peak_occupancy": 0,
+              "copresence_mean": 0
+            },
+            "L00-elev": {
+              "time_of_use_s": 613.4,
+              "mean_occupancy": 0.01427774472744276,
+              "peak_occupancy": 2,
+              "copresence_mean": 0
+            },
+            "L00-stair": {
+              "time_of_use_s": 84.10000000000001,
+              "mean_occupancy": 0.0019467547528825165,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-work": {
+              "time_of_use_s": 33531.700000000004,
+              "mean_occupancy": 2.3420779118566855,
+              "peak_occupancy": 4,
+              "copresence_mean": 0
+            },
+            "L01-corr": {
+              "time_of_use_s": 1264.9,
+              "mean_occupancy": 0.03018974493114599,
+              "peak_occupancy": 4,
+              "copresence_mean": 0
+            },
+            "L01-meet": {
+              "time_of_use_s": 3618.6000000000004,
+              "mean_occupancy": 0.33462885502579853,
+              "peak_occupancy": 4,
+              "copresence_mean": 0
+            },
+            "L01-office": {
+              "time_of_use_s": 22262.600000000002,
+              "mean_occupancy": 0.515336770053773,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-print": {
+              "time_of_use_s": 669.1,
+              "mean_occupancy": 0.016645794801400923,
+              "peak_occupancy": 2,
+              "copresence_mean": 0
+            },
+            "L01-wc": {
+              "time_of_use_s": 2233.5,
+              "mean_occupancy": 0.05170126921002498,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-elev": {
+              "time_of_use_s": 545.9,
+              "mean_occupancy": 0.013759227409195812,
+              "peak_occupancy": 3,
+              "copresence_mean": 0
+            },
+            "L01-stair": {
+              "time_of_use_s": 126.5,
+              "mean_occupancy": 0.002928233962421383,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            }
+          },
+          "per_role": {
+            "occupant": {
+              "travel_time_s_mean": 886.9199999999998,
+              "distance_m_mean": 738.3007790136402
+            }
+          }
+        },
+        "warnings": [],
+        "started_at": "2026-11-12T23:40:06.116Z",
+        "finished_at": "2026-11-12T23:40:14.633Z"
+      }
+    },
+    "home": {
+      "time": 8320,
+      "range": "<input aria-label=\"Person's day time\" aria-valuetext=\"09:18\" min=\"8320\" max=\"39139.9\" step=\"1\" aria-disabled=\"false\" aria-busy=\"false\" type=\"range\" value=\"8320\">",
+      "phase": "done"
+    }
+  }
+}

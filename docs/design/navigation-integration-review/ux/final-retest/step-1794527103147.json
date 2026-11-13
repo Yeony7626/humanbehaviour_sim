@@ -1,0 +1,76 @@
+{
+  "code": "const levels=[];for(const room of ['l2-u201','g-cafe','l3-office']){await page.getByLabel('Selected room',{exact:true}).selectOption(room);levels.push({room,markers:await page.locator('svg g[aria-label^=\"Dropped:\"]').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')))});}const report=page.getByRole('region',{name:'Capture report',exact:true});await report.locator(':scope > details > summary').click();const groups=report.locator(':scope > details > ul > li > details');for(let i=0;i<await groups.count();i++){const g=groups.nth(i);if(!(await g.locator(':scope > summary').innerText()).includes('0 dropped'))await g.locator(':scope > summary').click();}const dropped=await groups.locator(':scope > ul > li').evaluateAll(es=>es.filter(e=>e.textContent.includes('Dropped')).map(e=>e.textContent));const result={markerChecks,levels,dropped,fixture:'unmodified native-3d.json meta.draft_3d',sourcePoint:[8,22],svgConvention:'native Y inverted: cy=-22'};await fs.writeFile(evidenceDir+'/planter-marker-retest.json',JSON.stringify(result,null,2));await page.unroute('http://127.0.0.1:19117/**');await page.goto('about:blank');return result;",
+  "id": 1794527103147,
+  "result": {
+    "markerChecks": [
+      {
+        "cell": {
+          "name": "desktop-normal",
+          "w": 1440,
+          "h": 1000,
+          "m": "no-preference"
+        },
+        "markers": [
+          {
+            "label": "Dropped: Planter",
+            "reason": "Planter · Dropped · zM 7.5 m rests on no room floor",
+            "cx": "8",
+            "cy": "-22",
+            "stroke": "rgb(164, 49, 38)",
+            "textFill": "rgb(164, 49, 38)"
+          }
+        ],
+        "overflow": false
+      },
+      {
+        "cell": {
+          "name": "mobile-reduced",
+          "w": 390,
+          "h": 844,
+          "m": "reduce"
+        },
+        "markers": [
+          {
+            "label": "Dropped: Planter",
+            "reason": "Planter · Dropped · zM 7.5 m rests on no room floor",
+            "cx": "8",
+            "cy": "-22",
+            "stroke": "rgb(164, 49, 38)",
+            "textFill": "rgb(164, 49, 38)"
+          }
+        ],
+        "overflow": false
+      }
+    ],
+    "levels": [
+      {
+        "room": "l2-u201",
+        "markers": []
+      },
+      {
+        "room": "g-cafe",
+        "markers": []
+      },
+      {
+        "room": "l3-office",
+        "markers": [
+          "Dropped: Planter"
+        ]
+      }
+    ],
+    "dropped": [
+      "Unit 202 Stair · L2 · New Construction · Droppedprivate unit stair (WB13)st-u202 · STAIR_NOT_LINKED",
+      "Lobby Stair Landing Support · Floor unknown · Droppednot a component stair (Stairs API unavailable)st-skipped · NOT_CAPTURED",
+      "Unit 202 Stair · L2 · New Construction · Droppedrun of a private unit stairst-u202-r1 · STAIR_NOT_LINKED",
+      "Roof - Turf · Floor unknown · Droppedphase status: not existing or new in any phasefloor-skipped · NOT_CAPTURED",
+      "Planter · L3 · New Construction · DroppedzM 7.5 m rests on no room floorplanter-1 · FURNITURE_UNPLACED",
+      "Sink · L2 · New Construction · Droppedno fixture mapping in a unitfx-sink-201 · FIXTURE_NOT_IMPORTED"
+    ],
+    "fixture": "unmodified native-3d.json meta.draft_3d",
+    "sourcePoint": [
+      8,
+      22
+    ],
+    "svgConvention": "native Y inverted: cy=-22"
+  }
+}

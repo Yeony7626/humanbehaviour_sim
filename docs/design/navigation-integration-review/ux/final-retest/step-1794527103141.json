@@ -1,0 +1,24 @@
+{
+  "code": "const before=await page.evaluate(()=>window.__session.record.run_id);await page.getByRole('button',{name:'2 Check plan',exact:true}).click();await page.getByRole('button',{name:'Review plan detail: Low / Mid / High',exact:true}).click();const stages=[];for(const name of ['Low detail','Mid detail','High detail']){await page.getByRole('button',{name:new RegExp('^'+name)}).click();stages.push({name,url:page.url(),run:await page.evaluate(()=>window.__session.record.run_id)});}await page.screenshot({path:evidenceDir+'/local-detail-mobile.png'});await fs.writeFile(evidenceDir+'/local-navigation.json',JSON.stringify({before,stages,nav:await page.getByRole('navigation',{name:'Workspace',exact:true}).innerText()},null,2));return{before,stages};",
+  "id": 1794527103141,
+  "result": {
+    "before": "app-pinch-1794542756217",
+    "stages": [
+      {
+        "name": "Low detail",
+        "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=low",
+        "run": "app-pinch-1794542756217"
+      },
+      {
+        "name": "Mid detail",
+        "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=mid",
+        "run": "app-pinch-1794542756217"
+      },
+      {
+        "name": "High detail",
+        "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=high",
+        "run": "app-pinch-1794542756217"
+      }
+    ]
+  }
+}

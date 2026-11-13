@@ -1,0 +1,46 @@
+← Choose another person
+A private-office worker
+
+Person 4 · Private Office · Wednesday
+
+Planned office day: arrive 08:33 · 7 h 36 min work · 31 min lunch · begin leaving 16:40. The moments below are recorded outcomes.
+
+Ground · recorded route up to this moment
+Through their eyes · recorded heading · illustrative pixel characters
+08:33 · Now
+Walking in Lobby
+
+Latest recorded moment: Arrives on the floor through the Lobby door.
+
+Their day
+56 m
+walked
+1
+trips
+3 s
+waiting
+0
+chance encounters
+08:33
+Arrives on the floor through the Lobby door.
+08:33
+Sits down at the desk in Private Office.
+09:53
+Printer at Print, 60 s.
+10:00
+Recording ends. Departure not observed.
+← Previous moment
+Play their day
+Next moment →
+Speed 
+1×
+10×
+60×
+300×
+Restart
+08:33
+10:00
+
+Could not open this moment. replay: worker error while pulling frames — E_INTERNAL: Cannot read properties of undefined (reading 'kind')
+
+The planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed.

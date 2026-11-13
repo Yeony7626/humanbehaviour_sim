@@ -1,0 +1,50 @@
+← Choose another person
+A staff member
+
+Person 99 · staff · Wednesday
+
+Planned office day: arrive 08:00 · 7 h 43 min work · 48 min lunch · begin leaving 16:32. The moments below are recorded outcomes.
+
+Floors 2–4 typical · recorded route up to this moment
+
+Opening the eye-level view…
+
+08:00 · Now
+Walking in Elevator Lobby
+
+Latest recorded moment: Arrives on the floor by lift B1.
+
+Their day
+20 m
+walked
+2
+trips
+27 s
+waiting
+0
+chance encounters
+08:00
+Arrives on the floor by lift B1.
+08:00
+Stands in Reception, 3 h 52 min.
+11:52
+Lunch in Reception, 48 min recorded.
+12:40
+Stands in Reception, 3 h 52 min.
+16:32
+Waits 27 s for lift B1.
+16:32
+Last observed on the floor. A final exit is not confirmed by the recorded events.
+← Previous moment
+Play their day
+Next moment →
+Speed 
+1×
+10×
+60×
+300×
+Restart
+08:00
+16:32
+
+The planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed.

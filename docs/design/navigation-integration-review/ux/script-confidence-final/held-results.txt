@@ -1,0 +1,154 @@
+Skip to workspace
+behavior-sim
+.
+Stress test
+1 simulated day requested
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+Stress test / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · source individual route flags.
+1 simulated day
+Layout not drawn · fit-out results have low confidence
+no ± yet · Draft · 1 day · direction only
+
+RESULTS · 100 PEOPLE THROUGH ONE 1 M DOOR (CONGESTION, QUEUES)
+
+People get held up in the hold
+
+Stress test · 200 m² net · scenario 07:00–07:02
+
+Finding
+1 · hold
+2 · run door
+
+Where hold · 2 rooms and corridors open straight onto it · L00
+
+Where it is full they stop: 10 person-minutes a day, about 6 s per distinct person arriving in the whole modelled building (not per room entrant) — the most of any room on this floor.
+
+Combined time for this finding
+9.7
+person-min / day
+Count behind this finding
+100
+people
+Time per counted person / activity
+5.8
+seconds · see basis below
+
+A person-minute adds time across people: 10 people each losing 1 minute means 10 person-minutes. It is not one person’s wait. held-in-a-crowd time in the room ÷ distinct arrivals to the whole modelled building (not room entrants)
+
+assumption-driven
+1 simulated day
+no ± yet · Draft · 1 day · direction only
+
+Assumption-driven: depends on 100 explicitly supplied actor schedules; arrivals 0–9.9 s after the observation starts; 0 supplied planned events; 150 s observation window. Agendas specify destinations and departure rules. The population generator is bypassed: its lunch timing, meeting timetable and hot-desk assignment do not apply. Unspecified agenda dwell can still use programme defaults; physical movement and eligible runtime activity rules still apply. Driven by: • speed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5) • 100 explicitly supplied actor schedules; arrivals 0–9.9 s after the observation starts; 0 supplied planned events; 150 s observation window. Agendas specify destinations and departure rules. The population generator is bypassed: its lunch timing, meeting timetable and hot-desk assignment do not apply. Unspecified agenda dwell can still use programme defaults; physical movement and eligible runtime activity rules still apply — supplied scenario inputs (A), applied run configuration • configured free walking speed 1.34 ± 0 m/s for actors without a supplied speed; 0 of 100 actors have supplied speed overrides — walking-speed model: Weidmann 1993 (S1); applied parameters and supplied actor overrides Sensitivity to different assumptions is not established.
+
+Compare existing with
+B · Keep a clear 1.5–1.8 m walkway through the room
+C · Or add a corridor in front of the rooms that open onto it
+Design move
+Heatmap
+Movement
+Average crowding
+Time spent
+Replay people
+Study area
+Whole floor
+
+Findings: 1 simulated day · Heatmaps and replay: recorded day, seed 1. Selected option: effects remain untested until comparison results arrive.
+
+A
+Existing arrangement
+100 people through one 1 m door (congestion, queues) · L00
+
+Recorded day · seed 1
+
+B
+Keep a clear 1.5–1.8 m walkway through the room
+0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+
+Proposed geometry · not yet simulated · geometry shown; heatmap and replay remain on A
+
+Proposed edits · dashed = removed; solid = added
+0
+≥ 19 passes per 0.25 m cell · whole recorded day
+Heatmap definition
+Play recorded day
+Inspect how people move through the existing arrangement.
+What the runs tell us
+1
+hold · L00
+
+Where it is full they stop: 10 person-minutes a day, about 6 s per distinct person arriving in the whole modelled building (not per room entrant) — the most of any room on this floor.
+
+2
+The effect remains to be tested
+
+Proposed route clearance. No crowding benefit has been estimated; any change must be measured in a matched comparison.
+
+Suggested effect · not yet tested on this plan
+
+1 matched days · same run settings as the existing plan. Your plan stays unchanged.
+
+Test original vs option
+
+Proposed geometry · not yet simulated
+
+DECISION FOR THE REVIEW SHEET
+
+No decision kept yet. Browsing another option does not replace this decision.
+
+Keep original
+Keep tested option
+
+Finish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.
+
+3
+0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+
+Geometry only; the movement benefit is not yet measured.
+
+Adjust in editor
+Run provenance & definitions
+Other design moves 1
+
+hold
+0 desks · – m² per desk · 200 m² net
+
+See it on the map: Where do people walk?
+
+Compare the benefit with the space you give up.
+
+Existing evidence comes from 1 simulated days. Proposed effects are hypotheses until tested; geometry and seating changes are drawn from the plan.
+
+Design move	Time lost in this finding
+person-min/day	Change from existing
+person-min/day	Seating cost
+A · Existing arrangement
+Keep the existing arrangement
+	9.7
+1 simulated day
+	Reference	0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+B · Keep a clear 1.5–1.8 m walkway through the room
+Proposed geometry · not yet simulated
+	Not yet simulated	Not yet measured	0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+C · Or add a corridor in front of the rooms that open onto it
+needs a new plan option (not a what-if)
+	Not yet simulated	Not yet measured	Depends on the drawn option
+
+Keep a clear 1.5–1.8 m walkway through the room. Proposed route clearance. No crowding benefit has been estimated; any change must be measured in a matched comparison. Person-minutes describe this finding; they are not a whole-floor total. Keep the existing arrangement as a valid option until a measured improvement supports a change.
+
+Plan overview 100 people through one 1 m door (congestion, queues): 0 desks · – m² per desk · 200 m² net.
+All metric tables
+Explore a change
+✓ Replay day of 100 people through one 1 m door (congestion, queues): finished

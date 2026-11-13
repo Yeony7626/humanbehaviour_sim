@@ -78,6 +78,18 @@ beforeAll(() => {
   other = synthModel(plan, synthStatic(plan, { meeting: 0.5 }), { ...SPEC, cafePeak: 16 });
 });
 
+it('does not promise a seated-person benefit from a walkway in a room without seated destinations', () => {
+  const room = 'L02-open-e-n';
+  const withoutSeats = { ...B, plan: { ...B.plan, targets: B.plan.targets.filter(target => target.room !== room || !['desk', 'seat'].includes(target.type)) } };
+  const problem = diagnose({ model: withoutSeats, name: 'No seated destinations' }).problems.find(p => p.id === `held-${room}`)!;
+  expect(problem).toBeDefined();
+  expect(problem.moves.some(move => move.action?.kind === 'element')).toBe(false);
+  const walkway = problem.moves.find(move => move.action?.kind === 'plan-edit' && move.action.template === 'clear-walkway')!;
+  expect(walkway).toBeDefined();
+  expect(walkway.effect).not.toMatch(/seated|stops clashing/i);
+  expect(walkway.effect).toContain('must be measured');
+});
+
 describe('ranking rule: people affected × time lost a day, then confidence', () => {
   it('diag.rank_code_first_then_person_minutes_then_confidence_then_id', () => {
     const ps = rankProblems([P('b', 3000, 10, 'assumption'), P('a', 3010, 270, 'geometry'), P('c', 2000, 5), P('egress', null, 3, 'geometry', true), P('z', null, 40), P('y', null, 41, 'assumption'), P('d', 6000, 1, 'assumption')]);

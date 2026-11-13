@@ -26,6 +26,13 @@ function rejected(draft: PdfDraft, message: RegExp) {
 }
 
 describe('PDF annotations to plan.json', () => {
+  it('preserves the reviewed service use on export and uses staff access without office targets',()=>{
+    const draft=ground();draft.rooms[1]={...draft.rooms[1],tag:'other',serviceUse:'electrical'};
+    const result=buildPdfPlan(draft);expect(result.ok).toBe(true);if(!result.ok)return;
+    expect((result.opened.rawPlan as {rooms:{service_use?:string}[]}).rooms[1].service_use).toBe('electrical');
+    expect(result.opened.plan.rooms[1]).toMatchObject({tag:'other',access:'staff',bookable:false});
+    expect(result.opened.plan.targets.filter(t=>t.room==='office'&&t.type==='desk')).toHaveLength(0);
+  });
   it('maps page pixels to metric y-up coordinates and loads a two-room plan without losing the stated geometry', () => {
     const draft = ground(), before = structuredClone(draft), r = buildPdfPlan(draft);
     expect(r.ok).toBe(true);

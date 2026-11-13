@@ -1,0 +1,10 @@
+{
+  "code": "return {flow,progress:(await page.locator('body').innerText()).match(/Simulation progress[^\\n]+/)?.[0]};",
+  "id": 1020,
+  "result": {
+    "flow": {
+      "phase": "mobile-reduced comparison running"
+    },
+    "progress": "Simulation progress 51% · 0 of 1 days finished"
+  }
+}

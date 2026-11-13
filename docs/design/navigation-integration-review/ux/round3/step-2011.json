@@ -1,0 +1,20 @@
+{
+  "code": "return {flow,tail:(await page.locator('body').innerText()).slice(-550),matrix:matrix.map(({label,focus})=>({label,focus}))};",
+  "id": 2011,
+  "result": {
+    "flow": {
+      "phase": "desktop-reduced"
+    },
+    "tail": "d. It survives reload here; clearing browser data removes it. Download the review summary to share or keep a separate copy.\n\nSaved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.\n\nInclude full run provenance\nPrint / save PDF\nDownload review summary\n\nPrint uses the current drawing pair, floor and note. Model limitations stay visible in every export.\n\nOne question, one drawing pair.\n\nKeep the existing arrangement visible. Read any measured benefit alongside its geometry and capacity costs.",
+    "matrix": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ]
+  }
+}

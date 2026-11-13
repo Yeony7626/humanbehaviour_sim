@@ -1,0 +1,20 @@
+{
+  "code": "return {text:await page.locator('body').innerText(),state:await page.evaluate(()=>({s:window.__session?.state,set:window.__set?.state}))};",
+  "id": 37,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\n1 simulated day requested\n01\nPlan & setup\n02\nResults\n03\nMaps & replay\n04\nTry a change\nReview sheet & export\nARCH540 Seagram floors 2–4 / office day\n1 simulated day\nSuggested adjustments\nFrom this finding: Screen the seated people from the walkway with 1.5 m screens\nCompare with option B\nB · open-plan benching: same day and people, every finding side by side.\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\n\nTRY A CHANGE\n\nTry a simpler adjustment.\n\nChoose an option. See exactly what changes. Then compare the result.\n\nBack to results\nFinding\n1 · The Open Plan (east wing north) works as a through-route, and people get held up in it\n2 · The Coffee Bar has seats to spare, yet people still stop in it\n3 · People get held up in the Meeting Room (east wing south, west)\n4 · The Open Plan (west wing, west half) holds more people than places at peak\nFloors 2–4 typical · Open Plan (east wing north)\nChoose an adjustment\n\nPeople going to the rooms beyond walk through the desks. Where it is full they stop: 13 person-minutes a day, about 20 s for each person who comes in — the most of any room on this floor.\n\nKeep the original\nNo changes to the drawn plan.\nScreen the seated people from the walkway with 1.5 m screens\n91 desks retained · other seats retained\nPreview geometry · effect not established\nKeep a clear 1.5–1.8 m walkway through the room\n91 desks retained · other seats retained\nPreview geometry · effect not established\nOpen Plan (east wing north)\nShow whole floor\nOriginal\nNo change yet\n\nSame framing and scale. Rust marks changed geometry; dashed marks show removed geometry.\n\nYour original is the starting point.\n\nPick a validated adjustment to inspect its geometry. Keeping the original remains a valid decision.\n\nRetain original for review\nManual editing\n✓ Replay day of A · private offices (91 desks): finished\n✓ Simulating 1 day of A · private offices (91 desks): finished",
+    "state": {
+      "s": {
+        "phase": "done",
+        "message": "done",
+        "t_s": 43200
+      },
+      "set": {
+        "phase": "done",
+        "message": "1 seed [1]",
+        "progress": 1,
+        "finished": 1
+      }
+    }
+  }
+}

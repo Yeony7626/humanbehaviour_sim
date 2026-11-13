@@ -1,0 +1,79 @@
+← Choose another person
+A private-office worker
+
+Person 0 · PO-NE1 (private office) · Wednesday
+
+Step-free route required · a configured route rule, not a disability identity.
+
+Planned office day: arrive 08:10 · 7 h 51 min work · 39 min lunch · begin leaving 16:40. The moments below are recorded outcomes.
+
+Floors 2–4 typical · recorded route up to this moment
+Through their eyes · recorded heading · illustrative pixel characters
+08:10 · Now
+Walking in Elevator Lobby
+
+Latest recorded moment: Arrives on the floor by lift B1.
+
+Their day
+460 m
+walked
+7
+trips
+3 s
+waiting
+0
+chance encounters
+
+To reach the desk in PO-NE1 (private office), this person walks through Open Plan (east wing north) 16 times a day without stopping.
+
+08:10
+Arrives on the floor by lift B1.
+08:11
+Sits down at the desk in PO-NE1 (private office).
+08:41
+Washroom (Men's WC), 3 min.
+08:44
+Back at the desk.
+09:46
+Coffee Bar, 3 min, seated.
+09:49
+Back at the desk.
+09:59
+Meeting in Meeting Room (east wing north, east corner) with 6 others, 61 min.
+11:00
+Back at the desk.
+11:01
+Washroom (Men's WC), 3 min.
+11:04
+Back at the desk.
+11:33
+Coffee Bar, 3 min, seated.
+11:37
+Back at the desk.
+12:05
+Lunch in PO-NE1 (private office), 39 min recorded.
+12:44
+Back at the desk.
+13:46
+Washroom (Men's WC), 3 min.
+13:49
+Back at the desk.
+14:54
+Coffee Bar, 3 min, seated.
+14:57
+Back at the desk.
+16:40
+Last observed on the floor. A final exit is not confirmed by the recorded events.
+← Previous moment
+Play their day
+Next moment →
+Speed 
+1×
+10×
+60×
+300×
+Restart
+08:10
+16:40
+
+The planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed.

@@ -15,6 +15,7 @@ import { accWindow, drawDwell, drawHeatmap, dwellField, type AccWindow, type Dwe
 import { drawEncounterSpots, drawGroups, drawLivePairs, encountersIn } from '../layers/interaction';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
 import { drawElements } from '../layers/elements';
+import { drawStudyPlan } from '../layers/studyPlan';
 import { drawCountLines } from '../layers/countLines';
 import { drawVga, type VgaResult } from '../layers/syntaxOverlay';
 import { clusterHint, drawAmenity, drawAmenityCallouts, drawCirculation, drawCore, drawEncounters, drawnClusters, drawPins, drawScaleBar, designRects, pinHead, pinRects, resetLabels, walkScaleFor, walkValues, type Hit } from '../layers/design';
@@ -56,6 +57,8 @@ export interface LayerState {
 
 /** Design-question overlay (P6 rework): whole-run evidence of one question over N seeds, plus finding pins. */
 export interface DesignOverlay {
+  /** Drawing-study annotation colour; quantitative layers retain their own ramps. */
+  annotation?: string;
   q: Question | null;
   model: DesignModel | null;
   findings: readonly Finding[];
@@ -90,6 +93,8 @@ export const TEST_LAYERS: LayerState = {
 export interface Legend { field: FieldLayer; scale?: ScaleInfo; los?: Record<string, number>; vga?: { min: number; max: number }; window?: [number, number]; encMax?: number; /** Legend line of a "+N" pin cluster drawn now ('' = none, R3-FIX1c). */ clusterHint?: string; /** Its fan-out key (the legend button fans it out, R5-FIX3). */ clusterKey?: string }
 
 export class PlanRenderer {
+  /** Scoped to the approved drawing-led results workspace. */
+  study = false;
   readonly canvas: HTMLCanvasElement;
   view: View = { scale: 24, ox: 0, oy: 0 };
   layers: LayerState = { ...DEFAULT_LAYERS };
@@ -213,7 +218,7 @@ export class PlanRenderer {
     const ctx = this.canvas.getContext('2d')!;
     const dpr = this.canvas.width / this.width;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!overlay) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, this.width, this.height); }
+    if (!overlay) { ctx.fillStyle = this.study ? '#ffffff' : PLAN.background; ctx.fillRect(0, 0, this.width, this.height); }
     const plan = this.plan ?? this.session?.plan;
     if (!plan) return;
     const lvl = plan.levels[this.level];
@@ -221,7 +226,8 @@ export class PlanRenderer {
     const v = this.view, L = this.layers, s = this.session;
     const frame = s ? s.replay.frame() : new Float32Array(0);
     const t = frame.length ? frame[0] : 0;
-    drawPlan(ctx, v, plan, lvl.id, { ...L, conventions: this.conventions });
+    if (this.study) drawStudyPlan(ctx, v, plan, lvl.id, 'fill', this.design.labelRooms);
+    else drawPlan(ctx, v, plan, lvl.id, { ...L, conventions: this.conventions });
 
     // Field layer (one at a time, they would hide each other).
     this.legend = { field: L.field };
@@ -254,11 +260,12 @@ export class PlanRenderer {
     if (L.field === 'vga') { const r = this.vga.get(lvl.id); if (r) this.legend.vga = drawVga(ctx, v, r); }
 
     if (this.movement.on && this.movement.show.heat) drawPresence(ctx, v, lvl.id, this.movement);
-    if (this.design.diagnosis) drawDiagnosisRooms(ctx, v, plan, lvl.id, this.design.diagnosis);
+    if (this.design.diagnosis && !this.study) drawDiagnosisRooms(ctx, v, plan, lvl.id, this.design.diagnosis, this.design.annotation);
     if (this.conventions) drawElements(ctx, v, plan, lvl.id);
-    drawWalls(ctx, v, plan, lvl.id, { ...L, labels: false, conventions: this.conventions });
+    if (this.study) drawStudyPlan(ctx, v, plan, lvl.id, 'line', this.design.labelRooms);
+    else drawWalls(ctx, v, plan, lvl.id, { ...L, labels: false, conventions: this.conventions });
     drawCountLines(ctx, v, plan, lvl.id, s?.countLines ?? null); // drawn counting lines with p/min (§11.3); none on a legacy plan
-    if (this.design.diagnosis) drawDiagnosisMarks(ctx, v, plan, lvl.id, this.design.diagnosis);
+    if (this.design.diagnosis) drawDiagnosisMarks(ctx, v, plan, lvl.id, this.design.diagnosis, this.design.annotation);
     const hr = this.highlightRoom ? plan.rooms.find((r) => r.id === this.highlightRoom && r.level === lvl.id) : undefined;
     if (hr) {
       ctx.beginPath();
@@ -319,7 +326,7 @@ export class PlanRenderer {
     this.hits = this.movement.on ? [...movementHits] : [];
     this.hits.push(...designHits);
     drawnClusters.length = 0;
-    if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover, this.expanded));
+    if (D.findings.length) this.hits.push(...drawPins(ctx, v, D.findings, lvl.id, D.selected, D.q, this.hover, this.expanded, D.annotation));
     this.legend.clusterHint = clusterHint(drawnClusters); this.legend.clusterKey = drawnClusters[0]?.key;
     // Q3 capacity callouts last, clear of the pin heads (R4-FIX9c: no callout covers a pin) and of the room labels and
     // lift ids (R5-FIX10).

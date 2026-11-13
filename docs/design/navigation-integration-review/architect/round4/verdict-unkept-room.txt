@@ -1,0 +1,42 @@
+Try a simpler adjustment.
+
+Choose an option. See exactly what changes. Then compare the result.
+
+Back to results
+Finding
+1 · People get held up in the hold
+2 · People queue at the run door
+L00 · hold
+Choose an adjustment
+
+Where it is full they stop: 10 person-minutes a day, about 6 s per distinct person arriving in the whole modelled building (not per room entrant) — the most of any room on this floor.
+
+Keep the original
+No changes to the drawn plan.
+
+No ready-to-test geometry is available for this finding. Use the layout generator or draw a specific adjustment.
+
+hold
+Show whole floor
+Original
+No change yet
+
+Same framing and scale. Rust marks changed geometry; dashed marks show removed geometry.
+
+Your original is the starting point.
+
+Pick a validated adjustment to inspect its geometry. Keeping the original remains a valid decision.
+
+Retain original for review
+Tested option retained
+
+Widen the door to about 1.3 m, or add a second opening
+
+Retained area: hold.
+
+Later previews do not replace this decision. Keeping a choice does not replace the source plan.
+
+Saved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.
+
+View review sheet
+Manual editing

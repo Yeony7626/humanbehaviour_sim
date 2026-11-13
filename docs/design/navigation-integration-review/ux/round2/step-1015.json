@@ -1,0 +1,30 @@
+{
+  "code": "finishChain=eval('('+finishChain.toString().replace(\"getByLabel('Design review note',{exact:true})\",\"getByPlaceholder('Record the decision and what still needs checking.')\")+')');await page.screenshot({path:path.join(r2dir,'desktop-reduced-report.png'),fullPage:true});await fs.writeFile(path.join(r2dir,'desktop-reduced-report.txt'),await page.locator('body').innerText());let dl=page.waitForEvent('download');await keyTo('Download review summary');await (await dl).saveAs(path.join(r2dir,'desktop-reduced-summary.txt'));await keyTo('Back to workspace');await keyTo('Keep the original');await keyTo('Retain original for review');await keyTo('Review sheet & export');dl=page.waitForEvent('download');await keyTo('Download review summary');await (await dl).saveAs(path.join(r2dir,'desktop-reduced-original.txt'));await keyTo('Back to workspace');await keyTo('Keep a clear 1.5–1.8 m walkway');await keyTo('Undo preview');await page.waitForTimeout(250);await fs.writeFile(path.join(r2dir,'desktop-reduced-keyboard.json'),JSON.stringify({afterUndo:await page.evaluate(()=>({tag:document.activeElement.tagName,outline:getComputedStyle(document.activeElement).outline})),trace:keyTrace},null,2));flow={phase:'desktop-reduced complete'};await keyTo('Keep a clear 1.5–1.8 m walkway');await keyTo('Keep tested option');await keyTo('Review sheet & export');const before=await page.locator('body').innerText();await fs.writeFile(path.join(r2dir,'before-reload.txt'),before);await page.reload();await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:30000});const after=await page.locator('body').innerText();await fs.writeFile(path.join(r2dir,'after-reload.txt'),after);return {url:page.url(),after:after.slice(0,1800),note:await page.getByPlaceholder('Record the decision and what still needs checking.').inputValue(),config:await page.evaluate(()=>window.__session.config)};",
+  "id": 1015,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=change&scene=arch540-a&detail=mid&seeds=1&weekday=fri&attendance=0.5&desks=assigned&change=move&workspace=report",
+    "after": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\n1 simulated day requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nARCH540 Seagram floors 2–4 / Applied scenario: Friday · 50% attendance · office preset · assigned desks.\n1 simulated day\nShare a decision, with its evidence attached.\n\nA drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.\n\nBack to workspace\nARCH540 Seagram floors 2–4 · A · private offices (91 desks)\n\nExisting arrangement / Keep a clear 1.5–1.8 m walkway through the room · drawing: Floors 2–4 typical\n\nDesign review\nA3 landscape\n1 simulated day · same people\n\nDecision: keep Keep a clear 1.5–1.8 m walkway through the room. Area: Open Plan (east wing north).\n\nApplied scenario and observation window\n\nApplied scenario: Friday · 50% attendance · office preset · assigned desks.\n\nObservation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.\n\nCoverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.\n\nThe observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.\n\nA\nExisting arrangement\n\nFloors 2–4 typical · 91 desk targets across all modelled floors\n\nB\nKeep a clear 1.5–1.8 m walkway through the room\n\nFloors 2–4 typical · 91 desk targets across all modelled floors\n\nSource geometry · Floors 2–4 typical (L02). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.\n\nMeasured consequences of th",
+    "note": "Independent UX: retained scenario and geometry require review.",
+    "config": {
+      "preset": "office",
+      "run": {
+        "seed": 1,
+        "walk_cell_m": 0.25,
+        "snapshot_every_s": 900,
+        "snapshot_offset_s": 450
+      },
+      "occupancy": {
+        "k_meas": {
+          "default": 1,
+          "peak": 1
+        },
+        "desk_policy": "assigned"
+      },
+      "scenario": {
+        "occupancy_fraction": 0.5,
+        "weekday": "fri",
+        "day_type": "weekday"
+      }
+    }
+  }
+}

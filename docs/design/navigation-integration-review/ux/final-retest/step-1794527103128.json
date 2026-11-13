@@ -1,0 +1,46 @@
+{
+  "code": "const report=page.getByRole('region',{name:'Capture report',exact:true}); await report.locator(':scope > details > summary').focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');await page.keyboard.press('Tab'); const tabResult=await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent}));await page.keyboard.press('Enter'); await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await report.locator(':scope > details > ul > li > details').evaluateAll(es=>es.forEach(e=>e.open=false)); await report.locator(':scope > details > ul > li > details').filter({hasText:'7 stairs:'}).locator(':scope > summary').focus();await page.keyboard.press('Enter');await page.screenshot({path:evidenceDir+'/import-3d-mobile-reduced.png'}); const tabs=[];for(const name of ['Doors','Arrival','Rooms']){await page.getByRole('tab',{name,exact:true}).click();tabs.push({name,selected:await page.getByRole('tab',{name,exact:true}).getAttribute('aria-selected')});} return {tabResult,tabs,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),nativeKeys:Object.keys(fixture3.meta.draft_3d.native_source),markers:await page.locator('svg text').evaluateAll(es=>es.filter(e=>getComputedStyle(e).fill==='rgb(164, 49, 38)').map(e=>({text:e.textContent,x:e.getAttribute('x'),y:e.getAttribute('y')})))};",
+  "id": 1794527103128,
+  "result": {
+    "tabResult": {
+      "tag": "SUMMARY",
+      "text": "13 rooms: 13 used, 0 dropped"
+    },
+    "tabs": [
+      {
+        "name": "Doors",
+        "selected": "true"
+      },
+      {
+        "name": "Arrival",
+        "selected": "true"
+      },
+      {
+        "name": "Rooms",
+        "selected": "true"
+      }
+    ],
+    "overflow": false,
+    "nativeKeys": [
+      "application",
+      "documentId",
+      "phaseId",
+      "buildingAssembly",
+      "excludedLevels",
+      "sourceLevelKinds",
+      "levelProvenance",
+      "groundGeometry",
+      "furnishingLocations",
+      "arrivalProvenance",
+      "fixtureProvenance",
+      "doorProvenance",
+      "derivedEnclosures",
+      "serviceFixtures",
+      "furnishingProvenance",
+      "walkingSurfaceAudit",
+      "raisedSurfaceProvenance",
+      "readingReport"
+    ],
+    "markers": []
+  }
+}

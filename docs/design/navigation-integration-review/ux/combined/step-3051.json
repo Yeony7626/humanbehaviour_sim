@@ -1,0 +1,75 @@
+{
+  "code": "await page.getByRole('button',{name:/Plan & setup/}).click();await page.getByRole('button',{name:/3 People & day/}).click();const scope={text:(await page.locator('body').innerText()).slice(-3500),controls:await page.locator('select').evaluateAll(es=>es.map(e=>({disabled:e.disabled,value:e.value,label:e.closest('label')?.textContent})))};await page.getByRole('button',{name:/1 Source/}).click();return {scope,body:(await page.locator('body').innerText()).slice(-4500),buttons:await page.locator('button').allTextContents()};",
+  "id": 3051,
+  "result": {
+    "scope": {
+      "text": "Skip to workspace\nbehavior-sim\n.\nStress test\n2 simulated days requested\n01\nPlan & setup\n02\nResults\n03\nMaps & replay\n04\nTry a change\nReview sheet & export\nStress test / Applied scenario: Thursday · 100% attendance · office preset · assigned desks · source individual route flags.\n2 simulated days\nPlan & setup\n\nCheck what the tool has read, then choose who uses the building and the day to study.\n\nView results\n1\nSource\n2\nCheck plan\n3\nPeople & day\n4\nRun\ncorridor-pinch\nFloor\nL00\n\nRoom boundaries and objects from the loaded plan · geometry, not a heatmap\n\nRoom schedule · 2 spaces on this floor\nSpace\tProgramme\tArea (m²)\tDrawn places\nhold\tlobby\t100.0\t0\nrun\tcorridor\t100.0\t0\nPeople & day\n\nChoose attendance, weekday and simulation coverage. Run applies these inputs to both the recorded day and the multi-day results.\n\nObservation window: 07:00–07:02. This is the period recorded for the building.\n\nThe observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.\n\nApplied route needs: explicitly scripted people retain their supplied route flags; the generated-population share does not replace them.\n\nRoute-setting coverage and model limits\nARCH540 Seagram floors 2–4 · A · private offices (91 desks) · office day\nARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks) · office day\nOffice day 07:00–19:00 · office-floor · one person per desk\nOffice day 07:00–19:00 · café moved to L01 · one person per desk\nOffice morning 07:00–10:00 · office-floor · default occupancy\nUpper floor alone (lift + stair entrances) · office day\nResidential floor · day 07:00–19:00\nStress test · 100 people through one 1 m door (congestion, queues)\nCheck · 3 scripted people, 10 min (route, reception, lift)\nImported · Office floor with elements (what-if base) · office day\nOpen plan…\nExport plan.json\nSimulation coverage\nDraft · 1 day\nStandard · 5 days\nThorough · 10 days\ncustom · 2 days\nsimulated days\nscenario\nas set\nBusy day\nAttendance\n100%\n75%\n50%\n25%\n0%\nWeekday\nMonday\nTuesday\nWednesday\nThursday\nFriday\ndesks\nassigned desks\nhot-desking\nStep-free route share\nUse source settings\n0%\n5%\n10%\n20%\n50%\n100%\n\nThis source supplies individual people and route flags, so this share cannot replace them. Coverage and model limits are listed above.\n\n✓ restored from cache · 100 people through one 1 m door (congestion, queues) · 2 simulated days\nRe-run\nNext: review and run",
+      "controls": [
+        {
+          "disabled": false,
+          "value": "0",
+          "label": "Floor L00"
+        },
+        {
+          "disabled": false,
+          "value": "pinch"
+        },
+        {
+          "disabled": false,
+          "value": "custom",
+          "label": "Simulation coverage Draft · 1 dayStandard · 5 daysThorough · 10 dayscustom · 2 days"
+        },
+        {
+          "disabled": false,
+          "value": "",
+          "label": "scenario as setBusy day"
+        },
+        {
+          "disabled": false,
+          "value": "1",
+          "label": "Attendance 100%75%50%25%0%"
+        },
+        {
+          "disabled": false,
+          "value": "thu",
+          "label": "Weekday MondayTuesdayWednesdayThursdayFriday"
+        },
+        {
+          "disabled": false,
+          "value": "assigned",
+          "label": "desks assigned deskshot-desking"
+        },
+        {
+          "disabled": true,
+          "value": "",
+          "label": "Step-free route share Use source settings0%5%10%20%50%100%"
+        }
+      ]
+    },
+    "body": "behavior-sim\nReturn to your study\n1 · Source\n2 · Check plan\n3 · People & day\n4 · Run\n\nPLAN & SETUP\n\nStart with your plan.\n\nChoose where your plan comes from. Review its spaces and connections, then choose the day you want to study.\n\nPDF drawing\nReview a page, its scale, rooms and doors.\n↗\nRhino / Revit model\nConnect your model and review its interpretation.\n↗\nPrepared plan JSON\nOpen geometry already prepared for simulation.\nOpen plan…\n\nEvery source goes through plan review before it replaces your current study.\n\nUse the example plan instead\n→",
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "View results",
+      "1 Source",
+      "2 Check plan",
+      "3 People & day",
+      "4 Run",
+      "Open plan…",
+      "Export plan.json",
+      "Re-run",
+      "Next: review and run",
+      "Return to your study",
+      "PDF drawingReview a page, its scale, rooms and doors.↗",
+      "Rhino / Revit modelConnect your model and review its interpretation.↗",
+      "Open plan…",
+      "Use the example plan instead →"
+    ]
+  }
+}

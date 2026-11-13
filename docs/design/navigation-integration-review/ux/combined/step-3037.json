@@ -1,0 +1,8 @@
+{
+  "code": "globalThis.evidenceDir=path.join(dir,'final');await page.goto('http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=2&desks=assigned&attendance=0.5&weekday=fri&stepfree=0.5&map=day');await page.waitForTimeout(300);return {body:(await page.locator('body').innerText()).slice(-1000),build:await page.evaluate(()=>window.__BUILD_HASH__)};",
+  "id": 3037,
+  "result": {
+    "body": "Opening your studio…",
+    "build": "9e70ce2+dirty-147ac6745295"
+  }
+}

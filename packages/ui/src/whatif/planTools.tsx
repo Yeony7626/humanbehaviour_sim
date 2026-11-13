@@ -317,18 +317,26 @@ function TemplateParams({ ctl }: { ctl: WhatIfCtl }) {
 /** Summary metrics shown as a paired difference (the rest are in the diagnosis and the exports). */
 const PAIRED_KEYS: [string, string][] = [['time_lost_queueing_s', 'time lost queueing, s'], ['queue_wait_mean_s', 'queue wait, mean s'], ['copresence_share', 'co-presence share'], ['utilisation_average', 'room use, average'], ['encounters_per_person_hour', 'encounters per person-hour']];
 
-export function Tier2Panel({ ctl, baseSet, onDiagnosis, baseRecords = [] }: { ctl: WhatIfCtl; baseSet: { seeds: number[]; quick_seed: number } | null; onDiagnosis?: () => void; /** The base run set's records (paired by seed). */ baseRecords?: readonly RunRecord[] }) {
+export function Tier2Panel({ ctl, baseSet, onDiagnosis, baseRecords = [], compact = false }: { ctl: WhatIfCtl; baseSet: { seeds: number[]; quick_seed: number } | null; onDiagnosis?: () => void; compact?: boolean; /** The base run set's records (paired by seed). */ baseRecords?: readonly RunRecord[] }) {
   const run = ctl.tier2Run(), st = run?.set.state, pairing = ctl.pairing();
   const can = !!ctl.ev.applied && ctl.ev.cls?.sim_tier === 2 && !!baseSet && ctl.ev.errors.length === 0;
   const tier = run?.set.tier;
+  const stopped = !!run?.set.isCancelled;
+  const contextChanged = !!run && !!baseSet && (run.quick_seed !== baseSet.quick_seed || run.seeds.length !== baseSet.seeds.length || run.seeds.some((seed, i) => seed !== baseSet.seeds[i]));
+  const retry = stopped || st?.phase === 'error' || contextChanged;
+  const running = !!run && !stopped && (st?.phase === 'running' || st?.phase === 'analysing' || st?.phase === 'idle');
   return (
     <div className="tier2" data-testid="whatif-tier2">
-      <p className="sub">A plan edit moves people: the Variant runs as a plan of its own — a quick look on the Base's quick-look day ({baseSet ? `seed ${baseSet.quick_seed}` : 'run the Base first'}), then the Base's {baseSet?.seeds.length ?? 'N'} days, each paired with the same day of the Base.</p>
+      <p className="sub">{compact ? `Compare the proposal with the existing plan over ${baseSet?.seeds.length ?? 'the same'} matched day${baseSet?.seeds.length === 1 ? '' : 's'}.` : <>A plan edit moves people: the Variant runs as a plan of its own — a quick look on the Base's quick-look day ({baseSet ? `seed ${baseSet.quick_seed}` : 'run the Base first'}), then the Base's {baseSet?.seeds.length ?? 'N'} days, each paired with the same day of the Base.</>}</p>
       {!run && <button className="primary" disabled={!can} onClick={() => baseSet && ctl.runTier2(baseSet)} data-testid="whatif-run-tier2">Run variant: quick look, then {baseSet?.seeds.length ?? 'N'} days</button>}
-      {run && st && <p className="sub" role="status">{st.phase === 'done' ? `✓ ${run.seeds.length} days simulated (seeds ${run.seeds.join(', ')})` : st.phase === 'error' ? `Error: ${st.message}` : `${st.message} · ${Math.round(100 * st.progress)} %`}{tier === 'quick' && run ? ` · ${stageTierText(run.set.stageK, run.set.seeds.length)}` : ''}</p>}
+      {run && st && <p className="sub" role="status">{stopped ? `Comparison stopped · ${st.finished} of ${run.seeds.length} days finished.` : st.phase === 'done' ? `✓ ${run.seeds.length} days simulated (seeds ${run.seeds.join(', ')})` : st.phase === 'error' ? `Error: ${st.message}` : `${st.message} · ${Math.round(100 * st.progress)} %`}{tier === 'quick' && run ? ` · ${stageTierText(run.set.stageK, run.set.seeds.length)}` : ''}</p>}
+      {stopped && tier === 'quick' && <p className="sub">Partial evidence from the completed days remains available; the requested comparison did not finish.</p>}
+      {contextChanged && <p className="sub">These results use an earlier seed selection. Run again to match the current days.</p>}
+      {retry && <button className="primary" disabled={!can} onClick={() => baseSet && ctl.runTier2(baseSet)}>Retry comparison</button>}
+      {running && <button onClick={() => ctl.cancelTier2(run)}>Stop comparison</button>}
       {pairing && <p className="sub" data-testid="whatif-pairing"><b>Pairing: {pairing}</b> — {PAIRING_TEXT[pairing]}.</p>}
-      {run && (tier === 'quick' || tier === 'full') && onDiagnosis && <button onClick={onDiagnosis}>See base → variant on the Plan diagnosis →</button>}
-      {run && tier === 'full' && baseRecords.length > 0 && <PairedTable base={baseRecords} variant={run.set.model?.records ?? []} />}
+      {run && !compact && (tier === 'quick' || tier === 'full') && onDiagnosis && <button onClick={onDiagnosis}>Review measured consequences</button>}
+      {run && tier === 'full' && baseRecords.length > 0 && (compact ? <details className="detail-secondary-metrics"><summary>Supporting simulation metrics</summary><PairedTable base={baseRecords} variant={run.set.model?.records ?? []} /></details> : <PairedTable base={baseRecords} variant={run.set.model?.records ?? []} />)}
     </div>
   );
 }

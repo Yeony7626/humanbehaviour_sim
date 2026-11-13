@@ -1,0 +1,658 @@
+{
+  "code": "const evidence=await page.evaluate(()=>({config:window.__session.config,record:window.__session.record,set:{state:window.__set.state,seeds:window.__set.seeds,summary:window.__set.summary}}));await fs.writeFile(path.join(dir,'arch540-friday-half-run.json'),JSON.stringify(evidence,null,2));return {config:evidence.config,record:evidence.record,text:(await page.locator('body').innerText()).slice(-2200)};",
+  "id": 40,
+  "result": {
+    "config": {
+      "preset": "office",
+      "run": {
+        "seed": 1,
+        "walk_cell_m": 0.25,
+        "snapshot_every_s": 900,
+        "snapshot_offset_s": 450
+      },
+      "occupancy": {
+        "k_meas": {
+          "default": 1,
+          "peak": 1
+        },
+        "desk_policy": "assigned"
+      },
+      "scenario": {
+        "occupancy_fraction": 0.5,
+        "weekday": "fri",
+        "day_type": "weekday"
+      }
+    },
+    "record": {
+      "record_version": "1.0",
+      "run_id": "app-arch540-a-1794440366934",
+      "plan": {
+        "id": "arch540-a-private-offices",
+        "hash": "d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738"
+      },
+      "config": {
+        "hash": "e03017fe2fd0f68daa05c34fdcdc43c26676309e707086afcd511a0256623bef"
+      },
+      "seed": 1,
+      "build_hash": "9e70ce2+dirty-cd5c77acd8f1",
+      "engine": "Chrome/156.0.0.0",
+      "duration_s": 43200,
+      "steps": 432001,
+      "headless": false,
+      "event_manager": "v1",
+      "levels_in_run": [
+        "L02"
+      ],
+      "population": {
+        "generated": 43,
+        "arrived": 46,
+        "departed": 41
+      },
+      "summary": {
+        "metrics": {
+          "queue_wait_mean_s": 6.519736842105514,
+          "queue_wait_p95_s": 25.5,
+          "lift_awt_s": 11.824390243902466,
+          "utilisation_average": 0.26829097985347994,
+          "utilisation_peak_hour": 0.3598278388278388,
+          "copresence_share": 0.13809854267869534,
+          "copresence_per_100m2": 0.6045290013488086,
+          "chance_encounters_per_person_hour": 0.002776554679732516
+        },
+        "per_space": {
+          "L02-stair-w1": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-copy-pantry": {
+            "time_of_use_s": 2668.1000000000004,
+            "mean_occupancy": 0.0630716132601545,
+            "peak_occupancy": 4,
+            "copresence_mean": 0
+          },
+          "L02-elev-lobby": {
+            "time_of_use_s": 1240,
+            "mean_occupancy": 0.03055548482526661,
+            "peak_occupancy": 5,
+            "copresence_mean": 0
+          },
+          "L02-copy-support": {
+            "time_of_use_s": 553,
+            "mean_occupancy": 0.013749968171369973,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L02-stair-w2": {
+            "time_of_use_s": 165.5,
+            "mean_occupancy": 0.004018509216413851,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L02-stair-ne": {
+            "time_of_use_s": 0.30000000000000004,
+            "mean_occupancy": 0.000006944428369378774,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-stair-se": {
+            "time_of_use_s": 324.1,
+            "mean_occupancy": 0.007613408302295597,
+            "peak_occupancy": 2,
+            "copresence_mean": 0
+          },
+          "L02-idf": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-vest-n": {
+            "time_of_use_s": 527,
+            "mean_occupancy": 0.012337934402929622,
+            "peak_occupancy": 2,
+            "copresence_mean": 0
+          },
+          "L02-copy-n": {
+            "time_of_use_s": 1674.3000000000002,
+            "mean_occupancy": 0.03875685472950294,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-support-n": {
+            "time_of_use_s": 1.2000000000000002,
+            "mean_occupancy": 0.000027777713477515097,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-wc-women": {
+            "time_of_use_s": 11610.800000000001,
+            "mean_occupancy": 0.3019900416897183,
+            "peak_occupancy": 4,
+            "copresence_mean": 0
+          },
+          "L02-wc-men": {
+            "time_of_use_s": 7522.1,
+            "mean_occupancy": 0.19232594368994516,
+            "peak_occupancy": 4,
+            "copresence_mean": 0
+          },
+          "L02-vest-s": {
+            "time_of_use_s": 301,
+            "mean_occupancy": 0.007074057698940511,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L02-copy-s": {
+            "time_of_use_s": 1246.7,
+            "mean_occupancy": 0.028858729493681727,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-support-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-corr-e": {
+            "time_of_use_s": 894,
+            "mean_occupancy": 0.021680505369200534,
+            "peak_occupancy": 3,
+            "copresence_mean": 0
+          },
+          "L02-office-ne1": {
+            "time_of_use_s": 9.5,
+            "mean_occupancy": 0.0002199068983636612,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-ne2": {
+            "time_of_use_s": 29936.9,
+            "mean_occupancy": 0.6929821921708514,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-storage-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-conf-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-conf-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-se1": {
+            "time_of_use_s": 35076.200000000004,
+            "mean_occupancy": 0.8534308948358916,
+            "peak_occupancy": 2,
+            "copresence_mean": 0.05
+          },
+          "L02-office-se2": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-storage-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-conf-w-nw": {
+            "time_of_use_s": 7303,
+            "mean_occupancy": 0.9239515649269331,
+            "peak_occupancy": 6,
+            "copresence_mean": 1
+          },
+          "L02-conf-w-sw": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-conf-w-ne": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-conf-w-se": {
+            "time_of_use_s": 3649,
+            "mean_occupancy": 0.41932310341874207,
+            "peak_occupancy": 5,
+            "copresence_mean": 1
+          },
+          "L02-office-w-w1": {
+            "time_of_use_s": 36978.3,
+            "mean_occupancy": 0.8559771852379972,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w2": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w3": {
+            "time_of_use_s": 34176.700000000004,
+            "mean_occupancy": 0.7911254835058252,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w4": {
+            "time_of_use_s": 36241,
+            "mean_occupancy": 0.8389100951155206,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w5": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w6": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w7": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w8": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w9": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w10": {
+            "time_of_use_s": 0.30000000000000004,
+            "mean_occupancy": 0.000006944428369378774,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-w11": {
+            "time_of_use_s": 31605.7,
+            "mean_occupancy": 0.7316117323802491,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-n1": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-s1": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-n2": {
+            "time_of_use_s": 30853.600000000002,
+            "mean_occupancy": 0.7142020504582165,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-s2": {
+            "time_of_use_s": 27182.4,
+            "mean_occupancy": 0.629220765692672,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-n3": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-s3": {
+            "time_of_use_s": 33087.4,
+            "mean_occupancy": 0.7659102640966109,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-n4": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-s4": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-w-n5": {
+            "time_of_use_s": 23982,
+            "mean_occupancy": 0.5551376038481393,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-w-s5": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-meet-w-n1": {
+            "time_of_use_s": 1.5,
+            "mean_occupancy": 0.000034722141846893874,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-meet-w-n2": {
+            "time_of_use_s": 5,
+            "mean_occupancy": 0.00011574047282297958,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-meet-w-s1": {
+            "time_of_use_s": 0.1,
+            "mean_occupancy": 0.0000023148094564595914,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-meet-w-s2": {
+            "time_of_use_s": 3623,
+            "mean_occupancy": 0.25110358540836714,
+            "peak_occupancy": 3,
+            "copresence_mean": 1
+          },
+          "L02-open-w-l": {
+            "time_of_use_s": 42496.5,
+            "mean_occupancy": 1.6391512982608836,
+            "peak_occupancy": 7,
+            "copresence_mean": 0
+          },
+          "L02-open-w-r": {
+            "time_of_use_s": 39742.600000000006,
+            "mean_occupancy": 1.4913414552281128,
+            "peak_occupancy": 5,
+            "copresence_mean": 0
+          },
+          "L02-reception": {
+            "time_of_use_s": 43179.4,
+            "mean_occupancy": 1.047798500466434,
+            "peak_occupancy": 4,
+            "copresence_mean": 0
+          },
+          "L02-coat": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-cafe": {
+            "time_of_use_s": 21448.600000000002,
+            "mean_occupancy": 0.9510996502322911,
+            "peak_occupancy": 8,
+            "copresence_mean": 0.14999999999999997
+          },
+          "L02-conf-e-w-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-w1-n": {
+            "time_of_use_s": 35857.8,
+            "mean_occupancy": 0.871847518871484,
+            "peak_occupancy": 2,
+            "copresence_mean": 0.05128205128205128
+          },
+          "L02-office-e-w2-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-meet-e-w-n": {
+            "time_of_use_s": 3635.1000000000004,
+            "mean_occupancy": 0.41907310399744446,
+            "peak_occupancy": 5,
+            "copresence_mean": 1
+          },
+          "L02-office-e-n1-n": {
+            "time_of_use_s": 28189.9,
+            "mean_occupancy": 0.6525424709665024,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n2-n": {
+            "time_of_use_s": 31251.800000000003,
+            "mean_occupancy": 0.7234196217138387,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n3-n": {
+            "time_of_use_s": 23309.9,
+            "mean_occupancy": 0.5395797694912743,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n4-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n5-n": {
+            "time_of_use_s": 22479.100000000002,
+            "mean_occupancy": 0.5203506473364645,
+            "peak_occupancy": 2,
+            "copresence_mean": 0
+          },
+          "L02-meet-e-ne-n": {
+            "time_of_use_s": 3657.9,
+            "mean_occupancy": 0.25196700933562655,
+            "peak_occupancy": 3,
+            "copresence_mean": 1
+          },
+          "L02-office-e-e1-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-e2-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-e3-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-e4-n": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-open-e-n": {
+            "time_of_use_s": 43162.5,
+            "mean_occupancy": 4.2567470908632155,
+            "peak_occupancy": 9,
+            "copresence_mean": 0.20972222222222228
+          },
+          "L02-conf-e-w-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-w1-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-w2-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-meet-e-w-s": {
+            "time_of_use_s": 3657,
+            "mean_occupancy": 0.4218369864884572,
+            "peak_occupancy": 5,
+            "copresence_mean": 1
+          },
+          "L02-office-e-n1-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n2-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n3-s": {
+            "time_of_use_s": 22960.7,
+            "mean_occupancy": 0.5314964548693174,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n4-s": {
+            "time_of_use_s": 22757.600000000002,
+            "mean_occupancy": 0.526795076863248,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-e-n5-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-meet-e-ne-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-e1-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-e2-s": {
+            "time_of_use_s": 24188.800000000003,
+            "mean_occupancy": 0.5599246298040976,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-office-e-e3-s": {
+            "time_of_use_s": 0,
+            "mean_occupancy": 0,
+            "peak_occupancy": 0,
+            "copresence_mean": 0
+          },
+          "L02-office-e-e4-s": {
+            "time_of_use_s": 15285.800000000001,
+            "mean_occupancy": 0.35383714389550025,
+            "peak_occupancy": 1,
+            "copresence_mean": 0
+          },
+          "L02-open-e-s": {
+            "time_of_use_s": 43165.100000000006,
+            "mean_occupancy": 4.5090034513809,
+            "peak_occupancy": 9,
+            "copresence_mean": 0.015277777777777779
+          }
+        },
+        "per_role": {
+          "occupant": {
+            "travel_time_s_mean": 580.2742857142857,
+            "distance_m_mean": 717.4484206301522
+          },
+          "visitor": {
+            "travel_time_s_mean": 69.63333333333334,
+            "distance_m_mean": 87.81235272140164
+          },
+          "staff": {
+            "travel_time_s_mean": 5,
+            "distance_m_mean": 7.955411100088104
+          }
+        }
+      },
+      "warnings": [
+        "W_GRIDLOCK actor 19 at t=6067.900000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 23 at t=6468.400000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 23 at t=6703.1: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=6908.900000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 35 at t=7504.400000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 22 at t=8321.300000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=8618.1: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=8725: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=9624.800000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=9731.7: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 20 at t=9784.300000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=14264.900000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 23 at t=14710.300000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 14 at t=14716.800000000001: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 22 at t=17876.3: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 20 at t=17881.3: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 22 at t=18104.9: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 23 at t=18386.2: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 1 at t=18809.3: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 1 at t=18839.4: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=19572.2: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 36 at t=19695.800000000003: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=22123.100000000002: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=22230: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 20 at t=24646.600000000002: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 35 at t=24853.5: entered a full cell after 30 s",
+        "W_EVENT_DROPPED event 250 (cafe-kitchen) at t=25200: pre-empted by event 6 (meeting) before it started",
+        "W_GRIDLOCK actor 5 at t=28903.5: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 34 at t=29105.100000000002: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 7 at t=29428.600000000002: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=29759.100000000002: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 23 at t=29801: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 36 at t=29988.100000000002: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 36 at t=30018.2: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 23 at t=30036.800000000003: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=32537: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 19 at t=32876.1: entered a full cell after 30 s",
+        "W_GRIDLOCK actor 20 at t=33381.6: entered a full cell after 30 s"
+      ],
+      "started_at": "2026-11-11T23:39:32.039Z",
+      "finished_at": "2026-11-11T23:40:41.461Z"
+    },
+    "text": " this finding: Screen the seated people from the walkway with 1.5 m screens\nCompare with option B\nB · open-plan benching: same day and people, every finding side by side.\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\n\nTRY A CHANGE\n\nTry a simpler adjustment.\n\nChoose an option. See exactly what changes. Then compare the result.\n\nBack to results\nFinding\n1 · The Open Plan (east wing north) works as a through-route, and people get held up in it\n2 · The Coffee Bar has seats to spare, yet people still stop in it\n3 · People get held up in the Meeting Room (east wing south, west)\n4 · The Open Plan (west wing, west half) holds more people than places at peak\nFloors 2–4 typical · Open Plan (east wing north)\nChoose an adjustment\n\nPeople going to the rooms beyond walk through the desks. Where it is full they stop: 13 person-minutes a day, about 20 s for each person who comes in — the most of any room on this floor.\n\nKeep the original\nNo changes to the drawn plan.\nScreen the seated people from the walkway with 1.5 m screens\n91 desks retained · other seats retained\nPreview geometry · effect not established\nKeep a clear 1.5–1.8 m walkway through the room\n91 desks retained · other seats retained\nPreview geometry · effect not established\nOpen Plan (east wing north)\nShow whole floor\nOriginal\nProposed\n\nSame framing and scale. Rust marks changed geometry; dashed marks show removed geometry.\n\nScreen the seated people from the walkway with 1.5 m screens\n\n91 desks retained · other seats retained\n\nUndo preview\nPreview first. Compare second.\n\nseparates through-traffic from the desks; What-if shows who stays in view and, once simulated, the walk (estimated)\n\nDesign intention only. A clearer drawing does not establish better movement.\n\n1 matched days · same run settings as the existing plan. Your plan stays unchanged.\n\nSimulation progress 14% · 0 of 1 days finished\n\nStop comparison\nComparison evidence\n\nDecision for the review sheet\n\nNo decision kept yet. Browsing another option does not replace this decision.\n\nKeep original\nKeep tested option\n\nFinish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.\n\nManual editing"
+  }
+}

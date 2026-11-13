@@ -1,0 +1,19 @@
+Applied scenario and observation window
+
+Applied scenario: Friday · 50% attendance · office preset · assigned desks.
+
+Observation window: 07:00–10:00 (3 h; 10800 s per run) · walk grid 0.25 m.
+
+Coverage: 2 completed simulated days of 2 requested · seeds 1, 2. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+The observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.
+AFTER RELOAD
+Applied scenario and observation window
+
+Applied scenario: Friday · 50% attendance · office preset · assigned desks.
+
+Observation window: 07:00–10:00 (3 h; 10800 s per run) · walk grid 0.25 m.
+
+Coverage: 2 completed simulated days of 2 requested · seeds 1, 2. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+The observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.

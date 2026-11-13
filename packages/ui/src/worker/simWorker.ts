@@ -181,16 +181,23 @@ export function attachSim(io: WorkerIO) {
           return;
         case 'seek': {
           if (!sim) return fail('E_STATE', 'seek before init');
-          const k = kfEvery ? Math.floor(stepsOf(msg.t_s, sim.dt) / kfEvery) : 0;
+          const requested = kfEvery ? Math.floor(stepsOf(msg.t_s, sim.dt) / kfEvery) : 0;
+          if (!keyframes[requested]) return fail('E_SEEK', `no keyframe ${requested} for t=${msg.t_s}`);
+          // Restore truncates event/snapshot history. A later checkpoint contains cursors, not that discarded
+          // history, so rebuild forward from a checkpoint whose prefix the current sim still retains.
+          const k = kfEvery ? Math.min(requested, Math.floor(Math.max(0, sim.steps - 1) / kfEvery)) : 0;
           const kf = keyframes[k];
-          if (!kf) return fail('E_SEEK', `no keyframe ${k} for t=${msg.t_s}`);
           stop();
           const was = headless; headless = true; // step silently
           sim.restore(kf);
           frames = []; framesSinceBatch = 0; eventCursor = sim.events.length; eventT0 = sim.t; snapCursor = sim.snapshots.length;
-          const target = stepsOf(msg.t_s, sim.dt);
+          // Checkpoints are captured after their named tick, including the frame at that tick.
+          const target = Math.max(stepsOf(msg.t_s, sim.dt), requested * kfEvery + 1);
           while (sim.steps < target && !sim.done) stepOnce();
           headless = was;
+          if (!headless && sim.t >= msg.t_s && (sim.steps - 1) % sim.config.run.record_every_steps === 0) {
+            frames = [sim.frame()]; frameT0 = sim.t; framesSinceBatch = 1;
+          }
           io.post({ type: 'seeked', runId, t_s: sim.t });
           return;
         }

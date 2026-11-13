@@ -1,0 +1,29 @@
+{
+  "code": "return {flow:{phase:flow.phase,error:flow.phase==='failed'?flow.error:null},cases:compareMatrix.map(x=>({label:x.label,focus:x.focus})),text:(await page.locator('body').innerText()).slice(-400)};",
+  "id": 3048,
+  "result": {
+    "flow": {
+      "phase": "mobile-normal",
+      "error": null
+    },
+    "cases": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      {
+        "label": "desktop-reduced",
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ],
+    "text": "decision.\n\nKeep original\nKeep tested option\n\nFinish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.\n\nManual editing\nUpdated with 2 simulated days · average and range\n✓ Replay day of 100 people through one 1 m door (congestion, queues): finished\n✓ Simulating 2 days of 100 people through one 1 m door (congestion, queues) in parallel: finished"
+  }
+}

@@ -27,6 +27,21 @@
         "--strictPort"
       ],
       "port": 5180
+    },
+    {
+      "name": "ui-nav",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/yeoni/Projects/behavior-sim/.claude/worktrees/nav-restructure/packages/ui",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
     }
   ]
 }

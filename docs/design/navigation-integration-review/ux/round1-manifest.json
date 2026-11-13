@@ -1,0 +1,9 @@
+{
+  "at": "2026-11-11T23:40:06.010Z",
+  "files": {
+    "packages/ui/src/app/App.tsx": "1467d3a9114a6c7638866a7f548cc90979252ad1e7e9b29a2b1ea4192edbb761",
+    "packages/ui/src/app/workspace/SetupWorkspace.tsx": "ab9377fde36cc877a7f50030bef13425a302be499307d99031c062470bf81bc2",
+    "packages/ui/src/app/workspace/navigation.css": "173d55938a685c5e55a86c1785d1d9ee2c5f099f1b7e934e9844cf341664586d",
+    "fixtures/whatif/office-floor-furnished.json": "16fcca3dc23f67b1f3bcdcd33737e310fa01090bd544950c6c22716ef0a272a4"
+  }
+}

@@ -1,4 +1,4 @@
-.pdf-intake { --ink: #182b27; --line: #dce3e0; --green: #28634e; color: var(--ink); background: #fff; min-height: 100vh; font: 14px/1.5 'DM Sans', sans-serif; }
+.pdf-intake { --ink: #253035; --line: #dfe5e5; --green: #a94328; color: var(--ink); background: #fff; min-height: 100vh; font: 13px/1.6 Manrope, sans-serif; }
 .pdf-intake * { box-sizing: border-box; }
 .pdf-intake button, .pdf-intake input, .pdf-intake select { font: inherit; }
 .pdf-intake button { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: #fff; padding: 10px 14px; font-weight: 600; }
@@ -42,6 +42,8 @@
 .intake-sheet svg polygon, .intake-sheet svg line, .intake-sheet svg polyline, .intake-sheet svg path { vector-effect: non-scaling-stroke; }
 .traced-room { fill: #28785216; stroke: #287852; stroke-width: 1.5; }
 .selected-room { stroke: #174b38; stroke-width: 2.5; fill: #28785228; }
+.room-needs-use { stroke: #99502b; stroke-dasharray: 5 3; fill: #99502b18; }
+.traced-room.selected-room { stroke: #a94328; stroke-width: 3; stroke-dasharray: none; fill: #a9432833; }
 .traced-furniture { stroke: #99502b; fill: #c4643829; stroke-width: 1; cursor: pointer; }
 .selected-furniture { stroke-width: 2.5; fill: #c4643852; }
 .furniture-corner { fill: #fff; stroke: #99502b; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: move; touch-action: none; }
@@ -71,7 +73,7 @@
 .intake-inventory li .room-list-name { text-align: left; color: var(--ink); font-size: 12px; flex: 1; }
 .intake-inventory li .room-list-name[aria-pressed=true] { background: #edf5ef; }
 .pdf-intake .room-remove { color: #8a452d; }
-.trace-label { font: 600 23px 'DM Sans', sans-serif; fill: #123d2b; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: white; stroke-width: 6px; stroke-linejoin: round; }
+.trace-label { font: 600 23px Manrope, sans-serif; fill: #253035; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: white; stroke-width: 6px; stroke-linejoin: round; }
 .traced-door { stroke: #3377ae; stroke-width: 5px; }
 .traced-entrance { stroke: #c46438; stroke-width: 6px; }
 .traced-access { stroke: #3377ae; stroke-width: 3px; fill: white; }
@@ -83,6 +85,15 @@
 .pending-line { stroke: #287852; fill: none; stroke-width: 2px; stroke-dasharray: 4 3; }
 .pending-point { fill: #287852; }
 .trace-cursor { stroke: #be4e28; stroke-width: 1.5px; pointer-events: none; }
+.arrival-placement { display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--green); background:#edf5ef; margin:10px 0; }
+.arrival-placement > div { flex:1; }
+.arrival-placement p { margin:4px 0 0; font-size:13px; }
+.placing-arrival { cursor:crosshair; }
+.suggested-arrival, .arrival-preview { pointer-events:none; }
+.suggested-arrival circle { fill:#edf5ef; stroke:#3377ae; stroke-width:2px; stroke-dasharray:5 3; vector-effect:non-scaling-stroke; }
+.arrival-preview circle { fill:#edf5ef; stroke:var(--green); stroke-width:2px; vector-effect:non-scaling-stroke; }
+.arrival-preview.invalid circle { stroke:#b44d24; fill:#fff1e9; }
+@media(max-width:700px) { .arrival-placement { flex-wrap:wrap; } .arrival-placement > div { flex-basis:100%; } }
 .intake-drawing-note { margin-top: 10px !important; font-size: 12px; color: #627169; }
 .intake-controls { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; }
 .intake-controls > p, .intake-controls small { color: #52625c; }
@@ -134,7 +145,7 @@
 .intake-view-choice { padding-bottom: 12px; }
 .intake-adjustments { padding-top: 16px; border-top: 1px solid var(--line); }
 .intake-adjustments[open] { display: grid; gap: 10px; }
-.intake-controls .intake-inventory-title { font: 600 13px/1.4 'DM Sans', sans-serif; letter-spacing: 0; }
+.intake-controls .intake-inventory-title { font: 600 13px/1.4 Manrope, sans-serif; letter-spacing: 0; }
 .intake-area-progress { display: grid; gap: 8px; font-size: 12px; color: #52625c; }
 .intake-area-progress button { padding: 7px 10px; font-size: 12px; justify-self: start; }
 .intake-door-review { display: grid; gap: 8px; }
@@ -161,4 +172,66 @@
   .intake-layers label { font-size: 11px; }
   .intake-inspector-tabs button { min-height: 42px; }
   .intake-errors { margin-bottom: 145px !important; scroll-margin-top: 16px; }
+}
+
+/* Approved drawing-led workspace: source drawing and review controls share one sheet. */
+.pdf-intake button { border-radius: 3px; }
+.pdf-intake input, .pdf-intake select { border-radius: 3px; }
+.pdf-intake button:hover:not(:disabled) { background: #fcf8f5; border-color: #a94328; }
+.pdf-intake button.primary:hover:not(:disabled) { color: white; background: #3c484c; border-color: #3c484c; }
+.pdf-intake h1 { font-size: clamp(25px, 2.2vw, 32px); letter-spacing: -.035em; }
+.pdf-intake h2 { font-size: 18px; letter-spacing: -.025em; }
+.intake-header { max-width: none; padding: 18px 30px; }
+.intake-brand span { color: #a94328; }
+.intake-start { max-width: 1000px; padding: 48px 30px; }
+.intake-start > p { font-size: 14px; max-width: 74ch; color: #536168; }
+.intake-drop { border: 1px dashed #aebbbb; border-radius: 3px; padding: 44px 20px; background: #f7f9f8; }
+.intake-drop > svg { stroke: #a94328; }
+.intake-heading { max-width: none; padding: 28px 30px; border-bottom: 1px solid var(--line); align-items: center; }
+.intake-heading h1 { font-size: clamp(25px, 2.2vw, 32px); }
+.intake-heading p { font-size: 12px; color: #536168; }
+.intake-steps { gap: 18px; }
+.intake-steps li { display: flex; align-items: center; gap: 7px; }
+.intake-steps li > span { display: grid; place-items: center; border: 1px solid #cad3d3; border-radius: 50%; width: 23px; height: 23px; font-size: 10px; }
+.intake-steps li[aria-current] > span { background: #a94328; color: white; border-color: #a94328; }
+.intake-workspace { max-width: none; padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr) 350px; }
+.intake-sheet-area { padding: 18px 22px; }
+.intake-controls { padding: 26px 24px; border-left: 1px solid var(--line); background: #f5f7f6; min-height: 70vh; }
+.intake-controls > p, .intake-controls small, .intake-detection p, .room-corrections p, .intake-drawing-note { color: #536168; }
+.intake-scroll { border-radius: 0; border-color: #e3e8e8; }
+.intake-reviewbar { max-width: none; margin: 0; padding: 12px 22px; border-top: 0; }
+.intake-readiness button { background: #f7f9f8; }
+.intake-toolset button[aria-pressed=true] { background: #253035; border-color: #253035; }
+.intake-toolset button[aria-pressed=true]:hover { color: #253035; }
+.intake-inspector-tabs button { border-radius: 0; }
+.pdf-intake ::selection { color: white; background: #a94328; }
+.pdf-intake input { caret-color: #a94328; }
+.pdf-intake { scrollbar-color: #a4b2b4 #f5f7f6; }
+.room-use-review { display: grid; gap: 14px; min-width: 0; }
+.room-use-progress { display: grid; gap: 7px; }
+.room-use-progress p, .room-assigned-review p { color: #536168; font-size: 12px; }
+.room-use-review select { text-overflow: ellipsis; }
+.room-assigned-review { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.room-assigned-review h3 { margin: 0; font-size: 13px; font-weight: 650; }
+.room-more[open] { display: grid; gap: 12px; }
+.room-more summary { padding-block: 6px; }
+@media (min-width: 701px) {
+  .is-reviewing .intake-controls { position: sticky; top: 66px; align-self: start; min-height: 0; max-height: calc(100dvh - 66px); overflow-y: auto; scrollbar-gutter: stable; }
+}
+@media (max-width: 700px) {
+  .room-use-review > label { scroll-margin-top: calc(max(180px, 34vh) + 100px); }
+}
+@media (max-width: 1000px) { .intake-heading { align-items: start; } .intake-workspace { grid-template-columns: minmax(0, 1fr) 300px; } .intake-controls { padding: 22px 18px; } }
+@media (max-width: 700px) {
+  .intake-header { padding: 15px 18px; }
+  .intake-start { padding: 30px 18px; }
+  .intake-heading { padding: 24px 18px 16px; gap: 18px; }
+  .intake-steps { gap: 8px 14px; font-size: 10px; }
+  .intake-steps li { gap: 5px; }
+  .intake-steps li > span { width: 20px; height: 20px; }
+  .intake-workspace { padding: 0; gap: 0; }
+  .intake-sheet-area, .is-reviewing .intake-sheet-area { padding: 14px 16px; }
+  .intake-controls { padding: 24px 18px; border-left: 0; border-top: 1px solid var(--line); min-height: auto; }
+  .intake-workspace.is-reviewing { padding-bottom: 130px; }
+  .intake-reviewbar { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
 }

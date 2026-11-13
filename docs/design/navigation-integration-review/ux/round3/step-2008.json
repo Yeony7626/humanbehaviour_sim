@@ -1,0 +1,18 @@
+{
+  "code": "return {flow,keep:await page.getByRole('button',{name:'Keep tested option',exact:true}).evaluate(e=>({text:e.textContent,disabled:e.disabled,html:e.outerHTML})),focus:await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent?.slice(0,80)}))};",
+  "id": 2008,
+  "result": {
+    "flow": {
+      "phase": "desktop-reduced"
+    },
+    "keep": {
+      "text": "Keep tested option",
+      "disabled": true,
+      "html": "<button disabled=\"\" aria-pressed=\"false\">Keep tested option</button>"
+    },
+    "focus": {
+      "tag": "BUTTON",
+      "text": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinatio"
+    }
+  }
+}

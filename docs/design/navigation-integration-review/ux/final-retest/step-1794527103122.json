@@ -1,0 +1,5 @@
+{
+  "code": "await page.goto('about:blank');return 'parked';",
+  "id": 1794527103122,
+  "result": "parked"
+}

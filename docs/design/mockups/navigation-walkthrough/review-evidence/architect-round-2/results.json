@@ -1,0 +1,204 @@
+{
+  "stamp": {
+    "date": "2026-11-11T22:39:19.362Z",
+    "files": {
+      "study.js": "a8cbb424a15bb5ef1583fba383463adc944058951c02eb4b3f571e244430bcc6",
+      "study.css": "78a152ee6c439ca2fea95b07efbbeb784157db88979d96c58afc2bd439f01d17",
+      "walkthrough.js": "41861426a94c2002d270561a2a4058a633f1663a914d08e999592214e26e9606",
+      "walkthrough.css": "94b95582d7fdff48e0acfd23b59fc50e2530472561dc2f0cf8f53a01565eec79",
+      "study.json": "81c467bd5ed8aad9164c8ad9c3e5a305594701de7675141141e980cefae695d7"
+    }
+  },
+  "result": [
+    {
+      "id": "T05",
+      "status": "PASS",
+      "details": [
+        {
+          "room": "L02-open-w-l",
+          "focused": true,
+          "view": "1.830819 -50.191912 11.462191 39.842113",
+          "scale": "M2.830819 -11.699799000000004 v.35 h5 v-.35",
+          "matrix": [
+            9.161160590714367,
+            9.161160590714367
+          ],
+          "label": "5 metre scale"
+        },
+        {
+          "room": "L02-open-w-l",
+          "focused": false,
+          "view": "-1 -63 63 65",
+          "scale": "M0 0.65 v.35 h10 v-.35",
+          "matrix": [
+            5.615384615384615,
+            5.615384615384615
+          ],
+          "label": "10 metre scale"
+        },
+        {
+          "room": "L02-open-w-r",
+          "focused": true,
+          "view": "6.5924949999999995 -50.191912 16.759716 39.842113",
+          "scale": "M7.5924949999999995 -11.699799000000004 v.35 h5 v-.35",
+          "matrix": [
+            9.161160590714367,
+            9.161160590714367
+          ],
+          "label": "5 metre scale"
+        },
+        {
+          "room": "L02-open-w-r",
+          "focused": false,
+          "view": "-1 -63 63 65",
+          "scale": "M0 0.65 v.35 h10 v-.35",
+          "matrix": [
+            5.615384615384615,
+            5.615384615384615
+          ],
+          "label": "10 metre scale"
+        },
+        {
+          "room": "L02-open-e-n",
+          "focused": true,
+          "view": "35.696585 -58.640841 23.108012000000002 18.440040000000003",
+          "scale": "M36.696585 -41.550801 v.35 h5 v-.35",
+          "matrix": [
+            19.793882678871466,
+            19.793882678871466
+          ],
+          "label": "5 metre scale"
+        },
+        {
+          "room": "L02-open-e-n",
+          "focused": false,
+          "view": "-1 -63 63 65",
+          "scale": "M0 0.65 v.35 h10 v-.35",
+          "matrix": [
+            5.615384615384615,
+            5.615384615384615
+          ],
+          "label": "10 metre scale"
+        },
+        {
+          "room": "L02-open-e-s",
+          "focused": true,
+          "view": "35.696585 -20.294512 23.108012000000002 18.44004",
+          "scale": "M36.696585 -3.2044720000000013 v.35 h5 v-.35",
+          "matrix": [
+            19.793882678871466,
+            19.793882678871466
+          ],
+          "label": "5 metre scale"
+        },
+        {
+          "room": "L02-open-e-s",
+          "focused": false,
+          "view": "-1 -63 63 65",
+          "scale": "M0 0.65 v.35 h10 v-.35",
+          "matrix": [
+            5.615384615384615,
+            5.615384615384615
+          ],
+          "label": "10 metre scale"
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "status": "PASS",
+      "details": [
+        {
+          "metric": "held",
+          "room": "L02-open-w-l",
+          "range": "0.0–6.6"
+        },
+        {
+          "metric": "held",
+          "room": "L02-open-w-r",
+          "range": "0.0–1.0"
+        },
+        {
+          "metric": "held",
+          "room": "L02-open-e-n",
+          "range": "21.5–32.0"
+        },
+        {
+          "metric": "held",
+          "room": "L02-open-e-s",
+          "range": "0.0–0.0"
+        },
+        {
+          "metric": "through",
+          "room": "L02-open-w-l",
+          "range": "386–421"
+        },
+        {
+          "metric": "through",
+          "room": "L02-open-w-r",
+          "range": "669–719"
+        },
+        {
+          "metric": "through",
+          "room": "L02-open-e-n",
+          "range": "290–360"
+        },
+        {
+          "metric": "through",
+          "room": "L02-open-e-s",
+          "range": "208–234"
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "status": "PASS",
+      "details": "All three archive geometries equal; 2/4 table and 8/16 seat deltas; 91 desks; rooms/walls intact; preview, toggle and undo executed."
+    },
+    {
+      "id": "T08",
+      "status": "PASS",
+      "details": [
+        {
+          "option": 1,
+          "mean": 1.2,
+          "ci": 3.941183141606881,
+          "text": "No reliable reduction in stops.\n\nThe change gave up 8 informal seats, without a clear movement benefit in these five matched days.\n\nNorth work area · Clear the left aisle · same scenario and seeds\nMeasure\tOriginal\tThis option\nCombined stops\nperson-min / day\t26.0\t27.2\nPassing visits / day\t331\t333\nInformal seats removed\t0\t8\n\nCombined stops adds everyone’s crowd-related pauses; it is not one person’s wait.\n\nChange in combined stop time: +1.2 person-min/day; paired 95% interval -2.7 to +5.1. It spans both a decrease and an increase. This describes variation across matched runs and excludes model error.\n\nSuggested next step: keep the original for now and investigate other obstructions. This test does not justify losing the seats.\n\nKeep original\nKeep option for review\n\nKept only in this walkthrough; reloading resets the preview and retained decision."
+        },
+        {
+          "option": 2,
+          "mean": 0.10166666666666657,
+          "ci": 3.025467132813222,
+          "text": "No reliable reduction in stops.\n\nThe change gave up 16 informal seats, without a clear movement benefit in these five matched days.\n\nNorth work area · Clear both aisles · same scenario and seeds\nMeasure\tOriginal\tThis option\nCombined stops\nperson-min / day\t26.0\t26.1\nPassing visits / day\t331\t334\nInformal seats removed\t0\t16\n\nCombined stops adds everyone’s crowd-related pauses; it is not one person’s wait.\n\nChange in combined stop time: +0.1 person-min/day; paired 95% interval -2.9 to +3.1. It spans both a decrease and an increase. This describes variation across matched runs and excludes model error.\n\nSuggested next step: keep the original for now and investigate other obstructions. This test does not justify losing the seats.\n\nKeep original\nKeep option for review\n\nKept only in this walkthrough; reloading resets the preview and retained decision."
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "status": "PASS",
+      "details": "Both downloads verified. Unkept preview download byte-identical. Kept-original output preserves both-aisles test; return restores its comparison."
+    },
+    {
+      "id": "T13",
+      "status": "PASS",
+      "details": "Report and downloaded kept-original record independently contain decision, zero retained seat loss, tested 16-seat sacrifice, values/interval, provenance/seeds and model/local scope limits."
+    },
+    {
+      "id": "T03",
+      "status": "PASS",
+      "details": "Friday / 50% / one-day draft retained; actual displayed/downloaded evidence stays Wednesday / 100% / five matched seeds; maps context captured."
+    },
+    {
+      "id": "T12",
+      "status": "PASS",
+      "details": {
+        "scaleFontPx": 6.036368535426871,
+        "locatorWidth": 70,
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "domOrder": true,
+        "visualOrder": true
+      }
+    }
+  ]
+}

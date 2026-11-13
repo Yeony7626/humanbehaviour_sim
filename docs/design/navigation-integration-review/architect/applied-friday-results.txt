@@ -1,0 +1,144 @@
+Skip to workspace
+behavior-sim
+.
+Office morning 07:00–10:00
+2 simulated days requested
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+Layout not drawn · fit-out results have low confidence
+Draft · 2 days · provisional
+
+RESULTS · OFFICE-FLOOR
+
+100 % of desks must change floor to reach a café / kitchen
+
+Office morning 07:00–10:00 · 960 m² net · default occupancy 07:00–10:00
+
+Finding
+1 · Far from café / kitchen
+2 · Far from a stair
+
+Where 11 of 11 desks (shaded) · 1 café / kitchen, 6 seats · Level 1
+
+These desks walk about 51 s each way, changing floor, against 0 s for the rest.
+
+Combined time for this finding
+75.4
+person-min / day
+Count behind this finding
+11
+desk places
+Time per counted person / activity
+411.1
+seconds · see basis below
+
+A person-minute adds time across people: 10 people each losing 1 minute means 10 person-minutes. It is not one person’s wait. 8.1 one-way walks a day: 3.8 drinks a day (Tabak 2008) + lunch in the café 0.90 × 0.30 (assumption)
+
+geometry · exact
+exact, from the drawing
+
+Geometry · exact: from the drawing, no simulation behaviour involved. Driven by: • the drawing: rooms, doors, desks, cores and their distances — plan • walk seconds = metres ÷ mean free walking speed 1.34 m/s — Weidmann 1993 (S1) Sensitivity to different assumptions is not established.
+
+Compare existing with
+B · Add a second coffee point near the west end of the plate
+Design move
+Heatmap
+Movement
+Average crowding
+Time spent
+Replay people
+Study area
+Whole floor
+
+Findings: 2 simulated days · Heatmaps and replay: recorded day, seed 1.
+
+Floor 
+Ground
+Level 1
+A
+Existing arrangement
+office-floor · Level 1
+
+Recorded day · seed 1
+
+0
+≥ 6 passes per 0.25 m cell · whole recorded day
+Heatmap definition
+Play recorded day
+Inspect how people move through the existing arrangement.
+What the runs tell us
+1
+Far from café / kitchen · Level 1
+
+These desks walk about 51 s each way, changing floor, against 0 s for the rest.
+
+2
+The effect remains to be tested
+
+the shaded desks walk about the floor average (estimated)
+
+Suggested effect · not yet tested on this plan
+
+2 matched days · same run settings as the existing plan. Your plan stays unchanged.
+
+Test original vs option
+
+Adjust this move in the editor before testing
+
+DECISION FOR THE REVIEW SHEET
+
+No decision kept yet. Browsing another option does not replace this decision.
+
+Keep original
+Keep tested option
+
+Finish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.
+
+3
+Depends on the drawn option
+
+Geometry only; the movement benefit is not yet measured.
+
+Adjust in editor
+Run provenance & definitions
+Other design moves 1
+Compare furniture layouts
+
+Far from café / kitchen
+11 desks · 87.3 m² per desk · 960 m² net
+
+See it on the map: Where do people walk?
+
+Compare the benefit with the space you give up.
+
+Existing evidence comes from 2 simulated days. Proposed effects are hypotheses until tested; geometry and seating changes are drawn from the plan.
+
+Design move	Time lost in this finding
+person-min/day	Change from existing
+person-min/day	Seating cost
+A · Existing arrangement
+Keep the existing arrangement
+	75.4
+exact, from the drawing
+	Reference	11 desks retained · other seats retained
+B · Add a second coffee point near the west end of the plate
+Adjust this move in the editor before testing
+	Not yet simulated	Not yet measured	Depends on the drawn option
+
+Add a second coffee point near the west end of the plate. the shaded desks walk about the floor average (estimated) Person-minutes describe this finding; they are not a whole-floor total. Keep the existing arrangement as a valid option until a measured improvement supports a change.
+
+Plan overview office-floor: 11 desks · 87.3 m² per desk · 960 m² net.
+All metric tables
+Explore a change
+Model notes, not about your design (4)

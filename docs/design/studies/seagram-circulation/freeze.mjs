@@ -1,0 +1,12 @@
+import {rolldown} from 'rolldown';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const dir=new URL('./',import.meta.url);
+const build=await rolldown({input:new URL('../../../../packages/sim-core/src/index.ts',dir).pathname.replace(/^\/([A-Z]:)/,'$1'),platform:'node'});
+await build.write({file:new URL('engine.mjs',dir).pathname.replace(/^\/([A-Z]:)/,'$1'),format:'esm'});
+await build.close();
+const sha=crypto.createHash('sha256').update(fs.readFileSync(new URL('engine.mjs',dir))).digest('hex');
+fs.copyFileSync(new URL('../../../../fixtures/plans/arch540-a-private-offices.json',dir),new URL('baseline.plan.json',dir));
+fs.writeFileSync(new URL('build.json',dir),JSON.stringify({sha,gitHead:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),capturedAt:new Date().toISOString(),note:'Frozen production sim-core bundle; independent of later working-tree edits. Observer lives in run.mjs.'},null,2));
+console.log(sha);

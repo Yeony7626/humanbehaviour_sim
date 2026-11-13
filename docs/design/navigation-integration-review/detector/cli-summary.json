@@ -1,0 +1,63 @@
+{
+  "command": "impeccable.cmd detect --json packages/ui/src/app/App.tsx packages/ui/src/app/workspace packages/ui/src/app/diagnosis",
+  "exitCode": 0,
+  "findingCount": 243,
+  "rules": [
+    {
+      "rule": "design-system-color",
+      "count": 88
+    },
+    {
+      "rule": "design-system-font-size",
+      "count": 145
+    },
+    {
+      "rule": "design-system-radius",
+      "count": 9
+    },
+    {
+      "rule": "side-tab",
+      "count": 1
+    }
+  ],
+  "files": [
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\diagnosis.css",
+      "count": 31
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\diagnosis\\results-study.css",
+      "count": 58
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+      "count": 18
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+      "count": 35
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\navigation.css",
+      "count": 3
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+      "count": 10
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+      "count": 40
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\suggested-changes.css",
+      "count": 21
+    },
+    {
+      "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+      "count": 27
+    }
+  ],
+  "scopeMarkupFiles": 12,
+  "ignoreListPresent": false
+}

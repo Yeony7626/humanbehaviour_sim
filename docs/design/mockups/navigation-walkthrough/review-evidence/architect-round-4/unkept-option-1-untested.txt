@@ -1,0 +1,19 @@
+Recorded study review · local prototype only
+Selected area: North work area
+Level: Floors 2–4 typical (L02), one typical-floor model, not three separately modeled floors.
+Recorded scenario: Wednesday · 100% attendance · 07:00–19:00 · 5 matched days
+Decision: Not kept · preview only — Clear the left aisle
+Exact change: 2 tables removed; 8 informal seats lost; 91 desks retained.
+Comparison status: Untested preview; no alternative comparison viewed.
+Selected-area baseline: 26.0 person-min/day combined stops; 331 passing visits/day.
+Combined stops adds everyone’s crowd-related pauses; not one person’s wait.
+Passing visits counts trips through the space, including repeated trips by the same person.
+Caution: frequent congestion escape events make stop-time magnitudes sensitive to geometry/grid representation. These are not calibrated predictions.
+Evidence coverage: stops, passing visits, geometry and paired table-removal tests. Speed, dwell, programme activity and encounters are unavailable.
+Archive: docs/design/mockups/seagram-circulation/results.json
+Build SHA: 869e5dbfb819024fed8b4f20bba03c66f410b28caa750287e0d62926bd7db660
+Source commit: fa3d820ae7564c6684d37220269a3d5f7e2dd42d
+Configuration hash: 3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05
+Matched seeds: 1, 2, 3, 4, 5
+Captured: 2026-11-07T01:36:33.661Z
+Local walkthrough state only; reload resets it. The setup draft is separate and does not change these results.

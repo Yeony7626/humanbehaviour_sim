@@ -1,0 +1,19 @@
+{
+  "code": "const k=await keyTo('Search all 5');await page.waitForTimeout(300);return {k,details:await page.locator('details').last().evaluate(e=>({open:e.open,html:e.outerHTML.slice(0,500)})),input:await page.locator('input').count()};",
+  "id": 3015,
+  "result": {
+    "k": {
+      "tabs": 7,
+      "focus": {
+        "tag": "SUMMARY",
+        "name": "Search all 5 recorded people",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      }
+    },
+    "details": {
+      "open": true,
+      "html": "<details class=\"persona-everyone\" open=\"\"><summary>Search all 5 recorded people</summary><div class=\"persona-filters\"><label>Person number or space<input aria-label=\"Person number or space\" type=\"search\" value=\"\"></label><label>Activity group<select aria-label=\"Activity group\"><option value=\"\">All activity groups</option><option value=\"open\">An open-office worker</option><option value=\"private\">A private-office worker</option></select></label><label>Route requirement<select aria-label=\"Route req"
+    },
+    "input": 1
+  }
+}

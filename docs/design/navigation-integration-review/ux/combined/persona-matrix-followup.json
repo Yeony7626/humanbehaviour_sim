@@ -1,0 +1,38 @@
+[
+  {
+    "width": 1440,
+    "motion": "no-preference",
+    "filterOne": true,
+    "end": "17:52",
+    "home": "17:52",
+    "right": "17:52",
+    "returnFocus": "BUTTON"
+  },
+  {
+    "width": 1440,
+    "motion": "reduce",
+    "filterOne": true,
+    "end": "17:52",
+    "home": "17:52",
+    "right": "17:52",
+    "returnFocus": "BUTTON"
+  },
+  {
+    "width": 390,
+    "motion": "no-preference",
+    "filterOne": true,
+    "end": "17:52",
+    "home": "17:52",
+    "right": "17:52",
+    "returnFocus": "BUTTON"
+  },
+  {
+    "width": 390,
+    "motion": "reduce",
+    "filterOne": true,
+    "end": "17:52",
+    "home": "17:52",
+    "right": "17:52",
+    "returnFocus": "BUTTON"
+  }
+]

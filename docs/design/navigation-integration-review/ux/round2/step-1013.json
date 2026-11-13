@@ -1,0 +1,62 @@
+{
+  "code": "return {url:page.url(),text:(await page.locator('body').innerText()).slice(0,3000),focus:await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent?.slice(0,200)})),trace:keyTrace.slice(-8)};",
+  "id": 1013,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=change&scene=arch540-a&detail=mid&seeds=1&weekday=fri&attendance=0.5&desks=assigned&change=move&workspace=report",
+    "text": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\n1 simulated day requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nARCH540 Seagram floors 2–4 / Applied scenario: Friday · 50% attendance · office preset · assigned desks.\n1 simulated day\nShare a decision, with its evidence attached.\n\nA drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.\n\nBack to workspace\nARCH540 Seagram floors 2–4 · A · private offices (91 desks)\n\nExisting arrangement / Keep a clear 1.5–1.8 m walkway through the room · drawing: Floors 2–4 typical\n\nDesign review\nA3 landscape\n1 simulated day · same people\n\nDecision: keep Keep a clear 1.5–1.8 m walkway through the room. Area: Open Plan (east wing north).\n\nApplied scenario and observation window\n\nApplied scenario: Friday · 50% attendance · office preset · assigned desks.\n\nObservation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.\n\nCoverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.\n\nThe observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.\n\nA\nExisting arrangement\n\nFloors 2–4 typical · 91 desk targets across all modelled floors\n\nB\nKeep a clear 1.5–1.8 m walkway through the room\n\nFloors 2–4 typical · 91 desk targets across all modelled floors\n\nSource geometry · Floors 2–4 typical (L02). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.\n\nMeasured consequences of the selected drawing.\n\n1 simulated day · same people\n\nPaired differences use 95% confidence intervals. A single day gives direction only; “within noise” does not establish a benefit.\n\nGeometry and capacity trade-offs · all modelled floors\nDrawing fact\tExisting\tProposed\tChange\nRooms\t89\t89\t0\nRoom area (m²)\t2734.4\t2734.4\t0\nDesk targets\t91\t91\t0\nSeat targets\t218\t218\t0\nSummed room capacity\t284\t284\t0\nFurniture / obstacles\t71\t65\t-6\n\nTargets are modelled destinations and may be generated from programme assumptions. They do not verify physical workstation provision. Summed room capacity is not the number of people in the building.\n\nExact geometry changes\n\n6 drawn furniture / obstacle objects removed. 91 modelled desk destinations unchanged · 218 seat destinations unchanged. Simulation room capacity unchanged. Check physical workstation provision: destinations do not prove usable desks remain.\n\nCoordinates in source XY metres; dimensions rounded to 0.001 m.\n\nRemoved furniture / obstacle: Object [L02-pod-e-n-r1-1-bot] · level L02 · Open Plan (east wing north) [L02-open-e-n] · 2.207 × 0.854 m XY bounds; 1.885 m² footprint; vertices (40.386917, 50.086764) (42.593991, 50.086764) (42.593991, 50.9410",
+    "focus": {
+      "tag": "DIV",
+      "text": "ARCH540 Seagram floors 2–4 / Applied scenario: Friday · 50% attendance · office preset · assigned desks.1 simulated dayShare a decision, with its evidence attached.A drawing-led sheet for design revie"
+    },
+    "trace": [
+      {
+        "text": "Skip to workspace",
+        "tag": "A",
+        "outline": "rgb(32, 104, 117) solid 2px",
+        "box": "none"
+      },
+      {
+        "text": "behavior-sim home",
+        "tag": "BUTTON",
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "box": "none"
+      },
+      {
+        "text": "More tools",
+        "tag": "SUMMARY",
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "box": "none"
+      },
+      {
+        "text": "01Plan & setupSource, spaces, people & day",
+        "tag": "BUTTON",
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "box": "none"
+      },
+      {
+        "text": "02ResultsUnderstand what stands out",
+        "tag": "BUTTON",
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "box": "none"
+      },
+      {
+        "text": "03Maps & replayExplore the recorded day",
+        "tag": "BUTTON",
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "box": "none"
+      },
+      {
+        "text": "04Try a changePreview, test and compare",
+        "tag": "BUTTON",
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "box": "none"
+      },
+      {
+        "text": "Review sheet & export",
+        "tag": "BUTTON",
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "box": "none"
+      }
+    ]
+  }
+}

@@ -264,22 +264,21 @@ for (const scan of [false, true]) {
     expect(names.join(' ')).toMatch(/lobby/i); expect(names.join(' ')).toMatch(/meeting/i);
     expect(names.join(' ')).not.toMatch(/schedule|notes|revision|A101|Office/i);
     await page.getByRole('button', { name: 'Check this plan' }).click();
-    await expect(page.getByRole('alert')).toContainText('Choose a programme for 2 detected rooms');
+    await expect(page.getByRole('alert')).toContainText('Review the prefilled room uses and confirm them together.');
     await inspector(page, 'Rooms').click();
     await point(page, 420, 480);
     await expect(page.getByLabel('Selected room name')).toHaveValue(/lobby/i);
     await expect(page.getByText(scan ? 'Name read from the scanned drawing.' : 'Name read from PDF text.', { exact: false })).toBeVisible();
     await expect(page.getByLabel('Room use', { exact: true })).toHaveValue('lobby');
-    await page.getByRole('button', { name: 'Confirm suggested lobby', exact: true }).click();
-    await page.getByRole('button', { name: 'Check this plan' }).click();
-    await expect(page.getByRole('alert')).toContainText('Choose a programme for 1 detected room');
+    await page.getByRole('button', { name: 'Confirm assigned room uses', exact: true }).click();
+    await expect(page.locator('.intake-readiness')).toContainText('2 room uses set');
     await inspector(page, 'Rooms').click();
     await point(page, 900, 480);
     await expect(page.getByLabel('Selected room name')).toHaveValue(/meeting/i);
     // The detected label remains editable; choosing a programme confirms this room.
     await page.getByLabel('Selected room name').fill('Meeting West');
     await page.getByLabel('Room use', { exact: true }).selectOption('meeting');
-    await expect(page.getByRole('button', { name: 'Confirm suggested meeting', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Confirm assigned room uses', exact: true })).toHaveCount(0);
     await screenshot(page, testInfo, `dense-${scan ? 'scan' : 'cad'}-names-desktop`);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -340,7 +339,7 @@ for (const sheet of [{ page: '1', name: 'vector' }, { page: '2', name: 'scan' }]
     await page.getByRole('button', { name: 'Use these room outlines' }).click();
     await expect(page.locator('.traced-room')).toHaveCount(2);
     await page.getByRole('button', { name: 'Check this plan' }).click();
-    await expect(page.getByRole('alert')).toContainText('Choose a programme for 2 detected rooms');
+    await expect(page.getByRole('alert')).toContainText('Choose a room use for 2 rooms without a clear use');
     await inspector(page, 'Rooms').click();
 
     await point(page, 600, 600);

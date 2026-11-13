@@ -1,0 +1,15 @@
+{
+  "requestedSuites": 6,
+  "requestedPassed": 54,
+  "requestedFailed": 0,
+  "extraW14Suite": 1,
+  "extraW14Passed": 0,
+  "extraW14Failed": 3,
+  "totalPassed": 54,
+  "totalFailed": 3,
+  "typecheck": "PASS",
+  "build": "PASS",
+  "coreChanged": [],
+  "gateDiffAgainstHEAD": "empty",
+  "correctionRounds": 0
+}

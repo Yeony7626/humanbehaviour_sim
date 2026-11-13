@@ -60,6 +60,12 @@
 .native-diagnostics { margin: 18px 0; color: #744229; font-size: 13px; overflow-wrap: anywhere; }
 .native-diagnostics ul { padding-left: 19px; margin-bottom: 0; }
 .native-diagnostics li { margin-top: 7px; }
+.native-reading { margin: 18px 0; font-size: 13px; overflow-wrap: anywhere; }
+.native-reading > p { margin: 0 0 8px; font-weight: 600; }
+.native-reading ul { padding-left: 20px; }
+.native-reading li { margin: 8px 0; }
+.native-reading summary { cursor: pointer; padding-block: 5px; }
+.native-reading summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .native-objects { margin: 18px 0; font-size: 13px; }
 .native-objects ul { list-style: none; padding: 0; }
 .native-objects li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--native-rule); }

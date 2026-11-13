@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-07T02:55:19.313Z",
+  "title": "Design System: Results and design suggestions",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "displayName": "ink",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0144 226.55)",
+          "oklch(26% 0.0144 226.55)",
+          "oklch(38% 0.0144 226.55)",
+          "oklch(49% 0.0144 226.55)",
+          "oklch(61% 0.0144 226.55)",
+          "oklch(72% 0.0144 226.55)",
+          "oklch(84% 0.0144 226.55)",
+          "oklch(95% 0.0144 226.55)"
+        ]
+      },
+      "muted": {
+        "displayName": "muted",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0157 226.80)",
+          "oklch(26% 0.0157 226.80)",
+          "oklch(38% 0.0157 226.80)",
+          "oklch(49% 0.0157 226.80)",
+          "oklch(61% 0.0157 226.80)",
+          "oklch(72% 0.0157 226.80)",
+          "oklch(84% 0.0157 226.80)",
+          "oklch(95% 0.0157 226.80)"
+        ]
+      },
+      "line": {
+        "displayName": "line",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0067 208.78)",
+          "oklch(26% 0.0067 208.78)",
+          "oklch(38% 0.0067 208.78)",
+          "oklch(49% 0.0067 208.78)",
+          "oklch(61% 0.0067 208.78)",
+          "oklch(72% 0.0067 208.78)",
+          "oklch(84% 0.0067 208.78)",
+          "oklch(95% 0.0067 208.78)"
+        ]
+      },
+      "accent": {
+        "displayName": "accent",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.1570 35.96)",
+          "oklch(26% 0.1570 35.96)",
+          "oklch(38% 0.1570 35.96)",
+          "oklch(49% 0.1570 35.96)",
+          "oklch(61% 0.1570 35.96)",
+          "oklch(72% 0.1570 35.96)",
+          "oklch(84% 0.1570 35.96)",
+          "oklch(95% 0.1570 35.96)"
+        ]
+      },
+      "soft": {
+        "displayName": "soft",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0025 165.08)",
+          "oklch(26% 0.0025 165.08)",
+          "oklch(38% 0.0025 165.08)",
+          "oklch(49% 0.0025 165.08)",
+          "oklch(61% 0.0025 165.08)",
+          "oklch(72% 0.0025 165.08)",
+          "oklch(84% 0.0025 165.08)",
+          "oklch(95% 0.0025 165.08)"
+        ]
+      },
+      "teal": {
+        "displayName": "teal",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.0718 212.08)",
+          "oklch(26% 0.0718 212.08)",
+          "oklch(38% 0.0718 212.08)",
+          "oklch(49% 0.0718 212.08)",
+          "oklch(61% 0.0718 212.08)",
+          "oklch(72% 0.0718 212.08)",
+          "oklch(84% 0.0718 212.08)",
+          "oklch(95% 0.0718 212.08)"
+        ]
+      },
+      "warning": {
+        "displayName": "warning",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.0774 49.16)",
+          "oklch(26% 0.0774 49.16)",
+          "oklch(38% 0.0774 49.16)",
+          "oklch(49% 0.0774 49.16)",
+          "oklch(61% 0.0774 49.16)",
+          "oklch(72% 0.0774 49.16)",
+          "oklch(84% 0.0774 49.16)",
+          "oklch(95% 0.0774 49.16)"
+        ]
+      },
+      "paper": {
+        "displayName": "paper",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.88)",
+          "oklch(26% 0.0000 89.88)",
+          "oklch(38% 0.0000 89.88)",
+          "oklch(49% 0.0000 89.88)",
+          "oklch(61% 0.0000 89.88)",
+          "oklch(72% 0.0000 89.88)",
+          "oklch(84% 0.0000 89.88)",
+          "oklch(95% 0.0000 89.88)"
+        ]
+      },
+      "object": {
+        "displayName": "object",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0050 165.00)",
+          "oklch(26% 0.0050 165.00)",
+          "oklch(38% 0.0050 165.00)",
+          "oklch(49% 0.0050 165.00)",
+          "oklch(61% 0.0050 165.00)",
+          "oklch(72% 0.0050 165.00)",
+          "oklch(84% 0.0050 165.00)",
+          "oklch(95% 0.0050 165.00)"
+        ]
+      },
+      "object-stroke": {
+        "displayName": "object stroke",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0168 176.86)",
+          "oklch(26% 0.0168 176.86)",
+          "oklch(38% 0.0168 176.86)",
+          "oklch(49% 0.0168 176.86)",
+          "oklch(61% 0.0168 176.86)",
+          "oklch(72% 0.0168 176.86)",
+          "oklch(84% 0.0168 176.86)",
+          "oklch(95% 0.0168 176.86)"
+        ]
+      },
+      "wall": {
+        "displayName": "wall",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0190 182.06)",
+          "oklch(26% 0.0190 182.06)",
+          "oklch(38% 0.0190 182.06)",
+          "oklch(49% 0.0190 182.06)",
+          "oklch(61% 0.0190 182.06)",
+          "oklch(72% 0.0190 182.06)",
+          "oklch(84% 0.0190 182.06)",
+          "oklch(95% 0.0190 182.06)"
+        ]
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1600px"
+      },
+      {
+        "name": "compact",
+        "value": "1100px"
+      },
+      {
+        "name": "rail-stack",
+        "value": "800px"
+      },
+      {
+        "name": "plan-stack",
+        "value": "520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Option",
+      "kind": "button",
+      "refersTo": "option",
+      "description": "Design option.",
+      "html": "<button class=\"ds-option\">B · Proposed arrangement</button>",
+      "css": ".ds-option{font:11px/1.5 Manrope,sans-serif;border:1px solid #d8dedf;border-radius:4px;padding:8px 12px;background:white;color:#252e32;}.ds-option:focus-visible{outline:2px solid #206875;outline-offset:3px}"
+    },
+    {
+      "name": "Selected option",
+      "kind": "button",
+      "refersTo": "option-selected",
+      "description": "Selected option preserves its ink state.",
+      "html": "<button class=\"ds-selected\" aria-pressed=\"true\">A · Existing arrangement</button>",
+      "css": ".ds-selected{font:11px/1.5 Manrope,sans-serif;border:1px solid #d8dedf;border-radius:4px;padding:8px 12px;background:white;color:#252e32;}.ds-selected,.ds-selected:hover,.ds-selected:active{background:#252e32;color:white;border-color:#252e32}.ds-selected:focus-visible{outline:2px solid #206875;outline-offset:3px}"
+    },
+    {
+      "name": "Finding select",
+      "kind": "input",
+      "description": "Native finding field.",
+      "html": "<select class=\"ds-select\" aria-label=\"Finding\"><option>Selected finding</option><option>Next finding</option></select>",
+      "css": ".ds-select{font:11px/1.5 Manrope,sans-serif;border:1px solid #d8dedf;border-radius:4px;padding:8px 12px;background:white;color:#252e32;padding:8px}.ds-select:focus-visible{outline:2px solid #206875;outline-offset:3px}"
+    },
+    {
+      "name": "Drawing letter",
+      "kind": "custom",
+      "description": "Proposal identifier.",
+      "html": "<span class=\"ds-letter\">B</span>",
+      "css": ".ds-letter{display:grid;place-items:center;width:23px;height:23px;border:1px solid #c97b64;color:#b84424;font:11px Manrope,sans-serif}"
+    },
+    {
+      "name": "Numbered observation",
+      "kind": "custom",
+      "description": "Ruled evidence row.",
+      "html": "<article class=\"ds-row\"><span class=\"ds-number\">1</span><div><h3>Selected finding</h3><p>Recorded evidence and its location.</p></div></article>",
+      "css": ".ds-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:15px 0;border-top:1px solid #d8dedf;font-family:Manrope,sans-serif}.ds-number{width:22px;height:22px;display:grid;place-items:center;border:1px solid #a7bab4;border-radius:50%;color:#52615e;font-size:10px}.ds-row h3{margin:0 0 7px;font-size:12px;font-weight:750;line-height:1.5}.ds-row p{margin:0;font-size:11px;line-height:1.7;color:#5b666b}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Architectural comparison",
+    "overview": "The owner-approved Seagram study supplies the graphic language for live results and design suggestions: drawings carry the argument, ruled evidence supports it, and controls stay quiet. This scoped record describes the final source, including its responsive overrides, rather than copying the mockup's dimensions or simulated evidence.\n\nThis system covers the results workspace and its shared suggestions presentation. It does not replace the app-wide DESIGN.md. Source evidence is `results-study.css`, `ResultsDrawing.tsx`, `StudyCanvas.tsx`, `DiagnosisPage.tsx`, `movePreview.ts`, `../../layers/studyPlan.ts`, `../../whatif/suggest/SuggestPanel.tsx` and `../../replay/Timeline.tsx`. Direction and capture records remain in `docs/design/main-results-direction.md` and `.impeccable/review/main-results-match/` at repository root. Human visual approval remains open.",
+    "keyCharacteristics": [
+      "White paired drawing fields with fine charcoal geometry and pale objects.",
+      "Rust geometry changes, numbered observations and a whole-floor locator.",
+      "Five-column evidence tables with explicit unmeasured or unavailable states."
+    ],
+    "rules": [
+      {
+        "name": "The Evidence Color Rule",
+        "body": "Geometry annotations and measured overlays keep separate meanings; a proposed drawing receives no baseline heat or replay.",
+        "section": "colors"
+      },
+      {
+        "name": "The Matched View Rule",
+        "body": "Existing and proposed plans use shared bounds and matching framing; geometry alone may be compared before a proposal has been simulated.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do preserve matched framing, source geometry and shared SVG icon language.",
+      "Do keep recorded-day overlays distinct from multi-day findings and untested proposals.",
+      "Do show unavailable whole-floor evidence explicitly in the five-column table."
+    ],
+    "donts": [
+      "Don't interpret rust marks or a geometry preview as measured benefit.",
+      "Don't transfer illustrative mockup statistics into live results.",
+      "Don't promote this scoped layout or dense caption sizes into global application rules."
+    ]
+  }
+}

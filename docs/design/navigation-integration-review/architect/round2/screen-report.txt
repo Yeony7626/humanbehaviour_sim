@@ -1,0 +1,145 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+ARCH540 Seagram floors 2–4 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks.
+Settings changed · apply in Plan & setup
+Share a decision, with its evidence attached.
+
+A drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.
+
+Back to workspace
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+
+Existing arrangement / Screen the seated people from the walkway with 1.5 m screens · drawing: Floors 2–4 typical
+
+Design review
+A3 landscape
+1 simulated day · same people
+
+Decision: keep Screen the seated people from the walkway with 1.5 m screens. Area: Open Plan (east wing north).
+
+Applied scenario and observation window
+
+Applied scenario: Wednesday · 100% attendance · office preset · assigned desks.
+
+Observation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.
+
+Coverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+The observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.
+
+A
+Existing arrangement
+
+Floors 2–4 typical · 91 desk targets across all modelled floors
+
+B
+Screen the seated people from the walkway with 1.5 m screens
+
+Floors 2–4 typical · 91 desk targets across all modelled floors
+
+Source geometry · Floors 2–4 typical (L02). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.
+
+Measured consequences of the selected drawing.
+
+1 simulated day · same people
+
+Paired differences use 95% confidence intervals. A single day gives direction only; “within noise” does not establish a benefit.
+
+Geometry and capacity trade-offs · all modelled floors
+Drawing fact	Existing	Proposed	Change
+Rooms	89	89	0
+Room area (m²)	2734.4	2734.4	0
+Desk targets	91	91	0
+Seat targets	218	218	0
+Summed room capacity	284	284	0
+Furniture / obstacles	71	72	+1
+
+Targets are modelled destinations and may be generated from programme assumptions. They do not verify physical workstation provision. Summed room capacity is not the number of people in the building.
+
+Exact geometry changes
+
+1 drawn furniture / obstacle object added. 91 modelled desk destinations unchanged · 218 seat destinations unchanged. Simulation room capacity unchanged.
+
+Coordinates in source XY metres; dimensions rounded to 0.001 m.
+
+Added furniture / obstacle: Screen [v-screen-1] · level L02 · Open Plan (east wing north) [L02-open-e-n] · 3.2 m long; endpoints (45.651, 49.421) → (48.851, 49.421); height 1.5 m.
+Diagnosis comparison · modelled person-minutes per day
+Finding	Existing	Proposed	Paired change / interpretation
+The Open Plan (east wing north) works as a through-route, and people get held up in it	23.0 person-min/day	23.0 person-min/day	+0.0 person-min/day · one day, direction only
+1 seed — direction only
+The Coffee Bar has seats to spare, yet people still stop in it	20.1 person-min/day	20.1 person-min/day	+0.0 person-min/day · one day, direction only
+1 seed — direction only
+The Open Plan (west wing, west half) works as a through-route, and people get held up in it	5.6 person-min/day	5.6 person-min/day	+0.0 person-min/day · one day, direction only
+1 seed — direction only
+People get held up in the Copy / Support	2.9 person-min/day	2.9 person-min/day	+0.0 person-min/day · one day, direction only
+1 seed — direction only
+6 seated rooms hold more people than places at peak	Not quantified	Not quantified	No paired estimate
+Not quantified
+Design review note
+
+Architect round2: verify workstation provision against removed furniture before proceeding.
+
+Saved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.
+
+Evidence and run provenance
+
+C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 2d01c6181ab5982f518b5238e30f85de4ba6fc60ef766150dfdb58c1a6d6ff67
+
+Seed 1 · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05 · build 9e70ce2+dirty-a4152566da9c · run set-arch540-a-1-1794441562260
+
+Seed 1 · plan a9ea577b0d486c478f662c73d44614bf83cbe965707bed534840d3cdfbaa30b6 · config 3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05 · build 9e70ce2+dirty-a4152566da9c · run study-1-1794441781545
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+W_GRIDLOCK · 212 occurrences. Example: W_GRIDLOCK actor 41 at t=370.90000000000003: entered a full cell after 30 s
+
+Show warning details
+
+W_EVENT_DROPPED · 8 occurrences. Example: W_EVENT_DROPPED event 267 (visit) at t=11767.800000000001: 0 participant(s) left
+
+Show warning details
+
+W_HOST_UNAVAILABLE · 6 occurrences. Example: W_HOST_UNAVAILABLE visitor 92 host 55 at t=11767.800000000001: the visitor goes alone
+
+Show warning details
+Prepare the review sheet.
+Drawing pair
+Existing arrangement only
+Existing / Screen the seated people from the walkway with 1.5 m screens
+
+Decision: keep Screen the seated people from the walkway with 1.5 m screens. Area: Open Plan (east wing north).
+
+Drawing floor
+Floors 2–4 typical
+Include existing-plan movement heatmap
+Design review note
+
+Review note saved in this browser for this plan, applied scenario, seeds and build. It survives reload here; clearing browser data removes it. Download the review summary to share or keep a separate copy.
+
+Saved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.
+
+Include full run provenance
+Print / save PDF
+Download review summary
+
+Print uses the current drawing pair, floor and note. Model limitations stay visible in every export.
+
+One question, one drawing pair.
+
+Keep the existing arrangement visible. Read any measured benefit alongside its geometry and capacity costs.

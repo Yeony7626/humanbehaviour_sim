@@ -1,0 +1,54 @@
+{
+  "drops": [
+    {
+      "nativeId": "st-u202",
+      "reportLevel": "lv-l2:ph",
+      "matchingLocation": null
+    },
+    {
+      "nativeId": "st-u202-r1",
+      "reportLevel": "lv-l2:ph",
+      "matchingLocation": null
+    },
+    {
+      "nativeId": "planter-1",
+      "reportLevel": "lv-l3:ph",
+      "matchingLocation": {
+        "id": "planter-1",
+        "name": "Planter",
+        "family": "Planter-Box",
+        "category": "OST_Furniture",
+        "levelId": "lv-l3",
+        "phaseId": "ph",
+        "point": [
+          8,
+          22
+        ],
+        "zM": 7.5,
+        "facing": [
+          1,
+          0
+        ],
+        "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+        "locationEvidence": "Native family LocationPoint"
+      }
+    },
+    {
+      "nativeId": "fx-sink-201",
+      "reportLevel": "lv-l2:ph",
+      "matchingLocation": null
+    },
+    {
+      "nativeId": "st-skipped",
+      "reportLevel": null,
+      "matchingLocation": null
+    },
+    {
+      "nativeId": "floor-skipped",
+      "reportLevel": null,
+      "matchingLocation": null
+    }
+  ],
+  "visibleMarkers": [],
+  "note": "Whole-ground-floor review; source rows retained. A source furnishing location may have an unqualified Revit level ID distinct from the report phase-qualified floor ID. No coordinates synthesized."
+}

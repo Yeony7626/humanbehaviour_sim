@@ -1,0 +1,33 @@
+{
+  "code": "await page.waitForTimeout(800);await page.screenshot({path:path.join(evidenceDir,'import-review.png'),fullPage:true});return {body:(await page.locator('body').innerText()).slice(-5000),buttons:await page.locator('button').allTextContents()};",
+  "id": 3055,
+  "result": {
+    "body": "Confirm the detail in your plan.\n\nWe have inspected the supplied geometry and stated objects. Check the suggested view before analysis starts.\n\nBack to import review\noffice-floor-furnished.json\n\nSource geometry · no simulation results yet\n\nFloor \nGround\nLevel 1\n\nThe preview retains the source outlines and objects. Automatically generated destinations and layout kits are omitted from this drawing.\n\nThis looks like a mid-detail plan.\n15 source room outlines and 14 passable doors are present.\nNo clearly identified source furniture or explicitly placed desks / seats were found.\n29 estimated destinations and 0 generated layout elements do not count as source furniture.\nIs that the right level of detail?\nLow · Programme diagram\nAreas and relationships, before resolved room geometry.\nMid · Unfurnished planSuggested\nRoom outlines, doors and circulation.\nHigh · Furnished plan\nFurniture, desks or seats are explicitly drawn.\n\nPlan detail changes the view, not simulation fidelity or accuracy. Confirming a level does not add missing geometry or furniture.\n\nEstimated destinations and generated layouts remain model assumptions. They are excluded from this detail recommendation.\n\nConfirm & analyse\n\nAnalysis starts only after confirmation, using the reviewed plan and scenario.",
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "View results",
+      "1 Source",
+      "2 Check plan",
+      "3 People & day",
+      "4 Run",
+      "Open plan…",
+      "Export plan.json",
+      "Re-run",
+      "Next: review and run",
+      "Return to your study",
+      "PDF drawingReview a page, its scale, rooms and doors.↗",
+      "Rhino / Revit modelConnect your model and review its interpretation.↗",
+      "Open plan…",
+      "Use the example plan instead →",
+      "Back to import review",
+      "Confirm & analyse"
+    ]
+  }
+}

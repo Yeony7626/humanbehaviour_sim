@@ -9,7 +9,7 @@ import type { OpenedPlan } from '../OpenPlan';
 import { isPublicStudyRoom,publicStudyConfig,type PublicStudySettings } from './publicStudy';
 import { classifyResidentialContext, openWithoutContext, residentialContextApplies } from './residentialContext';
 
-export interface NativeSourceUse { kind: string; label: string; evidence: string; needsBedrooms?: boolean; outdoorUse?: 'dining' | 'open-space' }
+export interface NativeSourceUse { kind: string; label: string; evidence: string; needsBedrooms?: boolean; outdoorUse?: 'dining' | 'open-space'; openToBelow?: boolean }
 /** Spec §11.8 W8 review prefill on a recognised outdoor room (`building:` mode): its use and café link. `null` = removed by the user. */
 export interface NativePublicUse { use: 'dining' | 'open-space'; cafe?: string; label: string; evidence: string }
 export type NativeRoom = Pick<Room, 'id' | 'level' | 'polygon'> & Partial<Omit<Room, 'id' | 'level' | 'polygon'>> & { sourceUse?: NativeSourceUse; reviewRole?: 'elevator-shaft' | 'upper-unit-volume'; publicUse?: NativePublicUse | null };

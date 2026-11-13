@@ -1,0 +1,121 @@
+{
+  "code": "await page.setViewportSize({width:1440,height:1000}); const report=page.getByRole('region',{name:'Capture report',exact:true}); const summary=report.locator(':scope > details > summary'); await summary.focus(); await page.keyboard.press('Enter'); const groups=report.locator(':scope > details > ul > li > details'); const counts=await groups.locator(':scope > summary').allTextContents(); for(let i=0;i<await groups.count();i++){await groups.nth(i).locator(':scope > summary').focus();await page.keyboard.press('Enter');} const rows=await groups.locator(':scope > ul > li').evaluateAll(es=>es.map(e=>({text:e.textContent,color:getComputedStyle(e).color}))); await page.screenshot({path:evidenceDir+'/import-3d-desktop.png'}); await fs.writeFile(evidenceDir+'/import-3d-rows.json',JSON.stringify({counts,rows,sourceReport:fixture3.meta.draft_3d.native_source.readingReport||fixture3.meta.draft_3d.native_source.reading_report},null,2)); return {counts,rowCount:rows.length,dropped:rows.filter(r=>r.text.includes('Dropped')),tabs:await page.getByRole('tab').allTextContents(),selects:await page.locator('select').evaluateAll(es=>es.map(e=>({label:e.getAttribute('aria-label'),options:[...e.options].map(o=>o.textContent)}))),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)};",
+  "id": 1794527103127,
+  "result": {
+    "counts": [
+      "13 rooms: 13 used, 0 dropped",
+      "14 room pieces: 14 used, 0 dropped",
+      "11 doors: 11 used, 0 dropped",
+      "7 stairs: 5 used, 2 dropped — STAIR_NOT_LINKED (1), NOT_CAPTURED (1)",
+      "10 stair runs: 9 used, 1 dropped — STAIR_NOT_LINKED (1)",
+      "4 stair landings: 4 used, 0 dropped",
+      "13 floor slabs: 12 used, 1 dropped — NOT_CAPTURED (1) (1 in non-primary design options, written)",
+      "10 chairs: 10 used, 0 dropped",
+      "1 table: 1 used, 0 dropped",
+      "3 other furniture: 2 used, 1 dropped — FURNITURE_UNPLACED (1)",
+      "1 plumbing fixture: 0 used, 1 dropped — FIXTURE_NOT_IMPORTED (1)"
+    ],
+    "rowCount": 87,
+    "dropped": [
+      {
+        "text": "Unit 202 Stair · L2 · New Construction · Droppedprivate unit stair (WB13)st-u202 · STAIR_NOT_LINKED",
+        "color": "rgb(164, 49, 38)"
+      },
+      {
+        "text": "Lobby Stair Landing Support · Floor unknown · Droppednot a component stair (Stairs API unavailable)st-skipped · NOT_CAPTURED",
+        "color": "rgb(164, 49, 38)"
+      },
+      {
+        "text": "Unit 202 Stair · L2 · New Construction · Droppedrun of a private unit stairst-u202-r1 · STAIR_NOT_LINKED",
+        "color": "rgb(164, 49, 38)"
+      },
+      {
+        "text": "Roof - Turf · Floor unknown · Droppedphase status: not existing or new in any phasefloor-skipped · NOT_CAPTURED",
+        "color": "rgb(164, 49, 38)"
+      },
+      {
+        "text": "Planter · L3 · New Construction · DroppedzM 7.5 m rests on no room floorplanter-1 · FURNITURE_UNPLACED",
+        "color": "rgb(164, 49, 38)"
+      },
+      {
+        "text": "Sink · L2 · New Construction · Droppedno fixture mapping in a unitfx-sink-201 · FIXTURE_NOT_IMPORTED",
+        "color": "rgb(164, 49, 38)"
+      }
+    ],
+    "tabs": [
+      "Rooms",
+      "Doors",
+      "Arrival"
+    ],
+    "selects": [
+      {
+        "label": null,
+        "options": [
+          "Synthetic whole-building fixture · 27 native rooms"
+        ]
+      },
+      {
+        "label": "Selected room",
+        "options": [
+          "1. 101 · Cafe",
+          "2. L01 · Lobby",
+          "3. S1 · Stair S1",
+          "4. S2 · Stair S2",
+          "5. 105 · Shop",
+          "6. 101 · Cafe",
+          "7. L01 · Lobby",
+          "8. 103 · Outdoor Dining",
+          "9. S1 · Stair S1",
+          "10. S2 · Stair S2",
+          "11. 105 · Shop",
+          "12. L01 · Lobby",
+          "13. 200 · Mezzanine Dining",
+          "14. S1 · Stair S1",
+          "15. 105 · Shop",
+          "16. C2 · Residential Corridor 2",
+          "17. 201 · Unit 201",
+          "18. 202 · Two Story Unit 202",
+          "19. S1 · Stair S1",
+          "20. 202 · Two Story Unit 202",
+          "21. 301 · Office",
+          "22. 507A · Patio 507A",
+          "23. 507 · Unit 507",
+          "24. L01 · Lobby",
+          "25. S1 · Stair S1",
+          "26. S2 · Stair S2",
+          "27. 105 · Shop"
+        ]
+      },
+      {
+        "label": "Use for 101 · Cafe",
+        "options": [
+          "Lift / elevator shaft — not walkable",
+          "Upper part of unit - entry on another level",
+          "lobby",
+          "reception",
+          "open plan",
+          "cellular",
+          "meeting",
+          "cafe kitchen",
+          "print aux",
+          "wc",
+          "corridor",
+          "stair",
+          "Lift / elevator lobby",
+          "parcel room",
+          "amenity",
+          "unit",
+          "retail",
+          "parkade lobby",
+          "loading",
+          "Unassigned / no activities",
+          "laundry",
+          "garbage room",
+          "bike room",
+          "storage"
+        ]
+      }
+    ],
+    "overflow": false
+  }
+}

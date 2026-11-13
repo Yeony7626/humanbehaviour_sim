@@ -1,0 +1,30 @@
+[
+  {
+    "mode": "desktop-normal",
+    "afterUndo": "BODY",
+    "traceEntries": 98,
+    "summary": "desktop-normal-summary.txt",
+    "original": "desktop-normal-original.txt"
+  },
+  {
+    "mode": "desktop-reduced",
+    "afterUndo": "BODY",
+    "traceEntries": 216,
+    "summary": "desktop-reduced-summary.txt",
+    "original": "desktop-reduced-original.txt"
+  },
+  {
+    "mode": "mobile-normal",
+    "afterUndo": "BODY",
+    "traceEntries": 364,
+    "summary": "mobile-normal-summary.txt",
+    "original": "mobile-normal-original.txt"
+  },
+  {
+    "mode": "mobile-reduced",
+    "afterUndo": "BODY",
+    "traceEntries": 472,
+    "summary": "mobile-reduced-summary.txt",
+    "original": "mobile-reduced-original.txt"
+  }
+]

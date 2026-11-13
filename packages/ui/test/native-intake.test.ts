@@ -44,6 +44,16 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); disconnectNative(); vi.restoreAllMocks(); });
 describe('native connection staging', () => {
+  it('shows the status capture version in a local, collapsed reading report without changing review tabs', async () => {
+    mocks.status.mockResolvedValueOnce({ ...nativeStatus(), captureVersion: 7 });
+    await mount(); await click('Sync floor');
+    const report = container.querySelector('[aria-label="Capture report"]')!;
+    expect(report.textContent).toContain('Read by levels: capture version 7');
+    expect(report.querySelector('details')?.open).toBe(false);
+    expect(report.querySelector('summary')?.textContent).toBe('What was read');
+    expect([...container.querySelectorAll('[role=tab]')].map(tab => tab.textContent)).toEqual(['Rooms', 'Doors', 'Arrival']);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
   it('guides new interior door placement with room choices and width before enabling apply',async()=>{
     const snapshot=nativeSnapshot(),raw=snapshot.plan as any;
     raw.rooms.push({id:'next-room',level:'floor-1',polygon:[[10.3,0],[15,0],[15,6],[10.3,6]],tag:'other'});

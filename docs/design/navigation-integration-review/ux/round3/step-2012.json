@@ -1,0 +1,31 @@
+{
+  "code": "return {flow,matrix:matrix.map(({label,focus})=>({label,focus})),focus:await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent?.slice(0,100)}))};",
+  "id": 2012,
+  "result": {
+    "flow": {
+      "phase": "mobile-normal"
+    },
+    "matrix": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      {
+        "label": "desktop-reduced",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ],
+    "focus": {
+      "tag": "SECTION",
+      "text": "2 matched days · same run settings as the existing plan. Your plan stays unchanged.Simulation progre"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "code": "await page.getByRole('button',{name:'play',exact:true}).click();await page.waitForTimeout(1000);await page.getByRole('button',{name:'pause',exact:true}).click();await page.getByRole('button',{name:/01 Plan & setup/}).click();return {text:await page.locator('body').innerText(),values:await page.locator('select,input[type=number]').evaluateAll(es=>es.map(e=>({label:e.getAttribute('aria-label'),value:e.value})))};",
+  "id": 23,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nImported\nSettings changed · apply in Plan & setup\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nImported / office day\nSettings changed · apply in Plan & setup\nPlan & setup\n\nCheck what the tool has read, then choose who uses the building and the day to study.\n\nView results\n1\nSource\n2\nCheck plan\n3\nPeople & day\n4\nRun\n\nSettings have changed. Drawings and recorded results still belong to the previous run. Press Run to apply the new settings.\n\nOffice floor with elements (what-if base)\nFloor\nGround\nLevel 1\n\nRoom boundaries and objects from the loaded plan · geometry, not a heatmap\n\nRoom schedule · 7 spaces on this floor\nSpace\tProgramme\tArea (m²)\tDrawn places\nLobby\tlobby\t160.0\t0\nCorridor\tcorridor\t80.0\t0\nCafé\tcafé / kitchen\t60.0\t6\nReception\treception\t60.0\t0\nWC\tWC\t60.0\t0\nElevator Lobby\televator-lobby\t36.0\t0\nStair\tstair\t24.0\t0\nCheck what the tool has read\n\n15 spaces · 14 doors · 11 desk places\n\nReview room uses, connections and drawn places against the source plan. These counts describe the loaded model; they do not confirm its behavioural accuracy.\n\nReview plan detail\nNext: people & day\nSource notes\nNo loader warnings recorded. Check the drawing before interpreting results.",
+    "values": [
+      {
+        "label": null,
+        "value": "0"
+      },
+      {
+        "label": "plan and scenario",
+        "value": "import-5d42ae89f177"
+      },
+      {
+        "label": "fidelity",
+        "value": "draft"
+      },
+      {
+        "label": null,
+        "value": "1"
+      },
+      {
+        "label": "stress scenario",
+        "value": ""
+      },
+      {
+        "label": "Attendance",
+        "value": "0.5"
+      },
+      {
+        "label": "Weekday",
+        "value": "fri"
+      },
+      {
+        "label": null,
+        "value": "assigned"
+      }
+    ]
+  }
+}

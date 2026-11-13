@@ -1,0 +1,20 @@
+[
+  {
+    "cell": {
+      "name": "desktop-normal",
+      "width": 1440,
+      "height": 1000,
+      "m": "no-preference"
+    },
+    "queue": "Assumptions & sources\ndoor flow: 2.25 people / m / s for doors without a leaf in the path (every configured profile has mobility-impaired share below 5%); a leaf in the path takes precedence at 2.2 people / m / s; configured ceiling 3.1. These are model rates, not measured doorway capacities — door-flow model: Daamen & Hoogendoorn 2010 (S8); rates and profile threshold from the applied run configuration and model rule\n100 explicitly supplied actor schedules; arrivals 0–9.9 s after the observation starts; 0 supplied planned events; 150 s observation window. Agendas specify destinations and departure rules. The population generator is bypassed: its lunch timing, meeting timetable and hot-desk assignment do not apply. Unspecified agenda dwell can still use programme defaults; physical movement and eligible runtime activity rules still apply — supplied scenario inputs (A), applied run configuration\nconfigured free walking speed 1.34 ± 0 m/s for actors without a supplied speed; 0 of 100 actors have supplied speed overrides — walking-speed model: Weidmann 1993 (S1); applied parameters and supplied actor overrides\nspeed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5)"
+  },
+  {
+    "cell": {
+      "name": "mobile-reduced",
+      "width": 390,
+      "height": 844,
+      "m": "reduce"
+    },
+    "queue": "Assumptions & sources\ndoor flow: 2.25 people / m / s for doors without a leaf in the path (every configured profile has mobility-impaired share below 5%); a leaf in the path takes precedence at 2.2 people / m / s; configured ceiling 3.1. These are model rates, not measured doorway capacities — door-flow model: Daamen & Hoogendoorn 2010 (S8); rates and profile threshold from the applied run configuration and model rule\n100 explicitly supplied actor schedules; arrivals 0–9.9 s after the observation starts; 0 supplied planned events; 150 s observation window. Agendas specify destinations and departure rules. The population generator is bypassed: its lunch timing, meeting timetable and hot-desk assignment do not apply. Unspecified agenda dwell can still use programme defaults; physical movement and eligible runtime activity rules still apply — supplied scenario inputs (A), applied run configuration\nconfigured free walking speed 1.34 ± 0 m/s for actors without a supplied speed; 0 of 100 actors have supplied speed overrides — walking-speed model: Weidmann 1993 (S1); applied parameters and supplied actor overrides\nspeed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5)"
+  }
+]

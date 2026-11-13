@@ -1,0 +1,8 @@
+{
+  "fromReplayRetest": [
+    "packages/ui/src/app/design/confidence.ts",
+    "packages/ui/src/app/diagnosis/derive.ts"
+  ],
+  "duringThisReview": [],
+  "verifiedAt": "2026-11-13T00:10:05.990Z"
+}

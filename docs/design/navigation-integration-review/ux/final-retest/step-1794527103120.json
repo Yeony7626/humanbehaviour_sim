@@ -1,0 +1,20 @@
+{
+  "code": "await page.goto('http://127.0.0.1:5175/?panel=maps&scene=pinch&seeds=1');await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:90000});await page.getByRole('button',{name:/Results/}).first().click();return {details:await page.locator('details').evaluateAll(es=>es.map(e=>({summary:e.querySelector('summary')?.textContent,open:e.open,text:e.textContent?.slice(0,250)}))).then(x=>x.filter(x=>x.summary?.includes('Assumptions'))),nav:await page.locator('nav').evaluateAll(es=>es.map(e=>({label:e.getAttribute('aria-label'),text:e.textContent}))),body:(await page.locator('body').innerText()).slice(500,2200)};",
+  "id": 1794527103120,
+  "result": {
+    "details": [
+      {
+        "summary": "Assumptions & sources",
+        "open": false,
+        "text": "Assumptions & sourcesspeed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5)100 explicitly supplied actor schedules; arrivals 0–9.9 s after the observation starts; 0 supplied planned events; 150 s observati"
+      }
+    ],
+    "nav": [
+      {
+        "label": "Workspace",
+        "text": "01Plan & setupSource, spaces, people & day02ResultsUnderstand what stands out03Maps & replayExplore the recorded day04Try a changePreview, test and compare"
+      }
+    ],
+    "body": " · 200 m² net · scenario 07:00–07:02\n\nFinding\n1 · hold\n2 · run door\n\nWhere hold · 2 rooms and corridors open straight onto it · L00\n\nWhere it is full they stop: 10 person-minutes a day, about 6 s per distinct person arriving in the whole modelled building (not per room entrant) — the most of any room on this floor.\n\nCombined time for this finding\n9.7\nperson-min / day\nCount behind this finding\n100\npeople\nTime per counted person / activity\n5.8\nseconds · see basis below\n\nCombined time: 10 people delayed 1 minute = 10 person-minutes, not one person’s wait. held-in-a-crowd time in the room ÷ distinct arrivals to the whole modelled building (not room entrants)\n\nassumption-driven\n1 simulated day\nno ± yet · Draft · 1 day · direction only\n\nSensitivity to different assumptions is not established.\n\nAssumptions & sources\nCompare existing with\nB · Keep a clear 1.5–1.8 m walkway through the room\nC · Or add a corridor in front of the rooms that open onto it\n\nKEEP A CLEAR 1.5–1.8 M WALKWAY THROUGH THE ROOM\n\nTest original vs option\n\nWaiting for the existing plan’s first simulated day.\n\nDECISION FOR THE REVIEW SHEET\n\nNo decision kept yet. Browsing another option does not replace this decision.\n\nKeep original\nKeep tested option\n\nFinish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.\n\nDesign move\nHeatmap\nMovement\nAverage crowding\nTime spent\nReplay people\nStudy area\nWhole floor\n\nFindings: 1 simulated day · Heatmaps and replay: recorded day, seed 1. Selected option: effects remain untested until comparison results arrive.\n\nA\nExisting arrangement\n100 people through one 1 m door (congestion, queues) · L00\n\nRecorded day · seed 1\n\nB\nKeep a "
+  }
+}

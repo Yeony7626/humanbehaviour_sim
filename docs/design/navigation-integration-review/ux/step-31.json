@@ -1,0 +1,20 @@
+{
+  "code": "await sourcePage.waitForTimeout(300);return {text:await sourcePage.locator('body').innerText(),states:await page.evaluate(()=>({s:window.__session?.state,set:window.__set?.state}))};",
+  "id": 31,
+  "result": {
+    "text": "behavior-sim.\nBack\nBring in a plan. Confirm what it means.\n\nOpen a PDF drawing or a prepared plan.json. Check its interpretation before accepting a model or trusting results.\n\nDrop your floor plan here\nChoose a PDF or plan.json\n\nPDF · JSON · up to 50 MB\n\nExported or scanned? Both work. Focus on the floor-plan area, set the scale, then review suggested rooms and their names.\n\nTitles, schedules and notes can stay outside your chosen plan area. PDF text and English scanned labels are read locally. You check the names, uses and connections.",
+    "states": {
+      "s": {
+        "phase": "running",
+        "message": "simulating 09:34",
+        "t_s": 9299.5
+      },
+      "set": {
+        "phase": "running",
+        "message": "1 seed, headless",
+        "progress": 0.2083310185185185,
+        "finished": 0
+      }
+    }
+  }
+}

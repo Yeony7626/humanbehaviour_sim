@@ -1,0 +1,8 @@
+{
+  "code": "await page.getByRole('button',{name:/Maps & replay/}).click();await page.getByText(\"Follow one person's day\",{exact:true}).click();await page.waitForTimeout(500);return {state:await page.evaluate(()=>({phase:window.__session?.phase,set:window.__set?.phase,cfg:window.__session?.cfg})),body:(await page.locator('body').innerText()).slice(-500)};",
+  "id": 3026,
+  "result": {
+    "state": {},
+    "body": "r\n\nWorkstations\n\nStep-free route required\n12 trips · 3 min waiting\nPerson 0 · Planned 08:10–16:40\nFollow this person →\nSearch all 5 recorded people\n\nThese are simulated journeys under this plan's settings, not observations of actual occupants. Peak presence is sampled from the recorded day; no average across other days is implied. Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk."
+  }
+}

@@ -1,0 +1,21 @@
+Where Coffee Bar, the east end of the plate · 26 seats in 119 m² · Floors 2–4 typical
+
+Seat count is not the issue (peak 17 people for 26 seats). People are still held inside the room: 20 person-minutes a day, 13 s per person — a layout issue around the counter and entry, not a size one.
+
+Combined time for this finding
+20.1
+person-min / day
+Count behind this finding
+92
+people
+Time per counted person / activity
+13.1
+seconds · see basis below
+
+A person-minute adds time across people: 10 people each losing 1 minute means 10 person-minutes. It is not one person’s wait. held-in-a-crowd time in the room ÷ people who arrived
+
+assumption-driven
+1 simulated day
+no ± yet · Draft · 1 day · direction only
+
+Assumption-driven: depends on where lunch is eaten: desk 0.45 · café 0.30 · out of the building 0.25; shape of the café urge (time since the last drink). Driven by: • speed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5) • trips a day: WC 2.8, café 3.8 drinks (print 1.5 is A) — Tabak 2008, Tables 9.5–9.6 (S20) • time per visit: WC 155 s, café 166 s — T17; Tabak 2008 Table 9.6 (S20) • lunch taken 90 %, starts about 12:15, lasts about 28 min — Tabak 2008 pp. 123–126 (S20) • free walking speed 1.34 ± 0.26 m/s per person — Weidmann 1993 (S1) • where lunch is eaten: desk 0.45 · café 0.30 · out of the building 0.25 — assumption (A), bounded by press surveys • shape of the café urge (time since the last drink) — assumption (A) on Tabak’s urge rule (S20) Sensitivity to different assumptions is not established.

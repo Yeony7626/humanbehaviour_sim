@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Screen the seated people from the walkway with 1.5 m screens",
+    "baseSeconds": 1380.5,
+    "optionSeconds": 1380.5,
+    "deltaPersonMinutes": 0,
+    "build": "9e70ce2+dirty-a4152566da9c",
+    "plan": "a9ea577b0d486c478f662c73d44614bf83cbe965707bed534840d3cdfbaa30b6"
+  },
+  {
+    "name": "Keep a clear 1.5–1.8 m walkway through the room",
+    "baseSeconds": 1380.5,
+    "optionSeconds": 420,
+    "deltaPersonMinutes": -16.008333333333333,
+    "build": "9e70ce2+dirty-a4152566da9c",
+    "plan": "eeeab9f7bba6794ed71beb199655c9a10c45f6d6939dc8d06f3c7244d90fdc08"
+  }
+]

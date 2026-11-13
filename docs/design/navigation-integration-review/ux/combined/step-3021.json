@@ -1,0 +1,7 @@
+{
+  "code": "return {phase:window===undefined?null:null};",
+  "id": 3021,
+  "result": {
+    "error": "ReferenceError: window is not defined\n    at eval (eval at <anonymous> (C:\\Users\\yeoni\\Projects\\behavior-sim\\docs\\design\\navigation-integration-review\\ux\\driver.cjs:17:21), <anonymous>:1:26)\n    at eval (eval at <anonymous> (C:\\Users\\yeoni\\Projects\\behavior-sim\\docs\\design\\navigation-integration-review\\ux\\driver.cjs:17:21), <anonymous>:1:58)\n    at Timeout._onTimeout (C:\\Users\\yeoni\\Projects\\behavior-sim\\docs\\design\\navigation-integration-review\\ux\\driver.cjs:17:21)"
+  }
+}

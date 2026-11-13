@@ -1,0 +1,109 @@
+{
+  "code": "await keyTo('Person 1 · Planned'); await page.waitForTimeout(350); return {text:(await page.locator('body').innerText()).slice(-6500),focus:await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent})),controls:await page.locator('button,input,select').evaluateAll(es=>es.map(e=>({tag:e.tagName,name:e.getAttribute('aria-label')||e.textContent,value:e.value,valueText:e.getAttribute('aria-valuetext')}))).then(x=>x.slice(-16))};",
+  "id": 3009,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\n2 simulated days requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Friday · 50% attendance · office preset · assigned desks · step-free shares occupant 50%, visitor 50%, staff 50%.\n2 simulated days\nLayout not drawn · fit-out results have low confidence\n← all maps\nFollow one person's day\n← Choose another person\nAn open-office worker\n\nPerson 1 · Workstations · Friday\n\nStep-free route required · a configured route rule, not a disability identity.\n\nPlanned office day: arrive 09:18 · 7 h 41 min work · 51 min lunch · begin leaving 17:50. The moments below are recorded outcomes.\n\nGround · recorded route up to this moment\nThrough their eyes · recorded heading · illustrative pixel characters\n09:18 · Now\nWalking in Lobby\n\nLatest recorded moment: Arrives on the floor through the Lobby door.\n\nTheir day\n796 m\nwalked\n10\ntrips\n4 min\nwaiting\n0\nchance encounters\n\n4 min of waiting in all.\n\n09:18\nArrives on the floor through the Lobby door.\n09:20\nSits down at the desk in Workstations.\n10:01\nWaits 12 s for lift.\n10:02\nCafé, 3 min, seated.\n10:06\nWaits 15 s for lift.\n10:06\nBack at the desk.\n11:08\nWaits 20 s for lift.\n11:09\nCafé, 3 min, seated.\n11:12\nWaits 6 s for lift.\n11:13\nBack at the desk.\n11:51\nPrinter at Print, 60 s.\n11:52\nBack at the desk.\n12:09\nWashroom (Washroom), 3 min.\n12:13\nBack at the desk.\n12:35\nWaits 23 s for lift.\n12:36\nCafé, 3 min, seated.\n12:40\nBack at the desk.\n13:08\nLunch in Workstations, 51 min recorded.\n14:00\nBack at the desk.\n14:00\nWaits 21 s for lift.\n14:01\nCafé, 3 min, seated.\n14:05\nWaits 18 s for lift.\n14:06\nBack at the desk.\n14:13\nWashroom (Washroom), 3 min.\n14:17\nBack at the desk.\n16:36\nCafé, 3 min, seated.\n16:40\nWaits 20 s for lift.\n16:41\nBack at the desk.\n17:25\nWaits 19 s for lift.\n17:26\nCafé, 3 min, seated.\n17:30\nWaits 31 s for lift.\n17:31\nBack at the desk.\n17:32\nWashroom (Washroom), 3 min.\n17:35\nBack at the desk.\n17:51\nWaits 23 s for lift.\n17:52\nLeaves through the recorded exit.\n← Previous moment\nPlay their day\nNext moment →\nSpeed \n1×\n10×\n60×\n300×\nRestart\n09:18\n17:52\n\nThe planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed.",
+    "focus": {
+      "tag": "H1",
+      "text": "An open-office worker"
+    },
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "name": "16:40Waits 20 s for lift.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "16:41Back at the desk.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:25Waits 19 s for lift.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:26Café, 3 min, seated.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:30Waits 31 s for lift.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:31Back at the desk.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:32Washroom (Washroom), 3 min.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:35Back at the desk.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:51Waits 23 s for lift.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "17:52Leaves through the recorded exit.",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "← Previous moment",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Play their day",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Next moment →",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "SELECT",
+        "name": "1×10×60×300×",
+        "value": "60",
+        "valueText": null
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Restart",
+        "value": "",
+        "valueText": null
+      },
+      {
+        "tag": "INPUT",
+        "name": "Person's day time",
+        "value": "8320",
+        "valueText": "09:18"
+      }
+    ]
+  }
+}

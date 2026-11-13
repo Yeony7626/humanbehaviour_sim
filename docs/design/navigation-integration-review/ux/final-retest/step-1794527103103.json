@@ -1,0 +1,5 @@
+{
+  "code": "await glPage.goto('about:blank');await glBrowser.close();await page.goto('about:blank');return 'browser parked; software browser closed';",
+  "id": 1794527103103,
+  "result": "browser parked; software browser closed"
+}

@@ -1,0 +1,21 @@
+{
+  "code": "await page.getByRole('button',{name:/01 Plan & setup/}).click();await page.getByRole('button',{name:'Next: people & day'}).click();await page.getByLabel('Attendance',{exact:true}).selectOption('0.5');await page.getByLabel('Weekday',{exact:true}).selectOption('fri');return await page.getByRole('button').allTextContents();",
+  "id": 52,
+  "result": [
+    "behavior-sim.",
+    "01Plan & setupSource, spaces, people & day",
+    "02ResultsUnderstand what stands out",
+    "03Maps & replayExplore the recorded day",
+    "04Try a changePreview, test and compare",
+    "Review sheet & export",
+    "View results",
+    "1 Source",
+    "2 Check plan",
+    "3 People & day",
+    "4 Run",
+    "Open plan…",
+    "Export plan.json",
+    "Run A · private offices (91 desks) (≈ 2 min)",
+    "Next: review and run"
+  ]
+}

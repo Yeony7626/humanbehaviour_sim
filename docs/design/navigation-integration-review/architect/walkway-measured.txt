@@ -1,0 +1,79 @@
+TRY A CHANGE
+
+Try a simpler adjustment.
+
+Choose an option. See exactly what changes. Then compare the result.
+
+Back to results
+Finding
+1 · The Open Plan (east wing north) works as a through-route, and people get held up in it
+2 · The Coffee Bar has seats to spare, yet people still stop in it
+3 · The Open Plan (west wing, west half) works as a through-route, and people get held up in it
+4 · People get held up in the Copy / Support
+5 · 6 seated rooms hold more people than places at peak
+Floors 2–4 typical · Open Plan (east wing north)
+Choose an adjustment
+
+People going to the rooms beyond walk through the desks. Where it is full they stop: 23 person-minutes a day, about 15 s for each person who comes in — the most of any room on this floor.
+
+Keep the original
+No changes to the drawn plan.
+Screen the seated people from the walkway with 1.5 m screens
+91 desks retained · other seats retained
+Preview geometry · effect not established
+Keep a clear 1.5–1.8 m walkway through the room
+91 desks retained · other seats retained
+Preview geometry · effect not established
+Open Plan (east wing north)
+Show whole floor
+Original
+Proposed
+
+Same framing and scale. Rust marks changed geometry; dashed marks show removed geometry.
+
+Keep a clear 1.5–1.8 m walkway through the room
+
+91 desks retained · other seats retained
+
+Undo preview
+Preview first. Compare second.
+
+through-traffic stops clashing with seated people (estimated)
+
+Design intention only. A clearer drawing does not establish better movement.
+
+1 matched days · same run settings as the existing plan. Your plan stays unchanged.
+
+1 simulated day · comparison complete
+
+Measured consequence
+
+7.0 person-min/day
+
+−16.0 person-min/day · one day, direction only
+
+Finding: 1 seed — direction only.
+
+no ± yet · Draft · 1 day · direction only
+
+Elsewhere on the plan
+
+The west wing is far from the WCs · 11.6 person-min/day
+Comparison evidence
+
+Decision for the review sheet
+
+Kept: Screen the seated people from the walkway with 1.5 m screens. Browsing another option does not replace this decision.
+
+Keep original
+Keep tested option
+Tested option retained
+
+Screen the seated people from the walkway with 1.5 m screens
+
+Retained area: Open Plan (east wing north).
+
+Later previews do not replace this decision. It remains attached to this plan and scenario.
+
+View review sheet
+Manual editing

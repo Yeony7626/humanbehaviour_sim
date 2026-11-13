@@ -1,0 +1,88 @@
+{
+  "cells": [
+    {
+      "cell": {
+        "name": "desktop-normal",
+        "w": 1440,
+        "h": 1000,
+        "m": "no-preference"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    },
+    {
+      "cell": {
+        "name": "mobile-reduced",
+        "w": 390,
+        "h": 844,
+        "m": "reduce"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    },
+    {
+      "cell": {
+        "name": "desktop-reduced",
+        "w": 1440,
+        "h": 1000,
+        "m": "reduce"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    },
+    {
+      "cell": {
+        "name": "mobile-normal",
+        "w": 390,
+        "h": 844,
+        "m": "no-preference"
+      },
+      "headingFocus": "H1",
+      "playFocus": "Play their day",
+      "end": 10800,
+      "home": 5581,
+      "returned": {
+        "focus": "Play their day",
+        "time": 5581,
+        "pos": "static",
+        "overflow": false,
+        "order": true
+      },
+      "stable": 5581
+    }
+  ],
+  "record": {
+    "run": "app-office-morning-1794542679163",
+    "build": "9e70ce2+dirty-a3e84bf009cc"
+  }
+}

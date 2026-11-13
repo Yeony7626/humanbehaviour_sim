@@ -1,0 +1,284 @@
+[
+  {
+    "id": 7,
+    "role": "occupant",
+    "stepFree": false,
+    "planned": {
+      "arrival_clock_s": 25244.474458694458,
+      "work_s": 28597.99554347992,
+      "lunch_s": 2514.600348472595,
+      "lunch_start_clock_s": 39543.47223043442,
+      "lunch_end_clock_s": 42058.07257890701,
+      "departure_clock_s": 56357.07035064697,
+      "lunch_location_u": 0.11640304327011108
+    },
+    "plannedClock": {
+      "arrival_clock_s": "07:00:44",
+      "lunch_start_clock_s": "10:59:03",
+      "lunch_end_clock_s": "11:40:58",
+      "departure_clock_s": "15:39:17"
+    },
+    "observedWalk": {
+      "m": 472.58111135615894,
+      "first": 56,
+      "last": 31184
+    },
+    "observedClock": {
+      "first": "07:00:56",
+      "last": "15:39:44"
+    },
+    "lunches": [
+      {
+        "kind": "event",
+        "event_id": "lunch-7",
+        "event_kind": "lunch",
+        "participants": [
+          7
+        ],
+        "t0": 14343.5,
+        "t1": 16858.100000000002,
+        "space": "L02-office-w-w4"
+      }
+    ],
+    "story": [
+      {
+        "t": 56,
+        "clock": "07:00",
+        "kind": "arrive",
+        "text": "Arrives on the floor by lift B2."
+      },
+      {
+        "t": 14343.5,
+        "clock": "10:59",
+        "kind": "lunch",
+        "text": "Lunch in PO-W-W4 (private office), 42 min recorded.",
+        "room": "L02-office-w-w4",
+        "back": true
+      },
+      {
+        "t": 31184,
+        "clock": "15:39",
+        "kind": "stay",
+        "text": "Last observed on the floor. A final exit is not confirmed by the recorded events."
+      }
+    ]
+  },
+  {
+    "id": 0,
+    "role": "occupant",
+    "stepFree": true,
+    "planned": {
+      "arrival_clock_s": 29416.50069952011,
+      "work_s": 28263.3629322052,
+      "lunch_s": 2323.3048796653748,
+      "lunch_start_clock_s": 43548.18216562271,
+      "lunch_end_clock_s": 45871.487045288086,
+      "departure_clock_s": 60003.168511390686,
+      "lunch_location_u": 0.4182342290878296
+    },
+    "plannedClock": {
+      "arrival_clock_s": "08:10:16",
+      "lunch_start_clock_s": "12:05:48",
+      "lunch_end_clock_s": "12:44:31",
+      "departure_clock_s": "16:40:03"
+    },
+    "observedWalk": {
+      "m": 460.234594300224,
+      "first": 4236,
+      "last": 34843
+    },
+    "observedClock": {
+      "first": "08:10:36",
+      "last": "16:40:43"
+    },
+    "lunches": [
+      {
+        "kind": "event",
+        "event_id": "lunch-0",
+        "event_kind": "lunch",
+        "participants": [
+          0
+        ],
+        "t0": 18348.2,
+        "t1": 20671.5,
+        "space": "L02-office-ne1"
+      }
+    ],
+    "story": [
+      {
+        "t": 4236,
+        "clock": "08:10",
+        "kind": "arrive",
+        "text": "Arrives on the floor by lift B1."
+      },
+      {
+        "t": 18348.2,
+        "clock": "12:05",
+        "kind": "lunch",
+        "text": "Lunch in PO-NE1 (private office), 39 min recorded.",
+        "room": "L02-office-ne1",
+        "back": true
+      },
+      {
+        "t": 34843,
+        "clock": "16:40",
+        "kind": "stay",
+        "text": "Last observed on the floor. A final exit is not confirmed by the recorded events."
+      }
+    ]
+  },
+  {
+    "id": 99,
+    "role": "staff",
+    "stepFree": false,
+    "planned": {
+      "arrival_clock_s": 28841.948997974396,
+      "work_s": 27802.428209781647,
+      "lunch_s": 2898.718750476837,
+      "lunch_start_clock_s": 42743.16310286522,
+      "lunch_end_clock_s": 45641.881853342056,
+      "departure_clock_s": 59543.09595823288,
+      "lunch_location_u": 0.4377822279930115
+    },
+    "plannedClock": {
+      "arrival_clock_s": "08:00:41",
+      "lunch_start_clock_s": "11:52:23",
+      "lunch_end_clock_s": "12:40:41",
+      "departure_clock_s": "16:32:23"
+    },
+    "observedWalk": {
+      "m": 19.78812322659862,
+      "first": 3644,
+      "last": 34377
+    },
+    "observedClock": {
+      "first": "08:00:44",
+      "last": "16:32:57"
+    },
+    "lunches": [
+      {
+        "kind": "event",
+        "event_id": "lunch-71",
+        "event_kind": "lunch",
+        "participants": [
+          99
+        ],
+        "t0": 17543.2,
+        "t1": 20441.9,
+        "space": "L02-reception"
+      }
+    ],
+    "story": [
+      {
+        "t": 3644,
+        "clock": "08:00",
+        "kind": "arrive",
+        "text": "Arrives on the floor by lift B1."
+      },
+      {
+        "t": 3651.2000000000003,
+        "clock": "08:00",
+        "kind": "stay",
+        "text": "Stands in Reception, 3 h 52 min.",
+        "room": "L02-reception"
+      },
+      {
+        "t": 17543.2,
+        "clock": "11:52",
+        "kind": "lunch",
+        "text": "Lunch in Reception, 48 min recorded.",
+        "room": "L02-reception"
+      },
+      {
+        "t": 20441.9,
+        "clock": "12:40",
+        "kind": "stay",
+        "text": "Stands in Reception, 3 h 52 min.",
+        "room": "L02-reception"
+      },
+      {
+        "t": 34377,
+        "clock": "16:32",
+        "kind": "stay",
+        "text": "Last observed on the floor. A final exit is not confirmed by the recorded events."
+      }
+    ]
+  },
+  {
+    "id": 100,
+    "role": "staff",
+    "stepFree": true,
+    "planned": {
+      "arrival_clock_s": 29048.848271369934,
+      "work_s": 28728.802585601807,
+      "lunch_s": 2305.3478121757507,
+      "lunch_start_clock_s": 43413.24956417084,
+      "lunch_end_clock_s": 45718.59737634659,
+      "departure_clock_s": 60082.99866914749,
+      "lunch_location_u": 0.5373678803443909
+    },
+    "plannedClock": {
+      "arrival_clock_s": "08:04:08",
+      "lunch_start_clock_s": "12:03:33",
+      "lunch_end_clock_s": "12:41:58",
+      "departure_clock_s": "16:41:22"
+    },
+    "observedWalk": {
+      "m": 57.34639377114836,
+      "first": 3853,
+      "last": 34899
+    },
+    "observedClock": {
+      "first": "08:04:13",
+      "last": "16:41:39"
+    },
+    "lunches": [
+      {
+        "kind": "event",
+        "event_id": "lunch-72",
+        "event_kind": "lunch",
+        "participants": [
+          100
+        ],
+        "t0": 18232.4,
+        "t1": 20537.7,
+        "space": "L02-cafe"
+      }
+    ],
+    "story": [
+      {
+        "t": 3853,
+        "clock": "08:04",
+        "kind": "arrive",
+        "text": "Arrives on the floor by lift B1."
+      },
+      {
+        "t": 3863.5,
+        "clock": "08:04",
+        "kind": "stay",
+        "text": "Stands in Reception, 3 h 59 min.",
+        "room": "L02-reception"
+      },
+      {
+        "t": 18232.4,
+        "clock": "12:03",
+        "kind": "lunch",
+        "text": "Lunch in Coffee Bar, 38 min recorded.",
+        "room": "L02-cafe"
+      },
+      {
+        "t": 20556.7,
+        "clock": "12:42",
+        "kind": "stay",
+        "text": "Stands in Reception, 3 h 59 min.",
+        "room": "L02-reception"
+      },
+      {
+        "t": 34899,
+        "clock": "16:41",
+        "kind": "stay",
+        "text": "Last observed on the floor. A final exit is not confirmed by the recorded events."
+      }
+    ]
+  }
+]

@@ -1,0 +1,90 @@
+A day in this plan · Wednesday · first simulated day
+101 people use this space in this simulated day.
+
+See who is here, choose a pixel character, then follow their recorded day through the plan and through their eyes.
+
+91
+people used a desk
+95
+most people present · 14:54
+18
+recorded meetings
+8
+people to explore
+Whose day would you like to follow?
+
+Up to eight actual recorded people, chosen to show different activities, route needs and trip counts. Clothing and appearance are illustrative, not disability identities.
+
+Step-free route required: 25 recorded of 25 configured people in this run. Route requirements describe this simulation, not verified physical accessibility.
+
+1 of 44 in this group
+An open-office worker
+
+Open Plan (west wing, east half)
+
+Step-free route required
+10 trips · 9 s waiting
+Person 31 · Planned 08:00–16:42
+Follow this person →
+1 of 47 in this group
+A private-office worker
+
+PO-W-W1 (private office)
+
+9 trips · 10 s waiting
+Person 4 · Planned 08:33–16:40
+Follow this person →
+1 of 2 in this group
+A staff member
+
+staff
+
+2 trips · 27 s waiting
+Person 99 · Planned 08:00–16:32
+Follow this person →
+1 of 8 in this group
+A visitor
+
+visitor
+
+3 trips · 18 s waiting
+Person 91 · Recorded 14:53–15:27
+Follow this person →
+1 of 44 in this group
+An open-office worker
+
+Open Plan (west wing, west half)
+
+8 trips · 8 s waiting
+Person 25 · Planned 08:10–16:31
+Follow this person →
+1 of 47 in this group
+A private-office worker
+
+PO-NE1 (private office)
+
+Step-free route required
+7 trips · 3 s waiting
+Person 0 · Planned 08:10–16:40
+Follow this person →
+1 of 2 in this group
+A staff member
+
+staff
+
+Step-free route required
+2 trips · 6 s waiting
+Person 100 · Planned 08:04–16:41
+Follow this person →
+1 of 8 in this group
+A visitor
+
+visitor
+
+Step-free route required
+3 trips · 24 s waiting
+Person 93 · Recorded 16:11–16:45
+Follow this person →
+Search all 101 recorded people
+
+These are simulated journeys under this plan's settings, not observations of actual occupants. Peak presence is sampled from the recorded day; no average across other days is implied. Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.

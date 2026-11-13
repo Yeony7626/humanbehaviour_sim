@@ -1,0 +1,33 @@
+{
+  "code": "globalThis.glConsole=[];glPage.on('console',m=>{if(['error','warning'].includes(m.type()))glConsole.push({type:m.type(),text:m.text()})});await glPage.getByRole('button',{name:'← Choose another person'}).click();await glPage.getByRole('button').filter({hasText:'Person 1 · Planned'}).click();await glPage.waitForFunction(()=>document.querySelector('input[type=range]')?.getAttribute('aria-busy')==='false');const start={fallback:(await glPage.locator('body').innerText()).includes('unavailable on this device'),time:await glPage.evaluate(()=>window.__session.replay.time())};await glPage.getByRole('button',{name:/^09:20/}).click();await glPage.waitForFunction(()=>document.querySelector('input[type=range]')?.getAttribute('aria-busy')==='false');const floor1={fallback:(await glPage.locator('body').innerText()).includes('unavailable on this device'),time:await glPage.evaluate(()=>window.__session.replay.time())};await glPage.getByRole('button',{name:/^09:18/}).click();await glPage.waitForFunction(()=>document.querySelector('input[type=range]')?.getAttribute('aria-busy')==='false');const back={fallback:(await glPage.locator('body').innerText()).includes('unavailable on this device'),time:await glPage.evaluate(()=>window.__session.replay.time())};await fs.writeFile(path.join(evidenceDir,'eye-level-transition.json'),JSON.stringify({start,floor1,back,console:glConsole,errors:glErrors},null,2));await page.goto('about:blank');await glPage.goto('about:blank');return {start,floor1,back,console:glConsole,errors:glErrors};",
+  "id": 3064,
+  "result": {
+    "start": {
+      "fallback": true,
+      "time": 8320
+    },
+    "floor1": {
+      "fallback": true,
+      "time": 8406.5
+    },
+    "back": {
+      "fallback": true,
+      "time": 8320
+    },
+    "console": [
+      {
+        "type": "error",
+        "text": "THREE.WebGLRenderer: Cannot read properties of null (reading 'precision')"
+      },
+      {
+        "type": "error",
+        "text": "THREE.WebGLRenderer: Cannot read properties of null (reading 'precision')"
+      },
+      {
+        "type": "error",
+        "text": "THREE.WebGLRenderer: Cannot read properties of null (reading 'precision')"
+      }
+    ],
+    "errors": []
+  }
+}

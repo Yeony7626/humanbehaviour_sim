@@ -1,0 +1,53 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+ARCH540 Seagram floors 2–4 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks.
+Settings changed · apply in Plan & setup
+Suggested adjustments
+Preview a validated design move, then test the original against the option.
+Compare with option B
+B · open-plan benching: same day and people, every finding side by side.
+Manual editor
+Draw or adjust rooms, doors, furniture and screens.
+Try a simpler adjustment.
+
+Choose an option. See exactly what changes. Then compare the result.
+
+Back to results
+Choose an adjustment
+
+No finding with a suggested adjustment is available for this plan yet.
+
+Keep the original
+No changes to the drawn plan.
+
+Run the plan to find movement issues, or open the manual editor.
+
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+Show whole floor
+Original
+No change yet
+
+Same framing and scale. Rust marks changed geometry; dashed marks show removed geometry.
+
+Your original is the starting point.
+
+Pick a validated adjustment to inspect its geometry. Keeping the original remains a valid decision.
+
+Retain original for review
+Manual editing

@@ -1,0 +1,20 @@
+{
+  "code": "await page.getByRole('button',{name:/03 Maps & replay/}).click();await page.getByRole('button',{name:\"Follow one person's day\",exact:true}).click();return {text:await page.locator('body').innerText(),states:await page.evaluate(()=>({s:window.__session.state,set:window.__set.state}))};",
+  "id": 3004,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\nSimulating your plan…\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Friday · 50% attendance · office preset · assigned desks · step-free shares occupant 50%, visitor 50%, staff 50%.\nSimulating your plan\nLayout not drawn · fit-out results have low confidence\n← all maps\nFollow one person's day\nMeet the people who use this space.\n\nTheir stories will appear when the recorded day is ready. Preparing a full office day can take several minutes.\n\n43% recorded · 12:14 of 19:00\n\nYou can explore the other maps while this runs. The characters will appear here automatically; refreshing starts the recording again.",
+    "states": {
+      "s": {
+        "phase": "running",
+        "message": "simulating 12:14",
+        "t_s": 18899.5
+      },
+      "set": {
+        "phase": "running",
+        "message": "quick look: seed 1 (1 day), then 1 more",
+        "progress": 0.4513865740740741,
+        "finished": 0
+      }
+    }
+  }
+}

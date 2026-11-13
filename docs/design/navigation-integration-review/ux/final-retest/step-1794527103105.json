@@ -1,0 +1,52 @@
+{
+  "code": "globalThis.evidenceDir=path.join(dir,'confidence-retest');await page.goto('http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=1&attendance=0.5&weekday=fri&stepfree=0.5');await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:90000});await page.getByRole('button',{name:/Results/}).first().click();await page.waitForTimeout(250);return {body:(await page.locator('body').innerText()).slice(-8500),buttons:await page.locator('button').allTextContents(),summaries:await page.locator('summary').allTextContents()};",
+  "id": 1794527103105,
+  "result": {
+    "body": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\n1 simulated day requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Friday · 50% attendance · office preset · assigned desks · step-free shares occupant 50%, visitor 50%, staff 50%.\n1 simulated day\nLayout not drawn · fit-out results have low confidence\nno ± yet · Draft · 1 day · direction only\n\nRESULTS · OFFICE-FLOOR (CAFÉ ON L00)\n\n100 % of desks must change floor to reach a café / kitchen\n\nOffice day 07:00–19:00 · 960 m² net · one person per desk 07:00–19:00\n\nFinding\n1 · Far from café / kitchen\n2 · Far from a stair\n\nWhere 11 of 11 desks (shaded) · 1 café / kitchen, 6 seats · Level 1\n\nThese desks walk about 51 s each way, changing floor, against 0 s for the rest.\n\nCombined time for this finding\n75.4\nperson-min / day\nCount behind this finding\n11\ndesk places\nTime per counted person / activity\n411.1\nseconds · see basis below\n\nA person-minute adds time across people: 10 people each losing 1 minute means 10 person-minutes. It is not one person’s wait. 8.1 one-way walks a day: 3.8 drinks a day (Tabak 2008) + lunch in the café 0.90 × 0.30 (assumption)\n\ngeometry · exact\nexact, from the drawing\n\nGeometry · exact: from the drawing, no simulation behaviour involved. Driven by: • the drawing: rooms, doors, desks, cores and their distances — plan • walk seconds = metres ÷ mean free walking speed 1.34 m/s — Weidmann 1993 (S1) Sensitivity to different assumptions is not established.\n\nCompare existing with\nB · Add a second coffee point near the west end of the plate\nDesign move\nHeatmap\nMovement\nAverage crowding\nTime spent\nReplay people\nStudy area\nWhole floor\n\nFindings: 1 simulated day · Heatmaps and replay: recorded day, seed 1.\n\nFloor \nGround\nLevel 1\nA\nExisting arrangement\noffice-floor (café on L00) · Level 1\n\nRecorded day · seed 1\n\n0\n≥ 26 passes per 0.25 m cell · whole recorded day\nHeatmap definition\nPlay recorded day\nInspect how people move through the existing arrangement.\nWhat the runs tell us\n1\nFar from café / kitchen · Level 1\n\nThese desks walk about 51 s each way, changing floor, against 0 s for the rest.\n\n2\nThe effect remains to be tested\n\nthe shaded desks walk about the floor average (estimated)\n\nSuggested effect · not yet tested on this plan\n\n1 matched days · same run settings as the existing plan. Your plan stays unchanged.\n\nTest original vs option\n\nAdjust this move in the editor before testing\n\nDECISION FOR THE REVIEW SHEET\n\nNo decision kept yet. Browsing another option does not replace this decision.\n\nKeep original\nKeep tested option\n\nFinish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.\n\n3\nDepends on the drawn option\n\nGeometry only; the movement benefit is not yet measured.\n\nAdjust in editor\nRun provenance & definitions\nOther design moves 1\nCompare furniture layouts\n\nFar from café / kitchen\n11 desks · 87.3 m² per desk · 960 m² net\n\nSee it on the map: Where do people walk?\n\nCompare the benefit with the space you give up.\n\nExisting evidence comes from 1 simulated days. Proposed effects are hypotheses until tested; geometry and seating changes are drawn from the plan.\n\nDesign move\tTime lost in this finding\nperson-min/day\tChange from existing\nperson-min/day\tSeating cost\nA · Existing arrangement\nKeep the existing arrangement\n\t75.4\nexact, from the drawing\n\tReference\t11 modelled desk destinations unchanged · 18 seat destinations unchanged. Simulation room capacity unchanged.\nB · Add a second coffee point near the west end of the plate\nAdjust this move in the editor before testing\n\tNot yet simulated\tNot yet measured\tDepends on the drawn option\n\nAdd a second coffee point near the west end of the plate. the shaded desks walk about the floor average (estimated) Person-minutes describe this finding; they are not a whole-floor total. Keep the existing arrangement as a valid option until a measured improvement supports a change.\n\nPlan overview office-floor (café on L00): 11 desks · 87.3 m² per desk · 960 m² net.\nAll metric tables\nExplore a change\nModel notes, not about your design (3)\n✓ Replay day of office-floor: finished\n✓ Simulating 1 day of office-floor: finished",
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "B · Add a second coffee point near the west end of the plate",
+      "Test original vs option",
+      "Keep original",
+      "Keep tested option",
+      "Study area",
+      "Whole floor",
+      "Play recorded day",
+      "Test original vs option",
+      "Keep original",
+      "Keep tested option",
+      "Show me the area ",
+      "Adjust in editor",
+      "Suggest layouts",
+      "Compare furniture layouts",
+      "See it on the map: Where do people walk?",
+      "B · Add a second coffee point near the west end of the plate",
+      "Compare with office-floor-cafe-moved (café on L01) (A/B, reuses this run) →",
+      "All metric tables",
+      "Explore a change"
+    ],
+    "summaries": [
+      "",
+      "Programme library 1.0 · 2935d639",
+      "Office (active)",
+      "Residential (active)",
+      "Retail / food (active)",
+      "Shared circulation and common spaces (skeleton)",
+      "Service (skeleton)",
+      "Layout not drawn · fit-out results have low confidence",
+      "Heatmap definition",
+      "Run provenance & definitions",
+      "Other design moves 1",
+      "Plan overview office-floor (café on L00): 11 desks · 87.3 m² per desk · 960 m² net.",
+      "What already works on office-floor (café on L00)9 strengths",
+      "Model notes, not about your design (3)"
+    ]
+  }
+}

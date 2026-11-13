@@ -1,0 +1,33 @@
+{
+  "code": "await page.goto('http://127.0.0.1:5175/?panel=maps&scene=pinch&seeds=2&workspace=results');await page.waitForTimeout(700);return {body:(await page.locator('body').innerText()).slice(-5000),buttons:await page.locator('button').allTextContents()};",
+  "id": 3034,
+  "result": {
+    "body": "Skip to workspace\nbehavior-sim\n.\nStress test\nSimulating your plan…\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nStress test / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · source individual route flags.\nSimulating your plan\nLayout not drawn · fit-out results have low confidence\nSee where movement meets the plan.\n\nFollow a route, locate a stop, then decide what is worth changing.\n\nL00\n2 simulated days requested\n\nWhat do you want to see?\nWhere do people move?\nMovement through the day\nWhere do they stop?\nModeled crowd-related stops\nWhat happens here?\nReplay the recorded day\nRead a room\n\nSelect a room here or in the evidence table.\n\nRoom\nhold\nrun\nFloor\nL00\nStudy area\nWhole floor\nRecording the day · 0% · loading plan…\nL00 · whole-floor plan\nPlan geometry\nRun this plan to add recorded movement and replay.\n\nRead as a diagnostic signal. Crowd-related stops are modeled density blocking, not calibrated real-world wait times. Room totals locate the affected room, not the exact blocked aisle. Stationary dwell is a separate measure.\n\nSimulation in progress\nhold\n\nCurrent arrangement · lobby\n\nMovement through the room\n\nAwait recording · completed recording required.\n\nRead stops alongside traffic\n\nAwait matching room evidence. Passing traffic alone does not establish a bottleneck.\n\nKeep the design question specific.\n\nA design move needs its own matched comparison before claiming an improvement.\n\nTry a change in this room\nEvidence, definitions & model limits\nRead traffic and stops together.\n\nPass-through entries: await recording. Crowd-related stops: await matching evidence. Select a room to locate it on the map.\n\nRoom\tPass-through entries / recorded day\tCrowd-related stops · person-min/day\tDesign reading\nhold\tAwait recording\tAwait matching evidence\tReserve judgment until recorded\nrun\tAwait recording\tAwait matching evidence\tReserve judgment until recorded\nExplore detailed maps\nMovement & routes\nDoor crossings\nDwell & occupancy\nCrowding & queues\nVisibility\nFollow one person's day\nFull replay",
+    "buttons": [
+      "behavior-sim.",
+      "Jobs (2) · < 1 min",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "Where do people move?Movement through the day",
+      "Where do they stop?Modeled crowd-related stops",
+      "What happens here?Replay the recorded day",
+      "Study area",
+      "Whole floor",
+      "Simulation in progress",
+      "Try a change in this room ",
+      "hold",
+      "run",
+      "Movement & routes",
+      "Door crossings",
+      "Dwell & occupancy",
+      "Crowding & queues",
+      "Visibility",
+      "Follow one person's day",
+      "Full replay"
+    ]
+  }
+}

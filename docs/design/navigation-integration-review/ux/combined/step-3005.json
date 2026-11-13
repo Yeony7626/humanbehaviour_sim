@@ -1,0 +1,58 @@
+{
+  "code": "await fs.writeFile(path.join(evidenceDir,'applied-config.json'),JSON.stringify(await page.evaluate(()=>window.__session.resolved),null,2));return {text:await page.locator('body').innerText(),states:await page.evaluate(()=>({s:window.__session.state,set:window.__set.state})),keys:await page.evaluate(()=>({ready:Object.keys(window.__session.ready||{}),session:Object.keys(window.__session)}))};",
+  "id": 3005,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\n2 simulated days requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Friday · 50% attendance · office preset · assigned desks · step-free shares occupant 50%, visitor 50%, staff 50%.\n2 simulated days\nLayout not drawn · fit-out results have low confidence\n← all maps\nFollow one person's day\nA day in this plan · Friday · first simulated day\n5 people use this space in this simulated day.\n\nSee who is here, choose a pixel character, then follow their recorded day through the plan and through their eyes.\n\n5\npeople used a desk\n5\nmost people present · 09:19\n1\nrecorded meetings\n5\npeople to explore\nWhose day would you like to follow?\n\nUp to eight actual recorded people, chosen to show different activities, route needs and trip counts. Clothing and appearance are illustrative, not disability identities.\n\nStep-free route required: 2 recorded of 2 configured people in this run. Route requirements describe this simulation, not verified physical accessibility.\n\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\nStep-free route required\n10 trips · 4 min waiting\nPerson 1 · Planned 09:18–17:50\nFollow this person →\n1 of 1 in this group\nA private-office worker\n\nPrivate Office\n\n8 trips · 2 min waiting\nPerson 4 · Planned 08:33–16:40\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\n11 trips · 23 s waiting\nPerson 2 · Planned 08:17–16:44\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\n6 trips · 55 s waiting\nPerson 3 · Planned 08:03–16:40\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\nStep-free route required\n12 trips · 3 min waiting\nPerson 0 · Planned 08:10–16:40\nFollow this person →\nSearch all 5 recorded people\n\nThese are simulated journeys under this plan's settings, not observations of actual occupants. Peak presence is sampled from the recorded day; no average across other days is implied. Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.",
+    "states": {
+      "s": {
+        "phase": "done",
+        "message": "done",
+        "t_s": 43200
+      },
+      "set": {
+        "phase": "done",
+        "message": "2 seeds [1, 2]",
+        "progress": 1,
+        "finished": 2
+      }
+    },
+    "keys": {
+      "ready": [
+        "type",
+        "runId",
+        "levels",
+        "max_actors",
+        "frame_stride",
+        "dt_s",
+        "duration_s"
+      ],
+      "session": [
+        "client",
+        "replay",
+        "plan",
+        "rawPlan",
+        "config",
+        "resolved",
+        "ready",
+        "events",
+        "snapshots",
+        "acc",
+        "series",
+        "record",
+        "persistReplayEvidence",
+        "movement",
+        "trajectories",
+        "countLines",
+        "state",
+        "listeners",
+        "analysing",
+        "lastSeries",
+        "opts",
+        "recordedChunks",
+        "recordedBytes",
+        "disposed",
+        "restoredRecording"
+      ]
+    }
+  }
+}

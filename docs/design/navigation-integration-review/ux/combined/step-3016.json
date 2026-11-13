@@ -1,0 +1,138 @@
+{
+  "code": "globalThis.personaMatrix=[];for(const [width,height,motion] of [[1440,1000,'no-preference'],[1440,1000,'reduce'],[390,844,'no-preference'],[390,844,'reduce']]){await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:motion});await keyTo('Person 1 · Planned');await page.waitForTimeout(200);const entry=await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent}));const play=await keyTo('Play their day');await page.waitForTimeout(300);await page.keyboard.press('Space');await page.waitForTimeout(100);const pause=await page.evaluate(()=>document.activeElement.textContent);await keyTo('Next moment');const next=await page.getByRole('slider').getAttribute('aria-valuetext');await keyTo('Previous moment');const previous=await page.getByRole('slider').getAttribute('aria-valuetext');await keyTo(\"Person's day time\",false);await page.keyboard.press('End');const end=await page.getByRole('slider').getAttribute('aria-valuetext');await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');const seek=await page.getByRole('slider').getAttribute('aria-valuetext');await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(300);await page.screenshot({path:path.join(evidenceDir,'persona-'+width+'-'+motion+'.png'),fullPage:true});const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));await keyTo('Choose another person');await page.waitForTimeout(300);const returned=await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent,outline:getComputedStyle(document.activeElement).outline}));if(!await page.getByRole('textbox',{name:'Person number or space'}).count()){await keyTo('Search all 5');await page.waitForTimeout(300);}const searchState=await page.locator('input').count();if(searchState){await keyTo('Person number or space',false);await page.keyboard.type('Person 1');}const filtered=await page.locator('body').innerText();if(searchState){await page.keyboard.press('Control+A');await page.keyboard.press('Backspace');}personaMatrix.push({width,height,motion,entry,play,pause,next,previous,end,seek,overflow,returned,searchState,filterOne:filtered.includes('1 recorded person matches.')});await fs.writeFile(path.join(evidenceDir,'persona-matrix.json'),JSON.stringify({cases:personaMatrix,trace:keyboardLog},null,2));}return personaMatrix;",
+  "id": 3016,
+  "result": [
+    {
+      "width": 1440,
+      "height": 1000,
+      "motion": "no-preference",
+      "entry": {
+        "tag": "H1",
+        "text": "An open-office worker"
+      },
+      "play": {
+        "tabs": 37,
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Play their day",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      "pause": "Play their day",
+      "next": "09:20",
+      "previous": "09:18",
+      "end": "09:18",
+      "seek": "09:18",
+      "overflow": {
+        "width": 1440,
+        "scroll": 1425
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "text": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "searchState": 0,
+      "filterOne": false
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "motion": "reduce",
+      "entry": {
+        "tag": "H1",
+        "text": "An open-office worker"
+      },
+      "play": {
+        "tabs": 37,
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Play their day",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      "pause": "Play their day",
+      "next": "09:20",
+      "previous": "09:18",
+      "end": "09:18",
+      "seek": "17:52",
+      "overflow": {
+        "width": 1440,
+        "scroll": 1425
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "text": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "searchState": 1,
+      "filterOne": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "motion": "no-preference",
+      "entry": {
+        "tag": "H1",
+        "text": "An open-office worker"
+      },
+      "play": {
+        "tabs": 37,
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Play their day",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      "pause": "Play their day",
+      "next": "09:20",
+      "previous": "09:18",
+      "end": "09:18",
+      "seek": "17:52",
+      "overflow": {
+        "width": 390,
+        "scroll": 375
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "text": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "searchState": 0,
+      "filterOne": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "motion": "reduce",
+      "entry": {
+        "tag": "H1",
+        "text": "An open-office worker"
+      },
+      "play": {
+        "tabs": 37,
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Play their day",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      "pause": "Play their day",
+      "next": "09:20",
+      "previous": "09:18",
+      "end": "09:18",
+      "seek": "17:52",
+      "overflow": {
+        "width": 390,
+        "scroll": 375
+      },
+      "returned": {
+        "tag": "BUTTON",
+        "text": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "outline": "rgb(184, 68, 36) solid 2px"
+      },
+      "searchState": 1,
+      "filterOne": true
+    }
+  ]
+}

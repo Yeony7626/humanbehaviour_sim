@@ -1,0 +1,21 @@
+{
+  "code": "return {flow,cases:compareMatrix.map(x=>({label:x.label,focus:x.focus})),text:(await page.locator('body').innerText()).slice(-700)};",
+  "id": 3045,
+  "result": {
+    "flow": {
+      "phase": "failed",
+      "error": "Error: Missing Test original vs option\n    at globalThis.keyStart (eval at <anonymous> (C:\\Users\\yeoni\\Projects\\behavior-sim\\docs\\design\\navigation-integration-review\\ux\\driver.cjs:17:21), <anonymous>:1:286)\n    at async globalThis.doComparisons (eval at <anonymous> (C:\\Users\\yeoni\\Projects\\behavior-sim\\docs\\design\\navigation-integration-review\\ux\\driver.cjs:17:21), <anonymous>:1:842)"
+    },
+    "cases": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ],
+    "text": " does not establish zero time lost.\n\nDraft · 2 days · provisional\n\nElsewhere on the plan\n\nNo new ranked findings in the analysed days.\n\nComparison evidence\n\nDecision for the review sheet\n\nKept: original plan. Browsing another option does not replace this decision.\n\nKeep original\nKeep tested option\nOriginal retained\n\nThe original plan is the review decision.\n\nRetained area: hold.\n\nLater previews do not replace this decision. Keeping a choice does not replace the source plan.\n\nSaved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.\n\nView review sheet\nManual editing\n✓ Compare Widen the door to about 1.3 m, or add a second opening: finished"
+  }
+}

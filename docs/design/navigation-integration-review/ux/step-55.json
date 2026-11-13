@@ -1,0 +1,17 @@
+{
+  "code": "return {s:await page.evaluate(()=>window.__session.state),set:await page.evaluate(()=>window.__set.state)};",
+  "id": 55,
+  "result": {
+    "s": {
+      "phase": "done",
+      "message": "done",
+      "t_s": 43200
+    },
+    "set": {
+      "phase": "done",
+      "message": "1 seed [1] · restored from cache",
+      "progress": 1,
+      "finished": 1
+    }
+  }
+}

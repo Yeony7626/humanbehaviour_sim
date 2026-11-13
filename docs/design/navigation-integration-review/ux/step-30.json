@@ -1,0 +1,5 @@
+{
+  "code": "await sourcePage.getByRole('button',{name:'Dismiss',exact:true}).click();await sourcePage.getByRole('button',{name:/PDF drawing/}).click();return await sourcePage.locator('body').innerText();",
+  "id": 30,
+  "result": "Opening plan import…"
+}

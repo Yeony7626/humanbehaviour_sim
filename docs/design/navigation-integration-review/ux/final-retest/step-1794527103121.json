@@ -1,0 +1,125 @@
+{
+  "code": "globalThis.polishResults=[];for(const[label,width,height,motion]of[['desktop-normal',1440,1000,'no-preference'],['desktop-reduced',1440,1000,'reduce'],['mobile-normal',390,844,'no-preference'],['mobile-reduced',390,844,'reduce']]){await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:motion});await page.locator('select').first().selectOption('held-hold');const summary=page.getByText('Assumptions & sources',{exact:true});const details=summary.locator('..');if(await details.evaluate(e=>e.open))await summary.click();const compact=await page.locator('body').innerText();await keyPolish('Assumptions & sources');const held={open:await details.evaluate(e=>e.open),text:await details.innerText(),drivers:await details.locator('li').allTextContents(),focus:await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent,outline:getComputedStyle(document.activeElement).outline}))};await page.locator('select').first().selectOption('queue-d-pinch');await page.waitForTimeout(100);if(!await details.evaluate(e=>e.open))await keyPolish('Assumptions & sources');const queue={text:await details.innerText(),drivers:await details.locator('li').allTextContents()};await summary.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(evidenceDir,'results-'+label+'.png'),fullPage:true});const result={label,width,motion,compact:{classVisible:compact.includes('assumption-driven'),countBasisVisible:compact.includes('distinct arrivals to the whole modelled building'),sensitivityVisible:compact.includes('Sensitivity to different assumptions is not established.'),fullDriversHidden:!compact.includes('100 explicitly supplied actor schedules')},held,queue,refreshedDoor:!held.text.includes('door flow:')&&queue.text.includes('door flow: 2.25'),noOldOfficeRecipe:!queue.text.includes('lunch taken 90'),uniqueDrivers:new Set(queue.drivers).size===queue.drivers.length,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),navCount:await page.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('button').count()};polishResults.push(result);}await fs.writeFile(path.join(evidenceDir,'results-four-cells.json'),JSON.stringify(polishResults,null,2));await page.getByRole('button',{name:/Plan & setup/}).first().click();await page.getByRole('button',{name:/2 Check plan/}).click();const localLabel=await page.getByRole('button',{name:'Review plan detail: Low / Mid / High',exact:true}).innerText();await page.getByRole('button',{name:localLabel,exact:true}).click();const before=await page.evaluate(()=>window.__session.record.run_id);const stages=[];for(const name of['Low detail','Mid detail','High detail']){await page.getByRole('button',{name:new RegExp('^'+name)}).click();stages.push({name,url:page.url(),run:await page.evaluate(()=>window.__session.record.run_id),description:(await page.locator('body').innerText()).includes('Detail is not simulation fidelity.')});}await page.screenshot({path:path.join(evidenceDir,'local-detail-mobile.png'),fullPage:true});await fs.writeFile(path.join(evidenceDir,'local-navigation.json'),JSON.stringify({localLabel,before,stages,nav:await page.getByRole('navigation',{name:'Workspace',exact:true}).innerText()},null,2));return {results:polishResults.map(({held,queue,...r})=>({...r,heldOpen:held.open,heldDriverCount:held.drivers.length,queueDriverCount:queue.drivers.length,focus:held.focus})),localLabel,stages};",
+  "id": 1794527103121,
+  "result": {
+    "results": [
+      {
+        "label": "desktop-normal",
+        "width": 1440,
+        "motion": "no-preference",
+        "compact": {
+          "classVisible": true,
+          "countBasisVisible": true,
+          "sensitivityVisible": true,
+          "fullDriversHidden": true
+        },
+        "refreshedDoor": true,
+        "noOldOfficeRecipe": true,
+        "uniqueDrivers": true,
+        "overflow": false,
+        "navCount": 4,
+        "heldOpen": true,
+        "heldDriverCount": 3,
+        "queueDriverCount": 4,
+        "focus": {
+          "tag": "SUMMARY",
+          "text": "Assumptions & sources",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      {
+        "label": "desktop-reduced",
+        "width": 1440,
+        "motion": "reduce",
+        "compact": {
+          "classVisible": true,
+          "countBasisVisible": true,
+          "sensitivityVisible": true,
+          "fullDriversHidden": true
+        },
+        "refreshedDoor": true,
+        "noOldOfficeRecipe": true,
+        "uniqueDrivers": true,
+        "overflow": false,
+        "navCount": 4,
+        "heldOpen": true,
+        "heldDriverCount": 3,
+        "queueDriverCount": 4,
+        "focus": {
+          "tag": "SUMMARY",
+          "text": "Assumptions & sources",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      {
+        "label": "mobile-normal",
+        "width": 390,
+        "motion": "no-preference",
+        "compact": {
+          "classVisible": true,
+          "countBasisVisible": true,
+          "sensitivityVisible": true,
+          "fullDriversHidden": true
+        },
+        "refreshedDoor": true,
+        "noOldOfficeRecipe": true,
+        "uniqueDrivers": true,
+        "overflow": false,
+        "navCount": 4,
+        "heldOpen": true,
+        "heldDriverCount": 3,
+        "queueDriverCount": 4,
+        "focus": {
+          "tag": "SUMMARY",
+          "text": "Assumptions & sources",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      {
+        "label": "mobile-reduced",
+        "width": 390,
+        "motion": "reduce",
+        "compact": {
+          "classVisible": true,
+          "countBasisVisible": true,
+          "sensitivityVisible": true,
+          "fullDriversHidden": true
+        },
+        "refreshedDoor": true,
+        "noOldOfficeRecipe": true,
+        "uniqueDrivers": true,
+        "overflow": false,
+        "navCount": 4,
+        "heldOpen": true,
+        "heldDriverCount": 3,
+        "queueDriverCount": 4,
+        "focus": {
+          "tag": "SUMMARY",
+          "text": "Assumptions & sources",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ],
+    "localLabel": "Review plan detail: Low / Mid / High",
+    "stages": [
+      {
+        "name": "Low detail",
+        "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=low",
+        "run": "app-pinch-1794536537162",
+        "description": true
+      },
+      {
+        "name": "Mid detail",
+        "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=mid",
+        "run": "app-pinch-1794536537162",
+        "description": true
+      },
+      {
+        "name": "High detail",
+        "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=high",
+        "run": "app-pinch-1794536537162",
+        "description": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+Skip to the plan
+behavior-sim
+The idea
+Watch the simulation
+Open your plan
+Your plan.
+Their day.
+
+Follow the people.
+Find the plan that works.
+
+Watch movement, pauses and encounters unfold in your floor plan. Test a change. See what it changes for people.
+
+Open your plan
+Try the example
+
+PDF drawing, prepared plan or Rhino / Revit model.
+
+Your studio guide
+
+Where shall we start?
+
+Explore
+Compare
+Replay
+
+Pick someone on the plan. Follow their journey to see where the layout takes them.
+
+Follow a person
+Seagram/ARCH540 · Option A
+Plan
+3D
+Press Enter to follow a moving person, left or right arrow to choose another, and Escape to stop following. Playback controls follow the drawing.
+Show paths
+Closer look
+Pick a person. Follow their day.
+10 m
+02:45
+08:00
+4×
+0 people on the floor
+Scripted 8-minute example · recorded simulation
+A little guidance.
+A clearer next move.
+
+Your guide stays close to the task: open a plan, compare an alternative, or follow a journey.
+
+Small prompts at the moment you need them. The drawing stays in charge.
+
+Try the studio guide
+A guide, when
+you need one.
+Floor plans, through the people who use them.
+ARCH540 geometry · scripted 8-minute recording · seed 11

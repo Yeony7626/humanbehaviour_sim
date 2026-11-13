@@ -1,0 +1,62 @@
+{
+  "code": "await page.getByRole('button',{name:/2 Check plan/}).click();await page.getByRole('button',{name:'Review plan detail',exact:true}).click();await page.getByRole('button',{name:/^High detail/}).click();return {body:(await page.locator('body').innerText()).slice(-3800),controls:await page.locator('select,input').evaluateAll(es=>es.map(e=>({type:e.type,value:e.value,label:e.closest('label')?.textContent}))),buttons:await page.locator('button').allTextContents()};",
+  "id": 3058,
+  "result": {
+    "body": "Skip to workspace\nbehavior-sim\n.\nImported\n2 simulated days requested\n01\nPlan & setup\n02\nResults\n03\nMaps & replay\n04\nTry a change\nReview sheet & export\nImported / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 0%, visitor 0%, staff 0%.\n2 simulated days\nLow detail\nProgramme diagram\nAreas & adjacencies\nMid detail\nUnfurnished plan\nRooms & circulation\nHigh detail\nFurnished plan\nFurniture & actual movement\nWork at the scale of tables, seats and people.\n\nTest a precise move in the furnished plan, then compare the actual circulation consequence.\n\nDetail is not simulation fidelity.\nAll views retain the source model inputs.\n\nFloor\nGround\nLevel 1\nStudy room\nLobby · lobby\nCorridor · corridor\nCafé · cafe-kitchen\nReception · reception\nWC · wc\nElevator Lobby · elevator-lobby\nStair · stair\n80.0 m² drawn area\n\nGeometry study · movement consequences have not been measured for this proposal.\n\nExisting-plan movement heatmap\nReplay people\nA: recorded seed 1 · B: proposed geometry\nA\nExisting arrangement\n\nActual room geometry, elements and drawn places\n\nSame framing and scale as the proposal.\n\nB\nProposed arrangement\n\nActual room geometry, elements and drawn places\n\nRust marks changed geometry; dashed marks show removed geometry.\n\nMore detailed inputs do not establish calibrated accuracy. Keep the existing arrangement as a valid option.\n\nLet the measured effect challenge the move.\nFurniture / element\nL00-planter\nL00-cafe-table\nHung screen\nMove X (m)\nMove Y (m)\nApply element move\n\nCoordinates follow the source plan. Desks and seats stored as separate places stay where drawn; move those in the full editor when needed.\n\nUndo last edit\nOpen full plan editor\nMeasure this arrangement\n\nCompare the proposal with the existing plan over 2 matched days.\n\nRun variant: quick look, then 2 days\n\nMake a change that affects movement to run a new comparison. Sight-only edits are available in the full editor.\n\nReview comparison evidence\nArea consequences now. Movement consequences after a matched run.\nProgramme\tA · drawn area\tB · drawn area\tChange\tWhat still needs testing\nWashrooms\t60.0 m²\t60.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nCore / stairs\t60.0 m²\t60.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nSocial / reception\t280.0 m²\t280.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nCirculation\t80.0 m²\t80.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nTotal room area\t480.0 m²\t480.0 m²\tSelected floor · measured polygons, not an assumed fixed budget\n\nProgramme grouping is a drawing aid. All room tags, access rules and model inputs remain available in the full editor.",
+    "controls": [
+      {
+        "type": "select-one",
+        "value": "Ground",
+        "label": "Floor GroundLevel 1"
+      },
+      {
+        "type": "select-one",
+        "value": "L00-corr",
+        "label": "Study room Lobby · lobbyCorridor · corridorCafé · cafe-kitchenReception · receptionWC · wcElevator Lobby · elevator-lobbyStair · stair"
+      },
+      {
+        "type": "checkbox",
+        "value": "on",
+        "label": "Existing-plan movement heatmap"
+      },
+      {
+        "type": "checkbox",
+        "value": "on",
+        "label": "Replay people"
+      },
+      {
+        "type": "select-one",
+        "value": "L00-planter",
+        "label": "Furniture / elementL00-planterL00-cafe-tableHung screen"
+      },
+      {
+        "type": "number",
+        "value": "0.25",
+        "label": "Move X (m)"
+      },
+      {
+        "type": "number",
+        "value": "0",
+        "label": "Move Y (m)"
+      }
+    ],
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "Low detailProgramme diagramAreas & adjacencies",
+      "Mid detailUnfurnished planRooms & circulation",
+      "High detailFurnished planFurniture & actual movement",
+      "Apply element move",
+      "Undo last edit",
+      "Open full plan editor",
+      "Run variant: quick look, then 2 days",
+      "Review comparison evidence"
+    ]
+  }
+}

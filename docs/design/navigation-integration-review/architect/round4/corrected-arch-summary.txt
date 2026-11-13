@@ -1,0 +1,63 @@
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+
+No decision kept yet. Original plan shown for review.
+
+A kept choice is saved in this browser for this exact plan and scenario when storage is available.
+
+Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 20%, visitor 20%, staff 20%.
+
+Observation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.
+
+Coverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.
+
+Arrival assumption: 70% arrive during 08:00–08:30; other arrivals are split equally before and after that rush, within 07:00–09:30. These shares are scenario assumptions.
+
+Each eligible office worker has one planned lunch and a bounded departure time. Other roles and scripted people retain their own schedules. Walking and exit queues can delay the actual exit. A recording that ends first does not establish when the person left.
+
+Applied step-free route shares: occupant 20% · visitor 20% · staff 20%. Flagged people require lift routes instead of stairs.
+
+These are scenario assumptions for generated role profiles, not identities or a measured population. Public customers and public-room staff, and additional residential visitors and couriers, are outside this profile-share setting. A step-free requirement does not verify door width, slopes or wheelchair clearance.
+
+The existing door-flow assumption is active: a profile share of 5% or more changes standard doorway flow from 2.25 to 2 people per metre per second. Doors whose leaf swings into the path retain their separate rate.
+
+Existing arrangement
+
+Drawing scope: Floors 2–4 typical · L02. Facts and diagnosis cover all modelled floors.
+
+Geometry only; no movement heatmap or replay is included.
+
+1 completed baseline day. No design comparison selected.
+
+Drawing facts: 91 desk targets, 218 seat targets, 89 rooms, 284 summed room capacity (not building headcount).
+
+Existing arrangement: The Open Plan (east wing north) works as a through-route, and people get held up in it · 21.5 person-min/day · 1 simulated day
+
+Existing arrangement: The Coffee Bar has seats to spare, yet people still stop in it · 20.6 person-min/day · 1 simulated day
+
+Existing arrangement: The Open Plan (west wing, west half) works as a through-route, and people get held up in it · 3.5 person-min/day · 1 simulated day
+
+Existing arrangement: The Open Plan (east wing south) works as a through-route, and people get held up in it · 2.0 person-min/day · 1 simulated day
+
+Existing arrangement: 7 seated rooms hold more people than places at peak · Not quantified · 1 simulated day
+
+Design review note
+
+No review note added.
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+W_GRIDLOCK: 98 occurrences. Example: W_GRIDLOCK actor 42 at t=4986.3: entered a full cell after 30 s
+
+W_EVENT_DROPPED: 2 occurrences. Example: W_EVENT_DROPPED event 652 (visit) at t=27836.100000000002: 0 participant(s) left
+
+W_HOST_UNAVAILABLE: 2 occurrences. Example: W_HOST_UNAVAILABLE visitor 97 host 79 at t=27836.100000000002: the visitor goes alone
+
+W_EVENT_PARTICIPANT_ABSENT: 1 occurrence. Example: W_EVENT_PARTICIPANT_ABSENT event 871 (visit) actor 14 at t=41192.200000000004
+
+Evidence
+
+C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 79f4a24a5592430c7cacb20dc207b2afee56c0fbfba6e328f89f98457f08e637
+
+Seed 1 · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config a0dd02a183734bab5f6990da5cb627f7553617f7f0524c5fe1d3f89dd9a2212f · build 9e70ce2+dirty-17a36a075608 · run set-arch540-a-1-1794527130140

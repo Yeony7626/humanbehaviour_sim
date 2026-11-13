@@ -1,0 +1,5 @@
+.study-run .study-run-start { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 14px; white-space: normal; }
+.study-run .study-run-start svg { display: block; width: 16px; height: 16px; max-width: 16px; flex: 0 0 16px; }
+.study-run .study-retain > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-run .study-retain button { min-height: 44px; }
+.study-run:focus { outline: 2px solid #9c3f24; outline-offset: 4px; }

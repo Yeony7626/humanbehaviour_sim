@@ -1,0 +1,58 @@
+{
+  "build": "9e70ce2+dirty-8d10214a5d5c",
+  "seeds": [
+    1,
+    2
+  ],
+  "baselinePlan": "90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b",
+  "variantPlan": "7ff6d9eb814fbf6ec9f3abe4dc2cef8fcdb62e4a062faf1e8ffc28426d877376",
+  "config": "6dbbab1438a6fd20305206d091bf2fe9ce2b96f1d820689963c9849b20f0278d",
+  "differencesSeconds": [
+    -366.5,
+    -366.5
+  ],
+  "meanSeconds": -366.5,
+  "ciSeconds": 0,
+  "meanPersonMinutes": -6.108333333333333,
+  "queueActualSeconds": [
+    62.2,
+    62.2
+  ],
+  "sourceChanges": [
+    {
+      "from": "source-hashes.json",
+      "to": "final-source-hashes.json",
+      "changed": [
+        "packages/ui/src\\app\\workspace\\DetailWorkspace.tsx",
+        "packages/ui/src\\app\\persona\\PersonaDay.tsx",
+        "packages/ui/src\\app\\persona\\persona.css"
+      ]
+    },
+    {
+      "from": "final-source-hashes.json",
+      "to": "corrected-source-hashes.json",
+      "changed": [
+        "packages/ui/src\\worker\\simWorker.ts",
+        "packages/ui/src\\app\\persona\\PersonaEye.tsx"
+      ]
+    },
+    {
+      "from": "corrected-source-hashes.json",
+      "to": "release-source-hashes.json",
+      "changed": [
+        "packages/ui/src\\app\\design\\confidence.ts"
+      ]
+    },
+    {
+      "from": "release-source-hashes.json",
+      "to": "verdict-source-hashes.json",
+      "changed": [
+        "packages/ui/src\\app\\design\\confidence.ts",
+        "packages/ui/src\\app\\diagnosis\\derive.ts"
+      ]
+    }
+  ],
+  "retainedDownloadByteEqual": true,
+  "reloadDownloadByteEqual": true,
+  "mobileOverflow": false
+}

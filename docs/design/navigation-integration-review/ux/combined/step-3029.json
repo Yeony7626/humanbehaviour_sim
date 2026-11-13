@@ -1,0 +1,90 @@
+{
+  "code": "const states=[];for(const name of ['Low detail','Mid detail','High detail']){await page.getByRole('button',{name:new RegExp('^'+name)}).click();states.push({name,url:page.url(),body:(await page.locator('body').innerText()).slice(-4300),controls:await page.locator('select,input').evaluateAll(es=>es.map(e=>({tag:e.tagName,name:e.getAttribute('aria-label'),type:e.type,value:e.value})))});}await fs.writeFile(path.join(evidenceDir,'local-detail.json'),JSON.stringify(states,null,2));return states.map(s=>({name:s.name,url:s.url,controls:s.controls}));",
+  "id": 3029,
+  "result": [
+    {
+      "name": "Low detail",
+      "url": "http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=2&desks=assigned&attendance=0.5&weekday=fri&stepfree=0.5&map=day&workspace=detail&detail=low",
+      "controls": [
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "Ground"
+        },
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "L00-corr"
+        },
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "corridor"
+        }
+      ]
+    },
+    {
+      "name": "Mid detail",
+      "url": "http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=2&desks=assigned&attendance=0.5&weekday=fri&stepfree=0.5&map=day&workspace=detail&detail=mid",
+      "controls": [
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "Ground"
+        },
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "L00-corr"
+        },
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "0"
+        },
+        {
+          "tag": "INPUT",
+          "name": null,
+          "type": "number",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "name": "High detail",
+      "url": "http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=2&desks=assigned&attendance=0.5&weekday=fri&stepfree=0.5&map=day&workspace=detail&detail=high",
+      "controls": [
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "Ground"
+        },
+        {
+          "tag": "SELECT",
+          "name": null,
+          "type": "select-one",
+          "value": "L00-corr"
+        },
+        {
+          "tag": "INPUT",
+          "name": null,
+          "type": "checkbox",
+          "value": "on"
+        },
+        {
+          "tag": "INPUT",
+          "name": null,
+          "type": "checkbox",
+          "value": "on"
+        }
+      ]
+    }
+  ]
+}

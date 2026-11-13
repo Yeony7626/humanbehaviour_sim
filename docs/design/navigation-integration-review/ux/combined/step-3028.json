@@ -1,0 +1,24 @@
+{
+  "code": "await page.getByRole('button',{name:'Review plan detail',exact:true}).click();await page.setViewportSize({width:1440,height:1000});return {body:(await page.locator('body').innerText()).slice(-6500),buttons:await page.locator('button').allTextContents()};",
+  "id": 3028,
+  "result": {
+    "body": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\n2 simulated days requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Friday · 50% attendance · office preset · assigned desks · step-free shares occupant 50%, visitor 50%, staff 50%.\n2 simulated days\nLow detail\nProgramme diagram\nAreas & adjacencies\nMid detail\nUnfurnished plan\nRooms & circulation\nHigh detail\nFurnished plan\nFurniture & actual movement\nWork at the scale of tables, seats and people.\n\nTest a precise move in the furnished plan, then compare the actual circulation consequence.\n\nDetail is not simulation fidelity.\nAll views retain the source model inputs.\n\nFloor\nGround\nLevel 1\nStudy room\nLobby · lobby\nCorridor · corridor\nCafé · cafe-kitchen\nReception · reception\nWC · wc\nElevator Lobby · elevator-lobby\nStair · stair\n80.0 m² drawn area\n\nGeometry study · movement consequences have not been measured for this proposal.\n\nExisting-plan movement heatmap\nReplay people\nA: recorded seed 1 · B: proposed geometry\nA\nExisting arrangement\n\nActual room geometry, elements and drawn places\n\nSame framing and scale as the proposal.\n\nB\nProposed arrangement\n\nActual room geometry, elements and drawn places\n\nRust marks changed geometry; dashed marks show removed geometry.\n\nMore detailed inputs do not establish calibrated accuracy. Keep the existing arrangement as a valid option.\n\nLet the measured effect challenge the move.\n\nNo furniture elements are drawn on this floor. Add or arrange them in the full editor.\n\nUndo last edit\nOpen full plan editor\nMeasure this arrangement\n\nCompare the proposal with the existing plan over 2 matched days.\n\nRun variant: quick look, then 2 days\n\nMake a change that affects movement to run a new comparison. Sight-only edits are available in the full editor.\n\nReview comparison evidence\nArea consequences now. Movement consequences after a matched run.\nProgramme\tA · drawn area\tB · drawn area\tChange\tWhat still needs testing\nWashrooms\t60.0 m²\t60.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nCore / stairs\t60.0 m²\t60.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nSocial / reception\t280.0 m²\t280.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nCirculation\t80.0 m²\t80.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nTotal room area\t480.0 m²\t480.0 m²\tSelected floor · measured polygons, not an assumed fixed budget\n\nProgramme grouping is a drawing aid. All room tags, access rules and model inputs remain available in the full editor.",
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "Low detailProgramme diagramAreas & adjacencies",
+      "Mid detailUnfurnished planRooms & circulation",
+      "High detailFurnished planFurniture & actual movement",
+      "Undo last edit",
+      "Open full plan editor",
+      "Run variant: quick look, then 2 days",
+      "Review comparison evidence"
+    ]
+  }
+}

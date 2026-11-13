@@ -1,0 +1,233 @@
+Low detail
+Programme diagram
+Areas & adjacencies
+Mid detail
+Unfurnished plan
+Rooms & circulation
+High detail
+Furnished plan
+Furniture & actual movement
+Work at the scale of tables, seats and people.
+
+Test a precise move in the furnished plan, then compare the actual circulation consequence.
+
+Detail is not simulation fidelity.
+All views retain the source model inputs.
+
+Floor
+Floors 2–4 typical
+Study room
+Stair 1 (west core, north) · stair
+Copy / Pantry · print-aux
+Elevator Lobby · elevator-lobby
+Copy / Support · print-aux
+Stair 2 (west core, south) · stair
+Stair 3 (north of reception) · stair
+Stair 4 (south of reception) · stair
+IDF · other
+Vestibule (north WC block) · corridor
+Copy (north) · print-aux
+Support (north) · other
+Proposed Women's Room · wc
+Proposed Men's Room · wc
+Vestibule (south WC block) · corridor
+Copy (south) · print-aux
+Support (south) · other
+Corridor (east) · corridor
+Private Office NE1 · cellular
+Private Office NE2 · cellular
+Furniture Storage (north) · other
+Conference (north) · meeting
+Conference (south) · meeting
+Private Office SE1 · cellular
+Private Office SE2 · cellular
+Furniture Storage (south) · other
+Conference (west wing NW) · meeting
+Conference (west wing SW) · meeting
+Conference (west wing NE) · meeting
+Conference (west wing SE) · meeting
+Private Office W1 (west wing) · cellular
+Private Office W2 (west wing) · cellular
+Private Office W3 (west wing) · cellular
+Private Office W4 (west wing) · cellular
+Private Office W5 (west wing) · cellular
+Private Office W6 (west wing) · cellular
+Private Office W7 (west wing) · cellular
+Private Office W8 (west wing) · cellular
+Private Office W9 (west wing) · cellular
+Private Office W10 (west wing) · cellular
+Private Office W11 (west wing) · cellular
+Private Office N1 (west wing) · cellular
+Private Office S1 (west wing) · cellular
+Private Office N2 (west wing) · cellular
+Private Office S2 (west wing) · cellular
+Private Office N3 (west wing) · cellular
+Private Office S3 (west wing) · cellular
+Private Office N4 (west wing) · cellular
+Private Office S4 (west wing) · cellular
+Private Office N5 (west wing) · cellular
+Private Office S5 (west wing) · cellular
+Meeting Room (west wing N1) · meeting
+Meeting Room (west wing N2) · meeting
+Meeting Room (west wing S1) · meeting
+Meeting Room (west wing S2) · meeting
+Open Plan (west wing, west half) · open-plan
+Open Plan (west wing, east half) · open-plan
+Reception · reception
+Coat / Storage · other
+Coffee Bar · cafe-kitchen
+Conference (east wing north, west corner) · meeting
+Private Office W1 (east wing north) · cellular
+Private Office W2 (east wing north) · cellular
+Meeting Room (east wing north, west) · meeting
+Private Office N1 (east wing north) · cellular
+Private Office N2 (east wing north) · cellular
+Private Office N3 (east wing north) · cellular
+Private Office N4 (east wing north) · cellular
+Private Office N5 (east wing north) · cellular
+Meeting Room (east wing north, east corner) · meeting
+Private Office E1 (east wing north) · cellular
+Private Office E2 (east wing north) · cellular
+Private Office E3 (east wing north) · cellular
+Private Office E4 (east wing north) · cellular
+Open Plan (east wing north) · open-plan
+Conference (east wing south, west corner) · meeting
+Private Office W1 (east wing south) · cellular
+Private Office W2 (east wing south) · cellular
+Meeting Room (east wing south, west) · meeting
+Private Office N1 (east wing south) · cellular
+Private Office N2 (east wing south) · cellular
+Private Office N3 (east wing south) · cellular
+Private Office N4 (east wing south) · cellular
+Private Office N5 (east wing south) · cellular
+Meeting Room (east wing south, east corner) · meeting
+Private Office E1 (east wing south) · cellular
+Private Office E2 (east wing south) · cellular
+Private Office E3 (east wing south) · cellular
+Private Office E4 (east wing south) · cellular
+Open Plan (east wing south) · open-plan
+5.8 m² drawn area
+
+Geometry study · movement consequences have not been measured for this proposal.
+
+Existing-plan movement heatmap
+Replay people
+A: recorded seed 1 · B: proposed geometry
+A
+Existing arrangement
+
+Actual room geometry, elements and drawn places
+
+Same framing and scale as the proposal.
+
+B
+Proposed arrangement
+
+Actual room geometry, elements and drawn places
+
+Rust marks changed geometry; dashed marks show removed geometry.
+
+More detailed inputs do not establish calibrated accuracy. Keep the existing arrangement as a valid option.
+
+Let the measured effect challenge the move.
+Furniture / element
+L02-table-conf-n
+L02-table-conf-s
+L02-counter-cafe
+L02-table-cafe-bar
+L02-table-cafe-round
+L02-table-cafe-high
+L02-bench-cafe
+L02-pod-w-n-l
+L02-pod-w-n-r
+L02-pod-w-m1t-l
+L02-pod-w-m1t-r
+L02-pod-w-m1b-l
+L02-pod-w-m1b-r
+L02-pod-w-m2t-l
+L02-pod-w-m2t-r
+L02-pod-w-m2b-l
+L02-pod-w-m2b-r
+L02-pod-w-s-l
+L02-pod-w-s-r
+L02-pod-w-core-n
+L02-pod-w-core-m1
+L02-pod-w-core-m2
+L02-pod-w-core-s
+L02-table-conf-w-nw
+L02-table-conf-w-ne
+L02-table-conf-w-sw
+L02-table-conf-w-se
+L02-table-meet-w-n1
+L02-table-meet-w-n2
+L02-table-meet-w-s1
+L02-table-meet-w-s2
+L02-desk-reception
+L02-desk-reception-return
+L02-pod-e-n-r1-1-top
+L02-pod-e-n-r1-1-bot
+L02-pod-e-n-r1-2-top
+L02-pod-e-n-r1-2-bot
+L02-pod-e-n-r1-3-top
+L02-pod-e-n-r1-3-bot
+L02-table-e-n-round-1-1
+L02-table-e-n-round-1-2
+L02-pod-e-n-r2-1-top
+L02-pod-e-n-r2-1-bot
+L02-pod-e-n-r2-2-top
+L02-pod-e-n-r2-2-bot
+L02-pod-e-n-r2-3-top
+L02-pod-e-n-r2-3-bot
+L02-table-e-n-round-2-1
+L02-table-e-n-round-2-2
+L02-table-conf-e-w-n
+L02-table-meet-e-w-n
+L02-table-meet-e-ne-n
+L02-pod-e-s-r1-1-top
+L02-pod-e-s-r1-1-bot
+L02-pod-e-s-r1-2-top
+L02-pod-e-s-r1-2-bot
+L02-pod-e-s-r1-3-top
+L02-pod-e-s-r1-3-bot
+L02-table-e-s-round-1-1
+L02-table-e-s-round-1-2
+L02-pod-e-s-r2-1-top
+L02-pod-e-s-r2-1-bot
+L02-pod-e-s-r2-2-top
+L02-pod-e-s-r2-2-bot
+L02-pod-e-s-r2-3-top
+L02-pod-e-s-r2-3-bot
+L02-table-e-s-round-2-1
+L02-table-e-s-round-2-2
+L02-table-conf-e-w-s
+L02-table-meet-e-w-s
+L02-table-meet-e-ne-s
+Move X (m)
+Move Y (m)
+Apply element move
+
+Coordinates follow the source plan. Desks and seats stored as separate places stay where drawn; move those in the full editor when needed.
+
+Undo last edit
+Open full plan editor
+
+Element move applied for validation. Run this arrangement to measure its effect.
+
+Measure this arrangement
+
+Compare the proposal with the existing plan over 1 matched day.
+
+Run variant: quick look, then 1 days
+Review comparison evidence
+Area consequences now. Movement consequences after a matched run.
+Programme	A · drawn area	B · drawn area	Change	What still needs testing
+Work areas	1334.4 m²	1334.4 m²	0.0 m²	Capacity, routes and movement consequences
+Meeting	529.1 m²	529.1 m²	0.0 m²	Capacity, routes and movement consequences
+Washrooms	119.7 m²	119.7 m²	0.0 m²	Capacity, routes and movement consequences
+Core / stairs	287.3 m²	287.3 m²	0.0 m²	Capacity, routes and movement consequences
+Social / reception	205.9 m²	205.9 m²	0.0 m²	Capacity, routes and movement consequences
+Circulation	77.5 m²	77.5 m²	0.0 m²	Capacity, routes and movement consequences
+Support	180.6 m²	180.6 m²	0.0 m²	Capacity, routes and movement consequences
+Total room area	2734.4 m²	2734.4 m²	Selected floor · measured polygons, not an assumed fixed budget
+
+Programme grouping is a drawing aid. All room tags, access rules and model inputs remain available in the full editor.

@@ -1,0 +1,8 @@
+{
+  "code": "while(flow.phase==='desktop-reduced comparison running'||flow.phase==='desktop-reduced keep/report')await new Promise(r=>setTimeout(r,300));if(flow.error)return flow;await keyTo('Keep a clear 1.5–1.8 m walkway');await keyTo('Keep tested option');await keyTo('Review sheet & export');const before=await page.locator('body').innerText();await fs.writeFile(path.join(r2dir,'before-reload.txt'),before);await page.reload();await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:30000});await page.getByText('Saved in this browser with the matching tested evidence.',{exact:false}).first().waitFor();const after=await page.locator('body').innerText();await fs.writeFile(path.join(r2dir,'after-reload.txt'),after);await page.screenshot({path:path.join(r2dir,'03-reloaded-retained.png'),fullPage:true});return {url:page.url(),before:before.slice(0,1700),after:after.slice(0,2100),note:await page.getByLabel('Design review note',{exact:true}).inputValue(),config:await page.evaluate(()=>window.__session.config)};",
+  "id": 1012,
+  "result": {
+    "phase": "failed",
+    "error": "locator.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Design review note', { exact: true })\u001b[22m\n\n    at globalThis.finishChain (<anonymous>:1:436)"
+  }
+}

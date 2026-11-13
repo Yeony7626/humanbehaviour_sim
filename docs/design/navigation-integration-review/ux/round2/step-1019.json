@@ -1,0 +1,7 @@
+{
+  "code": "await page.reload();await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:30000});await page.getByRole('button',{name:/Keep a clear 1.5–1.8 m walkway/}).first().waitFor();await page.emulateMedia({reducedMotion:'reduce'});await keyTo('Keep a clear 1.5–1.8 m walkway');await keyTo('Test original vs option');flow={phase:'mobile-reduced comparison running'};background=finishChain('mobile-reduced','Keep a clear 1.5–1.8 m walkway').catch(e=>{flow.error=e.stack;flow.phase='failed'});return flow;",
+  "id": 1019,
+  "result": {
+    "phase": "mobile-reduced comparison running"
+  }
+}

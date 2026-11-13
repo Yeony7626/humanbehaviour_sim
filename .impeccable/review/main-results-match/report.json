@@ -1,0 +1,81 @@
+{
+  "basis": "Structural reproduction of approved existing artifact; viewport captures, not synthetic diff scores",
+  "captures": [
+    {
+      "path": "../main-results-match-desktop.png",
+      "width": 1425,
+      "height": 1856
+    },
+    {
+      "path": "../main-results-match-mobile.png",
+      "width": 375,
+      "height": 3637
+    },
+    {
+      "path": "../main-suggestions-match-desktop.png",
+      "width": 1440,
+      "height": 1050
+    },
+    {
+      "path": "../main-suggestions-match-desktop-bottom.png",
+      "width": 1440,
+      "height": 1050
+    },
+    {
+      "path": "../main-suggestions-match-mobile.png",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "../main-suggestions-match-mobile-bottom.png",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "../main-results-match-option-c.png",
+      "width": 1440,
+      "height": 1050
+    },
+    {
+      "path": "../main-results-match-replay.png",
+      "width": 1425,
+      "height": 1764
+    },
+    {
+      "path": "../main-results-match-seagram-ready.png",
+      "coverage": "Actual Seagram average-crowding map and paused recorded replay; proposal geometry only"
+    }
+  ],
+  "reference": {
+    "path": "../seagram-circulation/desktop.png"
+  },
+  "coveredRegions": [
+    "navigation/title",
+    "options/controls",
+    "paired drawings",
+    "numbered evidence and locator",
+    "five-column comparison",
+    "suggestions workspace",
+    "compact replay rail"
+  ],
+  "functionalObservations": {
+    "optionCLabel": "C",
+    "mobilePageWidth": 375,
+    "mobileViewport": 390,
+    "replayClock": [
+      "07:00:30",
+      "07:01:51"
+    ],
+    "playButton": "rgb(37,46,50)",
+    "seagramReplay": [
+      "10:00:00",
+      "10:01:00"
+    ],
+    "seagramReady": true
+  },
+  "limitations": [
+    "Replay capture uses real scene=three fixture; not Seagram validation",
+    "No ranked furniture result run claimed",
+    "Human approval remains open"
+  ]
+}

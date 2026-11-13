@@ -14,6 +14,7 @@
 // (iv) links: 2 residential links, and links serving no anchor whose stops all land in context rooms.
 import { isPassable, pointInPolygon, type Door, type Entrance, type Pt, type VerticalLink } from '@behavior-sim/sim-core';
 import type { NativeDraft, NativeRoom } from './review';
+import { readingReportOf } from './readingReport';
 
 export const CONTEXT_LABEL = 'Residential (not simulated)';
 
@@ -35,7 +36,7 @@ export interface ResidentialContext {
 /** The drawing record written to the opened plan's `native_source.residential_context` (W11 "Drawing record"). */
 export interface ResidentialContextRecord {
   levels: string[];
-  rooms: { id: string; level: string; label?: string; polygon: Pt[] }[];
+  rooms: { id: string; level: string; label?: string; polygon: Pt[]; openToBelow?: boolean }[];
   doors: { id: string; level: string; kind?: string; segment: [Pt, Pt] }[];
   links: { id: string; type: string; stops: { level: string; point: Pt }[] }[];
   entrances: string[];
@@ -138,10 +139,23 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
     served[s.link].add(r.id);
     if (isOffice(r)) officeStops.add(`${s.link}:${s.stop}`);
   }
+  // A stair = its flights chained through shared (level, room) stops.
+  const stairIdx = links.map((l, i) => (l.type === 'stair' ? i : -1)).filter((i) => i >= 0);
+  const parent = new Map<number, number>(stairIdx.map((i) => [i, i]));
+  const find = (i: number): number => { let p = parent.get(i)!; while (p !== parent.get(p)) p = parent.get(p)!; parent.set(i, p); return p; };
+  const at = new Map<string, number>();
+  for (const i of stairIdx) for (const s of links[i].stops) {
+    const k = `${s.level}|${stopRoom(draft, s) ?? ''}`;
+    if (at.has(k)) parent.set(find(i), find(at.get(k)!)); else at.set(k, i);
+  }
+  // W14.4: classify every flight of a 3D stair chain on the same union of served anchors.
+  // Older level captures retain their existing output, including the W11 pins.
+  const in3d = draft.rooms.some(room => typeof room.sourceUse?.openToBelow === 'boolean') || readingReportOf(draft).mode === '3d';
   // §7.1 banks: elevators with the same set of (level, landing room) stops.
-  const bankKey = (l: VerticalLink) => l.type === 'elevator' ? 'bank|' + l.stops.map((s) => `${s.level}|${stopRoom(draft, s) ?? ''}`).sort().join(';') : 'link|' + l.id;
+  const bankKey = (l: VerticalLink, i: number) => l.type === 'elevator' ? 'bank|' + l.stops.map((s) => `${s.level}|${stopRoom(draft, s) ?? ''}`).sort().join(';')
+    : in3d && l.type === 'stair' ? 'stair|' + find(i) : 'link|' + l.id;
   const banks = new Map<string, number[]>();
-  links.forEach((l, i) => { const k = bankKey(l); banks.set(k, [...(banks.get(k) ?? []), i]); });
+  links.forEach((l, i) => { const k = bankKey(l, i); banks.set(k, [...(banks.get(k) ?? []), i]); });
   const notes: string[] = [];
   const residentialLink = new Set<number>(), officeLink = new Set<number>(), servesNone = new Set<number>();
   for (const members of banks.values()) {
@@ -157,15 +171,7 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
   const kept = new Set<string>(), keptStair = new Set<string>();
   for (const r of draft.rooms) if (isOffice(r) || isPublic(r) || isOutdoor(r)) kept.add(r.id);
   for (const key of officeStops) { const [li, si] = key.split(':').map(Number); const rid = stopRoom(draft, links[li].stops[si]); if (rid) kept.add(rid); }
-  // A stair = its flights chained through shared (level, room) stops; one flight with an office stop keeps every stair room.
-  const stairIdx = links.map((l, i) => (l.type === 'stair' ? i : -1)).filter((i) => i >= 0);
-  const parent = new Map<number, number>(stairIdx.map((i) => [i, i]));
-  const find = (i: number): number => { let p = parent.get(i)!; while (p !== parent.get(p)) p = parent.get(p)!; parent.set(i, p); return p; };
-  const at = new Map<string, number>();
-  for (const i of stairIdx) for (const s of links[i].stops) {
-    const k = `${s.level}|${stopRoom(draft, s) ?? ''}`;
-    if (at.has(k)) parent.set(find(i), find(at.get(k)!)); else at.set(k, i);
-  }
+  // One flight with an office stop keeps every stair room.
   const officeStair = new Set(stairIdx.filter((i) => links[i].stops.some((_, si) => officeStops.has(`${i}:${si}`))).map(find));
   for (const i of stairIdx) if (officeStair.has(find(i))) for (const s of links[i].stops) { const rid = stopRoom(draft, s); if (rid) { kept.add(rid); keptStair.add(rid); } }
 
@@ -300,7 +306,7 @@ export function classifyResidentialContext(draft: NativeDraft): ResidentialConte
     const keep = landing.map((rid, k) => (rid && context.has(rid) ? -1 : k)).filter((k) => k >= 0);
     if (keep.length !== l.stops.length) trimmed.push({ id: l.id, keep });
   });
-  function banksOf(i: number) { return banks.get(bankKey(links[i])) ?? [i]; }
+  function banksOf(i: number) { return banks.get(bankKey(links[i], i)) ?? [i]; }
 
   const levels = draft.levels.filter((lv) => !parking(lv.id) && draft.rooms.some((r) => r.level === lv.id) && draft.rooms.filter((r) => r.level === lv.id).every((r) => context.has(r.id) || keptStair.has(r.id))).map((lv) => lv.id);
   return {
@@ -350,7 +356,7 @@ export function openWithoutContext(draft: NativeDraft, c: ResidentialContext): {
   raw.obstacles = raw.obstacles.filter((o) => !inCtx(o.level, o.polygon ? centroidOf(o.polygon) : mid(o.segment as [Pt, Pt])));
   const record: ResidentialContextRecord = {
     levels: [...c.levels],
-    rooms: draft.rooms.filter((r) => ctxRooms.has(r.id)).map((r) => ({ id: r.id, level: r.level, label: r.label, polygon: structuredClone(r.polygon) })),
+    rooms: draft.rooms.filter((r) => ctxRooms.has(r.id)).map((r) => ({ id: r.id, level: r.level, label: r.label, polygon: structuredClone(r.polygon), ...(typeof r.sourceUse?.openToBelow === 'boolean' ? { openToBelow: r.sourceUse.openToBelow } : {}) })),
     doors: removedDoors.map((d) => ({ id: d.id, level: d.level, kind: d.kind, segment: structuredClone(d.segment) as [Pt, Pt] })),
     links: draft.vertical_links.filter((l) => ctxLinks.has(l.id)).map((l) => ({ id: l.id, type: l.type, stops: l.stops.map((s) => ({ level: s.level, point: structuredClone(s.point) })) })),
     entrances: goneEntrances,

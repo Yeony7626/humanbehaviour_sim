@@ -16,6 +16,7 @@ import { QUEUE_SPACING_M } from '../movement/service';
 import { groupMask, populationGroups } from '../plan/access';
 import { zoneAt, type Destination } from '../events/destination';
 import { ceilingCapacity } from '../population/occupancy';
+import { isBoundedOfficeEmployee, officeDaySchedule } from '../population/officeDay';
 
 /** Frame state codes (spec §3.1). */
 export const STATE = { inactive: 0, routing: 1, moving: 2, queued: 3, riding: 4, stair: 5, sitting: 6, standing: 7, ramp: 8 } as const;
@@ -262,6 +263,11 @@ export function stepActor(w: World, a: Actor, step: number) {
 const startsAtHome = (w: World, a: Actor) => !!w.config.residential?.start_at_home && a.script.arrive_s === 0 && a.goal_i === 0 && a.free_speed === 0
   && a.script.agenda[0]?.target !== undefined && !a.script.agenda[0]?.exit && a.script.anchor !== undefined && w.plan.rooms.find((r) => r.id === a.script.anchor)?.tag === 'unit';
 
+/** A recording may begin after a generated office actor arrived; don't invent a new entrance trip. */
+const startsAtOffice = (w: World, a: Actor) => isBoundedOfficeEmployee(w.plan, w.config, a.script)
+  && a.script.arrive_s === 0 && a.goal_i === 0 && a.free_speed === 0 && a.script.agenda.length > 0
+  && (officeDaySchedule(w.config, a.id)?.arrival_clock_s ?? Infinity) < w.config.scenario.window.start_s;
+
 function drawSpeeds(w: World, a: Actor) {
   const role = a.script.role ?? 'occupant', sp = w.config.parameters.speed;
   const z = a.script.speed_mps === undefined ? w.drawZ() : 0;
@@ -272,12 +278,12 @@ function drawSpeeds(w: World, a: Actor) {
 
 /** Arrive at the entrance point when its density cell has room (else retry next step); the door token is taken by the first move. */
 function spawn(w: World, a: Actor, step: number) {
-  if (startsAtHome(w, a)) {
+  if (startsAtHome(w, a) || startsAtOffice(w, a)) {
     const goal = goalOf(w, a);
     a.level = goal.place.level; a.x = goal.place.p[0]; a.y = goal.place.p[1];
     drawSpeeds(w, a);
     a.speed = 0; a.arrive_step = Infinity; a.q_kind = Q.none;
-    w.counts.arrived++; // A: an at-home resident counts as present from the start
+    w.counts.arrived++; // A: a person already at home/work counts as present from the start.
     arrive(w, a, step, goal);
     w.mv.relocate(a);
     return;
@@ -290,7 +296,8 @@ function spawn(w: World, a: Actor, step: number) {
   if (car >= 0 && a.q_kind !== Q.riding) { const pool = w.mv.elev.releasedIn(car); if (pool < 0) return; w.mv.elev.released[pool]--; a.q_kind = Q.riding; }
   if (!w.mv.admits({ ...at, dc: -1 }, p[0], p[1])) return;
   a.level = level; a.x = p[0]; a.y = p[1];
-  if (!a.free_speed) drawSpeeds(w, a);
+  const firstAppearance = !a.free_speed;
+  if (firstAppearance) drawSpeeds(w, a);
   a.speed = 0; a.state = STATE.routing; a.arrive_step = Infinity; a.q_kind = Q.none;
   w.mv.relocate(a);
   w.counts.arrived++;
@@ -303,6 +310,12 @@ function spawn(w: World, a: Actor, step: number) {
       kind: 'event', event_id: `lunch-out-${a.id}`, event_kind: 'lunch', participants: [a.id],
       t0: until === undefined ? timeAt(step, w.dt) : timeAt(stepsOf(until, w.dt), w.dt), t1: timeAt(step, w.dt), space: 'outside',
     });
+  } else if (firstAppearance && isBoundedOfficeEmployee(w.plan, w.config, a.script)) {
+    const day = officeDaySchedule(w.config, a.id), start = w.config.scenario.window.start_s;
+    if (day && day.lunch_start_clock_s < start && start < day.lunch_end_clock_s
+      && a.script.arrive_s === day.lunch_end_clock_s - start) {
+      w.events.push({ kind: 'event', event_id: `lunch-out-clipped-${a.id}`, event_kind: 'lunch', participants: [a.id], t0: 0, t1: timeAt(step, w.dt), space: 'outside' });
+    }
   }
 }
 

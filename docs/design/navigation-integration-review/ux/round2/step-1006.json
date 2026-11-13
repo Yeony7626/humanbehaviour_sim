@@ -1,0 +1,55 @@
+{
+  "code": "await page.getByRole('button',{name:/01 Plan & setup/}).click();await page.getByRole('button',{name:'Next: people & day'}).click();await page.getByLabel('Attendance',{exact:true}).selectOption('0.25');await page.getByLabel('Weekday',{exact:true}).selectOption('mon');await page.locator('input[type=number]').fill('3');await page.getByRole('button',{name:'Review sheet & export'}).click();const report=(await page.locator('body').innerText()).slice(0,2200);const url=page.url();await page.getByRole('button',{name:/01 Plan & setup/}).click();await page.getByRole('button',{name:'Next: people & day'}).click();const draft=await page.locator('select,input[type=number]').evaluateAll(es=>es.map(e=>({label:e.getAttribute('aria-label'),value:e.value})));await page.getByLabel('Attendance',{exact:true}).selectOption('0.5');await page.getByLabel('Weekday',{exact:true}).selectOption('fri');await page.locator('input[type=number]').fill('1');await page.getByRole('button',{name:/04 Try a change/}).click();return {report,url,draft,state:await page.evaluate(()=>({s:window.__session.state,set:window.__set.state}))};",
+  "id": 1006,
+  "result": {
+    "report": "Skip to workspace\nbehavior-sim\n.\nARCH540 Seagram floors 2–4\nSettings changed · apply in Plan & setup\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nARCH540 Seagram floors 2–4 / Applied scenario: Friday · 50% attendance · office preset · assigned desks.\nSettings changed · apply in Plan & setup\nShare a decision, with its evidence attached.\n\nA drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.\n\nBack to workspace\nARCH540 Seagram floors 2–4 · A · private offices (91 desks)\n\nExisting arrangement · drawing: Floors 2–4 typical\n\nDesign review\nA3 landscape\n1 completed baseline day. No design comparison selected.\n\nNo decision kept yet. Original plan shown for review.\n\nApplied scenario and observation window\n\nApplied scenario: Friday · 50% attendance · office preset · assigned desks.\n\nObservation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.\n\nCoverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.\n\nThe observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.\n\nA\nExisting arrangement\n\nFloors 2–4 typical · 91 desk targets across all modelled floors\n\nSource geometry · Floors 2–4 typical (L02). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.\n\nA drawing can be reviewed before results are ready.\n\n1 completed baseline day. No design comparison selected.\n\nGeometry and capacity trade-offs · all modelled floors\nDrawing fact\tExisting\nRooms\t89\nRoom area (m²)\t2734.4\nDesk targets\t91\nSeat targets\t218\nSummed room capacity\t284\nFurniture / obstacles\t71\n\nTargets are modelled destinations and may be generated from programme assumptions. They do not verify physical workstation provision. Summed room capacity is not the number of people in the building.\n\nExisting arrangement · diagnosis across all modelled floors\nFinding",
+    "url": "http://127.0.0.1:5175/?panel=maps&scene=arch540-a&detail=mid&seeds=1&weekday=fri&attendance=0.5&desks=assigned&workspace=report",
+    "draft": [
+      {
+        "label": null,
+        "value": "0"
+      },
+      {
+        "label": "plan and scenario",
+        "value": "arch540-a"
+      },
+      {
+        "label": "fidelity",
+        "value": "custom"
+      },
+      {
+        "label": null,
+        "value": "3"
+      },
+      {
+        "label": "stress scenario",
+        "value": ""
+      },
+      {
+        "label": "Attendance",
+        "value": "0.25"
+      },
+      {
+        "label": "Weekday",
+        "value": "mon"
+      },
+      {
+        "label": null,
+        "value": "assigned"
+      }
+    ],
+    "state": {
+      "s": {
+        "phase": "done",
+        "message": "done",
+        "t_s": 43200
+      },
+      "set": {
+        "phase": "done",
+        "message": "1 seed [1]",
+        "progress": 1,
+        "finished": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "code": "globalThis.keyboardLog=[]; globalThis.keyTo=async function(needle,activate=true){for(let i=0;i<180;i++){await page.keyboard.press('Tab');const a=await page.evaluate(()=>{const e=document.activeElement;return {tag:e.tagName,name:e.tagName==='BODY'?'':e.getAttribute('aria-label')||Array.from(e.labels||[]).map(l=>l.textContent).join(' ')||e.textContent?.trim()||'',outline:getComputedStyle(e).outline}});keyboardLog.push(a);if(a.tag!=='BODY'&&a.name.includes(needle)){if(activate)await page.keyboard.press('Enter');await page.waitForTimeout(50);return {tabs:i+1,focus:a};}}throw Error('Keyboard target missing '+needle)};await keyTo('Choose another person');return {focus:await page.evaluate(()=>document.activeElement.textContent),search:await page.getByRole('textbox',{name:'Person number or space'}).count()};",
+  "id": 3012,
+  "result": {
+    "focus": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+    "search": 0
+  }
+}

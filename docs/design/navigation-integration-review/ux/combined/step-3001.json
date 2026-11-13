@@ -1,0 +1,44 @@
+{
+  "code": "globalThis.evidenceDir=path.join(dir,'combined');await page.goto('http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=1&workspace=setup');await page.waitForTimeout(1500);return {text:(await page.locator('body').innerText()).slice(0,2500),config:await page.evaluate(()=>window.__session?.config)};",
+  "id": 3001,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\nSimulating your plan…\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 0%, visitor 0%, staff 0%.\nSimulating your plan\nPlan & setup\n\nCheck what the tool has read, then choose who uses the building and the day to study.\n\nView results\n1\nSource\n2\nCheck plan\n3\nPeople & day\n4\nRun\nOffice — ground + one typical floor\nFloor\nGround\nLevel 1\n\nRoom boundaries and objects from the loaded plan · geometry, not a heatmap\n\nRoom schedule · 7 spaces on this floor\nSpace\tProgramme\tArea (m²)\tDrawn places\nLobby\tlobby\t160.0\t0\nCorridor\tcorridor\t80.0\t0\nCafé\tcafé / kitchen\t60.0\t6\nReception\treception\t60.0\t0\nWC\tWC\t60.0\t0\nElevator Lobby\televator-lobby\t36.0\t0\nStair\tstair\t24.0\t0\nCheck what the tool has read\n\n15 spaces · 14 doors · 11 desk places\n\nReview room uses, connections and drawn places against the source plan. These counts describe the loaded model; they do not confirm its behavioural accuracy.\n\nReview plan detail\nNext: people & day\nSource notes\nNo loader warnings recorded. Check the drawing before interpreting results.",
+    "config": {
+      "preset": "office",
+      "run": {
+        "seed": 1,
+        "walk_cell_m": 0.25,
+        "snapshot_every_s": 900,
+        "snapshot_offset_s": 450
+      },
+      "occupancy": {
+        "k_meas": {
+          "default": 1,
+          "peak": 1
+        },
+        "desk_policy": "assigned"
+      },
+      "parameters": {
+        "office_day": {
+          "work_s": [
+            27000,
+            28800
+          ],
+          "lunch_s": [
+            1800,
+            3600
+          ],
+          "arrival_window_s": [
+            25200,
+            34200
+          ],
+          "rush_window_s": [
+            28800,
+            30600
+          ],
+          "rush_share": 0.7
+        }
+      }
+    }
+  }
+}

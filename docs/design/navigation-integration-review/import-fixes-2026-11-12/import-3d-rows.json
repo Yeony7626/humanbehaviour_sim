@@ -1,0 +1,1407 @@
+{
+  "counts": [
+    "13 rooms: 13 used, 0 dropped",
+    "14 room pieces: 14 used, 0 dropped",
+    "11 doors: 11 used, 0 dropped",
+    "7 stairs: 5 used, 2 dropped — STAIR_NOT_LINKED (1), NOT_CAPTURED (1)",
+    "10 stair runs: 9 used, 1 dropped — STAIR_NOT_LINKED (1)",
+    "4 stair landings: 4 used, 0 dropped",
+    "13 floor slabs: 12 used, 1 dropped — NOT_CAPTURED (1) (1 in non-primary design options, written)",
+    "10 chairs: 10 used, 0 dropped",
+    "1 table: 1 used, 0 dropped",
+    "3 other furniture: 2 used, 1 dropped — FURNITURE_UNPLACED (1)",
+    "1 plumbing fixture: 0 used, 1 dropped — FIXTURE_NOT_IMPORTED (1)"
+  ],
+  "rows": [
+    {
+      "text": "101 · Cafe · G · New Construction · Usedroom on G, own floor: slab slab-gg-cafe · room on G, own floor: slab slab-g",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "103 · Outdoor Dining · G · New Construction · Usedroom on G, own floor: slab slab-outdoorg-outdoor · room on G, own floor: slab slab-outdoor",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "L01 · Lobby · G · New Construction · Usedroom on G, own floor: slab slab-gg-lobby · room on G, own floor: slab slab-g",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "S1 · Stair S1 · G · New Construction · Usedroom on G, own floor: slab slab-gg-s1 · room on G, own floor: slab slab-g",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "S2 · Stair S2 · G · New Construction · Usedroom on G, own floor: slab slab-gg-s2 · room on G, own floor: slab slab-g",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "200 · Mezzanine Dining · M · New Construction · Usedroom on M, own floor: slab slab-mzg-mezz · room on M, own floor: slab slab-mz",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "105 · Shop · G2 · New Construction · Usedroom on G2, own floor: slab slab-g2g2-shop · room on G2, own floor: slab slab-g2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "C2 · Residential Corridor 2 · L2 · New Construction · Usedroom on L2, own floor: slab slab-l2l2-corr · room on L2, own floor: slab slab-l2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "201 · Unit 201 · L2 · New Construction · Usedroom on L2, own floor: slab slab-l2l2-u201 · room on L2, own floor: slab slab-l2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "202 · Two Story Unit 202 · L2 · New Construction · Usedroom on L2, own floor: slab slab-l2l2-u202 · room on L2, own floor: slab slab-l2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "301 · Office · L3 · New Construction · Usedroom on L3, own floor: slab slab-l3-officel3-office · room on L3, own floor: slab slab-l3-office",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "507 · Unit 507 · L3 · New Construction · Usedroom on L3, own floor: slab slab-l3-u507l3-u507 · room on L3, own floor: slab slab-l3-u507",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "507A · Patio 507A · L3 · New Construction · Usedroom on L3, floor from room base: no slab captured under the room pointl3-patio · room on L3, floor from room base: no slab captured under the room point",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-cafe@lv-g2 · G2 · New Construction · Usedopen to below on G2g-cafe · open to below on G2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-lobby@lv-g2 · G2 · New Construction · Usedopen to below on G2g-lobby · open to below on G2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-lobby@lv-m · M · New Construction · Usedopen to below on Mg-lobby · open to below on M",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-lobby@lv-l2 · L2 · New Construction · Usedopen to below on L2g-lobby · open to below on L2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-s1@lv-g2 · G2 · New Construction · Usedstair room piece on G2g-s1 · stair room piece on G2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-s1@lv-m · M · New Construction · Usedstair room piece on Mg-s1 · stair room piece on M",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-s1@lv-l2 · L2 · New Construction · Usedstair room piece on L2g-s1 · stair room piece on L2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-s1@lv-l3 · L3 · New Construction · Usedstair room piece on L3g-s1 · stair room piece on L3",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-s2@lv-g2 · G2 · New Construction · Usedstair room piece on G2g-s2 · stair room piece on G2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g-s2@lv-m · M · New Construction · Usedstair room piece on Mg-s2 · stair room piece on M",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g2-shop@lv-g · G · New Construction · Usedopen to below on Gg2-shop · open to below on G",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g2-shop@lv-m · M · New Construction · Usedopen to below on Mg2-shop · open to below on M",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "g2-shop@lv-l2 · L2 · New Construction · Usedupper storey on L2g2-shop · upper storey on L2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "l2-u202@lv-l3 · L3 · New Construction · Usedupper storey on L3l2-u202 · upper storey on L3",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "D101A · G · New Construction · Useddoor g-cafe ↔ outsided-cafe-street · door g-cafe ↔ outside",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "D101B · G · New Construction · Useddoor g-cafe ↔ g-outdoord-cafe-outdoor · door g-cafe ↔ g-outdoor",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "DL01A · G · New Construction · Useddoor g-lobby ↔ outsided-lobby-street · door g-lobby ↔ outside",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "DS1G · G · New Construction · Useddoor g-lobby ↔ g-s1d-lobby-s1 · door g-lobby ↔ g-s1",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "DS2G · G · New Construction · Useddoor g-s2 ↔ outsided-s2-street · door g-s2 ↔ outside",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "D-mz · M · New Construction · Useddoor g-mezz ↔ g-s2@lv-mD-mz · door g-mezz ↔ g-s2@lv-m",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "D105A · G2 · New Construction · Useddoor g2-shop ↔ outsided-shop-street · door g2-shop ↔ outside",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "D201 · L2 · New Construction · Useddoor l2-corr ↔ l2-u201d-corr-u201 · door l2-corr ↔ l2-u201",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "D202 · L2 · New Construction · Useddoor l2-corr ↔ l2-u202d-corr-u202 · door l2-corr ↔ l2-u202",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "DS1L3 · L3 · New Construction · Useddoor g-s1@lv-l3 ↔ l3-officed-office-s1 · door g-s1@lv-l3 ↔ l3-office",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "507A · L3 · New Construction · Useddoor l3-u507 ↔ l3-patioD-507A · door l3-u507 ↔ l3-patio",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Cafe Stair · G · New Construction · Usedstair chain st-cafest-cafe · stair chain st-cafe",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S2 flight · G · New Construction · Usedstair chain st-s2st-s2 · stair chain st-s2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 G-L2 · Floor unknown · Usedstair chain S1st-s1a · stair chain S1",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L2-L3 · Floor unknown · Usedstair chain S1st-s1b · stair chain S1",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L3-roof · Floor unknown · Usedstair chain S1st-s1c · stair chain S1",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Unit 202 Stair · L2 · New Construction · Droppedprivate unit stair (WB13)st-u202 · STAIR_NOT_LINKED",
+      "color": "rgb(164, 49, 38)"
+    },
+    {
+      "text": "Lobby Stair Landing Support · Floor unknown · Droppednot a component stair (Stairs API unavailable)st-skipped · NOT_CAPTURED",
+      "color": "rgb(164, 49, 38)"
+    },
+    {
+      "text": "Cafe Stair · Floor unknown · Usedrun of Cafe Stairst-cafe-r1 · run of Cafe Stair",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Cafe Stair · Floor unknown · Usedrun of Cafe Stairst-cafe-r2 · run of Cafe Stair",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S2 flight · Floor unknown · Usedrun of Stair S2 flightst-s2-r1 · run of Stair S2 flight",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 G-L2 · Floor unknown · Usedrun of Stair S1 G-L2st-s1a-r1 · run of Stair S1 G-L2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 G-L2 · Floor unknown · Usedrun of Stair S1 G-L2st-s1a-r2 · run of Stair S1 G-L2",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L2-L3 · Floor unknown · Usedrun of Stair S1 L2-L3st-s1b-r1 · run of Stair S1 L2-L3",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L2-L3 · Floor unknown · Usedrun of Stair S1 L2-L3st-s1b-r2 · run of Stair S1 L2-L3",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L3-roof · Floor unknown · Usedrun of Stair S1 L3-roofst-s1c-r1 · run of Stair S1 L3-roof",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L3-roof · Floor unknown · Usedrun of Stair S1 L3-roofst-s1c-r2 · run of Stair S1 L3-roof",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Unit 202 Stair · L2 · New Construction · Droppedrun of a private unit stairst-u202-r1 · STAIR_NOT_LINKED",
+      "color": "rgb(164, 49, 38)"
+    },
+    {
+      "text": "Cafe Stair · Floor unknown · Usedlanding of Cafe Stair, no stopst-cafe-l1 · landing of Cafe Stair, no stop",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 G-L2 · Floor unknown · Usedlanding of Stair S1 G-L2, no stopst-s1a-l1 · landing of Stair S1 G-L2, no stop",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L2-L3 · Floor unknown · Usedlanding of Stair S1 L2-L3, no stopst-s1b-l1 · landing of Stair S1 L2-L3, no stop",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 L3-roof · Floor unknown · Usedlanding of Stair S1 L3-roof, no stopst-s1c-l1 · landing of Stair S1 L3-roof, no stop",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Floor G2 · G2 · New Construction · Usedfloor or slab evidenceslab-g2 · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Floor G · G · New Construction · Usedfloor or slab evidenceslab-g · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Outdoor Dining Slab · G · New Construction · Usedfloor or slab evidenceslab-outdoor · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Mezzanine Floor · L2 · New Construction · Usedfloor or slab evidenceslab-mz · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S2 Landing · M · New Construction · Usedfloor or slab evidencelanding-s2-m · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 Landing L2 · L2 · New Construction · Usedfloor or slab evidencelanding-s1-l2 · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Floor L2 Residential · L2 · New Construction · Usedfloor or slab evidenceslab-l2 · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Floor L2 Shop (Option 2) · L2 · New Construction · Usedfloor or slab evidenceslab-shop-l2 · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Stair S1 Landing L3 · L3 · New Construction · Usedfloor or slab evidencelanding-s1-l3 · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Floor L3 Office · L3 · New Construction · Usedfloor or slab evidenceslab-l3-office · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Floor L3 Unit 202 Upper · L3 · New Construction · Usedfloor or slab evidenceslab-l3-u202 · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Floor L3 Unit 507 · L3 · New Construction · Usedfloor or slab evidenceslab-l3-u507 · floor or slab evidence",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Roof - Turf · Floor unknown · Droppedphase status: not existing or new in any phasefloor-skipped · NOT_CAPTURED",
+      "color": "rgb(164, 49, 38)"
+    },
+    {
+      "text": "Chair-Breuer · G · New Construction · Usedseat or obstacle in its roomchair-a1 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · G · New Construction · Usedseat or obstacle in its roomchair-a2 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · G · New Construction · Usedseat or obstacle in its roomchair-a3 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · G · New Construction · Usedseat or obstacle in its roomchair-b1 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · G · New Construction · Usedseat or obstacle in its roomchair-b2 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · G · New Construction · Usedseat or obstacle in its roomchair-b3 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · M · New Construction · Usedseat or obstacle in its roomchair-m1 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · M · New Construction · Usedseat or obstacle in its roomchair-m2 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · M · New Construction · Usedseat or obstacle in its roomchair-m3 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Chair-Breuer · M · New Construction · Usedseat or obstacle in its roomchair-m4 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Table-with chairs · G · New Construction · Usedseat or obstacle in its roomtable-1 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Coffee Counter · G · New Construction · Usedseat or obstacle in its roomcounter-1 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Coffee Counter · G · New Construction · Usedseat or obstacle in its roomcounter-2 · seat or obstacle in its room",
+      "color": "rgb(24, 43, 39)"
+    },
+    {
+      "text": "Planter · L3 · New Construction · DroppedzM 7.5 m rests on no room floorplanter-1 · FURNITURE_UNPLACED",
+      "color": "rgb(164, 49, 38)"
+    },
+    {
+      "text": "Sink · L2 · New Construction · Droppedno fixture mapping in a unitfx-sink-201 · FIXTURE_NOT_IMPORTED",
+      "color": "rgb(164, 49, 38)"
+    }
+  ],
+  "sourceReport": {
+    "mode": "3d",
+    "rows": [
+      {
+        "nativeId": "g-cafe",
+        "kind": "room",
+        "name": "101 · Cafe",
+        "level": "lv-g:ph",
+        "used": "room on G, own floor: slab slab-g",
+        "reason": "room on G, own floor: slab slab-g",
+        "objectIds": [
+          "g-cafe"
+        ]
+      },
+      {
+        "nativeId": "g-outdoor",
+        "kind": "room",
+        "name": "103 · Outdoor Dining",
+        "level": "lv-g:ph",
+        "used": "room on G, own floor: slab slab-outdoor",
+        "reason": "room on G, own floor: slab slab-outdoor",
+        "objectIds": [
+          "g-outdoor"
+        ]
+      },
+      {
+        "nativeId": "g-lobby",
+        "kind": "room",
+        "name": "L01 · Lobby",
+        "level": "lv-g:ph",
+        "used": "room on G, own floor: slab slab-g",
+        "reason": "room on G, own floor: slab slab-g",
+        "objectIds": [
+          "g-lobby"
+        ]
+      },
+      {
+        "nativeId": "g-s1",
+        "kind": "room",
+        "name": "S1 · Stair S1",
+        "level": "lv-g:ph",
+        "used": "room on G, own floor: slab slab-g",
+        "reason": "room on G, own floor: slab slab-g",
+        "objectIds": [
+          "g-s1"
+        ]
+      },
+      {
+        "nativeId": "g-s2",
+        "kind": "room",
+        "name": "S2 · Stair S2",
+        "level": "lv-g:ph",
+        "used": "room on G, own floor: slab slab-g",
+        "reason": "room on G, own floor: slab slab-g",
+        "objectIds": [
+          "g-s2"
+        ]
+      },
+      {
+        "nativeId": "g-mezz",
+        "kind": "room",
+        "name": "200 · Mezzanine Dining",
+        "level": "lv-m:ph",
+        "used": "room on M, own floor: slab slab-mz",
+        "reason": "room on M, own floor: slab slab-mz",
+        "objectIds": [
+          "g-mezz"
+        ]
+      },
+      {
+        "nativeId": "g2-shop",
+        "kind": "room",
+        "name": "105 · Shop",
+        "level": "lv-g2:ph",
+        "used": "room on G2, own floor: slab slab-g2",
+        "reason": "room on G2, own floor: slab slab-g2",
+        "objectIds": [
+          "g2-shop"
+        ]
+      },
+      {
+        "nativeId": "l2-corr",
+        "kind": "room",
+        "name": "C2 · Residential Corridor 2",
+        "level": "lv-l2:ph",
+        "used": "room on L2, own floor: slab slab-l2",
+        "reason": "room on L2, own floor: slab slab-l2",
+        "objectIds": [
+          "l2-corr"
+        ]
+      },
+      {
+        "nativeId": "l2-u201",
+        "kind": "room",
+        "name": "201 · Unit 201",
+        "level": "lv-l2:ph",
+        "used": "room on L2, own floor: slab slab-l2",
+        "reason": "room on L2, own floor: slab slab-l2",
+        "objectIds": [
+          "l2-u201"
+        ]
+      },
+      {
+        "nativeId": "l2-u202",
+        "kind": "room",
+        "name": "202 · Two Story Unit 202",
+        "level": "lv-l2:ph",
+        "used": "room on L2, own floor: slab slab-l2",
+        "reason": "room on L2, own floor: slab slab-l2",
+        "objectIds": [
+          "l2-u202"
+        ]
+      },
+      {
+        "nativeId": "l3-office",
+        "kind": "room",
+        "name": "301 · Office",
+        "level": "lv-l3:ph",
+        "used": "room on L3, own floor: slab slab-l3-office",
+        "reason": "room on L3, own floor: slab slab-l3-office",
+        "objectIds": [
+          "l3-office"
+        ]
+      },
+      {
+        "nativeId": "l3-u507",
+        "kind": "room",
+        "name": "507 · Unit 507",
+        "level": "lv-l3:ph",
+        "used": "room on L3, own floor: slab slab-l3-u507",
+        "reason": "room on L3, own floor: slab slab-l3-u507",
+        "objectIds": [
+          "l3-u507"
+        ]
+      },
+      {
+        "nativeId": "l3-patio",
+        "kind": "room",
+        "name": "507A · Patio 507A",
+        "level": "lv-l3:ph",
+        "used": "room on L3, floor from room base: no slab captured under the room point",
+        "reason": "room on L3, floor from room base: no slab captured under the room point",
+        "objectIds": [
+          "l3-patio"
+        ]
+      },
+      {
+        "nativeId": "g-cafe",
+        "kind": "room piece",
+        "name": "g-cafe@lv-g2",
+        "level": "lv-g2:ph",
+        "used": "open to below on G2",
+        "reason": "open to below on G2",
+        "objectIds": [
+          "g-cafe@lv-g2"
+        ]
+      },
+      {
+        "nativeId": "g-lobby",
+        "kind": "room piece",
+        "name": "g-lobby@lv-g2",
+        "level": "lv-g2:ph",
+        "used": "open to below on G2",
+        "reason": "open to below on G2",
+        "objectIds": [
+          "g-lobby@lv-g2"
+        ]
+      },
+      {
+        "nativeId": "g-lobby",
+        "kind": "room piece",
+        "name": "g-lobby@lv-m",
+        "level": "lv-m:ph",
+        "used": "open to below on M",
+        "reason": "open to below on M",
+        "objectIds": [
+          "g-lobby@lv-m"
+        ]
+      },
+      {
+        "nativeId": "g-lobby",
+        "kind": "room piece",
+        "name": "g-lobby@lv-l2",
+        "level": "lv-l2:ph",
+        "used": "open to below on L2",
+        "reason": "open to below on L2",
+        "objectIds": [
+          "g-lobby@lv-l2"
+        ]
+      },
+      {
+        "nativeId": "g-s1",
+        "kind": "room piece",
+        "name": "g-s1@lv-g2",
+        "level": "lv-g2:ph",
+        "used": "stair room piece on G2",
+        "reason": "stair room piece on G2",
+        "objectIds": [
+          "g-s1@lv-g2"
+        ]
+      },
+      {
+        "nativeId": "g-s1",
+        "kind": "room piece",
+        "name": "g-s1@lv-m",
+        "level": "lv-m:ph",
+        "used": "stair room piece on M",
+        "reason": "stair room piece on M",
+        "objectIds": [
+          "g-s1@lv-m"
+        ]
+      },
+      {
+        "nativeId": "g-s1",
+        "kind": "room piece",
+        "name": "g-s1@lv-l2",
+        "level": "lv-l2:ph",
+        "used": "stair room piece on L2",
+        "reason": "stair room piece on L2",
+        "objectIds": [
+          "g-s1@lv-l2"
+        ]
+      },
+      {
+        "nativeId": "g-s1",
+        "kind": "room piece",
+        "name": "g-s1@lv-l3",
+        "level": "lv-l3:ph",
+        "used": "stair room piece on L3",
+        "reason": "stair room piece on L3",
+        "objectIds": [
+          "g-s1@lv-l3"
+        ]
+      },
+      {
+        "nativeId": "g-s2",
+        "kind": "room piece",
+        "name": "g-s2@lv-g2",
+        "level": "lv-g2:ph",
+        "used": "stair room piece on G2",
+        "reason": "stair room piece on G2",
+        "objectIds": [
+          "g-s2@lv-g2"
+        ]
+      },
+      {
+        "nativeId": "g-s2",
+        "kind": "room piece",
+        "name": "g-s2@lv-m",
+        "level": "lv-m:ph",
+        "used": "stair room piece on M",
+        "reason": "stair room piece on M",
+        "objectIds": [
+          "g-s2@lv-m"
+        ]
+      },
+      {
+        "nativeId": "g2-shop",
+        "kind": "room piece",
+        "name": "g2-shop@lv-g",
+        "level": "lv-g:ph",
+        "used": "open to below on G",
+        "reason": "open to below on G",
+        "objectIds": [
+          "g2-shop@lv-g"
+        ]
+      },
+      {
+        "nativeId": "g2-shop",
+        "kind": "room piece",
+        "name": "g2-shop@lv-m",
+        "level": "lv-m:ph",
+        "used": "open to below on M",
+        "reason": "open to below on M",
+        "objectIds": [
+          "g2-shop@lv-m"
+        ]
+      },
+      {
+        "nativeId": "g2-shop",
+        "kind": "room piece",
+        "name": "g2-shop@lv-l2",
+        "level": "lv-l2:ph",
+        "used": "upper storey on L2",
+        "reason": "upper storey on L2",
+        "objectIds": [
+          "g2-shop@lv-l2"
+        ]
+      },
+      {
+        "nativeId": "l2-u202",
+        "kind": "room piece",
+        "name": "l2-u202@lv-l3",
+        "level": "lv-l3:ph",
+        "used": "upper storey on L3",
+        "reason": "upper storey on L3",
+        "objectIds": [
+          "l2-u202@lv-l3"
+        ]
+      },
+      {
+        "nativeId": "d-cafe-street",
+        "kind": "door",
+        "name": "D101A",
+        "level": "lv-g:ph",
+        "used": "door g-cafe ↔ outside",
+        "reason": "door g-cafe ↔ outside",
+        "objectIds": [
+          "d-cafe-street"
+        ]
+      },
+      {
+        "nativeId": "d-cafe-outdoor",
+        "kind": "door",
+        "name": "D101B",
+        "level": "lv-g:ph",
+        "used": "door g-cafe ↔ g-outdoor",
+        "reason": "door g-cafe ↔ g-outdoor",
+        "objectIds": [
+          "d-cafe-outdoor"
+        ]
+      },
+      {
+        "nativeId": "d-lobby-street",
+        "kind": "door",
+        "name": "DL01A",
+        "level": "lv-g:ph",
+        "used": "door g-lobby ↔ outside",
+        "reason": "door g-lobby ↔ outside",
+        "objectIds": [
+          "d-lobby-street"
+        ]
+      },
+      {
+        "nativeId": "d-lobby-s1",
+        "kind": "door",
+        "name": "DS1G",
+        "level": "lv-g:ph",
+        "used": "door g-lobby ↔ g-s1",
+        "reason": "door g-lobby ↔ g-s1",
+        "objectIds": [
+          "d-lobby-s1"
+        ]
+      },
+      {
+        "nativeId": "d-s2-street",
+        "kind": "door",
+        "name": "DS2G",
+        "level": "lv-g:ph",
+        "used": "door g-s2 ↔ outside",
+        "reason": "door g-s2 ↔ outside",
+        "objectIds": [
+          "d-s2-street"
+        ]
+      },
+      {
+        "nativeId": "D-mz",
+        "kind": "door",
+        "name": "D-mz",
+        "level": "lv-m:ph",
+        "used": "door g-mezz ↔ g-s2@lv-m",
+        "reason": "door g-mezz ↔ g-s2@lv-m",
+        "objectIds": [
+          "D-mz"
+        ]
+      },
+      {
+        "nativeId": "d-shop-street",
+        "kind": "door",
+        "name": "D105A",
+        "level": "lv-g2:ph",
+        "used": "door g2-shop ↔ outside",
+        "reason": "door g2-shop ↔ outside",
+        "objectIds": [
+          "d-shop-street"
+        ]
+      },
+      {
+        "nativeId": "d-corr-u201",
+        "kind": "door",
+        "name": "D201",
+        "level": "lv-l2:ph",
+        "used": "door l2-corr ↔ l2-u201",
+        "reason": "door l2-corr ↔ l2-u201",
+        "objectIds": [
+          "d-corr-u201"
+        ]
+      },
+      {
+        "nativeId": "d-corr-u202",
+        "kind": "door",
+        "name": "D202",
+        "level": "lv-l2:ph",
+        "used": "door l2-corr ↔ l2-u202",
+        "reason": "door l2-corr ↔ l2-u202",
+        "objectIds": [
+          "d-corr-u202"
+        ]
+      },
+      {
+        "nativeId": "d-office-s1",
+        "kind": "door",
+        "name": "DS1L3",
+        "level": "lv-l3:ph",
+        "used": "door g-s1@lv-l3 ↔ l3-office",
+        "reason": "door g-s1@lv-l3 ↔ l3-office",
+        "objectIds": [
+          "d-office-s1"
+        ]
+      },
+      {
+        "nativeId": "D-507A",
+        "kind": "door",
+        "name": "507A",
+        "level": "lv-l3:ph",
+        "used": "door l3-u507 ↔ l3-patio",
+        "reason": "door l3-u507 ↔ l3-patio",
+        "objectIds": [
+          "D-507A"
+        ]
+      },
+      {
+        "nativeId": "st-cafe",
+        "kind": "stair",
+        "name": "Cafe Stair",
+        "level": "lv-g:ph",
+        "used": "stair chain st-cafe",
+        "reason": "stair chain st-cafe",
+        "objectIds": [
+          "st-cafe"
+        ]
+      },
+      {
+        "nativeId": "st-cafe-r1",
+        "kind": "stair run",
+        "name": "Cafe Stair",
+        "level": null,
+        "used": "run of Cafe Stair",
+        "reason": "run of Cafe Stair",
+        "objectIds": [
+          "st-cafe-r1"
+        ]
+      },
+      {
+        "nativeId": "st-cafe-r2",
+        "kind": "stair run",
+        "name": "Cafe Stair",
+        "level": null,
+        "used": "run of Cafe Stair",
+        "reason": "run of Cafe Stair",
+        "objectIds": [
+          "st-cafe-r2"
+        ]
+      },
+      {
+        "nativeId": "st-cafe-l1",
+        "kind": "stair landing",
+        "name": "Cafe Stair",
+        "level": null,
+        "used": "landing of Cafe Stair, no stop",
+        "reason": "landing of Cafe Stair, no stop",
+        "objectIds": [
+          "st-cafe-l1"
+        ]
+      },
+      {
+        "nativeId": "st-s2",
+        "kind": "stair",
+        "name": "Stair S2 flight",
+        "level": "lv-g:ph",
+        "used": "stair chain st-s2",
+        "reason": "stair chain st-s2",
+        "objectIds": [
+          "st-s2"
+        ]
+      },
+      {
+        "nativeId": "st-s2-r1",
+        "kind": "stair run",
+        "name": "Stair S2 flight",
+        "level": null,
+        "used": "run of Stair S2 flight",
+        "reason": "run of Stair S2 flight",
+        "objectIds": [
+          "st-s2-r1"
+        ]
+      },
+      {
+        "nativeId": "st-s1a",
+        "kind": "stair",
+        "name": "Stair S1 G-L2",
+        "level": null,
+        "used": "stair chain S1",
+        "reason": "stair chain S1",
+        "objectIds": [
+          "st-s1a"
+        ]
+      },
+      {
+        "nativeId": "st-s1a-r1",
+        "kind": "stair run",
+        "name": "Stair S1 G-L2",
+        "level": null,
+        "used": "run of Stair S1 G-L2",
+        "reason": "run of Stair S1 G-L2",
+        "objectIds": [
+          "st-s1a-r1"
+        ]
+      },
+      {
+        "nativeId": "st-s1a-r2",
+        "kind": "stair run",
+        "name": "Stair S1 G-L2",
+        "level": null,
+        "used": "run of Stair S1 G-L2",
+        "reason": "run of Stair S1 G-L2",
+        "objectIds": [
+          "st-s1a-r2"
+        ]
+      },
+      {
+        "nativeId": "st-s1a-l1",
+        "kind": "stair landing",
+        "name": "Stair S1 G-L2",
+        "level": null,
+        "used": "landing of Stair S1 G-L2, no stop",
+        "reason": "landing of Stair S1 G-L2, no stop",
+        "objectIds": [
+          "st-s1a-l1"
+        ]
+      },
+      {
+        "nativeId": "st-s1b",
+        "kind": "stair",
+        "name": "Stair S1 L2-L3",
+        "level": null,
+        "used": "stair chain S1",
+        "reason": "stair chain S1",
+        "objectIds": [
+          "st-s1b"
+        ]
+      },
+      {
+        "nativeId": "st-s1b-r1",
+        "kind": "stair run",
+        "name": "Stair S1 L2-L3",
+        "level": null,
+        "used": "run of Stair S1 L2-L3",
+        "reason": "run of Stair S1 L2-L3",
+        "objectIds": [
+          "st-s1b-r1"
+        ]
+      },
+      {
+        "nativeId": "st-s1b-r2",
+        "kind": "stair run",
+        "name": "Stair S1 L2-L3",
+        "level": null,
+        "used": "run of Stair S1 L2-L3",
+        "reason": "run of Stair S1 L2-L3",
+        "objectIds": [
+          "st-s1b-r2"
+        ]
+      },
+      {
+        "nativeId": "st-s1b-l1",
+        "kind": "stair landing",
+        "name": "Stair S1 L2-L3",
+        "level": null,
+        "used": "landing of Stair S1 L2-L3, no stop",
+        "reason": "landing of Stair S1 L2-L3, no stop",
+        "objectIds": [
+          "st-s1b-l1"
+        ]
+      },
+      {
+        "nativeId": "st-s1c",
+        "kind": "stair",
+        "name": "Stair S1 L3-roof",
+        "level": null,
+        "used": "stair chain S1",
+        "reason": "stair chain S1",
+        "objectIds": [
+          "st-s1c"
+        ]
+      },
+      {
+        "nativeId": "st-s1c-r1",
+        "kind": "stair run",
+        "name": "Stair S1 L3-roof",
+        "level": null,
+        "used": "run of Stair S1 L3-roof",
+        "reason": "run of Stair S1 L3-roof",
+        "objectIds": [
+          "st-s1c-r1"
+        ]
+      },
+      {
+        "nativeId": "st-s1c-r2",
+        "kind": "stair run",
+        "name": "Stair S1 L3-roof",
+        "level": null,
+        "used": "run of Stair S1 L3-roof",
+        "reason": "run of Stair S1 L3-roof",
+        "objectIds": [
+          "st-s1c-r2"
+        ]
+      },
+      {
+        "nativeId": "st-s1c-l1",
+        "kind": "stair landing",
+        "name": "Stair S1 L3-roof",
+        "level": null,
+        "used": "landing of Stair S1 L3-roof, no stop",
+        "reason": "landing of Stair S1 L3-roof, no stop",
+        "objectIds": [
+          "st-s1c-l1"
+        ]
+      },
+      {
+        "nativeId": "st-u202",
+        "kind": "stair",
+        "name": "Unit 202 Stair",
+        "level": "lv-l2:ph",
+        "dropped": "STAIR_NOT_LINKED",
+        "reason": "private unit stair (WB13)",
+        "objectIds": [
+          "st-u202"
+        ]
+      },
+      {
+        "nativeId": "st-u202-r1",
+        "kind": "stair run",
+        "name": "Unit 202 Stair",
+        "level": "lv-l2:ph",
+        "dropped": "STAIR_NOT_LINKED",
+        "reason": "run of a private unit stair",
+        "objectIds": [
+          "st-u202-r1"
+        ]
+      },
+      {
+        "nativeId": "slab-g2",
+        "kind": "floor slab",
+        "name": "Floor G2",
+        "level": "lv-g2:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-g2"
+        ]
+      },
+      {
+        "nativeId": "slab-g",
+        "kind": "floor slab",
+        "name": "Floor G",
+        "level": "lv-g:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-g"
+        ]
+      },
+      {
+        "nativeId": "slab-outdoor",
+        "kind": "floor slab",
+        "name": "Outdoor Dining Slab",
+        "level": "lv-g:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-outdoor"
+        ]
+      },
+      {
+        "nativeId": "slab-mz",
+        "kind": "floor slab",
+        "name": "Mezzanine Floor",
+        "level": "lv-l2:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-mz"
+        ]
+      },
+      {
+        "nativeId": "landing-s2-m",
+        "kind": "floor slab",
+        "name": "Stair S2 Landing",
+        "level": "lv-m:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "landing-s2-m"
+        ]
+      },
+      {
+        "nativeId": "landing-s1-l2",
+        "kind": "floor slab",
+        "name": "Stair S1 Landing L2",
+        "level": "lv-l2:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "landing-s1-l2"
+        ]
+      },
+      {
+        "nativeId": "slab-l2",
+        "kind": "floor slab",
+        "name": "Floor L2 Residential",
+        "level": "lv-l2:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-l2"
+        ]
+      },
+      {
+        "nativeId": "slab-shop-l2",
+        "kind": "floor slab",
+        "name": "Floor L2 Shop (Option 2)",
+        "level": "lv-l2:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-shop-l2"
+        ]
+      },
+      {
+        "nativeId": "landing-s1-l3",
+        "kind": "floor slab",
+        "name": "Stair S1 Landing L3",
+        "level": "lv-l3:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "landing-s1-l3"
+        ]
+      },
+      {
+        "nativeId": "slab-l3-office",
+        "kind": "floor slab",
+        "name": "Floor L3 Office",
+        "level": "lv-l3:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-l3-office"
+        ]
+      },
+      {
+        "nativeId": "slab-l3-u202",
+        "kind": "floor slab",
+        "name": "Floor L3 Unit 202 Upper",
+        "level": "lv-l3:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-l3-u202"
+        ]
+      },
+      {
+        "nativeId": "slab-l3-u507",
+        "kind": "floor slab",
+        "name": "Floor L3 Unit 507",
+        "level": "lv-l3:ph",
+        "used": "floor or slab evidence",
+        "reason": "floor or slab evidence",
+        "objectIds": [
+          "slab-l3-u507"
+        ]
+      },
+      {
+        "nativeId": "chair-a1",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-a1"
+        ]
+      },
+      {
+        "nativeId": "chair-a2",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-a2"
+        ]
+      },
+      {
+        "nativeId": "chair-a3",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-a3"
+        ]
+      },
+      {
+        "nativeId": "chair-b1",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-b1"
+        ]
+      },
+      {
+        "nativeId": "chair-b2",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-b2"
+        ]
+      },
+      {
+        "nativeId": "chair-b3",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-b3"
+        ]
+      },
+      {
+        "nativeId": "table-1",
+        "kind": "table",
+        "name": "Table-with chairs",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "table-1"
+        ]
+      },
+      {
+        "nativeId": "chair-m1",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-m:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-m1"
+        ]
+      },
+      {
+        "nativeId": "chair-m2",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-m:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-m2"
+        ]
+      },
+      {
+        "nativeId": "chair-m3",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-m:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-m3"
+        ]
+      },
+      {
+        "nativeId": "chair-m4",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-m:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-m4"
+        ]
+      },
+      {
+        "nativeId": "counter-1",
+        "kind": "other furniture",
+        "name": "Coffee Counter",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "counter-1"
+        ]
+      },
+      {
+        "nativeId": "counter-2",
+        "kind": "other furniture",
+        "name": "Coffee Counter",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "counter-2"
+        ]
+      },
+      {
+        "nativeId": "planter-1",
+        "kind": "other furniture",
+        "name": "Planter",
+        "level": "lv-l3:ph",
+        "dropped": "FURNITURE_UNPLACED",
+        "reason": "zM 7.5 m rests on no room floor",
+        "objectIds": [
+          "planter-1"
+        ]
+      },
+      {
+        "nativeId": "fx-sink-201",
+        "kind": "plumbing fixture",
+        "name": "Sink",
+        "level": "lv-l2:ph",
+        "dropped": "FIXTURE_NOT_IMPORTED",
+        "reason": "no fixture mapping in a unit",
+        "objectIds": [
+          "fx-sink-201"
+        ]
+      },
+      {
+        "nativeId": "st-skipped",
+        "kind": "stair",
+        "name": "Lobby Stair Landing Support",
+        "level": null,
+        "dropped": "NOT_CAPTURED",
+        "reason": "not a component stair (Stairs API unavailable)",
+        "objectIds": [
+          "st-skipped"
+        ]
+      },
+      {
+        "nativeId": "floor-skipped",
+        "kind": "floor slab",
+        "name": "Roof - Turf",
+        "level": null,
+        "dropped": "NOT_CAPTURED",
+        "reason": "phase status: not existing or new in any phase",
+        "objectIds": [
+          "floor-skipped"
+        ]
+      }
+    ],
+    "counts": {
+      "room": {
+        "captured": 13,
+        "used": 13,
+        "dropped": 0,
+        "byReason": {}
+      },
+      "room piece": {
+        "captured": 14,
+        "used": 14,
+        "dropped": 0,
+        "byReason": {}
+      },
+      "door": {
+        "captured": 11,
+        "used": 11,
+        "dropped": 0,
+        "byReason": {}
+      },
+      "stair": {
+        "captured": 7,
+        "used": 5,
+        "dropped": 2,
+        "byReason": {
+          "STAIR_NOT_LINKED": 1,
+          "NOT_CAPTURED": 1
+        }
+      },
+      "stair run": {
+        "captured": 10,
+        "used": 9,
+        "dropped": 1,
+        "byReason": {
+          "STAIR_NOT_LINKED": 1
+        }
+      },
+      "stair landing": {
+        "captured": 4,
+        "used": 4,
+        "dropped": 0,
+        "byReason": {}
+      },
+      "floor slab": {
+        "captured": 13,
+        "used": 12,
+        "dropped": 1,
+        "byReason": {
+          "NOT_CAPTURED": 1
+        },
+        "nonPrimaryDesignOption": 1
+      },
+      "chair": {
+        "captured": 10,
+        "used": 10,
+        "dropped": 0,
+        "byReason": {}
+      },
+      "table": {
+        "captured": 1,
+        "used": 1,
+        "dropped": 0,
+        "byReason": {}
+      },
+      "other furniture": {
+        "captured": 3,
+        "used": 2,
+        "dropped": 1,
+        "byReason": {
+          "FURNITURE_UNPLACED": 1
+        }
+      },
+      "plumbing fixture": {
+        "captured": 1,
+        "used": 0,
+        "dropped": 1,
+        "byReason": {
+          "FIXTURE_NOT_IMPORTED": 1
+        }
+      }
+    }
+  }
+}

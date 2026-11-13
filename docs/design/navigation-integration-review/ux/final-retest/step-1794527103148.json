@@ -1,0 +1,7 @@
+{
+  "code": "await context.close();return {closed:true};",
+  "id": 1794527103148,
+  "result": {
+    "closed": true
+  }
+}

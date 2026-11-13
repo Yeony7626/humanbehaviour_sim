@@ -1,0 +1,1446 @@
+[
+  {
+    "path": "packages/sim-core/src\\syntax\\vga.ts",
+    "hash": "CE65E9A69041E6D8ABCFD74DC28D07C00A331E322ECF444CE0E3427B4ACD1152"
+  },
+  {
+    "path": "packages/sim-core/src\\syntax\\graphDepth.ts",
+    "hash": "AABC99C11E8EF4403BBF5E63E3444748B2FC574538A471C740A284D401680067"
+  },
+  {
+    "path": "packages/sim-core/src\\spatial\\vertical.ts",
+    "hash": "F623B98B5A49549E4D0AAAD1F135DFE371982DAE17CC7480148E4AD89B9186F6"
+  },
+  {
+    "path": "packages/sim-core/src\\spatial\\spatial.ts",
+    "hash": "B5931E37D301AAD10D9C2D76B370B85DF13B53E388225E18F1EED4B5698C8B0B"
+  },
+  {
+    "path": "packages/sim-core/src\\spatial\\grid.ts",
+    "hash": "BB3BE39C1917E2372B966CC0D8FF06DDB6A288A9277D24B1012F75CD9AF5D2C7"
+  },
+  {
+    "path": "packages/sim-core/src\\spatial\\graph.ts",
+    "hash": "1B5B9119A3CE4EB5B4FDB2E1C2216E66CD884B3027200828E0AF03FAD032BF49"
+  },
+  {
+    "path": "packages/sim-core/src\\sim.ts",
+    "hash": "A6B7478897A15B8A2A26EB92B0CA853455951F7A275F38687CA29EF9589CA0C5"
+  },
+  {
+    "path": "packages/sim-core/src\\rng.ts",
+    "hash": "3BAC59CE3E7EE8235B334F61B916EC70F22E0DE21EE470E2CAE8B1537E90F1C4"
+  },
+  {
+    "path": "packages/sim-core/src\\hash.ts",
+    "hash": "72E664B573C65F1247FAC4D00D8BBEC2FA4952A7895E23BCEB49260EFCCAEEF0"
+  },
+  {
+    "path": "packages/sim-core/src\\geom.ts",
+    "hash": "8C7205AEA1B04131D23E347CF89C33D6207F814A4123DD4BA31876704A36422E"
+  },
+  {
+    "path": "packages/sim-core/src\\config.ts",
+    "hash": "46A709148B0C50F9DAB85AE840AB2899F2C4496B9DA2C9FE2B3CB16328F9385B"
+  },
+  {
+    "path": "packages/sim-core/src\\index.ts",
+    "hash": "7001C377ED9EA60DE4215B18D198C9A9C38B5EB1DFA901DC517668E89B13C4A4"
+  },
+  {
+    "path": "packages/sim-core/src\\clock.ts",
+    "hash": "FFA5030058147F814518DE405B355A9C0E29D5383084A02055224B83B29B08DF"
+  },
+  {
+    "path": "packages/sim-core/src\\protocol.ts",
+    "hash": "1B4CB9D04D51C2B0B887151C87615EAB7D04037BC56FC8D7EB76F4933B98EB28"
+  },
+  {
+    "path": "packages/sim-core/src\\record\\trajectory.ts",
+    "hash": "D41CCE7E4EE2269EA7D7081BBD4263BE0B7C464AE4706B2AFB382073628E5A71"
+  },
+  {
+    "path": "packages/sim-core/src\\record\\runRecord.ts",
+    "hash": "C736EEAC187AD75FAD971D253BF39E4FAB4ED5E1A290D02208B93F6578B338A3"
+  },
+  {
+    "path": "packages/sim-core/src\\record\\log.ts",
+    "hash": "26FC09A61E2ACEC1FF8FE5135C37244AF9275268855A7F66BAD2FD67946B1984"
+  },
+  {
+    "path": "packages/sim-core/src\\record\\keyframe.ts",
+    "hash": "7EF92C6182DD3743AB9CB9122E045D93ADE4DF23E6CE549BEB92DBFF5CF9053E"
+  },
+  {
+    "path": "packages/sim-core/src\\record\\events.ts",
+    "hash": "0DD973313A56293EA2B44011DE6D8050A491B557D528F3C591ACDF8359446FE7"
+  },
+  {
+    "path": "packages/sim-core/src\\actor\\route.ts",
+    "hash": "C09F302D685961371BE8CA5F3C77B167129721A3961CEB5EB61CE3479EE31B6E"
+  },
+  {
+    "path": "packages/sim-core/src\\actor\\fsm.ts",
+    "hash": "FAD3DFED60D0EBBAB653E5D591B072922AFC25B3C6400167789A67D9B013D809"
+  },
+  {
+    "path": "packages/sim-core/src\\actor\\dwell.ts",
+    "hash": "8F7AFC0229FF3F38F6125F136C7F5C30D165F5EE9FE092C13CD91D703F9F1575"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\elementEdits.ts",
+    "hash": "7D39254D523ED174DAF42CE7C3A11CAD7F3D464FA7E08F69C7AFF26F7762A329"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\access.ts",
+    "hash": "136B7448DB4144B3A2D8ABCC32516CE6DA8D5870BC8240FE8A67E7012DAFF759"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\elements.ts",
+    "hash": "7020F9A8BCD7DD6CF3C861867E42317E510C32DF79D6700503C29293559616B9"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\schedules.ts",
+    "hash": "70771CCF3C4F1AFA88CDA967BFA8C58DB2D072F27300E2E0986333AD06D54548"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\scenario.ts",
+    "hash": "437280489004BEB684D11A342A8757B275BC61015CFBE2F3BA42B69683082BDE"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\residential.ts",
+    "hash": "3F0904C590F954062A8BD9D682F6E4D954B91395140B7F7D516A0176D707B073"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\public.ts",
+    "hash": "BDC9BBDD2E2C721314624E2E5369BEBEF6ECF180DA14BF686A62331BA69EF631"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\presets.ts",
+    "hash": "2EF59270E7D807CABB1A4C7353CC60852B16D2373128CD82C4160242204B5CED"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\officeDay.ts",
+    "hash": "91C10BC55CE184E056304577B301CB9FBB164539F6F60035EE0943761CE02DA7"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\occupancy.ts",
+    "hash": "8ACC37EC8938FC9C76FE857F0700B6B84F1063DF844DFDB5CBC64459A3EAE871"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\generator.ts",
+    "hash": "25C84C8C6F58B911810A1213373151CB04665A848235E36ACEF88A0BE472F0CC"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\deskScore.ts",
+    "hash": "FFB6DFC0B67B0A9DA8D4FAA78462345A4EC2F8F2799D257B69925F3BC58454E7"
+  },
+  {
+    "path": "packages/sim-core/src\\population\\populationHash.ts",
+    "hash": "0667F1D6FD3AC1602749555AB326BA4420D7231D56608052C393128030C86982"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\fixtures.ts",
+    "hash": "8B2A51CBDFC9FF8843F1E70C083A1016AEF47A93348A04337491890B4320FBBA"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\zones.ts",
+    "hash": "D12A823A58B1DEE4159886F5588721A009B184863673EAD645D45839A3338CB7"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\variant.ts",
+    "hash": "B54296E28803C1B87D5E93C5B387416214A4A382E8B220EAD4BF3AE3213E7252"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\thresholds.ts",
+    "hash": "124E592718F7A18C6FB9A4071C30F0A58E0D33E1581B93905327DC03C973E3B7"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\targets.ts",
+    "hash": "5C8E9EC3BB8361077BD602748F0857081C6709CA29F89FDA49157647BFF03B26"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\synonyms.ts",
+    "hash": "75DE94B8EF0AA544BF3C7B8CFD9EC8AC0D6EDC9AC40CC5936D8DC8FEBAD5C18D"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\schema.ts",
+    "hash": "D58C9C04FCA2D372BC7F4CEB414D1A2640FA5D48802EDC8ECAC4EAC65A02AC50"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\planEdits.ts",
+    "hash": "51D2561914512CD42C839B836D65A1B3676594C4CE203EC0743B5CC0BBB18323"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\places.ts",
+    "hash": "06B2FA467FACBA3562D52E391E7EC1B57AF0D8C76AC57D7527364FB2009C2AB9"
+  },
+  {
+    "path": "packages/sim-core/src\\plan\\loader.ts",
+    "hash": "73C5A02A28257BFADEE6C317FEEC138F2443FFD641A4823CF731925EF0283367"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\views.ts",
+    "hash": "23BCB6814D311F6A44956513CD83306389A18B2B6825F13235158AE38D48701E"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\validate.ts",
+    "hash": "C4E32C9BCBE647A796B28979083532273E74753A8868177D1CD5AD7FF8BB309B"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\val.ts",
+    "hash": "24CA07DBE49A2456FFDE1C8B9002492E1C9AD497D2F916B66D981784CE9318E5"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\types.ts",
+    "hash": "41A74A05031FC824568D73E27C264DF7DD4C8D87978A18D605EDF75969080FBF"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\shared.ts",
+    "hash": "6142660FC0A25D59121A59DAB98F7CF7CF968D53D50DC4B74E11A7AC332231AD"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\service.ts",
+    "hash": "960E3F2FE0A9E9C7487F2473B6547D4C23A9F041D54E592728642D37D636632D"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\retailFood.ts",
+    "hash": "42C028DFA4A8CDFE199720545D4C446944DCD333D17CD27AC3E1866DA7BFEE96"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\residential.ts",
+    "hash": "FBFA4559D30E51D8681B81FDE6FB25F73D21B327A436713A531EC141D5BF0FE5"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\office.ts",
+    "hash": "13BB1EB751463E18372C088E6D330E8747BF19E0F4A266E97E0F858846BC0F55"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\library.ts",
+    "hash": "3EBCFD934EED9081856DFCF98EC0F4B2A34BE5CDA3F8339EBE044AC663A78F35"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\labels.ts",
+    "hash": "C6C91DAEFF22F3C70DC56B32EADC89FF676DEC6C6E30B7DC7E8C9E2D7A68BA54"
+  },
+  {
+    "path": "packages/sim-core/src\\programmes\\kits.ts",
+    "hash": "8AFC9F5F14481E6FA1843128249D37212884DEDF3119D7979791F7BC48BF7DB1"
+  },
+  {
+    "path": "packages/sim-core/src\\encounter\\detector.ts",
+    "hash": "D966EC53D8FEC68ECF3692985167166E2383EDE07DFB03C668597B2B7D3C4F3A"
+  },
+  {
+    "path": "packages/sim-core/src\\encounter\\codes.ts",
+    "hash": "D287843ADD94318DE5627114AE429F3C4C145E506ACE89F0A111FA8B3350C20B"
+  },
+  {
+    "path": "packages/sim-core/src\\movement\\elevator.ts",
+    "hash": "FD6A091942D786A96F033D7043FA39B82758810C3AB4C1AB8910BB4E604C1123"
+  },
+  {
+    "path": "packages/sim-core/src\\movement\\service.ts",
+    "hash": "370CBCED86231F922DD0ED622C953BBF30BD20C0A5771C8B3FA8B0AB0736EFCF"
+  },
+  {
+    "path": "packages/sim-core/src\\movement\\doors.ts",
+    "hash": "2E1D45C9610829FAAF822101A94A8D1731F078B0A99C60EE09A80F229D122B26"
+  },
+  {
+    "path": "packages/sim-core/src\\movement\\density.ts",
+    "hash": "D9E71523675E1504A98EFC6FF3E70C3028ECB5C7AA6F96D6BF6CCE2D4880AFC0"
+  },
+  {
+    "path": "packages/sim-core/src\\movement\\stairs.ts",
+    "hash": "E427102F70CC1829FB79BCA9759DADF05181F3CFA94DEA793C15A98E777DB54F"
+  },
+  {
+    "path": "packages/sim-core/src\\movement\\queue.ts",
+    "hash": "19A1BE6039C24E488DB21C1C462513460204C32C5B0073D804C635949084B54F"
+  },
+  {
+    "path": "packages/sim-core/src\\layout\\clearance.ts",
+    "hash": "6AFF5AB476C20DAE0CADACDFAE7B05060322C99B0F58F3C949C842168F7666C1"
+  },
+  {
+    "path": "packages/sim-core/src\\layout\\kits.ts",
+    "hash": "1463A87C8A44178BEB931AC20330BCE05811AF1327E6E56B2208AD39E414D42F"
+  },
+  {
+    "path": "packages/sim-core/src\\movement\\steering.ts",
+    "hash": "7B0DF1B483DC5B56E27890B4D960586B0A137A76E188228988D7F6CEA4F9670C"
+  },
+  {
+    "path": "packages/sim-core/src\\layout\\generate.ts",
+    "hash": "33A1D77131082204990842FAA6F070CEC7740161420057E3AAB11732813F1351"
+  },
+  {
+    "path": "packages/sim-core/src\\events\\types.ts",
+    "hash": "E251A20A4AE7E338C4F81E3B9C4A52EF4FEC4E7B5D11CA73748FC02332A33CCD"
+  },
+  {
+    "path": "packages/sim-core/src\\events\\scheduler.ts",
+    "hash": "DA5A0477516699290FD34C1BEF44A2A98D66A7D603DC436D92DB1B37368B32A7"
+  },
+  {
+    "path": "packages/sim-core/src\\events\\planned.ts",
+    "hash": "8B5EB0DDE8CDB4AFAC892954F0816C73C8F5CB443B672AC709F7A7C229970CE4"
+  },
+  {
+    "path": "packages/sim-core/src\\events\\manager.ts",
+    "hash": "7487B412E058F7F7850FAA92868B17BA55B6134A785BA9AD61B206809A40EE56"
+  },
+  {
+    "path": "packages/sim-core/src\\events\\destination.ts",
+    "hash": "ED809AC26521EDC88096BCB69A0E919712736D678E506DD523C5D03F2CDEA8EA"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\static.ts",
+    "hash": "14865330E6B25313B31A66494D8C0C59589EE7E92AEEA9D3BB9C2238282328DE"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\simulated.ts",
+    "hash": "0501A1A78D2F11381873CA3A6862389218083B10A03D6DCEAA3C950090734DA4"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\residentialDesign.ts",
+    "hash": "F3D91834832D55E37BB8A1933CD591830F787EA8D33BCB865EF92DDE4E0FA035"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\residential.ts",
+    "hash": "F5C9544A784C53EAE2FA426EEEFB91199C1B14E05DAC49005FA52A83890B2CD5"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\purpose.ts",
+    "hash": "3BEAAF1014B51D8E6666C7B30DE9D4648B59C527C2F992018D628248BD6391CB"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\peak.ts",
+    "hash": "C4E6237730F501902A0C417ED88164208818977BC92E668FB1F5239CC8D6C9F4"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\held.ts",
+    "hash": "8720E298EB111612816FA09B26E65EBB170F1AD285A62DB0BD9D310C22C03FEB"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\gazeStore.ts",
+    "hash": "62AA047EC846222B8613D769DD9B6A403A7AA1DA5100E80B49DDB3F9078C7643"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\gazeMath.ts",
+    "hash": "957176B88FC1439171E0E5D297DF72F832FDFC3CF79FE8F40FC9DE77A6A68325"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\gazeGeom.ts",
+    "hash": "D99F2E1562A1872D53D0D317A42C389CABDC2A4329D3731C0591377EF41787C3"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\gazeConfig.ts",
+    "hash": "857E47D783E825C5532B51A2EEEC0D32469F6E8EC1E2ABF3815269883041B0F3"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\gaze.ts",
+    "hash": "2C11FFF3415EEF489A713D00C81F6F094750CBC209AEA6FE8B2BE7D19EEDC0BA"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\flow.ts",
+    "hash": "44820C5B4BE709C49F596DFF9F6D2FDA18741878E37E03419FAF44375217ADB0"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\design.ts",
+    "hash": "16260042498B87A2D000606DF6914E7ABBAE9016A88DA2F00E898CB5BD26B819"
+  },
+  {
+    "path": "packages/sim-core/src\\metrics\\countLines.ts",
+    "hash": "CA56835FDBB627902C4C64F3D5DFA8055A0E3C3B405B6D964979118B13EEE9E1"
+  },
+  {
+    "path": "packages/ui/src\\worker\\workerClient.ts",
+    "hash": "94B1D74198AF626BEBEBF478E087628846C93691CFE52AAE2D4975D640A363A4"
+  },
+  {
+    "path": "packages/ui/src\\worker\\simWorker.ts",
+    "hash": "0F3E5CCA2EC3463B7C0C72F8FFE3D91C933D384E0661CFA8ADCF8EF9B022DA11"
+  },
+  {
+    "path": "packages/ui/src\\worker\\simWorker.entry.ts",
+    "hash": "8199C43AFE0A187E45CD1341D240C850084034AB8BDFFF51097500AEF8027A20"
+  },
+  {
+    "path": "packages/ui/src\\main.tsx",
+    "hash": "BDB72A6A174D808339B32C8D5C5D95BF00A2825ED7BD62C0DFA51D2B7A83E0E6"
+  },
+  {
+    "path": "packages/ui/src\\recording-build.d.ts",
+    "hash": "1EEBB9FD33ECC87AB13293145EAABB48A7C47CDB3F07189C336AA101A656B7C7"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\WhatIf.tsx",
+    "hash": "52C3D8A9D791BFECFAA6C1C7F63CDAD77D363165AE56FF12D04ECCBD7B0AD092"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\TypedPlace.tsx",
+    "hash": "02E16BFD69F4AD37FFEC9E1E00D6D532985A4E8AC29390464ED4C70CD9224894"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\TierBadge.tsx",
+    "hash": "C99A61B77CD1DA3590053A23CA9D5F1105880FF70468AAABD8990390499900A7"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\templates.ts",
+    "hash": "70388210D2839177FE87871033AF4F8CA08F02512C4544C82C401D0A7BFA5999"
+  },
+  {
+    "path": "packages/ui/src\\replay\\Timeline.tsx",
+    "hash": "4ADE4F3A1C12F78C82C304628DF3457FB07AF2FBA3A79FF8A410C4A2BCD30F8E"
+  },
+  {
+    "path": "packages/ui/src\\replay\\Replay.tsx",
+    "hash": "62B1168A99FFCE56245DD9E29F773D3DD4C3272D542A84E9A56B8CEDB19127CD"
+  },
+  {
+    "path": "packages/ui/src\\replay\\orderedReplay.ts",
+    "hash": "6E87ECDD96B58FCFC5F0555E71268406044E2C092321451DC871F67B1052A3C6"
+  },
+  {
+    "path": "packages/ui/src\\gaze\\store.ts",
+    "hash": "3C0AB53FCABD44BC9BEE8DBDF4383D3C721AA80F8754B77CE53AAAEEA9DBEEB9"
+  },
+  {
+    "path": "packages/ui/src\\gaze\\GazePanels.tsx",
+    "hash": "4733780D6E69F6A9DED970BE4D16170639222C2B34CEAA33F8FC697492C4B94A"
+  },
+  {
+    "path": "packages/ui/src\\gaze\\GazeAb.tsx",
+    "hash": "9D849278BB42B329ABAB1C6C10DCE48AEBB5E0C3744F41A91910E51CB7351C39"
+  },
+  {
+    "path": "packages/ui/src\\gaze\\derive.ts",
+    "hash": "75C8131C46176DD24582884094E9E3D23AB8E93CD85953F6140771A491F82D90"
+  },
+  {
+    "path": "packages/ui/src\\gaze\\confidence.ts",
+    "hash": "9B452C2720FA513F24587D7870A8B4267E69CF6400425C463065953B86CF066F"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\suggest\\SuggestPanel.tsx",
+    "hash": "C94F2EAAAF54E0C8D8CCCB19BA90D59DC5FB7F89DB08064FBDB02A10446C6496"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\suggest\\score.ts",
+    "hash": "2E5C791553FA5FAAFE76442811813FBCD8B537C98C95A003FB8D6CCE4643F435"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\suggest\\run.ts",
+    "hash": "4FED087DDB475E7CE8BA37B1D072EDF0BD6D7C98683BB7B23955102358BBB176"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\suggest\\record.ts",
+    "hash": "35702AF379D032C83DA7FCA302B642F6221FF02902FC6E58D5AEA75FAF1543C3"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\suggest\\rank.ts",
+    "hash": "6E70857DFA6A98F4CDA8BC26950CE46D7AB92EBB921A032DB4BBC67FA5633FD5"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\run.ts",
+    "hash": "10DA317E0DD7DC6E66CB84FE8297824D8F1EBC7A4D17E69B2CE6C71ADA51BB95"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\presets.ts",
+    "hash": "CCE8AA364E2ACBE6B568E50B2AFB8A11D6F8521C848D6D458F42CC7769F15B0D"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\planTools.tsx",
+    "hash": "783398947A6651CF30A1991000AE4DD67CDCBE402DBCEC6DC27FBFB806143F6E"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\pairing.ts",
+    "hash": "470C86AF74DFF9D8935606AAB85CA4E8289D6C410DCCC13CBDD39A163A950DC2"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\model.ts",
+    "hash": "0D389CE7A7A6CA6A7D765B292EB21B4C9B33C7B4B5CD3ED6F2A05C6494918591"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\limits.ts",
+    "hash": "529727319E22D8A8557957CBB524EEEAE6B6FBEDDDA02A2EDDF11148F633E0BD"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\edgeCtx.ts",
+    "hash": "56C4AD5F241EA16A182B0B2D87FC45EDDE58F22EC6F7D108E7E82AA02DC415AD"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\describe.ts",
+    "hash": "C02A70888D49F78BA8EBFD08848B2A83C4FFC698AB5C68B850BEBAD83BE49914"
+  },
+  {
+    "path": "packages/ui/src\\whatif\\compare.ts",
+    "hash": "44ECB8BAF9890C4FBE67B6D6D9A3717664CC710D5881AE2A2008DDFD3F356ED3"
+  },
+  {
+    "path": "packages/ui/src\\build.d.ts",
+    "hash": "ED4F6138B9874B31C5DF805C8A3D88306F39ED2251DDEF3B951EDF037403C7AE"
+  },
+  {
+    "path": "packages/ui/src\\scenario\\stress.ts",
+    "hash": "4D0F6334B8262C5E6467FB0C1EF52828C9A8202EBB59DA00C22C927F84ED620D"
+  },
+  {
+    "path": "packages/ui/src\\charts\\SpaceChart.tsx",
+    "hash": "703B062340260B0274C904EBCD513E42045974A764D5451564286C524B8E4535"
+  },
+  {
+    "path": "packages/ui/src\\charts\\ObserverChart.tsx",
+    "hash": "A679F4A954AC5ED7A0D3489551D2600059EB568DD054EF378E5418A310982427"
+  },
+  {
+    "path": "packages/ui/src\\charts\\MetricTiles.tsx",
+    "hash": "DF7FE6DB5BC39C87A41451346C31B27D95208CFCA17DA066AECA67A046BBEAEF"
+  },
+  {
+    "path": "packages/ui/src\\charts\\LineChart.tsx",
+    "hash": "9F75D07B7D32988E72D70790FE23CC493CD43629DE38EDAD8423B296CE4FFCC6"
+  },
+  {
+    "path": "packages/ui/src\\charts\\format.ts",
+    "hash": "6DDC0793A1A52137A3DE04896585D6FF7717A6A45650ECEC9D8E5D1477A59614"
+  },
+  {
+    "path": "packages/ui/src\\charts\\EncounterChart.tsx",
+    "hash": "BE683E6C7846A76FAD0E8C62DFD92A437251BFA30FFAA0ADD9D1F70AB2677F37"
+  },
+  {
+    "path": "packages/ui/src\\charts\\DwellChart.tsx",
+    "hash": "D116D27B5097E62A8DB92F92776CB9A987E2DC9C0F787239AB834C321DE14499"
+  },
+  {
+    "path": "packages/ui/src\\charts\\derive.ts",
+    "hash": "874C1DB2BCD0D144ECF60158CE5825B5B1DEFB77DB89EEC02139E08F8568B643"
+  },
+  {
+    "path": "packages/ui/src\\charts\\core.tsx",
+    "hash": "F3ABC0C7E3D68BA2F86E4340302A5AF1E8410CB17209BD42BBA21F8BF3DE724C"
+  },
+  {
+    "path": "packages/ui/src\\charts\\ActivityChart.tsx",
+    "hash": "2C6A8E0166885D4038B455B23FC87C7D1949B5B2D1AAB37E61F12428B44D9050"
+  },
+  {
+    "path": "packages/ui/src\\layers\\syntaxOverlay.ts",
+    "hash": "DE3C82276092471B7284491DA24EDE5496C5E7FE836F976E39C3F97FBAE0BE30"
+  },
+  {
+    "path": "packages/ui/src\\layers\\studyPlan.ts",
+    "hash": "73539123AB9363C718DF850A17C1A1A608C62B665869AD441188E12A49BA8994"
+  },
+  {
+    "path": "packages/ui/src\\layers\\plan.ts",
+    "hash": "CAD33F3DBD8794908C54DCD0C358FC5ABA7BAB0003EE9015D8ED1EE8112251B5"
+  },
+  {
+    "path": "packages/ui/src\\layers\\movement.ts",
+    "hash": "757940400C583AD74AB7CEAB9C495BF096212B5135ABEC37ED733BDF7338B165"
+  },
+  {
+    "path": "packages/ui/src\\layers\\interaction.ts",
+    "hash": "C4909A5A43AD9499C5D2836224949D4FBBDE7D0A7FAB1E4CB203607E8842E536"
+  },
+  {
+    "path": "packages/ui/src\\layers\\heatmap.ts",
+    "hash": "594FFFD3E214797A418A182B9A2CAF6EA293A75DB2319D2947DA4CB8C9FD5D06"
+  },
+  {
+    "path": "packages/ui/src\\layers\\grid.ts",
+    "hash": "4C0D80F93BDC734F8259B2749046B9498A9A8F58F9B217331565C32B90AC2FA4"
+  },
+  {
+    "path": "packages/ui/src\\layers\\gaze.ts",
+    "hash": "355422EDC20C84C4D79B71CFE2C791DE7A7D4BA940DD3E0AD2E4F40A686B98D0"
+  },
+  {
+    "path": "packages/ui/src\\layers\\flow.ts",
+    "hash": "26A50BE1AE96846D247FBC1E290DC42A6BC687EDEEA0880AE909DDBDABC1A26E"
+  },
+  {
+    "path": "packages/ui/src\\layers\\elements.ts",
+    "hash": "D773247199BB583F8A038B71F9F30C7EC90DF954D380BDFB2B4A67FC9561E9D4"
+  },
+  {
+    "path": "packages/ui/src\\layers\\diagnosis.ts",
+    "hash": "2FC9294C5CB2251E0685AE57DB81C40B25976CE8673A5ABFF443F43683EB2016"
+  },
+  {
+    "path": "packages/ui/src\\layers\\design.ts",
+    "hash": "0F86DA8912CFE6DB8A4B707554B807B8AF888289CD3610BF4E535B40A61A2225"
+  },
+  {
+    "path": "packages/ui/src\\layers\\delta.ts",
+    "hash": "8022B623538687E198BA6BF3A304CE968A5D8F66684B74E2B87896CC37187984"
+  },
+  {
+    "path": "packages/ui/src\\layers\\countLines.ts",
+    "hash": "3EAF6EBF4A8C75A523B73A7B2DB37091EAF620E649707A8CB5E1FC992E119275"
+  },
+  {
+    "path": "packages/ui/src\\layers\\congestion.ts",
+    "hash": "5D374B14B0635146A743E2293D50946EB52D80CC3992C1BD70E358D9F3CB404B"
+  },
+  {
+    "path": "packages/ui/src\\layers\\actors.ts",
+    "hash": "92367B2D1641AA468CD075700F2668042B32A8F93F8854CE32DC4654DA5D43D4"
+  },
+  {
+    "path": "packages/ui/src\\view\\transform.ts",
+    "hash": "A66EE01FAF59F3E786F4275077FB63A5033E314815EE45D3BAE04D5B3CED9478"
+  },
+  {
+    "path": "packages/ui/src\\view\\theme.ts",
+    "hash": "AC135CEC3E9BBC2C2D072EE1283DC3117458C1A8C80CB3B9F35CCE019C180F86"
+  },
+  {
+    "path": "packages/ui/src\\view\\streetFloor.ts",
+    "hash": "C5D694AF1A2D325AA1258413A6EADA7C991EEAF6A04D461AC6BE896F86AE41C1"
+  },
+  {
+    "path": "packages/ui/src\\view\\residentialContext.ts",
+    "hash": "35E33D27A65E31E55CFE8CDAE3C634F72BFD5344EF0A38B44E7D5E2443CB57B4"
+  },
+  {
+    "path": "packages/ui/src\\view\\pointer.ts",
+    "hash": "507443CF39779F487F1A7FB166D5890828B4B0F3DD90FDE76A24D56DDA395694"
+  },
+  {
+    "path": "packages/ui/src\\view\\PlanView.tsx",
+    "hash": "98C7A10B8817F4577F2DD729F5A2094E6F5D56AF858CB5650CFBC5B0833E95A4"
+  },
+  {
+    "path": "packages/ui/src\\view\\PlanTips.tsx",
+    "hash": "8517E76A44A56A20AC56908944CB7F9313517B4EE490AC8765CFD8222515097D"
+  },
+  {
+    "path": "packages/ui/src\\view\\PlanRenderer.ts",
+    "hash": "DF400AFC46BE94A9568E16FD0586B602FFAE007F5BB190F19C828E19D4AD336F"
+  },
+  {
+    "path": "packages/ui/src\\view\\labelFit.ts",
+    "hash": "DB857DAFA6856D446C1D6D805CA3B4AC368CE87D698CB1119049116BF6BD0BFA"
+  },
+  {
+    "path": "packages/ui/src\\view\\interact.ts",
+    "hash": "709C340C0D700C6B66904748599AF395F736B96440E5D964EBACE8C62F4EEA5B"
+  },
+  {
+    "path": "packages/ui/src\\view\\focusStore.ts",
+    "hash": "2710EF3DFA8E1EF803AE41D1A9A9C0B8A20FD4C02B811CA2113A72A9949433EA"
+  },
+  {
+    "path": "packages/ui/src\\view\\floors.ts",
+    "hash": "65FB325EC4E12DF66EF3E2E9433A0E5E8EC282C590307439D71D7F22168F0C99"
+  },
+  {
+    "path": "packages/ui/src\\view\\contextRegistry.ts",
+    "hash": "CF9DDB21AE988542F06E876AD52E9747567C1F190125ED57F36EBAC948D8A426"
+  },
+  {
+    "path": "packages/ui/src\\view\\anchor.ts",
+    "hash": "607E13ED7F8368CA4097F9333AF828B9637A74646D3588546224EDEAE81A5892"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\View3D.tsx",
+    "hash": "ABF28EE3DED002169EE9E8A6025160CC209604FB36CAAFE17FCC0529D0BAE3ED"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\scene.ts",
+    "hash": "1579292F2C7292080DCC98D2C6E6E04F0F0541E30ABB6D96BA3A466A200A64B7"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\rampReplay.ts",
+    "hash": "A4322C39F73C8A86443A0BA226A2FBC3B19F8A282DFE2A91E0D6E754EE9423DF"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\people.ts",
+    "hash": "D73A8BC149F9F6C878A7D1AADE86499E737F395DDF5979B4B5CF05A76C0AB30F"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\nativeGround.ts",
+    "hash": "EEF4A7E7DA6A8EE071213D96CCE30535CD8F810DC94D3C53F14F82CB7B4CAC32"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\model.ts",
+    "hash": "7223DAF3E46879558930FA33E48701F018B492FB409762B0DBCAFF71BE780AF3"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\geometry.ts",
+    "hash": "D8CA0803A0D103ECD3FDB73D07B59219E7A8F8836A22D9FEAF023CE4F9D6E30A"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\flowOverlay.ts",
+    "hash": "15BDDE1BA53A3E3719DAAEF898FBF9114091343902C2D87E30A059CF714403D9"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\floorTexture.ts",
+    "hash": "3D2474FBCF74682B5D2A4323E947765C81FF5C13F16A42EC4FC4FBEC8ECD633A"
+  },
+  {
+    "path": "packages/ui/src\\view3d\\FirstPerson.tsx",
+    "hash": "646F75130C4EDADAA8873D2371FD45ADBD0F0672C9C1A4A95AD353E0E5B5CCD1"
+  },
+  {
+    "path": "packages/ui/src\\analysis\\vgaWorker.ts",
+    "hash": "8E5030F600E2F1B4AFA8144E9FEE49D46CEC20E58854B8005BB2052B83363E83"
+  },
+  {
+    "path": "packages/ui/src\\analysis\\vgaWorker.entry.ts",
+    "hash": "2977E46CEFACD5CC073240EF4A3C9FB9127EB31E0D1C3DE1F27B987743ABA0A9"
+  },
+  {
+    "path": "packages/ui/src\\analysis\\gazeWorker.ts",
+    "hash": "DBA47A68B28D06D11B2B2974B9D755C20BF107E44680E48B5EC59383AE79DB37"
+  },
+  {
+    "path": "packages/ui/src\\analysis\\gazeWorker.entry.ts",
+    "hash": "0FA8947ECAB2F9A6D1D7A6421864D3AE0AE0FD801E6C68F0DE49AA40A86AB778"
+  },
+  {
+    "path": "packages/ui/src\\drawing\\referenceCores.ts",
+    "hash": "43DDA210A093F73189EF74B0DF046AD1319D2EAB214410ED90754205B109F21E"
+  },
+  {
+    "path": "packages/ui/src\\drawing\\liftShaft.ts",
+    "hash": "EBAE35C76813598A31022316B5D787799B4CEAB26174C957A9A8C07A90389D34"
+  },
+  {
+    "path": "packages/ui/src\\drawing\\coreRegistration.json",
+    "hash": "E4B60260ED96B6643960C8A86C46C2EF59B74F7C818B907E27A5A4A144E894EA"
+  },
+  {
+    "path": "packages/ui/src\\ab\\scorecard.ts",
+    "hash": "598722670AF68427DDFC85E7A187F281008BC7756F2E6A0BC1E6B15DA8159268"
+  },
+  {
+    "path": "packages/ui/src\\ab\\runHeadless.ts",
+    "hash": "278DC468A1D2404DE5139A49A111497A4C7933EF99F692BE8302A79927716CEE"
+  },
+  {
+    "path": "packages/ui/src\\ab\\robustnessRun.ts",
+    "hash": "CC8B9B799BDFE0F540AD5A1608F389754254A0810083E2BD0001EE48EEAD073E"
+  },
+  {
+    "path": "packages/ui/src\\ab\\RobustnessPanel.tsx",
+    "hash": "D86C22289FB5BF35E2FDE39D8AFC9D27DD15FC59C0715602A6F716BCB843D455"
+  },
+  {
+    "path": "packages/ui/src\\ab\\robustness.ts",
+    "hash": "6A11ACAF739AF1BF211D949ED64493F3252F622B0AFD0A79B7376E45A7A1E047"
+  },
+  {
+    "path": "packages/ui/src\\ab\\ComparisonPlans.tsx",
+    "hash": "FBB9A3FCAB1246EB9CC8795F556ED3505FB5677A26C6ECD1ABE2E8D4429C2A7A"
+  },
+  {
+    "path": "packages/ui/src\\ab\\compare.ts",
+    "hash": "B32BB694B6ADD9A9E8FF3473BF02DAA7F28A1641B0FA3D7110603D76E8E4CA01"
+  },
+  {
+    "path": "packages/ui/src\\ab\\AbView.tsx",
+    "hash": "021790A9D54B2D1F2398D10CCDE062C7C92156F489449346C7F4B920E560E903"
+  },
+  {
+    "path": "packages/ui/src\\ab\\abStore.ts",
+    "hash": "E56DC98503E2ACDA6C8A6A4BC024D7055C12BC5929193D7D37D99BDE7A2FB416"
+  },
+  {
+    "path": "packages/ui/src\\ab\\AbFlow.tsx",
+    "hash": "F854DAF613DC2D871BE8BDED677BD0702ECD75AD6121B16AF6204E68FD2ADBE2"
+  },
+  {
+    "path": "packages/ui/src\\import\\registerPlan.ts",
+    "hash": "4CCAF5F92A98872C23EDEB6DC9FF9B76EF398AB1CD105CFA2B9D25C2A5DD9C23"
+  },
+  {
+    "path": "packages/ui/src\\runset\\kv.ts",
+    "hash": "7429493C4FC6C1F976597C26FEA5B79E0003D5F24C6D5C6F36C28DFB705BDF0C"
+  },
+  {
+    "path": "packages/ui/src\\runset\\deskPolicy.tsx",
+    "hash": "F0C3ABE719B90FB7DE1CCBC78F78F746F99F510FA7673E6278717D662FBA9C76"
+  },
+  {
+    "path": "packages/ui/src\\runset\\db.ts",
+    "hash": "FB705DF20F44A4F2DE8C7906C55359859C4C6DF12959C65CF124A3B93E9F1B8B"
+  },
+  {
+    "path": "packages/ui/src\\runset\\cache.ts",
+    "hash": "39BFC70158E22A0191FDDF92EA998B90118B98A7E9B2EF517B958DA32B6AC536"
+  },
+  {
+    "path": "packages/ui/src\\runset\\aggregate.ts",
+    "hash": "D71F30FDFB1878129E2A6A922B6AB689B7DD2F1FF463DD9A5A1ACDB12AA705D0"
+  },
+  {
+    "path": "packages/ui/src\\import\\importPlan.ts",
+    "hash": "D956052771496A4159BCCB3E3593C2D03E7D4A44D14E339C0FDBD0F82C482A4B"
+  },
+  {
+    "path": "packages/ui/src\\import\\db.ts",
+    "hash": "46CFE54268BC85F446B442E79D2B1714C77D5D442899141193137F2844AD9331"
+  },
+  {
+    "path": "packages/ui/src\\fidelity\\wording.ts",
+    "hash": "099CDAF356447A6314179ACE07FE9AAA07067AFEBEC6D864018178439D5496AA"
+  },
+  {
+    "path": "packages/ui/src\\fidelity\\text.ts",
+    "hash": "F8D800505ACCF238AD453A4ED00F943F165E64B36DC1A68A629763A8D102C7D5"
+  },
+  {
+    "path": "packages/ui/src\\fidelity\\store.ts",
+    "hash": "D90F7C7202937F18EA808FD004F01D139C2D1C88D7F0A401BCE04E8307525ECD"
+  },
+  {
+    "path": "packages/ui/src\\fidelity\\stages.ts",
+    "hash": "C615C71FCB889CA4FCA8F1627557E1BC6598360025971F74D260D8886EA9E2AC"
+  },
+  {
+    "path": "packages/ui/src\\fidelity\\meter.ts",
+    "hash": "8B8F7C9115D49269BF9ED0E5CCBB572CD3A67D4642D4BC61D685EF2F7851826D"
+  },
+  {
+    "path": "packages/ui/src\\fidelity\\levels.ts",
+    "hash": "7E30BB4B51564E7A05030E2569038304F5139ABDADAC61C89867E52923217DB3"
+  },
+  {
+    "path": "packages/ui/src\\fidelity\\FidelityChips.tsx",
+    "hash": "238725BDE719A5DF2E1A215409AE4C57C7A355CBF932A7B6DDA724A9EBC069E6"
+  },
+  {
+    "path": "packages/ui/src\\export\\summary.ts",
+    "hash": "E856C4135FE780D78C1D392D6AEE0AED29E4FFE2DC2A1AFE0DC165542FAEB4A3"
+  },
+  {
+    "path": "packages/ui/src\\export\\replayArtifact.ts",
+    "hash": "9798BB159A7208C3F5B6C959F471FCE306EABE87DD8905B36155B13C1CCE32CD"
+  },
+  {
+    "path": "packages/ui/src\\export\\download.ts",
+    "hash": "AEA1DBE8790EDC7CCCDD6538CA65745E75FAF4C06A991030E2DD010F6B83717A"
+  },
+  {
+    "path": "packages/ui/src\\export\\csv.ts",
+    "hash": "771C456CA8785C637442F1F11BCFA5EDD721030ABADEAF41CF0CBD9CAD98602F"
+  },
+  {
+    "path": "packages/ui/src\\import\\LayoutBanner.tsx",
+    "hash": "D50B63D9F19D371EE6182593B2FDB77F9FBAAE764C35937B637DAE843CFE6ACB"
+  },
+  {
+    "path": "packages/ui/src\\import\\OpenPlan.tsx",
+    "hash": "C39C471E5783D8896589191888063B6EC2FF9E5380879D6AC6F940CF6A64DADC"
+  },
+  {
+    "path": "packages/ui/src\\app\\App.tsx",
+    "hash": "765ED3EA43FB286FEA2C30707FAA12882D1E4693D2135BFA0C5451483507D216"
+  },
+  {
+    "path": "packages/ui/src\\app\\app.css",
+    "hash": "0600C44467BB33872DE61B1915ABEFEC25147A69DBC00B2D0C7927C8C97497BD"
+  },
+  {
+    "path": "packages/ui/src\\app\\ChangeChooser.tsx",
+    "hash": "4ECEBED3628DDF7ABD3061D8741B688F07A7A025618CA4222426C5F8E299FD8F"
+  },
+  {
+    "path": "packages/ui/src\\debug\\DebugView.tsx",
+    "hash": "FDE35D5D6C6626C60B1482FEB7C7D21EDCFBDB2943DD184408565E98EABC9C32"
+  },
+  {
+    "path": "packages/ui/src\\app\\LabelChoices.tsx",
+    "hash": "68653A8C1A7AD769B0301CFDB25AF5B2C6CF483FFB55DFEE79C75BE8C9641946"
+  },
+  {
+    "path": "packages/ui/src\\app\\JobsPanel.tsx",
+    "hash": "8EB5FC842E53370059004FDD99689F2F52AB602084E842DD3B84E03E452C059D"
+  },
+  {
+    "path": "packages/ui/src\\app\\jobs.ts",
+    "hash": "C1484E5BB6513E82F05AC4781CBC89F52105B24AB6F8E8C39DCB97EE0EDBB5CC"
+  },
+  {
+    "path": "packages/ui/src\\app\\Glossary.tsx",
+    "hash": "BD52B3D507CE1AED95C1974EC4B6ED52DCA21EBFC3B12852FF122E45B437C4BE"
+  },
+  {
+    "path": "packages/ui/src\\app\\fonts.css",
+    "hash": "07C35126B6740DACB69CFE0F21358D7F672D25E40FDE45394053355740B17696"
+  },
+  {
+    "path": "packages/ui/src\\app\\flow\\model.ts",
+    "hash": "1A42861C22DD46DBA9B04CEBD2D875BBAE9DBE1ABB03E0897717C77209CF3A7B"
+  },
+  {
+    "path": "packages/ui/src\\app\\flow\\links.ts",
+    "hash": "36FCB4FC0E18BC61CC87617025F8794DFE72196573A1A2E8B4F4ECD305F6DEA2"
+  },
+  {
+    "path": "packages/ui/src\\app\\flow\\FlowControls.tsx",
+    "hash": "D54D32BBD6EBF8809F62F46E4EAE87EBC7A57A9244B3D9CFB4A63719F0DCD88F"
+  },
+  {
+    "path": "packages/ui/src\\app\\flow\\controller.ts",
+    "hash": "53A3A2CC36B940FDF3BE2635A958F2C557A276C1D0497BD3544ED2C6A98AD8CA"
+  },
+  {
+    "path": "packages/ui/src\\app\\flow\\clock.ts",
+    "hash": "14FF677FD3CDE20D0235BE73B1205B1EE1648AF5373606B8DB24000429529484"
+  },
+  {
+    "path": "packages/ui/src\\import\\ai\\request.ts",
+    "hash": "203A793418E903EC463F2C5E0D5093FE13A6AD65865637E3D84E494D23CD5892"
+  },
+  {
+    "path": "packages/ui/src\\import\\ai\\proposals.ts",
+    "hash": "38BAAF5905C19905FA180A6BE1F56D6ED351C57D2F2E1D6FD83522256A4FAC5B"
+  },
+  {
+    "path": "packages/ui/src\\import\\ai\\parse.ts",
+    "hash": "F436E279029EA1702855CFC7C8E9B996585BF35EC26B017F45CB37887E33CF52"
+  },
+  {
+    "path": "packages/ui/src\\import\\ai\\index.ts",
+    "hash": "F99777A16C85133733DB912F24EF72897A99D754E3C85D41A9C11203C206A791"
+  },
+  {
+    "path": "packages/ui/src\\import\\ai\\freeze.ts",
+    "hash": "B514643ECD429FA24DF45DA2539517D2FD4978E2D9FCCAAAD95347EE8A58334D"
+  },
+  {
+    "path": "packages/ui/src\\import\\ai\\AiReadPanel.tsx",
+    "hash": "547DE7A945363041EE0ADFF4ACF87E03B2C537DBFEF78BE874B2DB778B984F73"
+  },
+  {
+    "path": "packages/ui/src\\app\\ConfidenceChip.tsx",
+    "hash": "44BBB0C6465EE15BCD3C8C56D9F59F7AE1BC8B15DFD8492B54294C1D61D61274"
+  },
+  {
+    "path": "packages/ui/src\\app\\DesignPanels.tsx",
+    "hash": "37D9EA9E89D526BE9B37191D4CAF02BF6754570A99490C2406F23ACC0AF0671A"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\FurniturePanel.tsx",
+    "hash": "192194C5A8976F19F39885D11E52DB1A4FF5CCA51741E16A1AC1F9F9D38DAE8A"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\editRooms.ts",
+    "hash": "20BD22C435C73C21547AC38E69288EC7C8B7F54AE2C2232ED303418C1ED83B21"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\detectRooms.ts",
+    "hash": "283F81DF377CD224CEC60DAE5083D3E25761B4624AF7737E6ABB96B053065064"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\detection.worker.ts",
+    "hash": "95AF32D917B0D6C90C03333B70DD9CF69DE29469E5C3E5EF51D4D13B170B9906"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\detectFurniture.ts",
+    "hash": "D809E1B611C3A6DB7FF87E981E3499D6E5ABCCEE15C247A87F0B5BB26DC62725"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\containsPolygon.ts",
+    "hash": "5214259DF131F38B1AB4B3DD6520146E03E519609AEB47765376AAFF627E243F"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\benchmarkMetrics.ts",
+    "hash": "1136737C65BDEDA68460AFD38316E31F4175492336C9E2697E19C6D0672514D2"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\analysisWorker.ts",
+    "hash": "A3F364DDD2A60CF6F77B765D6765D9CB37B02A438CFB46134E76B2533C52978B"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\accessSuggestions.ts",
+    "hash": "E7C4D2C3081BA72ACA92791F094D402796F7FDD6F73A8F40DD4D8BA7C2DFCD4D"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\pdfDraft.ts",
+    "hash": "5A340BA46BC3B6D839159A0480856F40343047CA6AE858FB11FE6D3FD30AD918"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\pdfDocument.ts",
+    "hash": "0269B757C50B8184AA53D62F7C4EB47C266F276B60F90B8A4E2CE0CA83A60CEB"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\pdf-intake.css",
+    "hash": "3707727B58E90DDA922C06D6B2B3BE13808AAC8D7F170358C99C6F589A68B3A0"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\ocr.ts",
+    "hash": "647AAA7B8B6250C3F5E26613FF3DB34DC3A6D93403D135D6DBE33D49F640006C"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\importReview.ts",
+    "hash": "946C3A308BEDC2DC5F26803ADBD7AEF6B0ABE1CE9A1741961ECB524FAAF8477E"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\pdfVector.ts",
+    "hash": "62721298CCFE84AE75E6FB0757751A5DB465F8ACA8CF2AC8C8DB30024BE3AE1A"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\pdfLayers.ts",
+    "hash": "F60C642CF038A1102AF04EB99452FB1C226CB6F024732351B5F0731B84F17C09"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\PdfIntake.tsx",
+    "hash": "21B87985881C080C8A1258C23103E2B834AA0F3844C166D1CBC2B04DF3B5F27F"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\reviewDetection.ts",
+    "hash": "E7D760FAF81EF0B1E2345D61645AFF8A31B6FC693E453FA77D2B532D565872BD"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\reviewFurniture.ts",
+    "hash": "C1F53443914B93EF1836230B93E0431AFE685F462BCDAA1FBF794E88CAD61C96"
+  },
+  {
+    "path": "packages/ui/src\\app\\recordingCache.ts",
+    "hash": "5DBB83544B310C5ABC74DE5B0D7DF877FF3AC056C3E4ED5079AA3A5B4BAA1324"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\vectorWalls.ts",
+    "hash": "AAA181C188DE2005885D0C9C62CAE3CEC3FCD361E82ED7EBCBD14D0CDE1FA85B"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\vectorRooms.ts",
+    "hash": "7538BAC63A31FCDAE00682737F0D2DCF6330277613736277335F7839AB320827"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\vectorPlan.ts",
+    "hash": "D00807EB1FCDD2EF565CDD3291ECA8E4FEEED95B2061097DE59F5A211F11C2DF"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\vectorDoors.ts",
+    "hash": "E1A90A6FC5F28AECDD194B214A798B11A3D0968EFFDA3AE650CA034488F78FD6"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\sheetRegions.ts",
+    "hash": "3B291A58D6F0A24E8BCB83791CDCCB3F5DF3E9EE646E98DCB227041BDA1D704F"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\serviceUses.ts",
+    "hash": "E0DE2515D96A191430607E5C6322764AFE284B870ACF2866FB94D1F9CE042CE0"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\roomLabels.ts",
+    "hash": "2D9738BD514EE370F7B7237FE9E4D1A56A05DE285C24CFD8574F187974408A83"
+  },
+  {
+    "path": "packages/ui/src\\import\\pdf\\RoomCorrections.tsx",
+    "hash": "76F75BC460240FF80AE9DFB9DE6E96B9509812C172BE83026ABF0A62E8EE871D"
+  },
+  {
+    "path": "packages/ui/src\\app\\ViewPanels.tsx",
+    "hash": "BE401D01DA58050C16C26BD0495CA903C19F4E6523ADCC58C417EAE30B7AF3DF"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\detailGeometry.ts",
+    "hash": "EF06AE35C02E6ACE8FC39C3D537F385DADDCAF51C33B3B049EE8896D2757D9C3"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\detail-workspace.css",
+    "hash": "5C0B26ADF6E648543B712E368BDD4861E8207ADDEF05890ACC6A5E2C82212EAF"
+  },
+  {
+    "path": "packages/ui/src\\app\\warnings.ts",
+    "hash": "C5923529AA663605610105D469DF482EE57027A1F966F66746F617AF4321EBBF"
+  },
+  {
+    "path": "packages/ui/src\\app\\viewAnswers.ts",
+    "hash": "640D76D1B20B42ACADC0BF3F31C9778ED45E7205DC9E6F3D7A81898B7A813095"
+  },
+  {
+    "path": "packages/ui/src\\app\\WakeLabel.tsx",
+    "hash": "6005576D470D36585DDB47ED078E3ABD3C5C676CC705C9BD306FCB29FE2FF1E9"
+  },
+  {
+    "path": "packages/ui/src\\app\\toast.tsx",
+    "hash": "24C146548F7EAF90DCEF3764C50CEDC268F5F179C0E190BF26D4BC234354E52D"
+  },
+  {
+    "path": "packages/ui/src\\app\\TestPage.tsx",
+    "hash": "DC45379BFD3A403FBDC1F57F36A05073F7323368801BF07C103AE5DDB6426CE1"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\evidenceContext.ts",
+    "hash": "2A4B70858E1E98703D7F5DE56F4AE92C8E8A099B89B618F1A48A25237DA638DA"
+  },
+  {
+    "path": "packages/ui/src\\app\\SetupMenu.tsx",
+    "hash": "8ED660ED4F45F542A56FAD8A49BF19A60D377668D8B23C05297E296DECFE88B2"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\DetailWorkspace.tsx",
+    "hash": "B20C41661CE292D262AE57FED897D601C6D22DBC12F1206F361D50CD71366D0D"
+  },
+  {
+    "path": "packages/ui/src\\app\\session.ts",
+    "hash": "1E687AA890C21F4312BD21A562EFB6CE68E7F1AC9BCDFBFACE1C8072754598B0"
+  },
+  {
+    "path": "packages/ui/src\\app\\scenes.ts",
+    "hash": "5FE19B03A463AA420E80E19308A747481B1F4D58EE82E71964205E15D1C2D9B7"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\geometryReceipt.ts",
+    "hash": "8FA2FBD2298E2DBA220A6C7B971EB00CD391B609A528F93F2F3970A6E014FEC1"
+  },
+  {
+    "path": "packages/ui/src\\app\\RunProgress.tsx",
+    "hash": "D2F5911B1FA59C2A8719DF803C2438EAEB437C6F77AD54D2C1CB3BD729A26EE7"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\NativeDiagnostics.tsx",
+    "hash": "0F2FEED02DD20BDFDA15128722FAF341BCC5EEA70A679299276D208229F8EB7D"
+  },
+  {
+    "path": "packages/ui/src\\app\\names.ts",
+    "hash": "D0733EA8C2CEE789937632A6579DBC1837DDEC31B7770E4F84C87F220E7E45F7"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\native-intake.css",
+    "hash": "7BF1C61002DAB35B6A969AFAE279D9A26E08B15838FB1DA553053379BC4E99D9"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\doorPlacement.ts",
+    "hash": "C1524C02B636C07A86FDD248BED45A45D490D82082242312995CC184151C49B1"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\client.ts",
+    "hash": "E854E9B1341842B0EBF698A0E4A6DF6F78A254D7327F20AA53E2E3FA241415AE"
+  },
+  {
+    "path": "packages/ui/src\\app\\MapsGallery.tsx",
+    "hash": "607B2F3FB17E52E904FA4C1F403A6FCB1BF2738DB1C941844D76CECC130318F8"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\BuildingUsesPanel.tsx",
+    "hash": "59922CFA96A3354721C796AEFE676FC752081386EBA467A91A89B7A2D49956D9"
+  },
+  {
+    "path": "packages/ui/src\\app\\LibraryPanel.tsx",
+    "hash": "F574B03E1CCAE457FFDBE0E609110528F3690E1E65F943368E1265B24BB699D3"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\mapEvidence.ts",
+    "hash": "72774E01C31429A90DA02DCE5181A8B22193571A5120C74059DB9A9CBFDAD491"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\NativeReview.tsx",
+    "hash": "6D4A82884D7559BAD967452AEB09F9C40AC0C0DB3440B6E9556183B21F95B5BE"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\NativeIntake.tsx",
+    "hash": "B436B338C1D0D3371333FF34C0C1FBE1C362F35DBF4559BB4BDE1DF765F00128"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\publicStudy.ts",
+    "hash": "A0605E9DB368104BB9768992401D8D2B68BC52BB77EABA29BC33E70DAFFE5F3F"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\PublicStudyEvidence.tsx",
+    "hash": "3D18E93E6A5DF9234547787F6281E98E3EB2877F14E506AD13D62510884DA5CE"
+  },
+  {
+    "path": "packages/ui/src\\app\\pixel-guide.css",
+    "hash": "D0BF787848F72FB6B222EBC5BBDA5568550FA87C35B82F0C077A0065EA01DF9E"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\maps-workspace.css",
+    "hash": "BB6261880C075C3E58130ECE02CCD08269B3385A9933174B4FEBDE02A5BD4CB0"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\MapsWorkspace.tsx",
+    "hash": "7AD5AC65A5FED525C6867B54A6D67D9D6C6013A4E71BEFEE29AEB823E4B46697"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\residentialContext.ts",
+    "hash": "0E68441F9A018132273AEC41BB2B55B78566B768ED3154841905B6C1C12F0731"
+  },
+  {
+    "path": "packages/ui/src\\app\\PixelGuide.tsx",
+    "hash": "F944DAB6957D86D5A60916097BC1D56E68CC358AD9A9397DBC216D322B057CCF"
+  },
+  {
+    "path": "packages/ui/src\\app\\places.ts",
+    "hash": "97226A082FB82FE4B9FE55BE3500B04E64F6E78A063C5101CF014D10A157738C"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\session.ts",
+    "hash": "582B8A4E54B002F92116FFEA485BC810A6429D2EBAA17F99A0834420EEFC4741"
+  },
+  {
+    "path": "packages/ui/src\\import\\native\\review.ts",
+    "hash": "975F88EF64A0F3FB090FC97B9809E8033168D220C4EF27FD9464045D45C68793"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\navigation.css",
+    "hash": "173D55938A685C5E55A86C1785D1D9EE2C5F099F1B7E934E9844CF341664586D"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\plan-intake-review.css",
+    "hash": "D8187B1EB12FDE0237B4CB14E2F2E7B17C8374F1E88A286F2B5C4B093C2B7D51"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\workspace.css",
+    "hash": "6E36BD0D459671194F136549C4AB23B94ECE6AEE8F2BF7A2814E84A921182298"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\suggestionOptions.ts",
+    "hash": "55A61FDE158BA3F56EA2E39671C7F7DBE4E441453EA03546F7C510ACD2EF361A"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\SuggestedChanges.tsx",
+    "hash": "01A451C510C7F6F395447CBE10926F2DCD0FD8EAF3EC5660F7A0BF831EF6FAAF"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\suggested-changes.css",
+    "hash": "F4A84D20244F0DDB26B228255E0FCDEAD7AA8310F347E944F7CF27A6619D8FCB"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\SetupWorkspace.tsx",
+    "hash": "BF658D368AD0E8BA576ED1B2EB74327C03F1127CB767B0ED34C8A0F5DF226EC8"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\settings.ts",
+    "hash": "9FF9E883004EB3BF155B857E868ED2399CCFE2F8F6E1796CB62234BCC455D0E9"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\scenarioReceipt.ts",
+    "hash": "669E061DDA381D1E424362B377E1485C4E99E8D7DBD8880C2B20B867C17AC588"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\ReviewSheet.tsx",
+    "hash": "4C3BF2A73B5DB7C7A89B5376C9548D7F7D83B9AF27DF935B25DDEBD0781428F8"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\reviewNote.ts",
+    "hash": "7C6550A553652D69BDA35B660EBC515C9EE21373220C522CF0C35F5085AC4392"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\reviewEvidence.ts",
+    "hash": "073891AAA30DC14B9B92A2D03B948AFCAC64466D5AEF55AE2571F0C7FD037957"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\review-sheet.css",
+    "hash": "D85BD53529008A6BA774FF202DB1FD0AFB42564010E9B516A5D9FC2EF35AD49C"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\PlanIntakeReview.tsx",
+    "hash": "1FDEFA204D84C7C362616BDF423D818939CB9491495A737BE960ED89D668397D"
+  },
+  {
+    "path": "packages/ui/src\\app\\workspace\\planDetail.ts",
+    "hash": "2F01862189B55A2C598DF2F1A80B086ADF9F7AAFBA325539FB9FBE2A8AC51AEA"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\thresholds.ts",
+    "hash": "091749AB79A4547F2E9BF204BAEA7525D0100BE53F795473B5B2D44920F8F4E5"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\stats.ts",
+    "hash": "037B430C04B075CD85C9D8268E65544A1428BB3DDAF2DEAA53D1C493CC57F236"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\stage.ts",
+    "hash": "8B577FE9F1C32FCABCD666E04FE5EEDEFF281E4876B965DF487F5E42D84A96A8"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\seedSet.ts",
+    "hash": "3763CB1C84D429159880E9DC1F560311BE810DF5A835E84AD18DFD2113CF7136"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\model.ts",
+    "hash": "47476117EA22027A7051EE9363074C3080068778D76FF64E2D3F6D596B1031BC"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\findings.ts",
+    "hash": "815EB4DC74F9FEAE9EF538358AF2C41A9A4C937552D12420CB4B26259722FC31"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\designWorker.ts",
+    "hash": "71C51B9666E2F6B78AC65F4F854ECA8BB17ACCD45064F1C2409C3128B554999F"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\designWorker.entry.ts",
+    "hash": "70804CAB2950A9D68A0D13141CBBCE6ACE84F1EDAB568AE3DEB3911608623DD8"
+  },
+  {
+    "path": "packages/ui/src\\app\\design\\confidence.ts",
+    "hash": "D33CC616AFCBE5D47A034E40A28696BE0DE163C53A04CC4B8A7208B8B4689A98"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\VariantPlan.tsx",
+    "hash": "10619B66560619639F90765758E992AD64FBB4D19C7CF420DE179CF760F57809"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\variantCards.ts",
+    "hash": "0047199AF6644606B0465E93E845F9F2FDA49B5E3F9BC2679EB10DA63730618A"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\studyRetention.ts",
+    "hash": "F6C7F9300423838B8CE42FD0801E9C55334D44D2B5189EC0443D354E8D1C9B47"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\studyComparison.ts",
+    "hash": "1D4F60F6F66803D5DD6B248F8B44841FFF3A349B384F26A87C4DE67EC2C451D0"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\StudyCanvas.tsx",
+    "hash": "FCE474DFF160602F741E5157659FD1BBFDFCB1497F71E83CA76ECF7E4ED10651"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\studyBearings.ts",
+    "hash": "33F45B975E3034D4E8A83A4DB5E6F06035EAC9F5BE2609BAAE213DAE95E956B2"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\ResultsDrawing.tsx",
+    "hash": "69DF7A03DD0AC3D7ED2BA81CC69C93504510210E8F646ECA92B39E61C5E890CA"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\results-study.css",
+    "hash": "10492FFA045A6EB2A65F7DA63D8E84E7C5AAE9150FDBE7EFA7E55E76AAFCFC33"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\residential.ts",
+    "hash": "DB0D03A771A24D97EEBD8846D11AA4CA9A9132555E82644B8643B0D9BDB38680"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\population.ts",
+    "hash": "8C2FF1AD05778DAEF8A4439AE935CFB627C4868D9DC20550C2852582950AA764"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\movePreview.ts",
+    "hash": "8BF3D49706FA5CB6E57D4B38A2BF78716C1D59654A8B3B5CC2B5C13638C3B944"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\DiagnosisPage.tsx",
+    "hash": "5624380CE6A684B2B04709AC58883E02787F91077CDD778F3DEB22E9AA45C3BC"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\diagnosis.css",
+    "hash": "596743E38B562535C07C4BBEB7B16FD325C6D313E4C247D5BD0EBA733F2E23A4"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\derive.ts",
+    "hash": "C919CB9054D47B74493B4CDD712D47003639F4BA48DF128521248F6E3293FBB5"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\ComparisonControl.tsx",
+    "hash": "843ED5CE2E44FF86A011E69F68C9191C63556E9F0B010614AFF99E91F6070D82"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\comparison-control.css",
+    "hash": "08EC477845526E1C7DB466B4F7131DFB9EAA5BECF5D95ED8F126A962C1627916"
+  },
+  {
+    "path": "packages/ui/src\\app\\diagnosis\\compare.ts",
+    "hash": "600E239EC357F169A740AFE9594440F827F79EB23463DD1CDA5F103F86D203CA"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\derive.ts",
+    "hash": "A39167ACE8FDBA1E34AD1B19FAB25ED68CB696DC69D8508D5F66A902A40D42D0"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\DayStories.tsx",
+    "hash": "21BE4171482655EE261D2B7F899B2CEBDC6BC130FAC08D6094F4B67DDC33F50A"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\draw.ts",
+    "hash": "51F97505873A181064EC79A6378ABF550417AD4FB03ABCF5DEACD42A9430C7AB"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\floors.ts",
+    "hash": "4E50EEBC248D8F1892257318D5C58C8D6F5CE9796A662AC677CD515FEC969947"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\stories.ts",
+    "hash": "42AE8B58D436A738DEDB1C38C548F9294AA9C709F3EE0F533F3F8EBCAC08C0B6"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\QuietPlan.tsx",
+    "hash": "D6EAF420F790BE74D15ED40FE366A3211E6C78D6F68F87BB553B58AF6D43948B"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\quiet.css",
+    "hash": "1C0E75C1981A9279BF044486F88B56A7D9149C876912B2D6D61124CDC7740D0C"
+  },
+  {
+    "path": "packages/ui/src\\app\\quiet\\notes.ts",
+    "hash": "F677FE060B0052F90D3007D98C1D4C03AEAAAA294FEF4E5FBDAB065C3FE30BE8"
+  },
+  {
+    "path": "packages/ui/src\\app\\persona\\useReducedMotion.ts",
+    "hash": "A7C6D8B5F481B09F440CF36DE8C02AC1C603963B44588C9095ECE8EE3E78CA12"
+  },
+  {
+    "path": "packages/ui/src\\app\\persona\\PixelPerson.tsx",
+    "hash": "1FDA58602123A8F20BB86744C369E1B4823A60EAC113FE5243BF68F30D2045C5"
+  },
+  {
+    "path": "packages/ui/src\\app\\persona\\PersonaPlan.tsx",
+    "hash": "E4D1E80D148BCB317533C541084F299AFA070720C2B3CB093B222FBEC3A64F4A"
+  },
+  {
+    "path": "packages/ui/src\\app\\persona\\PersonaEye.tsx",
+    "hash": "F4B99818AD335B5208013FD1CA5B2B32FD38ABA3EE3EEE788AC4C3C9325EA26C"
+  },
+  {
+    "path": "packages/ui/src\\app\\persona\\PersonaDay.tsx",
+    "hash": "6FADF2679ED713C6CC4D4B91A80917C09D0A52BCA004DBA80494EA50947F95D7"
+  },
+  {
+    "path": "packages/ui/src\\app\\persona\\persona.css",
+    "hash": "054BC7BA973AC2FED4902AA6678C6EE1CDA00E10208AB3FD14D2A68BD3C82BF5"
+  },
+  {
+    "path": "packages/ui/src\\app\\persona\\data.ts",
+    "hash": "113D6DA893ADB1766D1925E9D1FF1FB32409CF28ECD32F25ADB263D73810B5EC"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\Hero3D.ts",
+    "hash": "EA7A750FB0D314321C5E612A5056A965588DC960AB0DB440B3E23ADA8221FD28"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\recording.ts",
+    "hash": "A8464D8300E226CBA4BB11E509EAA9BEF08A4192348D9C8699EFBAFD1A77AC71"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\record.json",
+    "hash": "8877887743E07499922B737C0320893C4350B800B219113421969DEC07F720EA"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\PlanSourceChooser.tsx",
+    "hash": "0B7D0EF8B505AA60E73E1C8F51DC4A778D684F5B274B094FB31DDB6AFE9458BF"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\plan-source-chooser.css",
+    "hash": "DE5A7EF633E4DE02E8CBAD376E7D408F31A84354FAE26DFAC92EA7D6602987E2"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\pixelPeople.ts",
+    "hash": "C0ED7ADBF91C8E70559D75710A85E55E529980CF579349429C2C8025F4804496"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\LandingPage.tsx",
+    "hash": "F2FA419C8A222576E4D8ADBA3CC9883E2B248DDC7DD0D62ACC7EE414EA92F043"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\landing.css",
+    "hash": "AE0586D6DE5104BB56BE6DEF3B42F68958B422A6E15EB749F9FC124FE7DA7EE4"
+  },
+  {
+    "path": "packages/ui/src\\app\\landing\\HeroCanvas.tsx",
+    "hash": "C82D93157DD907E9DF82D05A5FFC0CB592DE9B60C5C16D912D0D7739580849D7"
+  }
+]

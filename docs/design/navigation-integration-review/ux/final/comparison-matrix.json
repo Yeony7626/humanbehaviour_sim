@@ -1,0 +1,57 @@
+[
+  {
+    "label": "desktop-normal",
+    "focus": {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&desks=assigned&change=move",
+    "overflow": {
+      "width": 1440,
+      "scroll": 1425
+    }
+  },
+  {
+    "label": "desktop-reduced",
+    "weekday": "mon",
+    "focus": {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&weekday=mon&desks=assigned&change=move",
+    "overflow": {
+      "width": 1440,
+      "scroll": 1425
+    }
+  },
+  {
+    "label": "mobile-normal",
+    "weekday": "tue",
+    "focus": {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&weekday=tue&desks=assigned&change=move",
+    "overflow": {
+      "width": 390,
+      "scroll": 375
+    }
+  },
+  {
+    "label": "mobile-reduced",
+    "weekday": "thu",
+    "focus": {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&weekday=thu&desks=assigned&change=move",
+    "overflow": {
+      "width": 390,
+      "scroll": 375
+    }
+  }
+]

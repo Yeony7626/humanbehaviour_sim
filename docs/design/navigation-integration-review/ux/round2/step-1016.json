@@ -1,0 +1,31 @@
+{
+  "code": "await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await keyTo('Back to workspace');await keyTo('Screen the seated people');await page.screenshot({path:path.join(r2dir,'04-mobile-normal-preview.png'),fullPage:true});const box=await page.getByRole('button',{name:'Test original vs option'}).evaluate(e=>({button:e.getBoundingClientRect().toJSON(),svg:e.querySelector('svg').getBoundingClientRect().toJSON()}));await keyTo('Test original vs option');flow={phase:'mobile-normal comparison running'};background=finishChain('mobile-normal','Screen the seated people').catch(e=>{flow.error=e.stack;flow.phase='failed'});return {flow,box};",
+  "id": 1016,
+  "result": {
+    "flow": {
+      "phase": "mobile-normal comparison running"
+    },
+    "box": {
+      "button": {
+        "x": 16,
+        "y": 2134.203125,
+        "width": 343,
+        "height": 44.09375,
+        "top": 2134.203125,
+        "right": 359,
+        "bottom": 2178.296875,
+        "left": 16
+      },
+      "svg": {
+        "x": 328,
+        "y": 2148.25,
+        "width": 16,
+        "height": 16,
+        "top": 2148.25,
+        "right": 344,
+        "bottom": 2164.25,
+        "left": 328
+      }
+    }
+  }
+}

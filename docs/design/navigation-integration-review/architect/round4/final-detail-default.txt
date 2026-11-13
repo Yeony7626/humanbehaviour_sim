@@ -1,0 +1,122 @@
+Low detail
+Programme diagram
+Areas & adjacencies
+Mid detail
+Unfurnished plan
+Rooms & circulation
+High detail
+Furnished plan
+Furniture & actual movement
+Arrange the programme before drawing the walls.
+
+Read the area balance and change a room’s programme. Keep the geometry behind each option explicit.
+
+Detail is not simulation fidelity.
+All views retain the source model inputs.
+
+Floor
+Ground
+Level 1
+Study room
+Lobby · lobby
+Corridor · meeting
+Café · cafe-kitchen
+Reception · reception
+WC · wc
+Elevator Lobby · elevator-lobby
+Stair · stair
+80.0 m² drawn area
+
+Geometry study · movement consequences have not been measured for this proposal.
+
+A
+Existing arrangement
+
+Programme areas aggregated from the actual rooms
+
+Meeting
+0.0 m²
+Washrooms
+60.0 m²
+Core / stairs
+60.0 m²
+Social / reception
+280.0 m²
+Circulation
+80.0 m²
+
+Positions are schematic. Lines show existing door connections between groups, not journeys.
+
+B
+Proposed arrangement
+
+Programme areas aggregated from the actual rooms
+
+Meeting
+80.0 m²
+Washrooms
+60.0 m²
+Core / stairs
+60.0 m²
+Social / reception
+280.0 m²
+Circulation
+0.0 m²
+
+Positions are schematic. Lines show existing door connections between groups, not journeys.
+
+Bubbles do not define routes or a new coarse simulation. A valid room-and-door topology, people and schedules remain necessary.
+
+Make the area trade-off explicit.
+Room programme
+lobby
+reception
+open-plan
+cellular
+meeting
+cafe-kitchen
+print-aux
+wc
+corridor
+stair
+elevator-lobby
+parcel-room
+amenity
+unit
+retail
+parkade-lobby
+loading
+other
+laundry
+garbage-room
+bike-room
+storage
+
+Changing programme reallocates this room’s drawn area. To resize it, move its edges in the unfurnished plan.
+
+Edit the room’s area
+Before interpreting movement
+Resolve room shapes and door connections.
+Check people, daily activities and service assumptions.
+Compare a valid candidate using the same scenario.
+Undo last edit
+Open full plan editor
+
+Programme changed on the actual room. Review capacity, places and access in the editor.
+
+Measure this arrangement
+
+Compare the proposal with the existing plan over 1 matched day.
+
+Run variant: quick look, then 1 days
+Review comparison evidence
+Area consequences now. Movement consequences after a matched run.
+Programme	A · drawn area	B · drawn area	Change	What still needs testing
+Meeting	0.0 m²	80.0 m²	+80.0 m²	Capacity, routes and movement consequences
+Washrooms	60.0 m²	60.0 m²	0.0 m²	Capacity, routes and movement consequences
+Core / stairs	60.0 m²	60.0 m²	0.0 m²	Capacity, routes and movement consequences
+Social / reception	280.0 m²	280.0 m²	0.0 m²	Capacity, routes and movement consequences
+Circulation	80.0 m²	0.0 m²	-80.0 m²	Capacity, routes and movement consequences
+Total room area	480.0 m²	480.0 m²	Selected floor · measured polygons, not an assumed fixed budget
+
+Programme grouping is a drawing aid. All room tags, access rules and model inputs remain available in the full editor.

@@ -1,0 +1,16 @@
+[
+  {
+    "width": 1440,
+    "focus": "INPUT",
+    "label": "Person's day time",
+    "value": "08:33",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "focus": "INPUT",
+    "label": "Person's day time",
+    "value": "08:33",
+    "overflow": false
+  }
+]

@@ -5,9 +5,10 @@ import {
 import type { OpenedPlan } from '../OpenPlan';
 import { importPlanText } from '../importPlan';
 import { containsPolygon } from './containsPolygon';
+import {SERVICE_USES,type ServiceUse} from './serviceUses';
 
 export type Point = [number, number];
-export interface DraftRoom { id: string; name: string; tag: ProgrammeTag; points: Point[]; bedrooms?: number }
+export interface DraftRoom { id: string; name: string; tag: ProgrammeTag; points: Point[]; bedrooms?: number; serviceUse?:ServiceUse }
 export interface DraftOpening { id: string; points: [Point, Point]; kind: 'door' | 'entrance' }
 export interface DraftAccess { id: string; point: Point; kind: 'stair' | 'elevator'; width_m?: number; rise_m?: number; car_capacity?: number }
 export interface DraftFurniture { id: string; name: string; category?: string; points: Point[]; height_m: number }
@@ -76,9 +77,10 @@ export function buildPdfPlan(draft: PdfDraft): PdfPlanResult {
   };
   checkIds(draft.rooms, 'room'); checkIds(draft.openings, 'opening'); checkIds(draft.access, 'access point'); checkIds(draft.furniture ?? [], 'furniture');
 
-  const rooms: { id: string; level: string; label: string; tag: ProgrammeTag; polygon: Point[]; unit?: { bedrooms: number } }[] = [];
+  const rooms: { id: string; level: string; label: string; tag: ProgrammeTag; polygon: Point[]; unit?: { bedrooms: number }; service_use?:ServiceUse; access?:'staff'; bookable?:boolean; is_circulation?:boolean }[] = [];
   for (const room of draft.rooms) {
     const name = room.name.trim() || room.id;
+    if(room.serviceUse && (!(room.serviceUse in SERVICE_USES)||room.tag!=='other'))errors.push(`Room "${name}" needs a valid service use with the service-space programme.`);
     if (room.id === 'outside') errors.push(`Room "${name}" needs a different identifier; "outside" is reserved for exterior space.`);
     if (!PROGRAMME_TAGS.includes(room.tag)) errors.push(`Room "${name}" needs a valid programme type.`);
     if (room.tag === 'unit' && (!Number.isInteger(room.bedrooms) || room.bedrooms! < 0))
@@ -95,6 +97,8 @@ export function buildPdfPlan(draft: PdfDraft): PdfPlanResult {
     }
     if (area < 0) polygon.reverse();
     rooms.push({ id: room.id, level, label: name, tag: room.tag, polygon,
+      // Keep the intake classification in the stated export; the core uses its existing staff-only "other" programme.
+      ...(room.serviceUse?{service_use:room.serviceUse,access:'staff' as const,bookable:false,is_circulation:false}:{}),
       ...(room.tag === 'unit' ? { unit: { bedrooms: room.bedrooms! } } : {}) });
   }
   for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++)

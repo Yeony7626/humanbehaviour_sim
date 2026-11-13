@@ -1,0 +1,19 @@
+{
+  "code": "return {flow,matrix:matrix.map(({label,focus})=>({label,focus}))};",
+  "id": 2010,
+  "result": {
+    "flow": {
+      "phase": "desktop-reduced"
+    },
+    "matrix": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ]
+  }
+}

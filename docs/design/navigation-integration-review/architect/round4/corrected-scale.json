@@ -1,0 +1,50 @@
+[
+  {
+    "width": 552.203125,
+    "version": "Original",
+    "data": {
+      "metres": "5",
+      "scaleBarPixels": "61.58883150316107",
+      "pixelsPerMetre": "12.317766300632213",
+      "drawingHeight": "338",
+      "viewOrigin": "24.83568591401627,63.140841"
+    },
+    "expectedScale": 12.317766300632213
+  },
+  {
+    "width": 552.203125,
+    "version": "Proposed",
+    "data": {
+      "metres": "5",
+      "scaleBarPixels": "61.58883150316107",
+      "pixelsPerMetre": "12.317766300632213",
+      "drawingHeight": "338",
+      "viewOrigin": "24.83568591401627,63.140841"
+    },
+    "expectedScale": 12.317766300632213
+  },
+  {
+    "width": 341,
+    "version": "Original",
+    "data": {
+      "metres": "10",
+      "scaleBarPixels": "86.73456744232149",
+      "pixelsPerMetre": "8.67345674423215",
+      "drawingHeight": "238",
+      "viewOrigin": "27.59291528571428,63.140841"
+    },
+    "expectedScale": 8.67345674423215
+  },
+  {
+    "width": 341,
+    "version": "Proposed",
+    "data": {
+      "metres": "10",
+      "scaleBarPixels": "86.73456744232149",
+      "pixelsPerMetre": "8.67345674423215",
+      "drawingHeight": "238",
+      "viewOrigin": "27.59291528571428,63.140841"
+    },
+    "expectedScale": 8.67345674423215
+  }
+]

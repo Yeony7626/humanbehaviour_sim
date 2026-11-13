@@ -1,0 +1,39 @@
+{
+  "code": "await page.goto('http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned');await page.waitForFunction(()=>window.__session?.state?.phase==='done'&&window.__set?.state?.phase==='done',{}, {timeout:120000});await page.getByText('Assumptions & sources',{exact:true}).waitFor();return {selects:await page.locator('select').evaluateAll(es=>es.map(e=>({name:e.getAttribute('aria-label'),options:[...e.options].map(o=>({value:o.value,text:o.text}))}))),build:await page.evaluate(()=>window.__session.record.build_hash)};",
+  "id": 1794527103138,
+  "result": {
+    "selects": [
+      {
+        "name": "Review findings",
+        "options": [
+          {
+            "value": "held-hold",
+            "text": "1 · hold"
+          },
+          {
+            "value": "queue-d-pinch",
+            "text": "2 · run door"
+          }
+        ]
+      },
+      {
+        "name": "Heatmap quantity",
+        "options": [
+          {
+            "value": "flow",
+            "text": "Movement"
+          },
+          {
+            "value": "density",
+            "text": "Average crowding"
+          },
+          {
+            "value": "dwell",
+            "text": "Time spent"
+          }
+        ]
+      }
+    ],
+    "build": "9e70ce2+dirty-a3e84bf009cc"
+  }
+}

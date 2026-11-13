@@ -1,0 +1,59 @@
+Try a simpler adjustment.
+
+Choose an option. See exactly what changes. Then compare the result.
+
+Back to results
+Finding
+1 · The Open Plan (east wing north) works as a through-route, and people get held up in it
+2 · The Coffee Bar has seats to spare, yet people still stop in it
+3 · The Open Plan (west wing, west half) works as a through-route, and people get held up in it
+4 · People get held up in the Copy / Support
+5 · 6 seated rooms hold more people than places at peak
+Floors 2–4 typical · Open Plan (east wing north)
+Choose an adjustment
+
+People going to the rooms beyond walk through the desks. Where it is full they stop: 23 person-minutes a day, about 15 s per distinct person arriving in the whole modelled building (not per room entrant) — the most of any room on this floor.
+
+Keep the original
+No changes to the drawn plan.
+Screen the seated people from the walkway with 1.5 m screens
+1 drawn furniture / obstacle object added. 91 modelled desk destinations unchanged · 218 seat destinations unchanged. Simulation room capacity unchanged.
+Preview geometry · effect not established
+Keep a clear 1.5–1.8 m walkway through the room
+6 drawn furniture / obstacle objects removed. 91 modelled desk destinations unchanged · 218 seat destinations unchanged. Simulation room capacity unchanged. Check physical workstation provision: destinations do not prove usable desks remain.
+Preview geometry · effect not established
+Open Plan (east wing north)
+Show whole floor
+Original
+Proposed
+
+Same framing and scale. Rust marks changed geometry; dashed marks show removed geometry.
+
+Keep a clear 1.5–1.8 m walkway through the room
+
+6 drawn furniture / obstacle objects removed. 91 modelled desk destinations unchanged · 218 seat destinations unchanged. Simulation room capacity unchanged. Check physical workstation provision: destinations do not prove usable desks remain.
+
+Exact geometry changes
+Undo preview
+Preview first. Compare second.
+
+through-traffic stops clashing with seated people (estimated)
+
+Design intention only. A clearer drawing does not establish better movement.
+
+1 matched days · same run settings as the existing plan. Your plan stays unchanged.
+
+Test original vs option
+
+Testing “Screen the seated people from the walkway with 1.5 m screens”. Finish or stop that comparison before starting another.Stop that comparison
+
+Decision for the review sheet
+
+No decision kept yet. Browsing another option does not replace this decision.
+
+Keep original
+Keep tested option
+
+Finish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.
+
+Manual editing

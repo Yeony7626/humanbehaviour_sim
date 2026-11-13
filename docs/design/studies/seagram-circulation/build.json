@@ -1,0 +1,6 @@
+{
+  "sha": "869e5dbfb819024fed8b4f20bba03c66f410b28caa750287e0d62926bd7db660",
+  "gitHead": "fa3d820ae7564c6684d37220269a3d5f7e2dd42d",
+  "capturedAt": "2026-11-07T01:36:33.661Z",
+  "note": "Frozen production sim-core bundle; independent of later working-tree edits. Observer lives in run.mjs."
+}

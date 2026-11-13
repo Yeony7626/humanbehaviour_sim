@@ -1,0 +1,83 @@
+{
+  "code": "return {h1:await page.locator('h1').allTextContents(),search:await page.locator('input').evaluateAll(es=>es.map(e=>({html:e.outerHTML,rect:e.getBoundingClientRect().width}))),last:keyboardLog.slice(-15).map(x=>({tag:x.tag,name:x.name.slice(0,70)})),details:await page.locator('summary').allTextContents()};",
+  "id": 3014,
+  "result": {
+    "h1": [
+      "5 people use this space in this simulated day."
+    ],
+    "search": [],
+    "last": [
+      {
+        "tag": "BUTTON",
+        "name": "1 of 1 in this groupA private-office workerPrivate Office8 trips · 2 m"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstations11 trips · 23 s w"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstations6 trips · 55 s wa"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route r"
+      },
+      {
+        "tag": "SUMMARY",
+        "name": "Search all 5 recorded people"
+      },
+      {
+        "tag": "BODY",
+        "name": ""
+      },
+      {
+        "tag": "A",
+        "name": "Skip to workspace"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "behavior-sim home"
+      },
+      {
+        "tag": "SUMMARY",
+        "name": "More tools"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "01Plan & setupSource, spaces, people & day"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "02ResultsUnderstand what stands out"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "03Maps & replayExplore the recorded day"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "04Try a changePreview, test and compare"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Review sheet & export"
+      },
+      {
+        "tag": "SUMMARY",
+        "name": "Layout not drawn · fit-out results have low confidence"
+      }
+    ],
+    "details": [
+      "",
+      "Programme library 1.0 · 2935d639",
+      "Office (active)",
+      "Residential (active)",
+      "Retail / food (active)",
+      "Shared circulation and common spaces (skeleton)",
+      "Service (skeleton)",
+      "Layout not drawn · fit-out results have low confidence",
+      "Search all 5 recorded people"
+    ]
+  }
+}

@@ -159,3 +159,6 @@ export const PLAN = {
 };
 /** Quiet front door (owner 2026-11-03). */
 export const QUIET = COLOUR_ROLES.quiet;
+
+/** Owner-approved design-study annotations. Data ramps retain their existing quantitative meanings. */
+export const STUDY = { edit: '#b84424', editWash: 'rgba(184,68,36,0.12)', existing: '#52615e' };

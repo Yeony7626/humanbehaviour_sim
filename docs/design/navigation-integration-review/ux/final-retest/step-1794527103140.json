@@ -1,0 +1,37 @@
+{
+  "code": "const checks=[];for(const c of [{name:'desktop-normal',width:1440,height:1000,m:'no-preference'},{name:'mobile-reduced',width:390,height:844,m:'reduce'}]){await page.setViewportSize({width:c.width,height:c.height});await page.emulateMedia({reducedMotion:c.m});const summary=page.getByText('Assumptions & sources',{exact:true});if(await summary.locator('..').getAttribute('open')===null){await summary.focus();await page.keyboard.press('Enter');}checks.push({cell:c,queue:await summary.locator('..').innerText()});await page.screenshot({path:evidenceDir+'/results-'+c.name+'.png'});}await fs.writeFile(evidenceDir+'/results-queue-confirmation.json',JSON.stringify(checks,null,2));const before=await page.evaluate(()=>window.__session.record.run_id);const nav=await page.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('button').allTextContents();await page.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('button',{name:/Plan & setup/}).click();return {checks,before,nav,buttons:(await page.getByRole('button').allTextContents()).filter(x=>/Check plan|detail/i.test(x))};",
+  "id": 1794527103140,
+  "result": {
+    "checks": [
+      {
+        "cell": {
+          "name": "desktop-normal",
+          "width": 1440,
+          "height": 1000,
+          "m": "no-preference"
+        },
+        "queue": "Assumptions & sources\ndoor flow: 2.25 people / m / s for doors without a leaf in the path (every configured profile has mobility-impaired share below 5%); a leaf in the path takes precedence at 2.2 people / m / s; configured ceiling 3.1. These are model rates, not measured doorway capacities — door-flow model: Daamen & Hoogendoorn 2010 (S8); rates and profile threshold from the applied run configuration and model rule\n100 explicitly supplied actor schedules; arrivals 0–9.9 s after the observation starts; 0 supplied planned events; 150 s observation window. Agendas specify destinations and departure rules. The population generator is bypassed: its lunch timing, meeting timetable and hot-desk assignment do not apply. Unspecified agenda dwell can still use programme defaults; physical movement and eligible runtime activity rules still apply — supplied scenario inputs (A), applied run configuration\nconfigured free walking speed 1.34 ± 0 m/s for actors without a supplied speed; 0 of 100 actors have supplied speed overrides — walking-speed model: Weidmann 1993 (S1); applied parameters and supplied actor overrides\nspeed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5)"
+      },
+      {
+        "cell": {
+          "name": "mobile-reduced",
+          "width": 390,
+          "height": 844,
+          "m": "reduce"
+        },
+        "queue": "Assumptions & sources\ndoor flow: 2.25 people / m / s for doors without a leaf in the path (every configured profile has mobility-impaired share below 5%); a leaf in the path takes precedence at 2.2 people / m / s; configured ceiling 3.1. These are model rates, not measured doorway capacities — door-flow model: Daamen & Hoogendoorn 2010 (S8); rates and profile threshold from the applied run configuration and model rule\n100 explicitly supplied actor schedules; arrivals 0–9.9 s after the observation starts; 0 supplied planned events; 150 s observation window. Agendas specify destinations and departure rules. The population generator is bypassed: its lunch timing, meeting timetable and hot-desk assignment do not apply. Unspecified agenda dwell can still use programme defaults; physical movement and eligible runtime activity rules still apply — supplied scenario inputs (A), applied run configuration\nconfigured free walking speed 1.34 ± 0 m/s for actors without a supplied speed; 0 of 100 actors have supplied speed overrides — walking-speed model: Weidmann 1993 (S1); applied parameters and supplied actor overrides\nspeed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5)"
+      }
+    ],
+    "before": "app-pinch-1794542756217",
+    "nav": [
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare"
+    ],
+    "buttons": [
+      "2 Check plan",
+      "Review plan detail: Low / Mid / High"
+    ]
+  }
+}

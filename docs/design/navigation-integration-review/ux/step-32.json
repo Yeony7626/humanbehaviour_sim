@@ -1,0 +1,11 @@
+{
+  "code": "await sourcePage.getByRole('button',{name:'Back',exact:true}).click();const after=await sourcePage.locator('body').innerText();await sourcePage.setViewportSize({width:390,height:844});await sourcePage.screenshot({path:path.join(dir,'08-mobile-entry.png'),fullPage:true});await sourcePage.close();await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(dir,'09-mobile-running.png'),fullPage:true});return {cancel:after,overflow:await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}))};",
+  "id": 32,
+  "result": {
+    "cancel": "behavior-sim\nBack to home\n1 · Source\n2 · Check plan\n3 · People & day\n4 · Run\n\nPLAN & SETUP\n\nStart with your plan.\n\nChoose where your plan comes from. Review its spaces and connections, then choose the day you want to study.\n\nPDF drawing\nReview a page, its scale, rooms and doors.\n↗\nRhino / Revit model\nConnect your model and review its interpretation.\n↗\nPrepared plan JSON\nOpen geometry already prepared for simulation.\nOpen plan…\n\nEvery source goes through plan review before it replaces your current study.\n\nUse the example plan instead\n→",
+    "overflow": {
+      "width": 390,
+      "scroll": 375
+    }
+  }
+}

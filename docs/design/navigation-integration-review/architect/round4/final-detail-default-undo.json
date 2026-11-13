@@ -1,0 +1,3858 @@
+{
+  "stage": "low",
+  "base": {
+    "schema_version": "1.0",
+    "id": "office-floor",
+    "name": "Office — ground + one typical floor",
+    "source": {
+      "kind": "fixture"
+    },
+    "units": "m",
+    "frame": "rhino-world-xy-zup",
+    "epsilon_m": 0.01,
+    "synonyms": {},
+    "levels": [
+      {
+        "id": "L00",
+        "name": "Ground",
+        "elevation_m": 0,
+        "floor_to_floor_m": 4,
+        "kind": "ground"
+      },
+      {
+        "id": "L01",
+        "name": "Level 1",
+        "elevation_m": 4,
+        "floor_to_floor_m": 4,
+        "kind": "typical"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "L00-lobby",
+        "level": "L00",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            0,
+            16
+          ]
+        ],
+        "label": "Lobby",
+        "tag": "lobby",
+        "area_m2": 160,
+        "capacity": 16,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L00-corr",
+        "level": "L00",
+        "polygon": [
+          [
+            10,
+            6
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "label": "Corridor",
+        "tag": "corridor",
+        "area_m2": 80,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L00-cafe",
+        "level": "L00",
+        "polygon": [
+          [
+            10,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            10,
+            6
+          ]
+        ],
+        "label": "Café",
+        "tag": "cafe-kitchen",
+        "area_m2": 60,
+        "capacity": 6,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L00-reception",
+        "level": "L00",
+        "polygon": [
+          [
+            10,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            20,
+            16
+          ],
+          [
+            10,
+            16
+          ]
+        ],
+        "label": "Reception",
+        "tag": "reception",
+        "area_m2": 60,
+        "capacity": 6,
+        "access": "public",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L00-wc",
+        "level": "L00",
+        "polygon": [
+          [
+            20,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            20,
+            6
+          ]
+        ],
+        "label": "WC",
+        "tag": "wc",
+        "area_m2": 60,
+        "capacity": 2,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L00-elev",
+        "level": "L00",
+        "polygon": [
+          [
+            20,
+            10
+          ],
+          [
+            26,
+            10
+          ],
+          [
+            26,
+            16
+          ],
+          [
+            20,
+            16
+          ]
+        ],
+        "label": "Elevator Lobby",
+        "tag": "elevator-lobby",
+        "area_m2": 36,
+        "capacity": 3,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L00-stair",
+        "level": "L00",
+        "polygon": [
+          [
+            26,
+            10
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            30,
+            16
+          ],
+          [
+            26,
+            16
+          ]
+        ],
+        "label": "Stair",
+        "tag": "stair",
+        "area_m2": 24,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L01-work",
+        "level": "L01",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            0,
+            16
+          ]
+        ],
+        "label": "Workstations",
+        "tag": "open-plan",
+        "area_m2": 160,
+        "capacity": 8,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-corr",
+        "level": "L01",
+        "polygon": [
+          [
+            10,
+            6
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "label": "Corridor",
+        "tag": "corridor",
+        "area_m2": 80,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L01-meet",
+        "level": "L01",
+        "polygon": [
+          [
+            10,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            10,
+            6
+          ]
+        ],
+        "label": "Meeting Room 1",
+        "tag": "meeting",
+        "area_m2": 60,
+        "capacity": 12,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": true
+      },
+      {
+        "id": "L01-office",
+        "level": "L01",
+        "polygon": [
+          [
+            10,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            20,
+            16
+          ],
+          [
+            10,
+            16
+          ]
+        ],
+        "label": "Private Office",
+        "tag": "cellular",
+        "area_m2": 60,
+        "capacity": 3,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-print",
+        "level": "L01",
+        "polygon": [
+          [
+            20,
+            0
+          ],
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            6
+          ],
+          [
+            20,
+            6
+          ]
+        ],
+        "label": "Print",
+        "tag": "print-aux",
+        "area_m2": 30,
+        "capacity": 0,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-wc",
+        "level": "L01",
+        "polygon": [
+          [
+            25,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            25,
+            6
+          ]
+        ],
+        "label": "Washroom",
+        "tag": "wc",
+        "area_m2": 30,
+        "capacity": 1,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-elev",
+        "level": "L01",
+        "polygon": [
+          [
+            20,
+            10
+          ],
+          [
+            26,
+            10
+          ],
+          [
+            26,
+            16
+          ],
+          [
+            20,
+            16
+          ]
+        ],
+        "label": "Elevator Lobby",
+        "tag": "elevator-lobby",
+        "area_m2": 36,
+        "capacity": 3,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L01-stair",
+        "level": "L01",
+        "polygon": [
+          [
+            26,
+            10
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            30,
+            16
+          ],
+          [
+            26,
+            16
+          ]
+        ],
+        "label": "Stair",
+        "tag": "stair",
+        "area_m2": 24,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      }
+    ],
+    "zones": [],
+    "targets": [
+      {
+        "id": "L00-counter",
+        "level": "L00",
+        "point": [
+          15,
+          14
+        ],
+        "room": "L00-reception",
+        "type": "counter",
+        "assignment": "shared",
+        "heading_deg": -90
+      },
+      {
+        "id": "L00-cafe-t0",
+        "level": "L00",
+        "point": [
+          10.6,
+          0.6
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 28.610459665965216,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t1",
+        "level": "L00",
+        "point": [
+          13.998088489694245,
+          0.6
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 67.34126268657786,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t2",
+        "level": "L00",
+        "point": [
+          17.39617697938849,
+          0.6
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 134.95432968787813,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t3",
+        "level": "L00",
+        "point": [
+          12.299044244847122,
+          3.542830956382712
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -11.36376713478742,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t4",
+        "level": "L00",
+        "point": [
+          15.697132734541368,
+          3.542830956382712
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -142.09345385420448,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t5",
+        "level": "L00",
+        "point": [
+          19.095221224235612,
+          3.542830956382712
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -172.4493298713723,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t0",
+        "level": "L01",
+        "point": [
+          0.6,
+          0.6
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 59.2645122980799,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t1",
+        "level": "L01",
+        "point": [
+          5.405622828269508,
+          0.6
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 93.13746515921797,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t2",
+        "level": "L01",
+        "point": [
+          3.0028114141347544,
+          4.7617914502878165
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 58.33548909368468,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t3",
+        "level": "L01",
+        "point": [
+          7.808434242404263,
+          4.7617914502878165
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 130.9344525800945,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t4",
+        "level": "L01",
+        "point": [
+          0.6,
+          8.923582900575633
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -11.854577056481565,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t5",
+        "level": "L01",
+        "point": [
+          5.405622828269508,
+          8.923582900575633
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -113.71031245043905,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t6",
+        "level": "L01",
+        "point": [
+          3.0028114141347544,
+          13.08537435086345
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -68.55848181392322,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t7",
+        "level": "L01",
+        "point": [
+          7.808434242404263,
+          13.08537435086345
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -118.90998816427225,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t0",
+        "level": "L01",
+        "point": [
+          10.6,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 28.610459665965216,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t1",
+        "level": "L01",
+        "point": [
+          13.002811414134754,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 50.234062102766785,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t2",
+        "level": "L01",
+        "point": [
+          15.40562282826951,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 99.59287954083827,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t3",
+        "level": "L01",
+        "point": [
+          17.808434242404264,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 139.4838362585989,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t4",
+        "level": "L01",
+        "point": [
+          11.801405707067376,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 5.697199824352962,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t5",
+        "level": "L01",
+        "point": [
+          14.20421712120213,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 21.850496350340393,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t6",
+        "level": "L01",
+        "point": [
+          16.607028535336884,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 168.76898682888984,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t7",
+        "level": "L01",
+        "point": [
+          19.009839949471637,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 175.44997352833727,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t8",
+        "level": "L01",
+        "point": [
+          10.6,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -21.82151687818732,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t9",
+        "level": "L01",
+        "point": [
+          13.002811414134754,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -41.41666805701586,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t10",
+        "level": "L01",
+        "point": [
+          15.40562282826951,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -102.96545223720362,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t11",
+        "level": "L01",
+        "point": [
+          17.808434242404264,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -147.89906345234417,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-office-t0",
+        "level": "L01",
+        "point": [
+          10.6,
+          10.6
+        ],
+        "room": "L01-office",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 28.61045966596522,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-office-t1",
+        "level": "L01",
+        "point": [
+          15.405622828269507,
+          10.6
+        ],
+        "room": "L01-office",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 99.59287954083823,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-office-t2",
+        "level": "L01",
+        "point": [
+          13.002811414134754,
+          14.761791450287816
+        ],
+        "room": "L01-office",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -41.41666805701586,
+        "auto_generated": true
+      }
+    ],
+    "obstacles": [],
+    "doors": [
+      {
+        "id": "L00-d-street",
+        "level": "L00",
+        "segment": [
+          [
+            0,
+            7
+          ],
+          [
+            0,
+            9
+          ]
+        ],
+        "rooms": [
+          "L00-lobby",
+          "outside"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-lobby",
+        "level": "L00",
+        "segment": [
+          [
+            10,
+            7
+          ],
+          [
+            10,
+            9
+          ]
+        ],
+        "rooms": [
+          "L00-lobby",
+          "L00-corr"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-cafe",
+        "level": "L00",
+        "segment": [
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-cafe"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-reception",
+        "level": "L00",
+        "segment": [
+          [
+            14,
+            10
+          ],
+          [
+            15,
+            10
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-reception"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-wc",
+        "level": "L00",
+        "segment": [
+          [
+            24,
+            6
+          ],
+          [
+            25,
+            6
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-wc"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-elev",
+        "level": "L00",
+        "segment": [
+          [
+            22,
+            10
+          ],
+          [
+            24,
+            10
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-elev"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-stair",
+        "level": "L00",
+        "segment": [
+          [
+            27.5,
+            10
+          ],
+          [
+            28.5,
+            10
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-stair"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-work",
+        "level": "L01",
+        "segment": [
+          [
+            10,
+            7
+          ],
+          [
+            10,
+            9
+          ]
+        ],
+        "rooms": [
+          "L01-work",
+          "L01-corr"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-meet",
+        "level": "L01",
+        "segment": [
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-meet"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-office",
+        "level": "L01",
+        "segment": [
+          [
+            14,
+            10
+          ],
+          [
+            15,
+            10
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-office"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-print",
+        "level": "L01",
+        "segment": [
+          [
+            22,
+            6
+          ],
+          [
+            23,
+            6
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-print"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-wc",
+        "level": "L01",
+        "segment": [
+          [
+            27,
+            6
+          ],
+          [
+            28,
+            6
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-wc"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-elev",
+        "level": "L01",
+        "segment": [
+          [
+            22,
+            10
+          ],
+          [
+            24,
+            10
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-elev"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-stair",
+        "level": "L01",
+        "segment": [
+          [
+            27.5,
+            10
+          ],
+          [
+            28.5,
+            10
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-stair"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      }
+    ],
+    "entrances": [
+      {
+        "id": "e-street",
+        "level": "L00",
+        "door": "L00-d-street",
+        "kind": "street",
+        "arrival_share": 1
+      }
+    ],
+    "service_points": [
+      {
+        "id": "sp-reception",
+        "level": "L00",
+        "target": "L00-counter",
+        "servers": 1,
+        "service_time": {
+          "dist": "exp",
+          "mean_s": 45
+        }
+      }
+    ],
+    "vertical_links": [
+      {
+        "id": "el1",
+        "level": "L00",
+        "type": "elevator",
+        "stops": [
+          {
+            "level": "L00",
+            "point": [
+              21.5,
+              14
+            ],
+            "room": "L00-elev"
+          },
+          {
+            "level": "L01",
+            "point": [
+              21.5,
+              14
+            ],
+            "room": "L01-elev"
+          }
+        ],
+        "exit": false,
+        "elevator": {
+          "interval_s": 25,
+          "car_capacity": 13
+        }
+      },
+      {
+        "id": "el2",
+        "level": "L00",
+        "type": "elevator",
+        "stops": [
+          {
+            "level": "L00",
+            "point": [
+              24.5,
+              14
+            ],
+            "room": "L00-elev"
+          },
+          {
+            "level": "L01",
+            "point": [
+              24.5,
+              14
+            ],
+            "room": "L01-elev"
+          }
+        ],
+        "exit": false,
+        "elevator": {
+          "interval_s": 25,
+          "car_capacity": 13
+        }
+      },
+      {
+        "id": "s1",
+        "level": "L00",
+        "type": "stair",
+        "stops": [
+          {
+            "level": "L00",
+            "point": [
+              28,
+              13
+            ],
+            "room": "L00-stair"
+          },
+          {
+            "level": "L01",
+            "point": [
+              28,
+              13
+            ],
+            "room": "L01-stair"
+          }
+        ],
+        "exit": true,
+        "stair": {
+          "rise_m": 4,
+          "length_m": 6.4,
+          "width_m": 1.2
+        }
+      }
+    ],
+    "warnings": []
+  },
+  "shown": {
+    "schema_version": "1.0",
+    "id": "office-floor",
+    "name": "Office — ground + one typical floor",
+    "source": {
+      "kind": "fixture"
+    },
+    "units": "m",
+    "frame": "rhino-world-xy-zup",
+    "epsilon_m": 0.01,
+    "synonyms": {},
+    "levels": [
+      {
+        "id": "L00",
+        "name": "Ground",
+        "elevation_m": 0,
+        "floor_to_floor_m": 4,
+        "kind": "ground"
+      },
+      {
+        "id": "L01",
+        "name": "Level 1",
+        "elevation_m": 4,
+        "floor_to_floor_m": 4,
+        "kind": "typical"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "L00-lobby",
+        "level": "L00",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            0,
+            16
+          ]
+        ],
+        "label": "Lobby",
+        "tag": "lobby",
+        "area_m2": 160,
+        "capacity": 16,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L00-corr",
+        "level": "L00",
+        "polygon": [
+          [
+            10,
+            6
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "label": "Corridor",
+        "tag": "corridor",
+        "area_m2": 80,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L00-cafe",
+        "level": "L00",
+        "polygon": [
+          [
+            10,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            10,
+            6
+          ]
+        ],
+        "label": "Café",
+        "tag": "cafe-kitchen",
+        "area_m2": 60,
+        "capacity": 6,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L00-reception",
+        "level": "L00",
+        "polygon": [
+          [
+            10,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            20,
+            16
+          ],
+          [
+            10,
+            16
+          ]
+        ],
+        "label": "Reception",
+        "tag": "reception",
+        "area_m2": 60,
+        "capacity": 6,
+        "access": "public",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L00-wc",
+        "level": "L00",
+        "polygon": [
+          [
+            20,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            20,
+            6
+          ]
+        ],
+        "label": "WC",
+        "tag": "wc",
+        "area_m2": 60,
+        "capacity": 2,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L00-elev",
+        "level": "L00",
+        "polygon": [
+          [
+            20,
+            10
+          ],
+          [
+            26,
+            10
+          ],
+          [
+            26,
+            16
+          ],
+          [
+            20,
+            16
+          ]
+        ],
+        "label": "Elevator Lobby",
+        "tag": "elevator-lobby",
+        "area_m2": 36,
+        "capacity": 3,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L00-stair",
+        "level": "L00",
+        "polygon": [
+          [
+            26,
+            10
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            30,
+            16
+          ],
+          [
+            26,
+            16
+          ]
+        ],
+        "label": "Stair",
+        "tag": "stair",
+        "area_m2": 24,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L01-work",
+        "level": "L01",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            0,
+            16
+          ]
+        ],
+        "label": "Workstations",
+        "tag": "open-plan",
+        "area_m2": 160,
+        "capacity": 8,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-corr",
+        "level": "L01",
+        "polygon": [
+          [
+            10,
+            6
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "label": "Corridor",
+        "tag": "corridor",
+        "area_m2": 80,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L01-meet",
+        "level": "L01",
+        "polygon": [
+          [
+            10,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            10,
+            6
+          ]
+        ],
+        "label": "Meeting Room 1",
+        "tag": "meeting",
+        "area_m2": 60,
+        "capacity": 12,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": true
+      },
+      {
+        "id": "L01-office",
+        "level": "L01",
+        "polygon": [
+          [
+            10,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            20,
+            16
+          ],
+          [
+            10,
+            16
+          ]
+        ],
+        "label": "Private Office",
+        "tag": "cellular",
+        "area_m2": 60,
+        "capacity": 3,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-print",
+        "level": "L01",
+        "polygon": [
+          [
+            20,
+            0
+          ],
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            6
+          ],
+          [
+            20,
+            6
+          ]
+        ],
+        "label": "Print",
+        "tag": "print-aux",
+        "area_m2": 30,
+        "capacity": 0,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-wc",
+        "level": "L01",
+        "polygon": [
+          [
+            25,
+            0
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            30,
+            6
+          ],
+          [
+            25,
+            6
+          ]
+        ],
+        "label": "Washroom",
+        "tag": "wc",
+        "area_m2": 30,
+        "capacity": 1,
+        "access": "occupant",
+        "is_circulation": false,
+        "bookable": false
+      },
+      {
+        "id": "L01-elev",
+        "level": "L01",
+        "polygon": [
+          [
+            20,
+            10
+          ],
+          [
+            26,
+            10
+          ],
+          [
+            26,
+            16
+          ],
+          [
+            20,
+            16
+          ]
+        ],
+        "label": "Elevator Lobby",
+        "tag": "elevator-lobby",
+        "area_m2": 36,
+        "capacity": 3,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      },
+      {
+        "id": "L01-stair",
+        "level": "L01",
+        "polygon": [
+          [
+            26,
+            10
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            30,
+            16
+          ],
+          [
+            26,
+            16
+          ]
+        ],
+        "label": "Stair",
+        "tag": "stair",
+        "area_m2": 24,
+        "capacity": 0,
+        "access": "public",
+        "is_circulation": true,
+        "bookable": false
+      }
+    ],
+    "zones": [],
+    "targets": [
+      {
+        "id": "L00-counter",
+        "level": "L00",
+        "point": [
+          15,
+          14
+        ],
+        "room": "L00-reception",
+        "type": "counter",
+        "assignment": "shared",
+        "heading_deg": -90
+      },
+      {
+        "id": "L00-cafe-t0",
+        "level": "L00",
+        "point": [
+          10.6,
+          0.6
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 28.610459665965216,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t1",
+        "level": "L00",
+        "point": [
+          13.998088489694245,
+          0.6
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 67.34126268657786,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t2",
+        "level": "L00",
+        "point": [
+          17.39617697938849,
+          0.6
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 134.95432968787813,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t3",
+        "level": "L00",
+        "point": [
+          12.299044244847122,
+          3.542830956382712
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -11.36376713478742,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t4",
+        "level": "L00",
+        "point": [
+          15.697132734541368,
+          3.542830956382712
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -142.09345385420448,
+        "auto_generated": true
+      },
+      {
+        "id": "L00-cafe-t5",
+        "level": "L00",
+        "point": [
+          19.095221224235612,
+          3.542830956382712
+        ],
+        "room": "L00-cafe",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -172.4493298713723,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t0",
+        "level": "L01",
+        "point": [
+          0.6,
+          0.6
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 59.2645122980799,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t1",
+        "level": "L01",
+        "point": [
+          5.405622828269508,
+          0.6
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 93.13746515921797,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t2",
+        "level": "L01",
+        "point": [
+          3.0028114141347544,
+          4.7617914502878165
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 58.33548909368468,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t3",
+        "level": "L01",
+        "point": [
+          7.808434242404263,
+          4.7617914502878165
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 130.9344525800945,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t4",
+        "level": "L01",
+        "point": [
+          0.6,
+          8.923582900575633
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -11.854577056481565,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t5",
+        "level": "L01",
+        "point": [
+          5.405622828269508,
+          8.923582900575633
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -113.71031245043905,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t6",
+        "level": "L01",
+        "point": [
+          3.0028114141347544,
+          13.08537435086345
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -68.55848181392322,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-work-t7",
+        "level": "L01",
+        "point": [
+          7.808434242404263,
+          13.08537435086345
+        ],
+        "room": "L01-work",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -118.90998816427225,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t0",
+        "level": "L01",
+        "point": [
+          10.6,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 28.610459665965216,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t1",
+        "level": "L01",
+        "point": [
+          13.002811414134754,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 50.234062102766785,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t2",
+        "level": "L01",
+        "point": [
+          15.40562282826951,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 99.59287954083827,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t3",
+        "level": "L01",
+        "point": [
+          17.808434242404264,
+          0.6
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 139.4838362585989,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t4",
+        "level": "L01",
+        "point": [
+          11.801405707067376,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 5.697199824352962,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t5",
+        "level": "L01",
+        "point": [
+          14.20421712120213,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 21.850496350340393,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t6",
+        "level": "L01",
+        "point": [
+          16.607028535336884,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 168.76898682888984,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t7",
+        "level": "L01",
+        "point": [
+          19.009839949471637,
+          2.6808957251439085
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": 175.44997352833727,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t8",
+        "level": "L01",
+        "point": [
+          10.6,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -21.82151687818732,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t9",
+        "level": "L01",
+        "point": [
+          13.002811414134754,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -41.41666805701586,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t10",
+        "level": "L01",
+        "point": [
+          15.40562282826951,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -102.96545223720362,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-meet-t11",
+        "level": "L01",
+        "point": [
+          17.808434242404264,
+          4.7617914502878165
+        ],
+        "room": "L01-meet",
+        "type": "seat",
+        "assignment": "shared",
+        "heading_deg": -147.89906345234417,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-office-t0",
+        "level": "L01",
+        "point": [
+          10.6,
+          10.6
+        ],
+        "room": "L01-office",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 28.61045966596522,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-office-t1",
+        "level": "L01",
+        "point": [
+          15.405622828269507,
+          10.6
+        ],
+        "room": "L01-office",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": 99.59287954083823,
+        "auto_generated": true
+      },
+      {
+        "id": "L01-office-t2",
+        "level": "L01",
+        "point": [
+          13.002811414134754,
+          14.761791450287816
+        ],
+        "room": "L01-office",
+        "type": "desk",
+        "assignment": "assigned",
+        "heading_deg": -41.41666805701586,
+        "auto_generated": true
+      }
+    ],
+    "obstacles": [],
+    "doors": [
+      {
+        "id": "L00-d-street",
+        "level": "L00",
+        "segment": [
+          [
+            0,
+            7
+          ],
+          [
+            0,
+            9
+          ]
+        ],
+        "rooms": [
+          "L00-lobby",
+          "outside"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-lobby",
+        "level": "L00",
+        "segment": [
+          [
+            10,
+            7
+          ],
+          [
+            10,
+            9
+          ]
+        ],
+        "rooms": [
+          "L00-lobby",
+          "L00-corr"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-cafe",
+        "level": "L00",
+        "segment": [
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-cafe"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-reception",
+        "level": "L00",
+        "segment": [
+          [
+            14,
+            10
+          ],
+          [
+            15,
+            10
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-reception"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-wc",
+        "level": "L00",
+        "segment": [
+          [
+            24,
+            6
+          ],
+          [
+            25,
+            6
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-wc"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-elev",
+        "level": "L00",
+        "segment": [
+          [
+            22,
+            10
+          ],
+          [
+            24,
+            10
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-elev"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L00-d-stair",
+        "level": "L00",
+        "segment": [
+          [
+            27.5,
+            10
+          ],
+          [
+            28.5,
+            10
+          ]
+        ],
+        "rooms": [
+          "L00-corr",
+          "L00-stair"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-work",
+        "level": "L01",
+        "segment": [
+          [
+            10,
+            7
+          ],
+          [
+            10,
+            9
+          ]
+        ],
+        "rooms": [
+          "L01-work",
+          "L01-corr"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-meet",
+        "level": "L01",
+        "segment": [
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-meet"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-office",
+        "level": "L01",
+        "segment": [
+          [
+            14,
+            10
+          ],
+          [
+            15,
+            10
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-office"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-print",
+        "level": "L01",
+        "segment": [
+          [
+            22,
+            6
+          ],
+          [
+            23,
+            6
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-print"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-wc",
+        "level": "L01",
+        "segment": [
+          [
+            27,
+            6
+          ],
+          [
+            28,
+            6
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-wc"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-elev",
+        "level": "L01",
+        "segment": [
+          [
+            22,
+            10
+          ],
+          [
+            24,
+            10
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-elev"
+        ],
+        "width_m": 2,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      },
+      {
+        "id": "L01-d-stair",
+        "level": "L01",
+        "segment": [
+          [
+            27.5,
+            10
+          ],
+          [
+            28.5,
+            10
+          ]
+        ],
+        "rooms": [
+          "L01-corr",
+          "L01-stair"
+        ],
+        "width_m": 1,
+        "swing": "none",
+        "leaf_into_path": false,
+        "access_controlled": false
+      }
+    ],
+    "entrances": [
+      {
+        "id": "e-street",
+        "level": "L00",
+        "door": "L00-d-street",
+        "kind": "street",
+        "arrival_share": 1
+      }
+    ],
+    "service_points": [
+      {
+        "id": "sp-reception",
+        "level": "L00",
+        "target": "L00-counter",
+        "servers": 1,
+        "service_time": {
+          "dist": "exp",
+          "mean_s": 45
+        }
+      }
+    ],
+    "vertical_links": [
+      {
+        "id": "el1",
+        "level": "L00",
+        "type": "elevator",
+        "stops": [
+          {
+            "level": "L00",
+            "point": [
+              21.5,
+              14
+            ],
+            "room": "L00-elev"
+          },
+          {
+            "level": "L01",
+            "point": [
+              21.5,
+              14
+            ],
+            "room": "L01-elev"
+          }
+        ],
+        "exit": false,
+        "elevator": {
+          "interval_s": 25,
+          "car_capacity": 13
+        }
+      },
+      {
+        "id": "el2",
+        "level": "L00",
+        "type": "elevator",
+        "stops": [
+          {
+            "level": "L00",
+            "point": [
+              24.5,
+              14
+            ],
+            "room": "L00-elev"
+          },
+          {
+            "level": "L01",
+            "point": [
+              24.5,
+              14
+            ],
+            "room": "L01-elev"
+          }
+        ],
+        "exit": false,
+        "elevator": {
+          "interval_s": 25,
+          "car_capacity": 13
+        }
+      },
+      {
+        "id": "s1",
+        "level": "L00",
+        "type": "stair",
+        "stops": [
+          {
+            "level": "L00",
+            "point": [
+              28,
+              13
+            ],
+            "room": "L00-stair"
+          },
+          {
+            "level": "L01",
+            "point": [
+              28,
+              13
+            ],
+            "room": "L01-stair"
+          }
+        ],
+        "exit": true,
+        "stair": {
+          "rise_m": 4,
+          "length_m": 6.4,
+          "width_m": 1.2
+        }
+      }
+    ],
+    "warnings": []
+  },
+  "variant": {
+    "variant_version": "1.0",
+    "id": "variant-1",
+    "name": "Variant 1",
+    "base": {
+      "plan_id": "office-floor",
+      "plan_hash": "1f6af25640f153409e301e37afc3a97fb096c2c74f7e0badef6680e4416334d3"
+    },
+    "edits": []
+  },
+  "ev": {
+    "applied": {
+      "schema_version": "1.0",
+      "id": "office-floor",
+      "name": "Office — ground + one typical floor",
+      "source": {
+        "kind": "fixture"
+      },
+      "units": "m",
+      "frame": "rhino-world-xy-zup",
+      "epsilon_m": 0.01,
+      "synonyms": {},
+      "levels": [
+        {
+          "id": "L00",
+          "name": "Ground",
+          "elevation_m": 0,
+          "floor_to_floor_m": 4,
+          "kind": "ground"
+        },
+        {
+          "id": "L01",
+          "name": "Level 1",
+          "elevation_m": 4,
+          "floor_to_floor_m": 4,
+          "kind": "typical"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "L00-lobby",
+          "level": "L00",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "label": "Lobby",
+          "tag": "lobby",
+          "area_m2": 160,
+          "capacity": 16,
+          "access": "public",
+          "is_circulation": true,
+          "bookable": false
+        },
+        {
+          "id": "L00-corr",
+          "level": "L00",
+          "polygon": [
+            [
+              10,
+              6
+            ],
+            [
+              30,
+              6
+            ],
+            [
+              30,
+              10
+            ],
+            [
+              10,
+              10
+            ]
+          ],
+          "label": "Corridor",
+          "tag": "corridor",
+          "area_m2": 80,
+          "capacity": 0,
+          "access": "public",
+          "is_circulation": true,
+          "bookable": false
+        },
+        {
+          "id": "L00-cafe",
+          "level": "L00",
+          "polygon": [
+            [
+              10,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              6
+            ],
+            [
+              10,
+              6
+            ]
+          ],
+          "label": "Café",
+          "tag": "cafe-kitchen",
+          "area_m2": 60,
+          "capacity": 6,
+          "access": "occupant",
+          "is_circulation": false,
+          "bookable": false
+        },
+        {
+          "id": "L00-reception",
+          "level": "L00",
+          "polygon": [
+            [
+              10,
+              10
+            ],
+            [
+              20,
+              10
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              10,
+              16
+            ]
+          ],
+          "label": "Reception",
+          "tag": "reception",
+          "area_m2": 60,
+          "capacity": 6,
+          "access": "public",
+          "is_circulation": false,
+          "bookable": false
+        },
+        {
+          "id": "L00-wc",
+          "level": "L00",
+          "polygon": [
+            [
+              20,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              6
+            ],
+            [
+              20,
+              6
+            ]
+          ],
+          "label": "WC",
+          "tag": "wc",
+          "area_m2": 60,
+          "capacity": 2,
+          "access": "occupant",
+          "is_circulation": false,
+          "bookable": false
+        },
+        {
+          "id": "L00-elev",
+          "level": "L00",
+          "polygon": [
+            [
+              20,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              26,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "label": "Elevator Lobby",
+          "tag": "elevator-lobby",
+          "area_m2": 36,
+          "capacity": 3,
+          "access": "public",
+          "is_circulation": true,
+          "bookable": false
+        },
+        {
+          "id": "L00-stair",
+          "level": "L00",
+          "polygon": [
+            [
+              26,
+              10
+            ],
+            [
+              30,
+              10
+            ],
+            [
+              30,
+              16
+            ],
+            [
+              26,
+              16
+            ]
+          ],
+          "label": "Stair",
+          "tag": "stair",
+          "area_m2": 24,
+          "capacity": 0,
+          "access": "public",
+          "is_circulation": true,
+          "bookable": false
+        },
+        {
+          "id": "L01-work",
+          "level": "L01",
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "label": "Workstations",
+          "tag": "open-plan",
+          "area_m2": 160,
+          "capacity": 8,
+          "access": "occupant",
+          "is_circulation": false,
+          "bookable": false
+        },
+        {
+          "id": "L01-corr",
+          "level": "L01",
+          "polygon": [
+            [
+              10,
+              6
+            ],
+            [
+              30,
+              6
+            ],
+            [
+              30,
+              10
+            ],
+            [
+              10,
+              10
+            ]
+          ],
+          "label": "Corridor",
+          "tag": "corridor",
+          "area_m2": 80,
+          "capacity": 0,
+          "access": "public",
+          "is_circulation": true,
+          "bookable": false
+        },
+        {
+          "id": "L01-meet",
+          "level": "L01",
+          "polygon": [
+            [
+              10,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              6
+            ],
+            [
+              10,
+              6
+            ]
+          ],
+          "label": "Meeting Room 1",
+          "tag": "meeting",
+          "area_m2": 60,
+          "capacity": 12,
+          "access": "occupant",
+          "is_circulation": false,
+          "bookable": true
+        },
+        {
+          "id": "L01-office",
+          "level": "L01",
+          "polygon": [
+            [
+              10,
+              10
+            ],
+            [
+              20,
+              10
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              10,
+              16
+            ]
+          ],
+          "label": "Private Office",
+          "tag": "cellular",
+          "area_m2": 60,
+          "capacity": 3,
+          "access": "occupant",
+          "is_circulation": false,
+          "bookable": false
+        },
+        {
+          "id": "L01-print",
+          "level": "L01",
+          "polygon": [
+            [
+              20,
+              0
+            ],
+            [
+              25,
+              0
+            ],
+            [
+              25,
+              6
+            ],
+            [
+              20,
+              6
+            ]
+          ],
+          "label": "Print",
+          "tag": "print-aux",
+          "area_m2": 30,
+          "capacity": 0,
+          "access": "occupant",
+          "is_circulation": false,
+          "bookable": false
+        },
+        {
+          "id": "L01-wc",
+          "level": "L01",
+          "polygon": [
+            [
+              25,
+              0
+            ],
+            [
+              30,
+              0
+            ],
+            [
+              30,
+              6
+            ],
+            [
+              25,
+              6
+            ]
+          ],
+          "label": "Washroom",
+          "tag": "wc",
+          "area_m2": 30,
+          "capacity": 1,
+          "access": "occupant",
+          "is_circulation": false,
+          "bookable": false
+        },
+        {
+          "id": "L01-elev",
+          "level": "L01",
+          "polygon": [
+            [
+              20,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              26,
+              16
+            ],
+            [
+              20,
+              16
+            ]
+          ],
+          "label": "Elevator Lobby",
+          "tag": "elevator-lobby",
+          "area_m2": 36,
+          "capacity": 3,
+          "access": "public",
+          "is_circulation": true,
+          "bookable": false
+        },
+        {
+          "id": "L01-stair",
+          "level": "L01",
+          "polygon": [
+            [
+              26,
+              10
+            ],
+            [
+              30,
+              10
+            ],
+            [
+              30,
+              16
+            ],
+            [
+              26,
+              16
+            ]
+          ],
+          "label": "Stair",
+          "tag": "stair",
+          "area_m2": 24,
+          "capacity": 0,
+          "access": "public",
+          "is_circulation": true,
+          "bookable": false
+        }
+      ],
+      "zones": [],
+      "targets": [
+        {
+          "id": "L00-counter",
+          "level": "L00",
+          "point": [
+            15,
+            14
+          ],
+          "room": "L00-reception",
+          "type": "counter",
+          "assignment": "shared",
+          "heading_deg": -90
+        },
+        {
+          "id": "L00-cafe-t0",
+          "level": "L00",
+          "point": [
+            10.6,
+            0.6
+          ],
+          "room": "L00-cafe",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 28.610459665965216,
+          "auto_generated": true
+        },
+        {
+          "id": "L00-cafe-t1",
+          "level": "L00",
+          "point": [
+            13.998088489694245,
+            0.6
+          ],
+          "room": "L00-cafe",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 67.34126268657786,
+          "auto_generated": true
+        },
+        {
+          "id": "L00-cafe-t2",
+          "level": "L00",
+          "point": [
+            17.39617697938849,
+            0.6
+          ],
+          "room": "L00-cafe",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 134.95432968787813,
+          "auto_generated": true
+        },
+        {
+          "id": "L00-cafe-t3",
+          "level": "L00",
+          "point": [
+            12.299044244847122,
+            3.542830956382712
+          ],
+          "room": "L00-cafe",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": -11.36376713478742,
+          "auto_generated": true
+        },
+        {
+          "id": "L00-cafe-t4",
+          "level": "L00",
+          "point": [
+            15.697132734541368,
+            3.542830956382712
+          ],
+          "room": "L00-cafe",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": -142.09345385420448,
+          "auto_generated": true
+        },
+        {
+          "id": "L00-cafe-t5",
+          "level": "L00",
+          "point": [
+            19.095221224235612,
+            3.542830956382712
+          ],
+          "room": "L00-cafe",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": -172.4493298713723,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t0",
+          "level": "L01",
+          "point": [
+            0.6,
+            0.6
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": 59.2645122980799,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t1",
+          "level": "L01",
+          "point": [
+            5.405622828269508,
+            0.6
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": 93.13746515921797,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t2",
+          "level": "L01",
+          "point": [
+            3.0028114141347544,
+            4.7617914502878165
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": 58.33548909368468,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t3",
+          "level": "L01",
+          "point": [
+            7.808434242404263,
+            4.7617914502878165
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": 130.9344525800945,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t4",
+          "level": "L01",
+          "point": [
+            0.6,
+            8.923582900575633
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": -11.854577056481565,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t5",
+          "level": "L01",
+          "point": [
+            5.405622828269508,
+            8.923582900575633
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": -113.71031245043905,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t6",
+          "level": "L01",
+          "point": [
+            3.0028114141347544,
+            13.08537435086345
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": -68.55848181392322,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-work-t7",
+          "level": "L01",
+          "point": [
+            7.808434242404263,
+            13.08537435086345
+          ],
+          "room": "L01-work",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": -118.90998816427225,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t0",
+          "level": "L01",
+          "point": [
+            10.6,
+            0.6
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 28.610459665965216,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t1",
+          "level": "L01",
+          "point": [
+            13.002811414134754,
+            0.6
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 50.234062102766785,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t2",
+          "level": "L01",
+          "point": [
+            15.40562282826951,
+            0.6
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 99.59287954083827,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t3",
+          "level": "L01",
+          "point": [
+            17.808434242404264,
+            0.6
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 139.4838362585989,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t4",
+          "level": "L01",
+          "point": [
+            11.801405707067376,
+            2.6808957251439085
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 5.697199824352962,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t5",
+          "level": "L01",
+          "point": [
+            14.20421712120213,
+            2.6808957251439085
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 21.850496350340393,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t6",
+          "level": "L01",
+          "point": [
+            16.607028535336884,
+            2.6808957251439085
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 168.76898682888984,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t7",
+          "level": "L01",
+          "point": [
+            19.009839949471637,
+            2.6808957251439085
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": 175.44997352833727,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t8",
+          "level": "L01",
+          "point": [
+            10.6,
+            4.7617914502878165
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": -21.82151687818732,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t9",
+          "level": "L01",
+          "point": [
+            13.002811414134754,
+            4.7617914502878165
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": -41.41666805701586,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t10",
+          "level": "L01",
+          "point": [
+            15.40562282826951,
+            4.7617914502878165
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": -102.96545223720362,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-meet-t11",
+          "level": "L01",
+          "point": [
+            17.808434242404264,
+            4.7617914502878165
+          ],
+          "room": "L01-meet",
+          "type": "seat",
+          "assignment": "shared",
+          "heading_deg": -147.89906345234417,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-office-t0",
+          "level": "L01",
+          "point": [
+            10.6,
+            10.6
+          ],
+          "room": "L01-office",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": 28.61045966596522,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-office-t1",
+          "level": "L01",
+          "point": [
+            15.405622828269507,
+            10.6
+          ],
+          "room": "L01-office",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": 99.59287954083823,
+          "auto_generated": true
+        },
+        {
+          "id": "L01-office-t2",
+          "level": "L01",
+          "point": [
+            13.002811414134754,
+            14.761791450287816
+          ],
+          "room": "L01-office",
+          "type": "desk",
+          "assignment": "assigned",
+          "heading_deg": -41.41666805701586,
+          "auto_generated": true
+        }
+      ],
+      "obstacles": [],
+      "doors": [
+        {
+          "id": "L00-d-street",
+          "level": "L00",
+          "segment": [
+            [
+              0,
+              7
+            ],
+            [
+              0,
+              9
+            ]
+          ],
+          "rooms": [
+            "L00-lobby",
+            "outside"
+          ],
+          "width_m": 2,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L00-d-lobby",
+          "level": "L00",
+          "segment": [
+            [
+              10,
+              7
+            ],
+            [
+              10,
+              9
+            ]
+          ],
+          "rooms": [
+            "L00-lobby",
+            "L00-corr"
+          ],
+          "width_m": 2,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L00-d-cafe",
+          "level": "L00",
+          "segment": [
+            [
+              14,
+              6
+            ],
+            [
+              15,
+              6
+            ]
+          ],
+          "rooms": [
+            "L00-corr",
+            "L00-cafe"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L00-d-reception",
+          "level": "L00",
+          "segment": [
+            [
+              14,
+              10
+            ],
+            [
+              15,
+              10
+            ]
+          ],
+          "rooms": [
+            "L00-corr",
+            "L00-reception"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L00-d-wc",
+          "level": "L00",
+          "segment": [
+            [
+              24,
+              6
+            ],
+            [
+              25,
+              6
+            ]
+          ],
+          "rooms": [
+            "L00-corr",
+            "L00-wc"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L00-d-elev",
+          "level": "L00",
+          "segment": [
+            [
+              22,
+              10
+            ],
+            [
+              24,
+              10
+            ]
+          ],
+          "rooms": [
+            "L00-corr",
+            "L00-elev"
+          ],
+          "width_m": 2,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L00-d-stair",
+          "level": "L00",
+          "segment": [
+            [
+              27.5,
+              10
+            ],
+            [
+              28.5,
+              10
+            ]
+          ],
+          "rooms": [
+            "L00-corr",
+            "L00-stair"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L01-d-work",
+          "level": "L01",
+          "segment": [
+            [
+              10,
+              7
+            ],
+            [
+              10,
+              9
+            ]
+          ],
+          "rooms": [
+            "L01-work",
+            "L01-corr"
+          ],
+          "width_m": 2,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L01-d-meet",
+          "level": "L01",
+          "segment": [
+            [
+              14,
+              6
+            ],
+            [
+              15,
+              6
+            ]
+          ],
+          "rooms": [
+            "L01-corr",
+            "L01-meet"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L01-d-office",
+          "level": "L01",
+          "segment": [
+            [
+              14,
+              10
+            ],
+            [
+              15,
+              10
+            ]
+          ],
+          "rooms": [
+            "L01-corr",
+            "L01-office"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L01-d-print",
+          "level": "L01",
+          "segment": [
+            [
+              22,
+              6
+            ],
+            [
+              23,
+              6
+            ]
+          ],
+          "rooms": [
+            "L01-corr",
+            "L01-print"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L01-d-wc",
+          "level": "L01",
+          "segment": [
+            [
+              27,
+              6
+            ],
+            [
+              28,
+              6
+            ]
+          ],
+          "rooms": [
+            "L01-corr",
+            "L01-wc"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L01-d-elev",
+          "level": "L01",
+          "segment": [
+            [
+              22,
+              10
+            ],
+            [
+              24,
+              10
+            ]
+          ],
+          "rooms": [
+            "L01-corr",
+            "L01-elev"
+          ],
+          "width_m": 2,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        },
+        {
+          "id": "L01-d-stair",
+          "level": "L01",
+          "segment": [
+            [
+              27.5,
+              10
+            ],
+            [
+              28.5,
+              10
+            ]
+          ],
+          "rooms": [
+            "L01-corr",
+            "L01-stair"
+          ],
+          "width_m": 1,
+          "swing": "none",
+          "leaf_into_path": false,
+          "access_controlled": false
+        }
+      ],
+      "entrances": [
+        {
+          "id": "e-street",
+          "level": "L00",
+          "door": "L00-d-street",
+          "kind": "street",
+          "arrival_share": 1
+        }
+      ],
+      "service_points": [
+        {
+          "id": "sp-reception",
+          "level": "L00",
+          "target": "L00-counter",
+          "servers": 1,
+          "service_time": {
+            "dist": "exp",
+            "mean_s": 45
+          }
+        }
+      ],
+      "vertical_links": [
+        {
+          "id": "el1",
+          "level": "L00",
+          "type": "elevator",
+          "stops": [
+            {
+              "level": "L00",
+              "point": [
+                21.5,
+                14
+              ],
+              "room": "L00-elev"
+            },
+            {
+              "level": "L01",
+              "point": [
+                21.5,
+                14
+              ],
+              "room": "L01-elev"
+            }
+          ],
+          "exit": false,
+          "elevator": {
+            "interval_s": 25,
+            "car_capacity": 13
+          }
+        },
+        {
+          "id": "el2",
+          "level": "L00",
+          "type": "elevator",
+          "stops": [
+            {
+              "level": "L00",
+              "point": [
+                24.5,
+                14
+              ],
+              "room": "L00-elev"
+            },
+            {
+              "level": "L01",
+              "point": [
+                24.5,
+                14
+              ],
+              "room": "L01-elev"
+            }
+          ],
+          "exit": false,
+          "elevator": {
+            "interval_s": 25,
+            "car_capacity": 13
+          }
+        },
+        {
+          "id": "s1",
+          "level": "L00",
+          "type": "stair",
+          "stops": [
+            {
+              "level": "L00",
+              "point": [
+                28,
+                13
+              ],
+              "room": "L00-stair"
+            },
+            {
+              "level": "L01",
+              "point": [
+                28,
+                13
+              ],
+              "room": "L01-stair"
+            }
+          ],
+          "exit": true,
+          "stair": {
+            "rise_m": 4,
+            "length_m": 6.4,
+            "width_m": 1.2
+          }
+        }
+      ],
+      "warnings": []
+    },
+    "errors": [],
+    "cls": {
+      "tier": 0,
+      "sim_tier": 0,
+      "reasons": []
+    },
+    "hash": "9be12166018e7b3b1419e70d6ba760051e6c20851d88320e866ec00e6d3043b3",
+    "dropped": {
+      "targets": [],
+      "zones": []
+    }
+  },
+  "run": "app-office-morning-1794526500084"
+}

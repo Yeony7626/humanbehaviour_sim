@@ -1,4 +1,6 @@
 import {NativeDiagnostics} from './NativeDiagnostics';
+import { NativeReadingReport } from './NativeReadingReport';
+import { readingDrawList } from './readingReport';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { PROGRAMME_TAGS, TAG_DEFAULTS, pointInPolygon, polygonEdges, polygonArea, type ProgrammeTag, type Pt, type Seg } from '@behavior-sim/sim-core';
 import type { OpenedPlan } from '../OpenPlan';
@@ -34,6 +36,8 @@ function PlanDrawing({ draft, selection, onSelect, mode, onPoint, pending, arriv
   const width = Math.max(1, maxX - minX), height = Math.max(1, maxY - minY), margin = Math.max(width, height) * .06;
   const selectedRoom = selection?.kind === 'room' ? draft.rooms.find(room => room.id === selection.id) : null;
   const selectedDoor = selection?.kind === 'door' ? draft.doors.find(door => door.id === selection.id) : null;
+  const markerLevel = selectedRoom?.level ?? selectedDoor?.level ?? (selection?.kind === 'arrival' ? draft.vertical_links.find(link => link.id === selection.id)?.stops[0].level : undefined) ?? draft.levels[0].id;
+  const dropped = readingDrawList(draft, markerLevel);
   const selectedArrival=selection?.kind==='arrival' ? draft.vertical_links.find(link=>link.id===selection.id)?.stops[0].point : null;
   const lastCenter=useRef<Pt>([(minX+maxX)/2,-(minY+maxY)/2]);
   const selectedCenter: Pt | null = selectedRoom ? interiorLabelPoint(selectedRoom.polygon) ?? [(minX + maxX) / 2, -(minY + maxY) / 2]
@@ -79,7 +83,13 @@ function PlanDrawing({ draft, selection, onSelect, mode, onPoint, pending, arriv
       {draft.vertical_links.flatMap(link => link.stops.map((stop, i) => <g key={`${link.id}-${i}`} onClick={event => choose(event, { kind: 'arrival', id: link.id })}><circle cx={stop.point[0]} cy={-stop.point[1]} r={9 / scale} className="native-arrival-mark"><title>{link.type === 'stair' ? 'Stair arrival' : (link.type as string)==='ramp' ? 'Verified ramp connector' : 'Lift arrival'}</title></circle><text className="native-arrival-letter" x={stop.point[0]} y={-stop.point[1]} fontSize={10 / scale} textAnchor="middle" dominantBaseline="middle">{link.type === 'stair' ? 'S' : (link.type as string)==='ramp' ? 'R' : 'L'}</text></g>))}
       {mode === 'arrival' && <circle cx={arrival.point[0]} cy={-arrival.point[1]} r={8 / scale} className="native-pending-mark" />}
       {pending.map((point, i) => <circle key={i} cx={point[0]} cy={-point[1]} r={5 / scale} className="native-pending-mark" />)}
+      {dropped.filter(item => item.point).map(item => <g key={`dropped-${item.nativeId}`} pointerEvents="none" aria-label={`Dropped: ${item.name}`}>
+        <title>{`${item.name} · Dropped · ${item.reason}`}</title>
+        <circle cx={item.point![0]} cy={-item.point![1]} r={7 / scale} fill="none" stroke={item.style.stroke} strokeWidth={2 / scale} />
+        <text x={item.point![0] + 10 / scale} y={-item.point![1]} fontSize={fontSize} style={{ fill: item.style.color }}>{`Dropped: ${item.name}`}</text>
+      </g>)}
     </svg>
+    {dropped.length > 0 && <p className="native-field-note">Dropped items on {draft.levels.find(level => level.id === markerLevel)?.name ?? markerLevel}: {dropped.filter(item => item.point).length} marked in red. {dropped.filter(item => !item.point).length > 0 && 'Items without a source position are listed under “What was read”.'}</p>}
   </>;
 }
 
@@ -105,7 +115,7 @@ function RoomEditor({ room, onApply, onDirty, application }: { room: NativeRoom;
   </form>;
 }
 
-export function NativeReview({ candidate, busy, onOpen, aiSend }: { candidate: NativeCandidate; busy: boolean; onOpen: (opened: OpenedPlan) => void; aiSend?: (request: AiReadRequest) => Promise<string> }) {
+export function NativeReview({ candidate, busy, onOpen, aiSend, captureVersion }: { candidate: NativeCandidate; busy: boolean; onOpen: (opened: OpenedPlan) => void; aiSend?: (request: AiReadRequest) => Promise<string>; captureVersion?: number }) {
   const application = nativeApplication(candidate.snapshot.protocol);
   const [draft, setDraft] = useState(candidate.draft), [selection, setSelection] = useState<Selection | null>({ kind: 'room', id: candidate.draft.rooms[0].id });
   const publicFloor=(draft.levels[0].kind==='ground'||draft.levels[0].grade)&&draft.rooms.some(isPublicStudyRoom)&&!draft.rooms.some(r=>r.tag==='unit'||r.tag==='open-plan'||r.tag==='cellular');
@@ -202,6 +212,7 @@ export function NativeReview({ candidate, busy, onOpen, aiSend }: { candidate: N
   };
   return <section className="native-review" aria-label="Review synced floor">
     <div className="native-drawing"><div className="native-drawing-heading"><h2>{draft.levels.length>1 ? 'Whole ground floor' : draft.levels[0].name?.split('::').at(-1) || draft.name || candidate.snapshot.document.name}</h2><p>{draft.rooms.length} rooms · {draft.doors.length} openings · {draft.obstacles.length} objects</p></div>
+      <NativeReadingReport draft={candidate.draft} diagnostics={candidate.snapshot.diagnostics} captureVersion={captureVersion} />
       {draft.levels.length>1 && <p className="native-field-note">{draft.levels.map(l=>`${l.name?.replaceAll('::',' · ')||'Ground block'} · ${l.elevation_m.toFixed(3)} m`).join(' / ')} · Shared source coordinates. Missing connections block affected journeys.</p>}
       {detected.length>0 && <p className="native-field-note">{`${detected.length} arrival${detected.length===1?'':'s'} detected from your model. Review the markers in the Arrival tab.`}</p>}
       <PlanDrawing draft={doorProposal?.draft ?? draft} selection={selection} onSelect={select} mode={mode} onPoint={placePoint} pending={pending} arrival={arrival} />

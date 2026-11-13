@@ -1,0 +1,8 @@
+{
+  "code": "return{url:page.url(),fixture:!!fixture3};",
+  "id": 1794527103143,
+  "result": {
+    "url": "about:blank",
+    "fixture": true
+  }
+}

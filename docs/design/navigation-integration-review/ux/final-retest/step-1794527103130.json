@@ -1,0 +1,86 @@
+{
+  "code": "const report=page.getByRole('region',{name:'Capture report',exact:true});await report.locator(':scope > details > summary').focus();await page.keyboard.press('Enter');await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'no-preference'}); await page.screenshot({path:evidenceDir+'/import-v7-desktop.png'});const output={header:await report.innerText(),tabs:await page.getByRole('tab').allTextContents(),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),mockRequests,readingSample:fixture3.meta.draft_3d.native_source.readingReport.rows.slice(-7)};await fs.writeFile(evidenceDir+'/import-v7.json',JSON.stringify(output,null,2));await page.getByRole('button',{name:'Disconnect',exact:true}).click();await page.unroute('http://127.0.0.1:19117/**');return{header:output.header.slice(0,1500),sample:output.readingSample};",
+  "id": 1794527103130,
+  "result": {
+    "header": "Read by levels: capture version 7: no room heights or floors above grade; re-capture with the current add-in\n\nWhat was read\n\nUsed = included in the import. Dropped = omitted; shown in red below.\n\nCounts cover this draft and reported omissions. This capture has no full 3D inventory.\n\n24 rooms: 24 used, 0 dropped\n9 doors: 9 used, 0 dropped\n8 targets: 8 used, 0 dropped\n15 obstacles: 15 used, 0 dropped\n4 entrances: 4 used, 0 dropped",
+    "sample": [
+      {
+        "nativeId": "chair-m4",
+        "kind": "chair",
+        "name": "Chair-Breuer",
+        "level": "lv-m:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "chair-m4"
+        ]
+      },
+      {
+        "nativeId": "counter-1",
+        "kind": "other furniture",
+        "name": "Coffee Counter",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "counter-1"
+        ]
+      },
+      {
+        "nativeId": "counter-2",
+        "kind": "other furniture",
+        "name": "Coffee Counter",
+        "level": "lv-g:ph",
+        "used": "seat or obstacle in its room",
+        "reason": "seat or obstacle in its room",
+        "objectIds": [
+          "counter-2"
+        ]
+      },
+      {
+        "nativeId": "planter-1",
+        "kind": "other furniture",
+        "name": "Planter",
+        "level": "lv-l3:ph",
+        "dropped": "FURNITURE_UNPLACED",
+        "reason": "zM 7.5 m rests on no room floor",
+        "objectIds": [
+          "planter-1"
+        ]
+      },
+      {
+        "nativeId": "fx-sink-201",
+        "kind": "plumbing fixture",
+        "name": "Sink",
+        "level": "lv-l2:ph",
+        "dropped": "FIXTURE_NOT_IMPORTED",
+        "reason": "no fixture mapping in a unit",
+        "objectIds": [
+          "fx-sink-201"
+        ]
+      },
+      {
+        "nativeId": "st-skipped",
+        "kind": "stair",
+        "name": "Lobby Stair Landing Support",
+        "level": null,
+        "dropped": "NOT_CAPTURED",
+        "reason": "not a component stair (Stairs API unavailable)",
+        "objectIds": [
+          "st-skipped"
+        ]
+      },
+      {
+        "nativeId": "floor-skipped",
+        "kind": "floor slab",
+        "name": "Roof - Turf",
+        "level": null,
+        "dropped": "NOT_CAPTURED",
+        "reason": "phase status: not existing or new in any phase",
+        "objectIds": [
+          "floor-skipped"
+        ]
+      }
+    ]
+  }
+}

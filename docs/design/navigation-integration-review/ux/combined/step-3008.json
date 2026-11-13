@@ -1,0 +1,99 @@
+{
+  "code": "globalThis.keyboardLog=[]; globalThis.keyTo=async function(needle,activate=true){for(let i=0;i<180;i++){await page.keyboard.press('Tab'); const a=await page.evaluate(()=>{const e=document.activeElement;return {tag:e.tagName,name:e.getAttribute('aria-label')||Array.from(e.labels||[]).map(l=>l.textContent).join(' ')||e.textContent?.trim()||'',outline:getComputedStyle(e).outline}});keyboardLog.push(a); if(a.name.includes(needle)){if(activate)await page.keyboard.press('Enter');return {tabs:i+1,focus:a};}}throw Error('Keyboard target missing '+needle)}; return {url:page.url(),controls:await page.locator('button,input,select').evaluateAll(es=>es.map(e=>({tag:e.tagName,name:e.getAttribute('aria-label')||e.textContent,value:e.value}))).then(x=>x.slice(-18))};",
+  "id": 3008,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=2&desks=assigned&attendance=0.5&weekday=fri&stepfree=0.5&map=day",
+    "controls": [
+      {
+        "tag": "BUTTON",
+        "name": "Glossary",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "01Plan & setupSource, spaces, people & day",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "02ResultsUnderstand what stands out",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "03Maps & replayExplore the recorded day",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "04Try a changePreview, test and compare",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Review sheet & export",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "← all maps",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 1 in this groupA private-office workerPrivate Office8 trips · 2 min waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstations11 trips · 23 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstations6 trips · 55 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required12 trips · 3 min waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+        "value": ""
+      },
+      {
+        "tag": "INPUT",
+        "name": "Person number or space",
+        "value": ""
+      },
+      {
+        "tag": "SELECT",
+        "name": "Activity group",
+        "value": ""
+      },
+      {
+        "tag": "SELECT",
+        "name": "Route requirement",
+        "value": "step-free"
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Clear filters",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Person 0 · Workstations · 12 tripsStep-free route required",
+        "value": ""
+      },
+      {
+        "tag": "BUTTON",
+        "name": "Person 1 · Workstations · 10 tripsStep-free route required",
+        "value": ""
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "code": "return await page.getByRole('button').evaluateAll(es=>es.filter(e=>e.textContent==='Play').map(e=>e.outerHTML));",
+  "id": 22,
+  "result": [
+    "<button class=\"replay-play\" aria-label=\"play\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 2.5 13 8 4 13.5Z\" fill=\"currentColor\"></path></svg>Play</button>"
+  ]
+}

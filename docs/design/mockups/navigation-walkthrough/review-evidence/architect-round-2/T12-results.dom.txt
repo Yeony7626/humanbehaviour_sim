@@ -1,0 +1,67 @@
+Start with the north work area.
+
+It accounts for 53% of modeled crowd-related stop time across the floor.
+
+Recorded simulation
+Recorded example
+Wednesday · 100% attendance · 07:00–19:00 · 5 matched days
+Independent of the setup draft.
+
+Floors 2–4 typical · L02 · one typical-floor model, not three separately modeled floors.
+
+North work area
+Show whole floor
+0
+5 m
+Actual room and furniture geometry
+Selected area outlined · no heatmap
+Whole-floor locator
+Selected area in rust
+
+Source orientation: +X right, +Y up.
+Geographic north is not established.
+Scale follows source coordinates in metres.
+
+Compare the work areas
+Crowd-related stops
+Passing visits
+
+Combined person-minutes per day · lower means less modeled stop time · four recorded work areas
+
+North work area
+26.0
+West work area · outer
+3.5
+West work area · inner
+0.2
+South work area
+<0.1
+North work area
+
+The first place to investigate a circulation change.
+
+Combined stop time
+26.0
+person-min / day
+Passing visits
+331
+visits / day
+
+Everyone’s crowd-related pauses added together; not one person’s wait.
+
+Daily stop-time totals: 21.5–32.0 over the five runs.
+
+Would clearing the aisle help?
+
+Try removing the aisle tables. Preview the exact change and its seating cost before comparing movement.
+
+Preview a change
+
+Use this to locate a problem, not predict a wait.
+The model repeatedly used its congestion escape rule. Stop-time amounts are sensitive to how the plan is represented.
+
+Evidence coverage: stops, passing visits and table-removal comparisons. Speed, dwell, programme activity and encounters are unavailable.
+
+What these numbers mean
+Recorded source & identifiers
+Which results are available?

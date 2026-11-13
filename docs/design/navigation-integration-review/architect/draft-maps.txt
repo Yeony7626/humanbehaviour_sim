@@ -1,0 +1,260 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+ARCH540 Seagram floors 2–4 / office day
+Settings changed · apply in Plan & setup
+See where movement meets the plan.
+
+Follow a route, locate a stop, then decide what is worth changing.
+
+Floors 2–4 typical
+1 simulated day requested
+
+What do you want to see?
+Where do people move?
+Movement through the day
+Where do they stop?
+Modeled crowd-related stops
+What happens here?
+Replay the recorded day
+Read a room
+
+Select a room here or in the evidence table.
+
+Room
+ST-1 · Stair
+Copy / Pantry
+Elevator Lobby
+Copy / Support
+ST-2 · Stair
+ST-3 · Stair
+ST-4 · Stair
+IDF
+Vestibule (north WC block)
+Copy (north)
+Support (north)
+Women's WC
+Men's WC
+Vestibule (south WC block)
+Copy (south)
+Support (south)
+Corridor (east)
+PO-NE1 · Private office
+PO-NE2 · Private office
+Furniture Storage (north)
+Conference (north)
+Conference (south)
+PO-SE1 · Private office
+PO-SE2 · Private office
+Furniture Storage (south)
+CONF-W-NW · Conference
+CONF-W-SW · Conference
+CONF-W-NE · Conference
+CONF-W-SE · Conference
+PO-W-W1 · Private office
+PO-W-W2 · Private office
+PO-W-W3 · Private office
+PO-W-W4 · Private office
+PO-W-W5 · Private office
+PO-W-W6 · Private office
+PO-W-W7 · Private office
+PO-W-W8 · Private office
+PO-W-W9 · Private office
+PO-W-W10 · Private office
+PO-W-W11 · Private office
+PO-W-N1 · Private office
+PO-W-S1 · Private office
+PO-W-N2 · Private office
+PO-W-S2 · Private office
+PO-W-N3 · Private office
+PO-W-S3 · Private office
+PO-W-N4 · Private office
+PO-W-S4 · Private office
+PO-W-N5 · Private office
+PO-W-S5 · Private office
+MR-W-N1 · Meeting room
+MR-W-N2 · Meeting room
+MR-W-S1 · Meeting room
+MR-W-S2 · Meeting room
+Open Plan (west wing, west half)
+Open Plan (west wing, east half)
+Reception
+Coat / Storage
+Coffee Bar
+Conference (east wing north, west corner)
+PO-EN-W1 · Private office
+PO-EN-W2 · Private office
+Meeting Room (east wing north, west)
+PO-EN-N1 · Private office
+PO-EN-N2 · Private office
+PO-EN-N3 · Private office
+PO-EN-N4 · Private office
+PO-EN-N5 · Private office
+Meeting Room (east wing north, east corner)
+PO-EN-E1 · Private office
+PO-EN-E2 · Private office
+PO-EN-E3 · Private office
+PO-EN-E4 · Private office
+Open Plan (east wing north)
+Conference (east wing south, west corner)
+PO-ES-W1 · Private office
+PO-ES-W2 · Private office
+Meeting Room (east wing south, west)
+PO-ES-N1 · Private office
+PO-ES-N2 · Private office
+PO-ES-N3 · Private office
+PO-ES-N4 · Private office
+PO-ES-N5 · Private office
+Meeting Room (east wing south, east corner)
+PO-ES-E1 · Private office
+PO-ES-E2 · Private office
+PO-ES-E3 · Private office
+PO-ES-E4 · Private office
+Open Plan (east wing south)
+Floor
+Floors 2–4 typical
+Study area
+Whole floor
+Recording the day · 44% · simulating 12:14
+Floors 2–4 typical · whole-floor plan
+Plan geometry
+Run this plan to add recorded movement and replay.
+
+Read as a diagnostic signal. Crowd-related stops are modeled density blocking, not calibrated real-world wait times. Room totals locate the affected room, not the exact blocked aisle. Stationary dwell is a separate measure.
+
+Simulation in progress
+Open Plan (west wing, west half)
+
+Current arrangement · open-plan
+
+Movement through the room
+
+Await recording · completed recording required.
+
+Read stops alongside traffic
+
+Await matching room evidence. Passing traffic alone does not establish a bottleneck.
+
+Keep the design question specific.
+
+A design move needs its own matched comparison before claiming an improvement.
+
+Try a change in this room
+Evidence, definitions & model limits
+Read traffic and stops together.
+
+Pass-through entries: await recording. Crowd-related stops: await matching evidence. Select a room to locate it on the map.
+
+Room	Pass-through entries / recorded day	Crowd-related stops · person-min/day	Design reading
+ST-1 · Stair	Await recording	Await matching evidence	Reserve judgment until recorded
+Copy / Pantry	Await recording	Await matching evidence	Reserve judgment until recorded
+Elevator Lobby	Await recording	Await matching evidence	Reserve judgment until recorded
+Copy / Support	Await recording	Await matching evidence	Reserve judgment until recorded
+ST-2 · Stair	Await recording	Await matching evidence	Reserve judgment until recorded
+ST-3 · Stair	Await recording	Await matching evidence	Reserve judgment until recorded
+ST-4 · Stair	Await recording	Await matching evidence	Reserve judgment until recorded
+IDF	Await recording	Await matching evidence	Reserve judgment until recorded
+Vestibule (north WC block)	Await recording	Await matching evidence	Reserve judgment until recorded
+Copy (north)	Await recording	Await matching evidence	Reserve judgment until recorded
+Support (north)	Await recording	Await matching evidence	Reserve judgment until recorded
+Women's WC	Await recording	Await matching evidence	Reserve judgment until recorded
+Men's WC	Await recording	Await matching evidence	Reserve judgment until recorded
+Vestibule (south WC block)	Await recording	Await matching evidence	Reserve judgment until recorded
+Copy (south)	Await recording	Await matching evidence	Reserve judgment until recorded
+Support (south)	Await recording	Await matching evidence	Reserve judgment until recorded
+Corridor (east)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-NE1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-NE2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Furniture Storage (north)	Await recording	Await matching evidence	Reserve judgment until recorded
+Conference (north)	Await recording	Await matching evidence	Reserve judgment until recorded
+Conference (south)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-SE1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-SE2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Furniture Storage (south)	Await recording	Await matching evidence	Reserve judgment until recorded
+CONF-W-NW · Conference	Await recording	Await matching evidence	Reserve judgment until recorded
+CONF-W-SW · Conference	Await recording	Await matching evidence	Reserve judgment until recorded
+CONF-W-NE · Conference	Await recording	Await matching evidence	Reserve judgment until recorded
+CONF-W-SE · Conference	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W3 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W4 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W5 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W6 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W7 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W8 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W9 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W10 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-W11 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-N1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-S1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-N2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-S2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-N3 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-S3 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-N4 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-S4 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-N5 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-W-S5 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+MR-W-N1 · Meeting room	Await recording	Await matching evidence	Reserve judgment until recorded
+MR-W-N2 · Meeting room	Await recording	Await matching evidence	Reserve judgment until recorded
+MR-W-S1 · Meeting room	Await recording	Await matching evidence	Reserve judgment until recorded
+MR-W-S2 · Meeting room	Await recording	Await matching evidence	Reserve judgment until recorded
+Open Plan (west wing, west half)	Await recording	Await matching evidence	Reserve judgment until recorded
+Open Plan (west wing, east half)	Await recording	Await matching evidence	Reserve judgment until recorded
+Reception	Await recording	Await matching evidence	Reserve judgment until recorded
+Coat / Storage	Await recording	Await matching evidence	Reserve judgment until recorded
+Coffee Bar	Await recording	Await matching evidence	Reserve judgment until recorded
+Conference (east wing north, west corner)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-W1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-W2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Meeting Room (east wing north, west)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-N1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-N2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-N3 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-N4 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-N5 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Meeting Room (east wing north, east corner)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-E1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-E2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-E3 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-EN-E4 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Open Plan (east wing north)	Await recording	Await matching evidence	Reserve judgment until recorded
+Conference (east wing south, west corner)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-W1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-W2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Meeting Room (east wing south, west)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-N1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-N2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-N3 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-N4 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-N5 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Meeting Room (east wing south, east corner)	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-E1 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-E2 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-E3 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+PO-ES-E4 · Private office	Await recording	Await matching evidence	Reserve judgment until recorded
+Open Plan (east wing south)	Await recording	Await matching evidence	Reserve judgment until recorded
+Explore detailed maps
+Movement & routes
+Door crossings
+Dwell & occupancy
+Crowding & queues
+Visibility
+Follow one person's day
+Full replay

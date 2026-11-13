@@ -12,6 +12,7 @@ import type { Confidence } from '../app/design/confidence';
 import { downloadText } from '../export/download';
 import { drawGazeE, drawGazeG } from '../layers/gaze';
 import { drawPlan, drawPlanLabels, drawWalls } from '../layers/plan';
+import { drawStudyChanges, drawStudyPlan } from '../layers/studyPlan';
 import { drawFocusRing, rowLink, usePlanFocus } from '../view/focusStore';
 import { drawScaleBar } from '../layers/design';
 import { drawElements } from '../layers/elements';
@@ -72,7 +73,11 @@ function SideCanvas({ plan, levelIds, ls, map, scale, delta, w, h, ctl, editable
   const levelId = levelIds[0], multi = levelIds.length > 1, idsKey = levelIds.join('|');
   /** Level of the current edit gesture (a split floor: the member under the pointer at its start). */
   const dragLevel = useRef(levelId);
-  const view = useMemo(() => fitView(levelBox(plan, multi ? levelIds : levelId), w, h - 24, 1.5), [plan, idsKey, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Both drawings use the union, so a room extension cannot silently change one side's scale.
+  const view = useMemo(() => {
+    const a = levelBox(ctl.base, multi ? levelIds : levelId), b = levelBox(ctl.shown, multi ? levelIds : levelId);
+    return fitView({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }, w, h - 24, 1.5);
+  }, [plan, ctl.shown, idsKey, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = useMemo(() => (editable ? ctl.changedIds() : new Set<string>()), [ctl, editable, plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const { focus, pulse } = usePlanFocus();
   useLayoutEffect(() => {
@@ -90,8 +95,8 @@ function SideCanvas({ plan, levelIds, ls, map, scale, delta, w, h, ctl, editable
       else if (l && d && delta && map === 'dG') drawDeltaFloor(ctx, view, w, h, plan, l, d, delta.m, multi);
       else {
         if (!multi) { ctx.fillStyle = PLAN.background; ctx.fillRect(0, 0, w, h); }
-        drawPlan(ctx, view, plan, id, { labels: false, targets: true, conventions: true });
-        drawWalls(ctx, view, plan, id, { labels: false, targets: false, conventions: true });
+        drawStudyPlan(ctx, view, plan, id, 'fill');
+        drawStudyPlan(ctx, view, plan, id, 'line');
         if (!multi) drawScaleBar(ctx, view, w, h);
       }
     });
@@ -103,6 +108,7 @@ function SideCanvas({ plan, levelIds, ls, map, scale, delta, w, h, ctl, editable
       shown = { ...plan, obstacles: plan.obstacles.map((o) => (o.id !== drag.id ? o : o.polygon ? { ...o, polygon: o.polygon.map((p) => [p[0] + dx, p[1] + dy] as [number, number]) } : { ...o, segment: [[o.segment![0][0] + dx, o.segment![0][1] + dy], [o.segment![1][0] + dx, o.segment![1][1] + dy]] })) };
     }
     for (const id of levelIds) drawElements(ctx, view, shown, id, { selected: editable ? ctl.selected : null, changed, labels: editable, ghost: drag?.kind === 'segment' && id === dragLevel.current ? { a: drag.a, b: drag.b } : null });
+    if (ctl.variant.edits.length) drawStudyChanges(ctx, view, ctl.base, ctl.shown, levelIds, editable);
     // Plan edits (tier 2): the base's rooms dashed under the edited plan, the selected room / door, the drag, errors.
     if (editable) for (const id of levelIds) drawPlanOverlay(ctx, view, ctl, id, (drag?.kind === 'edge' || drag?.kind === 'split') && id === dragLevel.current ? drag : null, { baseDashed: hasPlanEdits(ctl.variant), errorIds: errorIds(ctl) });
     if (editable && drag?.kind === 'edge') { const t = edgeReadout(ctl, drag); ctx.font = '600 12px system-ui, sans-serif'; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(8, 8, tw + 12, 20); ctx.fillStyle = '#1f3d5c'; ctx.fillText(t, 14, 22); }
@@ -200,7 +206,7 @@ export function WhatIfMain({ ctl, levels, height }: { ctl: WhatIfCtl; levels: nu
   useEffect(() => { if (!picked && delta) setMap('dG'); }, [delta, editsN, picked]);
   const m = map === 'dG' && !delta ? 'G' : map;
   const flat = !!delta && delta.m < 1e-6;
-  const w = Math.max(320, Math.floor((width - 16) / 2)), h = height;
+  const w = Math.max(180, Math.floor(width < 640 ? width - 32 : (width - 64) / 2)), h = height;
   const st = ctl.gazeRun.state, r = ctl.result();
   // Changes of every member, per 100 hours of people on the whole floor (one member: as before).
   const floorPh = sides.reduce((t, s) => t + (s.a ? personHours(s.a.level) : 0), 0);

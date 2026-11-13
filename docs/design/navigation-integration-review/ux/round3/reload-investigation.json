@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&change=move&desks=assigned",
+  "text": "Opening your studio…",
+  "browserErrors": [],
+  "network": [],
+  "state": {}
+}

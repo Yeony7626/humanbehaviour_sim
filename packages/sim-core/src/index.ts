@@ -18,6 +18,8 @@ export { STATE, isTransit, isDwelling, type Actor } from './actor/fsm';
 export { Router, accessRank, type Route, type Leg, type Place, type RouteOpts } from './actor/route';
 // Phase 3: population & events.
 export { generatePopulation, presentAt, VISIT_DWELL_S, type Population } from './population/generator';
+export { officeDaySchedule, isBoundedOfficeEmployee, type OfficeDaySchedule } from './population/officeDay';
+export type { OfficeDayConfig } from './config';
 export { resolveScenario, arrivalShares, clockToSim, hourToSim, type Scenario } from './population/scenario';
 export { anchorPopulation, expectedOccupancy, ceilingCapacity, littleOccupancy, isAnchor, isOfficeAnchor, dayMultiplier, kMeas, CEILING_M2_PER_PERSON } from './population/occupancy';
 export { fraction, NECB, SCHEDULE_OF_TAG, type Schedule, type DayType } from './population/schedules';

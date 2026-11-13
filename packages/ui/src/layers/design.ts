@@ -577,7 +577,7 @@ export const chipWords = (more: number) => `+${more} more pin${more === 1 ? '' :
  * (R3-FIX1c; R5-FIX3: no fan-out on hover, so the chip stays under the cursor; on a question tab the other questions'
  * pins never join a chip). Heads sit PIN_DX / PIN_DY off the marked point with a leader. Returns the hits.
  */
-export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Finding[], level: string, selected: string | null, q: number | null = null, _hover: readonly [number, number] | null = null, expanded: ReadonlySet<string> = new Set()): Hit[] {
+export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Finding[], level: string, selected: string | null, q: number | null = null, _hover: readonly [number, number] | null = null, expanded: ReadonlySet<string> = new Set(), annotation: string = SELECTION): Hit[] {
   drawnClusters.length = 0; pinRects.length = 0;
   const byQ = q !== null;
   const lab = (f: Finding) => f.pinText ?? pinLabel(f, byQ);
@@ -597,7 +597,7 @@ export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Fi
     ctx.beginPath(); ctx.arc(ax, ay, 1.8, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill();
   };
   const one = (x: number, y: number, ax: number, ay: number, pn: (typeof pins)[number], forceActive = false) => {
-    const on = pn.f.id === selected, col = on ? SELECTION : INK.primary, active = pn.active || forceActive;
+    const on = pn.f.id === selected, col = on ? annotation : INK.primary, active = pn.active || forceActive;
     if (active) {
       leader(ax, ay, x, y, 1.5, col);
       const t = lab(pn.f);
@@ -612,7 +612,7 @@ export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Fi
       leader(ax, ay, x, y, 1, grey);
       ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = grey; ctx.stroke();
     }
-    if (on) { ctx.beginPath(); ctx.arc(ax, ay, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = SELECTION; ctx.stroke(); }
+    if (on) { ctx.beginPath(); ctx.arc(ax, ay, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = annotation; ctx.stroke(); }
   };
   for (const c of clusters) {
     const [hx, hy] = pinHead(c.x, c.y);
@@ -634,7 +634,7 @@ export function drawPins(ctx: CanvasRenderingContext2D, v: View, fs: readonly Fi
     if (act.length) { ctx.fillStyle = INK.primary; ctx.fill(); ctx.fillStyle = WHITE; } else { ctx.fillStyle = 'rgba(252,252,251,0.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(137,135,129,0.7)'; ctx.stroke(); ctx.fillStyle = INK.muted; }
     ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + 13); ctx.textAlign = 'left';
     pinRects.push([x - 2, y - 2, x + w + 2, y + 20]);
-    if (c.m.some((pn) => pn.f.id === selected)) { ctx.beginPath(); ctx.arc(c.x, c.y, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = SELECTION; ctx.stroke(); }
+    if (c.m.some((pn) => pn.f.id === selected)) { ctx.beginPath(); ctx.arc(c.x, c.y, 18, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = annotation; ctx.stroke(); }
     // Only a chip with a pin of this question is clickable (R3-FIX2a); its tooltip says what a click does (R5-FIX3).
     if (act.length) hits.push({ x: x + w / 2, y: y + 9, r: Math.max(12, w / 2), box: [x - 2, y - 2, x + w + 2, y + 20], text: `${label}: ${chipWords(more)}\n${c.m.map((pn) => `${lab(pn.f)} · ${pn.f.text}`).join('\n')}`, kind: 'cluster', key, ids: c.m.map((pn) => pn.f.id) });
   }

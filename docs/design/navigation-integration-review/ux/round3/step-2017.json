@@ -1,0 +1,29 @@
+{
+  "code": "globalThis.browserErrors=[];page.on('pageerror',e=>browserErrors.push({type:'error',text:e.message}));page.on('requestfailed',r=>browserErrors.push({type:'request',url:r.url(),error:r.failure()}));return {flow,errors:browserErrors,matrix:matrix.map(({label,focus})=>({label,focus}))};",
+  "id": 2017,
+  "result": {
+    "flow": {
+      "phase": "failed",
+      "error": "page.waitForFunction: Timeout 120000ms exceeded.\n    at globalThis.doMatrix (<anonymous>:1:1257)"
+    },
+    "errors": [],
+    "matrix": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      {
+        "label": "desktop-reduced",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ]
+  }
+}

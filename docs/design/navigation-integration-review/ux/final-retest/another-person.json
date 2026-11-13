@@ -1,0 +1,11 @@
+{
+  "state": {
+    "time": 5581,
+    "phase": "done",
+    "fallback": false,
+    "clock": "08:33",
+    "eyeContextLost": false
+  },
+  "title": "A private-office worker",
+  "text": "07\nBack at the desk.\n10:08\nPrinter at Print, 60 s.\n10:09\nBack at the desk.\n10:47\nPrinter at Print, 60 s.\n10:48\nBack at the desk.\n10:52\nCafé, 3 min, seated.\n10:55\nWaits 14 s for lift.\n10:55\nBack at the desk.\n12:17\nWashroom (Washroom), 3 min.\n12:20\nBack at the desk.\n12:21\nLunch in Café, 31 min recorded.\n12:54\nBack at the desk.\n13:10\nWaits 15 s for lift.\n13:10\nCafé, 3 min, seated.\n13:14\nWaits 14 s for lift.\n13:14\nBack at the desk.\n14:25\nWaits 6 s for lift.\n14:26\nCafé, 3 min, seated.\n14:29\nBack at the desk.\n16:03\nWashroom (Washroom), 3 min.\n16:06\nBack at the desk.\n16:40\nWaits 27 s for lift.\n16:41\nLeaves through the recorded exit.\n← Previous moment\nPlay their day\nNext moment →\nSpeed \n1×\n10×\n60×\n300×\nRestart\n08:33\n16:41\n\nThe planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed."
+}

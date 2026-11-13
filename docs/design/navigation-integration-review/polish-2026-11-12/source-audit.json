@@ -1,0 +1,32 @@
+{
+  "changedSincePrePolish": [
+    "packages/ui/src/app/diagnosis/DiagnosisPage.tsx",
+    "packages/ui/src/app/diagnosis/results-study.css",
+    "packages/ui/src/app/persona/persona.css",
+    "packages/ui/src/app/persona/PersonaDay.tsx",
+    "packages/ui/src/app/workspace/SetupWorkspace.tsx"
+  ],
+  "driftDuringReview": [],
+  "gateAudit": [
+    {
+      "file": "packages/ui/test/p6-reading-report.test.ts",
+      "hash": "4861908e2ea170eb75ab9af49f576a6bc4d9b893af14481a667e9e2549d77adc",
+      "sameAsPrePolish": null
+    },
+    {
+      "file": "packages/ui/src/import/native/review.ts",
+      "hash": "975f88ef64a0f3fb090fc97b9809e8033168d220c4ef27fd9464045d45c68793",
+      "sameAsPrePolish": true
+    },
+    {
+      "file": "packages/ui/src/view/residentialContext.ts",
+      "hash": "35e33d27a65e31e55cfe8cdae3c634f72bfd5344ef0a38b44e7d5e2443cb57b4",
+      "sameAsPrePolish": true
+    },
+    {
+      "file": "packages/ui/src/view/contextRegistry.ts",
+      "hash": "cf9ddb21ae988542f06e876ad52e9747567c1f190125ed57f36ebac948d8a426",
+      "sameAsPrePolish": true
+    }
+  ]
+}

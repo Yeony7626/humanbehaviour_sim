@@ -1,0 +1,92 @@
+- generic [ref=e93]:
+  - link "Skip to workspace" [ref=e94] [cursor=pointer]:
+    - /url: "#workspace-content"
+  - banner [ref=e95]:
+    - button "behavior-sim home" [ref=e96] [cursor=pointer]:
+      - text: behavior-sim
+      - generic [ref=e97]: .
+    - generic [ref=e98]:
+      - strong [ref=e99]: ARCH540 Seagram floors 2–4
+      - generic [ref=e100]: Simulating your plan…
+    - group [ref=e102]:
+      - generic "More tools" [ref=e103] [cursor=pointer]
+  - generic [ref=e106]:
+    - complementary [ref=e107]:
+      - navigation "Workspace" [ref=e108]:
+        - button "01 Plan & setup Source, spaces, people & day" [ref=e109] [cursor=pointer]:
+          - generic [ref=e110]: "01"
+          - generic [ref=e111]:
+            - text: Plan & setup
+            - generic [ref=e112]: Source, spaces, people & day
+        - button "02 Results Understand what stands out" [ref=e113] [cursor=pointer]:
+          - generic [ref=e114]: "02"
+          - generic [ref=e115]:
+            - text: Results
+            - generic [ref=e116]: Understand what stands out
+        - button "03 Maps & replay Explore the recorded day" [ref=e117] [cursor=pointer]:
+          - generic [ref=e118]: "03"
+          - generic [ref=e119]:
+            - text: Maps & replay
+            - generic [ref=e120]: Explore the recorded day
+        - button "04 Try a change Preview, test and compare" [ref=e121] [cursor=pointer]:
+          - generic [ref=e122]: "04"
+          - generic [ref=e123]:
+            - text: Try a change
+            - generic [ref=e124]: Preview, test and compare
+      - button "Review sheet & export" [ref=e126] [cursor=pointer]
+    - main [ref=e620]:
+      - generic [ref=e621]:
+        - status [ref=e622]:
+          - generic [ref=e623]: Plan geometry · from the plan geometry (no simulation needed)
+          - generic [ref=e624]: "simulating the quick look (1 day): 25 % · about 6 min left · then 4 more days"
+          - progressbar "progress of the next tier" [ref=e625]
+        - generic [ref=e626]:
+          - generic [ref=e628]:
+            - paragraph [ref=e629]: Results · A · private offices
+            - heading "Start with the plan geometry" [level=2] [ref=e630]
+            - paragraph [ref=e631]: ARCH540 Seagram floors 2–4 · 2,734 m² net · office day 07:00–19:00
+          - status [ref=e632]: Geometry only so far. Movement findings appear as simulated days finish.
+          - generic [ref=e633]:
+            - region "Plan and findings" [ref=e634]:
+              - region "Drawing and simulation evidence" [ref=e636]:
+                - generic [ref=e637]:
+                  - generic [ref=e638]:
+                    - generic [ref=e639]:
+                      - checkbox "Design move" [checked] [ref=e640]
+                      - text: Design move
+                    - generic [ref=e641]:
+                      - checkbox "Heatmap" [checked] [disabled] [ref=e642]
+                      - text: Heatmap
+                    - combobox "Heatmap quantity" [disabled] [ref=e643]:
+                      - option "Movement" [selected]
+                      - option "Average crowding"
+                      - option "Time spent"
+                    - generic [ref=e644]:
+                      - checkbox "Replay people" [disabled] [ref=e645]
+                      - text: Replay people
+                  - group "Drawing extent" [ref=e646]:
+                    - button "Study area" [disabled] [pressed] [ref=e647]
+                    - button "Whole floor" [ref=e648] [cursor=pointer]
+                - paragraph [ref=e649]: "Findings: plan geometry · Preparing the recorded day: 27%. Heatmaps and replay become available when it finishes."
+                - figure "A Existing arrangement A · private offices · Floors 2–4 typical" [ref=e651]:
+                  - generic [ref=e652]:
+                    - generic [ref=e653]: A
+                    - generic [ref=e654]:
+                      - strong [ref=e655]: Existing arrangement
+                      - generic [ref=e656]: A · private offices · Floors 2–4 typical
+                  - img "Existing arrangement with recorded simulation evidence" [ref=e657]
+                  - paragraph [ref=e658]: Existing geometry · simulation evidence preparing
+                - generic [ref=e660]:
+                  - button "Play recorded day" [disabled] [ref=e661]
+                  - generic [ref=e664]: Available when the recorded simulation finishes.
+            - complementary "Suggested design move" [ref=e665]:
+              - heading "What the runs tell us" [level=2] [ref=e666]
+              - generic [ref=e667]:
+                - heading "The simulation is adding evidence." [level=3] [ref=e668]
+                - paragraph [ref=e669]: Walk distances and exits are available first. Queues, crowding and interactions follow.
+                - button "Explore a change" [ref=e670] [cursor=pointer]
+          - group [ref=e673]:
+            - 'generic "Plan overview A · private offices: 91 desks · 30.0 m² per desk · 2,734 m² net." [ref=e674] [cursor=pointer]'
+          - generic [ref=e675]:
+            - button "All metric tables" [ref=e676] [cursor=pointer]
+            - button "Explore a change" [ref=e679] [cursor=pointer]

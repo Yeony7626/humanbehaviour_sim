@@ -1,0 +1,5 @@
+{
+  "decision": "Decision: keep original. Area: Open Plan (east wing north). The tested alternative is preserved as evidence, not the chosen design.",
+  "note": "Architect round2: verify workstation provision against removed furniture before proceeding.",
+  "scenario": "Applied scenario and observation window\n\nApplied scenario: Wednesday · 100% attendance · office preset · assigned desks.\n\nObservation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.\n\nCoverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.\n\nThe observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday."
+}

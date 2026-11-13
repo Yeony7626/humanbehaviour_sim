@@ -1,0 +1,8 @@
+{
+  "code": "return {errors:glErrors,caption:(await glPage.locator('body').innerText()).slice(0,1300)};",
+  "id": 3062,
+  "result": {
+    "errors": [],
+    "caption": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\n1 simulated day requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Friday · 50% attendance · office preset · assigned desks · step-free shares occupant 50%, visitor 50%, staff 50%.\n1 simulated day\nLayout not drawn · fit-out results have low confidence\n← all maps\nFollow one person's day\n← Choose another person\nAn open-office worker\n\nPerson 1 · Workstations · Friday\n\nStep-free route required · a configured route rule, not a disability identity.\n\nPlanned office day: arrive 09:18 · 7 h 41 min work · 51 min lunch · begin leaving 17:50. The moments below are recorded outcomes.\n\nGround · recorded route up to this moment\nThrough their eyes · recorded heading · illustrative pixel characters\n09:18 · Now\nWalking in Lobby\n\nLatest recorded moment: Arrives on the floor through the Lobby door.\n\nTheir day\n796 m\nwalked\n10\ntrips\n4 min\nwaiting\n0\nchance encounters\n\n4 min of waiting in all.\n\n09:18\nArrives on the floor through the Lobby door.\n09:20\nSits down at the desk in Workstations.\n10:01\nWaits 12 s for lift.\n10:02\nCafé, 3 min, seated.\n10:06\nWaits 15 s fo"
+  }
+}

@@ -1,0 +1,264 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+ARCH540 Seagram floors 2–4 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks.
+Settings changed · apply in Plan & setup
+See where movement meets the plan.
+
+Follow a route, locate a stop, then decide what is worth changing.
+
+Floors 2–4 typical
+1 recorded day in room readings
+
+What do you want to see?
+Where do people move?
+Movement through the day
+Where do they stop?
+Modeled crowd-related stops
+What happens here?
+Replay the recorded day
+Read a room
+
+Select a room here or in the evidence table.
+
+Room
+ST-1 · Stair
+Copy / Pantry
+Elevator Lobby
+Copy / Support
+ST-2 · Stair
+ST-3 · Stair
+ST-4 · Stair
+IDF
+Vestibule (north WC block)
+Copy (north)
+Support (north)
+Women's WC
+Men's WC
+Vestibule (south WC block)
+Copy (south)
+Support (south)
+Corridor (east)
+PO-NE1 · Private office
+PO-NE2 · Private office
+Furniture Storage (north)
+Conference (north)
+Conference (south)
+PO-SE1 · Private office
+PO-SE2 · Private office
+Furniture Storage (south)
+CONF-W-NW · Conference
+CONF-W-SW · Conference
+CONF-W-NE · Conference
+CONF-W-SE · Conference
+PO-W-W1 · Private office
+PO-W-W2 · Private office
+PO-W-W3 · Private office
+PO-W-W4 · Private office
+PO-W-W5 · Private office
+PO-W-W6 · Private office
+PO-W-W7 · Private office
+PO-W-W8 · Private office
+PO-W-W9 · Private office
+PO-W-W10 · Private office
+PO-W-W11 · Private office
+PO-W-N1 · Private office
+PO-W-S1 · Private office
+PO-W-N2 · Private office
+PO-W-S2 · Private office
+PO-W-N3 · Private office
+PO-W-S3 · Private office
+PO-W-N4 · Private office
+PO-W-S4 · Private office
+PO-W-N5 · Private office
+PO-W-S5 · Private office
+MR-W-N1 · Meeting room
+MR-W-N2 · Meeting room
+MR-W-S1 · Meeting room
+MR-W-S2 · Meeting room
+Open Plan (west wing, west half)
+Open Plan (west wing, east half)
+Reception
+Coat / Storage
+Coffee Bar
+Conference (east wing north, west corner)
+PO-EN-W1 · Private office
+PO-EN-W2 · Private office
+Meeting Room (east wing north, west)
+PO-EN-N1 · Private office
+PO-EN-N2 · Private office
+PO-EN-N3 · Private office
+PO-EN-N4 · Private office
+PO-EN-N5 · Private office
+Meeting Room (east wing north, east corner)
+PO-EN-E1 · Private office
+PO-EN-E2 · Private office
+PO-EN-E3 · Private office
+PO-EN-E4 · Private office
+Open Plan (east wing north)
+Conference (east wing south, west corner)
+PO-ES-W1 · Private office
+PO-ES-W2 · Private office
+Meeting Room (east wing south, west)
+PO-ES-N1 · Private office
+PO-ES-N2 · Private office
+PO-ES-N3 · Private office
+PO-ES-N4 · Private office
+PO-ES-N5 · Private office
+Meeting Room (east wing south, east corner)
+PO-ES-E1 · Private office
+PO-ES-E2 · Private office
+PO-ES-E3 · Private office
+PO-ES-E4 · Private office
+Open Plan (east wing south)
+Floor
+Floors 2–4 typical
+Study area
+Whole floor
+Recorded simulation · seed 1 · whole-day map
+Floors 2–4 typical · whole-floor plan
+Measured cell entries
+Movement
+0
+≥ 121
+passes per 0.25 m cell · one recorded day
+Map definition
+
+Read as a diagnostic signal. Crowd-related stops are modeled density blocking, not calibrated real-world wait times. Room totals locate the affected room, not the exact blocked aisle. Stationary dwell is a separate measure.
+
+Open Plan (west wing, west half)
+
+Current arrangement · open-plan
+
+Movement through the room
+
+408 pass-through entries on recorded seed 1.
+
+Read stops alongside traffic
+
+5.63 person-min/day (1 day) held by modeled crowding across 1 day. Passing traffic alone does not establish a bottleneck.
+
+Keep the design question specific.
+
+2,574.1 person-minutes of stationary stays in the recorded day. A design move needs its own matched comparison before claiming an improvement.
+
+Try a change in this room
+Evidence, definitions & model limits
+113 recorded model warnings
+Read traffic and stops together.
+
+Pass-through entries: recorded seed 1. Crowd-related stops: 1 matching day. Select a room to locate it on the map.
+
+Room	Pass-through entries / recorded day	Crowd-related stops · person-min/day	Design reading
+ST-1 · Stair	0	0 (1 day)	No modeled crowd stops recorded
+Copy / Pantry	197	0 (1 day)	No modeled crowd stops recorded
+Elevator Lobby	274	0 (1 day)	No modeled crowd stops recorded
+Copy / Support	230	2.93 (1 day)	Compare stops with movement
+ST-2 · Stair	78	0 (1 day)	No modeled crowd stops recorded
+ST-3 · Stair	0	0 (1 day)	No modeled crowd stops recorded
+ST-4 · Stair	121	0 (1 day)	No modeled crowd stops recorded
+IDF	0	0 (1 day)	No modeled crowd stops recorded
+Vestibule (north WC block)	502	0 (1 day)	No modeled crowd stops recorded
+Copy (north)	0	0 (1 day)	No modeled crowd stops recorded
+Support (north)	0	0 (1 day)	No modeled crowd stops recorded
+Women's WC	348	0 (1 day)	No modeled crowd stops recorded
+Men's WC	241	0 (1 day)	No modeled crowd stops recorded
+Vestibule (south WC block)	530	0 (1 day)	No modeled crowd stops recorded
+Copy (south)	0	0 (1 day)	No modeled crowd stops recorded
+Support (south)	0	0 (1 day)	No modeled crowd stops recorded
+Corridor (east)	277	0 (1 day)	No modeled crowd stops recorded
+PO-NE1 · Private office	1	0 (1 day)	No modeled crowd stops recorded
+PO-NE2 · Private office	1	0 (1 day)	No modeled crowd stops recorded
+Furniture Storage (north)	0	0 (1 day)	No modeled crowd stops recorded
+Conference (north)	0	0 (1 day)	No modeled crowd stops recorded
+Conference (south)	0	0 (1 day)	No modeled crowd stops recorded
+PO-SE1 · Private office	1	0 (1 day)	No modeled crowd stops recorded
+PO-SE2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+Furniture Storage (south)	0	0 (1 day)	No modeled crowd stops recorded
+CONF-W-NW · Conference	1	0 (1 day)	No modeled crowd stops recorded
+CONF-W-SW · Conference	0	0 (1 day)	No modeled crowd stops recorded
+CONF-W-NE · Conference	0	0 (1 day)	No modeled crowd stops recorded
+CONF-W-SE · Conference	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W3 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W4 · Private office	1	0 (1 day)	No modeled crowd stops recorded
+PO-W-W5 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W6 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W7 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W8 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W9 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-W10 · Private office	6	0 (1 day)	No modeled crowd stops recorded
+PO-W-W11 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-N1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-S1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-N2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-S2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-N3 · Private office	8	0 (1 day)	No modeled crowd stops recorded
+PO-W-S3 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-N4 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-S4 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-N5 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-W-S5 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+MR-W-N1 · Meeting room	0	0 (1 day)	No modeled crowd stops recorded
+MR-W-N2 · Meeting room	0	0.5 (1 day)	Compare stops with movement
+MR-W-S1 · Meeting room	0	0 (1 day)	No modeled crowd stops recorded
+MR-W-S2 · Meeting room	0	0 (1 day)	No modeled crowd stops recorded
+Open Plan (west wing, west half)	408	5.63 (1 day)	Compare stops with movement
+Open Plan (west wing, east half)	663	0 (1 day)	No modeled crowd stops recorded
+Reception	616	0 (1 day)	No modeled crowd stops recorded
+Coat / Storage	0	0 (1 day)	No modeled crowd stops recorded
+Coffee Bar	497	20.1 (1 day)	Compare stops with movement
+Conference (east wing north, west corner)	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-W1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-W2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+Meeting Room (east wing north, west)	11	0 (1 day)	No modeled crowd stops recorded
+PO-EN-N1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-N2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-N3 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-N4 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-N5 · Private office	1	0 (1 day)	No modeled crowd stops recorded
+Meeting Room (east wing north, east corner)	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-E1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-E2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-E3 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-EN-E4 · Private office	10	0 (1 day)	No modeled crowd stops recorded
+Open Plan (east wing north)	337	23 (1 day)	Compare stops with movement
+Conference (east wing south, west corner)	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-W1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-W2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+Meeting Room (east wing south, west)	0	0.00833 (1 day)	Compare stops with movement
+PO-ES-N1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-N2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-N3 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-N4 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-N5 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+Meeting Room (east wing south, east corner)	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-E1 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-E2 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-E3 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+PO-ES-E4 · Private office	0	0 (1 day)	No modeled crowd stops recorded
+Open Plan (east wing south)	213	0 (1 day)	No modeled crowd stops recorded
+Explore detailed maps
+Movement & routes
+Door crossings
+Dwell & occupancy
+Crowding & queues
+Visibility
+Follow one person's day
+Full replay

@@ -1,0 +1,41 @@
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+
+Decision: keep Screen the seated people from the walkway with 1.5 m screens. Area: Open Plan (east wing north).
+
+Existing arrangement / Screen the seated people from the walkway with 1.5 m screens
+
+Drawing scope: Floors 2–4 typical · L02. Facts and diagnosis cover all modelled floors.
+
+Geometry only; no movement heatmap or replay is included.
+
+1 simulated day · same people
+
+Drawing facts: 91 desk targets, 218 seat targets, 89 rooms, 284 summed room capacity (not building headcount).
+
+Option: 91 desk targets, 218 seat targets, 89 rooms, 284 summed room capacity.
+
+The Open Plan (east wing north) works as a through-route, and people get held up in it: 13.0 person-min/day → 14.0 person-min/day; +1.0 person-min/day · one day, direction only; 1 seed — direction only
+
+The Coffee Bar has seats to spare, yet people still stop in it: 3.5 person-min/day → 3.5 person-min/day; +0.0 person-min/day · one day, direction only; 1 seed — direction only
+
+People get held up in the Meeting Room (east wing south, west): 1.0 person-min/day → 1.0 person-min/day; +0.0 person-min/day · one day, direction only; 1 seed — direction only
+
+The Open Plan (west wing, west half) holds more people than places at peak: Not quantified → Not quantified; No paired estimate; Not quantified
+
+Design review note
+
+UX review: verify Friday half-attendance before design meeting.
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+W_GRIDLOCK: 76 occurrences. Example: W_GRIDLOCK actor 19 at t=6067.900000000001: entered a full cell after 30 s
+
+W_EVENT_DROPPED: 2 occurrences. Example: W_EVENT_DROPPED event 250 (cafe-kitchen) at t=25200: pre-empted by event 6 (meeting) before it started
+
+Evidence
+
+C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config e03017fe2fd0f68daa05c34fdcdc43c26676309e707086afcd511a0256623bef
+
+Seed 1 · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 271e5be1c5ca1384ee06b15609a63268fe3b673cbfdb3ab6b79d33aabeee804d · build 9e70ce2+dirty-cd5c77acd8f1 · run set-arch540-a-1-1794440368397
+
+Seed 1 · plan a9ea577b0d486c478f662c73d44614bf83cbe965707bed534840d3cdfbaa30b6 · config 271e5be1c5ca1384ee06b15609a63268fe3b673cbfdb3ab6b79d33aabeee804d · build 9e70ce2+dirty-cd5c77acd8f1 · run study-1-1794440459209

@@ -1,0 +1,31 @@
+{
+  "code": "let chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Open plan…',exact:true}).last().click();await(await chooser).setFiles(path.resolve('fixtures/whatif/office-floor-furnished.json'));await page.waitForTimeout(300);await page.screenshot({path:path.join(evidenceDir,'import-review.png'),fullPage:true});return {body:(await page.locator('body').innerText()).slice(-4800),buttons:await page.locator('button').allTextContents()};",
+  "id": 3054,
+  "result": {
+    "body": "Reviewing plan detail…",
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "View results",
+      "1 Source",
+      "2 Check plan",
+      "3 People & day",
+      "4 Run",
+      "Open plan…",
+      "Export plan.json",
+      "Re-run",
+      "Next: review and run",
+      "Return to your study",
+      "PDF drawingReview a page, its scale, rooms and doors.↗",
+      "Rhino / Revit modelConnect your model and review its interpretation.↗",
+      "Open plan…",
+      "Use the example plan instead →"
+    ]
+  }
+}

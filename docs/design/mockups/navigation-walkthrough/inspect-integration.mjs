@@ -1,0 +1,14 @@
+import { chromium } from '../../../../node_modules/@playwright/test/index.mjs';
+import fs from 'node:fs/promises';
+const output = new URL('../../../../output/navigation-integration/', import.meta.url);
+await fs.mkdir(output, {recursive:true});
+const browser = await chromium.launch({channel:'chrome',headless:true});
+const page = await browser.newPage({viewport:{width:1440,height:1000}});
+const errors=[];
+page.on('pageerror', e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:5175/?scene=arch540-a&seeds=1&panel=read');
+await page.getByRole('navigation',{name:'Workspace',exact:true}).waitFor();
+await page.locator('.study-page-header, .study-header, .results-study h1').first().waitFor({timeout:45000}).catch(()=>{});
+await page.screenshot({path:new URL('results-desktop.png',output).pathname.slice(1),fullPage:true});
+console.log(JSON.stringify({errors,text:(await page.locator('body').innerText()).slice(0,6500)}));
+await browser.close();

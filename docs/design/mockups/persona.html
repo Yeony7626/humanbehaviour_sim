@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow One Person</title>
+<style>
+  :root { --ink:#2b2f2a; --ink2:#7a7f74; --paper:#fbfaf7; --line:#e4e2db; --ochre:#c28a3a; --pencil:#5d6470; --soft:#f3f1ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  .frame { width:1440px; height:900px; position:relative; overflow:hidden; }
+  header { height:56px; display:flex; align-items:center; gap:16px; padding:0 24px; border-bottom:1px solid var(--line); background:#fff; font-size:13px; color:var(--ink2); }
+  header .logo { font-weight:600; color:var(--ink); font-size:16px; }
+  header nav { display:flex; gap:4px; margin-left:18px; }
+  header nav span { padding:16px 14px; font-size:14px; }
+  header nav span.on { color:var(--ink); font-weight:600; border-bottom:2px solid var(--ink); }
+  header .sp { flex:1; }
+  .crumb { padding:10px 24px 0; display:flex; gap:14px; align-items:center; font-size:13px; color:var(--ink2); }
+  .crumb b { color:var(--ink); font-size:17px; }
+  .tag { position:absolute; right:14px; bottom:10px; font-size:11px; color:var(--ink2); background:#fff; border:1px solid var(--line); border-radius:4px; padding:2px 8px; }
+  /* screen 1 */
+  .brief { padding:18px 24px 0; }
+  .brief h1 { font-size:30px; margin:0; font-weight:600; letter-spacing:-.01em; }
+  .brief .sub { color:var(--ink2); margin:2px 0 18px; }
+  .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:24px; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .stat b { font-size:26px; font-weight:600; display:block; line-height:1.2; }
+  .stat span { font-size:13px; color:var(--ink2); }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink2); margin:0 0 10px; font-weight:600; }
+  .people { display:grid; grid-template-columns:repeat(5, 1fr); gap:14px; }
+  .p { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; min-height:250px; }
+  .p.on { border:2px solid var(--ink); padding:13px 15px; }
+  .p .fig { height:58px; display:flex; align-items:flex-end; gap:8px; }
+  .p .fig canvas { width:72px; height:64px; image-rendering:pixelated; }
+  .p h3 { margin:0; font-size:16px; }
+  .p .who { font-size:12px; color:var(--ink2); }
+  .p ul { margin:2px 0 0; padding:0; list-style:none; font-size:13px; }
+  .p li { display:flex; justify-content:space-between; border-bottom:1px solid var(--soft); padding:3px 0; }
+  .p li b { font-weight:600; font-variant-numeric:tabular-nums; }
+  .p .go { margin-top:auto; font-size:13px; text-decoration:underline; text-underline-offset:3px; }
+  .p.off { opacity:.5; border-style:dashed; }
+  /* screen 2 */
+  .run { display:grid; grid-template-columns:1fr 420px; height:calc(900px - 56px - 44px); }
+  .stage { position:relative; border-right:1px solid var(--line); }
+  .stage .plan { position:absolute; left:20px; top:14px; width:620px; height:500px; background:url(shots/fd-1-stay.png) no-repeat; background-size:1440px 900px; background-position:-410px -150px; opacity:.95; }
+  .eye { position:absolute; right:20px; top:14px; width:330px; height:240px; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:#ddd url(shots/r1-closeup.png) center/cover; }
+  .eye span { position:absolute; left:8px; top:8px; background:rgba(255,255,255,.92); border-radius:6px; padding:2px 8px; font-size:12px; }
+  .now { position:absolute; right:20px; top:270px; width:330px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:13px; }
+  .now b { font-size:15px; display:block; }
+  .ctl { position:absolute; left:20px; right:20px; bottom:18px; display:flex; align-items:center; gap:10px; font-size:13px; }
+  .ctl .btn { border:1px solid var(--line); background:#fff; border-radius:6px; padding:5px 12px; }
+  .ctl .btn.pri { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .ctl svg { flex:1; height:30px; }
+  .log { padding:14px 22px; overflow:hidden; }
+  .log h3 { margin:0; font-size:18px; }
+  .log .who { color:var(--ink2); font-size:13px; margin-bottom:10px; }
+  .log ol { list-style:none; margin:0; padding:0; font-size:13px; }
+  .log li { display:grid; grid-template-columns:46px 1fr; gap:8px; padding:5px 0; border-bottom:1px solid var(--soft); color:var(--ink2); }
+  .log li.past { color:var(--ink); }
+  .log li.cur { color:var(--ink); background:var(--soft); margin:0 -8px; padding:5px 8px; border-radius:6px; font-weight:600; }
+  .note { margin-top:12px; font-size:12px; color:var(--ink2); background:#fbf3e3; border-radius:8px; padding:8px 10px; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<template id="hdr"><header><span class="logo">behavior-sim</span><nav><span>What the plan does</span><span class="on">Maps</span><span>Try a change</span></nav><span class="sp"></span><span>Plan &amp; setup ▾</span></header>
+<div class="crumb"><span>← all maps</span><b>Follow one person's day</b></div></template>
+
+<!-- 1: brief + persona picker -->
+<section id="s1" class="frame hide">
+  <div class="H"></div>
+  <div class="brief">
+    <h1>92 people use this floor on a Wednesday.</h1>
+    <p class="sub">ARCH540 Seagram floors 2–4 · A · private offices (91 desks) · one simulated day, 07:00–19:00</p>
+    <div class="stats">
+      <div class="stat"><b>82</b><span>sit at a desk at some point</span></div>
+      <div class="stat"><b>86 at once</b><span>most on the floor, at 14:54</span></div>
+      <div class="stat"><b>391 visits</b><span>to the coffee bar; at most 15 of its 26 places, 12–13</span></div>
+      <div class="stat"><b>2 meetings</b><span>in the whole day <i style="font-style:normal;color:var(--ochre)">· model note, being fixed</i></span></div>
+    </div>
+    <h2>Pick someone to follow · real people from this run, grouped by how they use the floor</h2>
+    <div class="people">
+      <div class="p on">
+        <div class="fig"><canvas class="px" width="72" height="64" data-id="0"></canvas></div>
+        <h3>The long day at a private office</h3>
+        <div class="who">Person 0 · desk in Private Office NE1 · 07:39–18:11</div>
+        <ul><li>walked <b>808 m</b></li><li>trips from the desk <b>15</b></li><li>coffee runs <b>6</b></li><li>chance meetings <b>5</b></li></ul>
+        <span class="go">Follow this day →</span>
+      </div>
+      <div class="p">
+        <div class="fig"><canvas class="px" width="72" height="64" data-id="5"></canvas></div>
+        <h3>The sociable one</h3>
+        <div class="who">Person 5 · Private Office W2, west wing · 08:07–16:39</div>
+        <ul><li>chance meetings <b>11</b></li><li>washroom trips <b>5</b></li><li>coffee runs <b>4</b></li><li>crosses the west open plan <b>22×</b></li></ul>
+        <span class="go">Follow this day →</span>
+      </div>
+      <div class="p">
+        <div class="fig"><canvas class="px" width="72" height="64" data-id="1"></canvas></div>
+        <h3>First in, last out</h3>
+        <div class="who">Person 1 · Private Office NE2 · 07:11–18:47</div>
+        <ul><li>on the floor <b>11 h 36</b></li><li>queues met <b>2</b></li><li>coffee runs <b>5</b></li><li>crosses the east open plan <b>28×</b></li></ul>
+        <span class="go">Follow this day →</span>
+      </div>
+      <div class="p">
+        <div class="fig"><canvas class="px" width="72" height="64" data-id="91"></canvas></div>
+        <h3>A visitor</h3>
+        <div class="who">Person 91 · no desk · 14:53–15:27</div>
+        <ul><li>reception stops <b>2</b></li><li>meeting room <b>1</b></li><li>chance meetings <b>2</b></li><li>on the floor <b>34 min</b></li></ul>
+        <span class="go">Follow this visit →</span>
+      </div>
+      <div class="p off">
+        <div class="fig"><canvas class="px" width="72" height="64" data-id="-1" data-wheel="1"></canvas></div>
+        <h3>A wheelchair user</h3>
+        <div class="who">accessibility persona · owner-requested</div>
+        <ul><li style="border:0">not simulated yet: comes with the accessibility personas step</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="tag">Mockup · headline stats from the current app run (ARCH540 A, 1 day); people and their numbers from the day-stories log (ARCH540 A, seed 1, an earlier run of 101 people) · names of groups are draft wording</div>
+</section>
+
+<!-- 2: one person's replay -->
+<section id="s2" class="frame hide">
+  <div class="H"></div>
+  <div class="run">
+    <div class="stage">
+      <div class="plan"></div>
+      <svg style="position:absolute;left:20px;top:14px;width:620px;height:500px">
+        <path d="M590 135 C 540 140, 500 150, 488 190 S 450 300, 418 347" fill="none" stroke="#c28a3a" stroke-width="3" stroke-dasharray="6 5"/>
+        <circle cx="590" cy="135" r="6" fill="#2b2f2a"/><text x="560" y="124" font-size="12" fill="#2b2f2a">desk</text>
+        <text x="340" y="378" font-size="12" fill="#2b2f2a">now: Coffee Bar</text>
+      </svg>
+      <div class="eye"><span>what Person 0 sees · eye level</span></div>
+      <canvas id="walker" width="40" height="40" style="position:absolute;left:418px;top:330px;width:40px;height:40px;image-rendering:pixelated"></canvas>
+      <div class="now"><canvas id="me" width="64" height="72" style="float:left;width:64px;height:72px;margin:0 10px 0 -4px;image-rendering:pixelated"></canvas><b>08:35 · Coffee Bar, seated</b>3 min · the walk here crossed the east open plan between other people's desks (finding 1, seen from this side)</div>
+      <div class="ctl">
+        <span class="btn">◀ moment</span><span class="btn pri">▶ play</span><span class="btn">moment ▶</span>
+        <svg viewBox="0 0 600 30" preserveAspectRatio="none"><line x1="0" y1="15" x2="600" y2="15" stroke="#e4e2db" stroke-width="2"/>
+          <g fill="#7a7f74"><circle cx="50" cy="15" r="3"/><circle cx="52" cy="15" r="3"/><circle cx="90" cy="15" r="3"/><circle cx="92" cy="15" r="3"/><circle cx="130" cy="15" r="3"/><circle cx="180" cy="15" r="3"/><circle cx="182" cy="15" r="3"/><circle cx="215" cy="15" r="3"/><circle cx="240" cy="15" r="3"/><circle cx="270" cy="15" r="3"/><circle cx="330" cy="15" r="3"/><circle cx="420" cy="15" r="3"/><circle cx="480" cy="15" r="3"/><circle cx="560" cy="15" r="3"/></g>
+          <circle cx="130" cy="15" r="6" fill="#c28a3a"/></svg>
+        <span>07:00 – 19:00 · jumps from moment to moment, not minute by minute</span>
+      </div>
+    </div>
+    <div class="log">
+      <h3>The long day at a private office</h3>
+      <div class="who">Person 0 · Private Office NE1 · 808 m walked · 15 trips · 19 s waiting</div>
+      <ol>
+        <li class="past"><span>07:39</span>Arrives on the floor by lift A2.</li>
+        <li class="past"><span>07:40</span>Sits down at the desk in Private Office NE1.</li>
+        <li class="past"><span>08:07</span>Washroom, 3 min.</li>
+        <li class="past"><span>08:08</span>Bumps into Person 53 in the washroom, 24 s.</li>
+        <li class="past"><span>08:10</span>Back at the desk.</li>
+        <li class="cur"><span>08:35</span>Coffee Bar, 3 min, seated.</li>
+        <li><span>08:38</span>Back at the desk.</li>
+        <li><span>09:20</span>Washroom, 3 min.</li>
+        <li><span>09:21</span>Bumps into Person 7 in the washroom, 84 s.</li>
+        <li><span>10:25</span>Printer at Copy (north), 60 s.</li>
+        <li><span>10:30</span>Coffee Bar, 3 min, seated.</li>
+        <li><span>11:15</span>Washroom, 3 min.</li>
+        <li><span>11:24</span>Coffee Bar, 3 min, seated.</li>
+        <li><span>12:11</span>Printer at Copy (north), 60 s.</li>
+        <li><span>…</span>28 more moments, to 18:11</li>
+      </ol>
+      <div class="note">Every line is a logged event; the same run always gives the same day. Washroom meetings and the short lunch are known model gaps the model-fix build is closing now.</div>
+    </div>
+  </div>
+  <div class="tag">Mockup · log lines real (Person 0, day-stories log); characters are the app's own pixel people; route drawn on the plan and the eye-level picture are illustrative (eye level would reuse the app's first-person view)</div>
+</section>
+
+<script>
+  const v = new URLSearchParams(location.search).get('v') || 's1';
+  const hdr = document.getElementById('hdr').content;
+  document.querySelectorAll('.H').forEach(h => h.replaceWith(hdr.cloneNode(true)));
+  document.getElementById(v).classList.remove('hide');
+
+  // The app's own pixel people (packages/ui/src/app/landing/pixelPeople.ts), copied verbatim.
+  const SHIRT_COLOURS = ['#48684c', '#bf6542', '#5b6f88', '#8a706e', '#b09345', '#59695b'];
+  const SKIN_COLOURS = ['#d7ac83', '#a87050', '#edc8a3', '#83513b'];
+  function drawPixelPerson(ctx, x, y, id, phase = 0, moving = false, scale = 1) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
+    const skin = SKIN_COLOURS[id % SKIN_COLOURS.length], shirt = SHIRT_COLOURS[id % SHIRT_COLOURS.length];
+    const step = moving ? (Math.floor(phase * 4 + id) % 2 ? 1 : -1) : 0;
+    const block = (colour, bx, by, w, h) => { ctx.fillStyle = colour; ctx.fillRect(bx, by, w, h); };
+    block('#dedfd7', -4, 0, 8, 2); block('#343a31', -3, -15, 6, 3); block(skin, -2, -12, 5, 4);
+    block(shirt, -3, -8, 7, 5); block(skin, -5, -7 + step, 2, 4); block(skin, 4, -7 - step, 2, 4);
+    block('#39413c', -2, -3, 2, 4 + step); block('#39413c', 1, -3, 2, 4 - step);
+    block('#252b28', -3, 1 + step, 3, 1); block('#252b28', 1, 1 - step, 3, 1); ctx.restore();
+  }
+  function drawPlanPerson(ctx, x, y, id, heading, moving, phase, scale = 1) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(-heading); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
+    const block = (colour, bx, by, w, h) => { ctx.fillStyle = colour; ctx.fillRect(bx, by, w, h); };
+    const step = moving ? (Math.floor(phase * 4 + id) % 2 ? 1 : -1) : 0;
+    block('#344038', -4, -2 + step, 3, 2); block('#344038', -4, 1 - step, 3, 2);
+    block(SHIRT_COLOURS[id % SHIRT_COLOURS.length], -2, -4, 4, 8);
+    block(SKIN_COLOURS[id % SKIN_COLOURS.length], 0, -5, 2, 2); block(SKIN_COLOURS[id % SKIN_COLOURS.length], 0, 3, 2, 2);
+    block('#343a31', 0, -2, 4, 4); block(SKIN_COLOURS[id % SKIN_COLOURS.length], 3, -1, 2, 2); ctx.restore();
+  }
+  // Wheelchair persona is not simulated yet: the same person, greyed, seated on a simple wheel.
+  function drawWheel(ctx) { ctx.save(); ctx.globalAlpha = .45; drawPixelPerson(ctx, 30, 46, 3, 0, false, 3); ctx.strokeStyle = '#59695b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(40, 52, 9, 0, 7); ctx.stroke(); ctx.restore(); }
+  let t = 0;
+  function frame() {
+    t += 1 / 8;
+    document.querySelectorAll('canvas.px').forEach((c, k) => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const id = +c.dataset.id; if (c.dataset.wheel) return drawWheel(x); drawPixelPerson(x, 36, 58, id, t, k === 0, 3.4); });
+    const w = document.getElementById('walker'); if (w) { const x = w.getContext('2d'); x.clearRect(0, 0, 40, 40); drawPlanPerson(x, 20, 20, 0, Math.PI * .6, true, t, 2.6); }
+    const m = document.getElementById('me'); if (m) { const x = m.getContext('2d'); x.clearRect(0, 0, 64, 72); drawPixelPerson(x, 32, 66, 0, t, true, 3.6); }
+    setTimeout(() => requestAnimationFrame(frame), 120);
+  }
+  frame();
+</script>
+</body>
+</html>

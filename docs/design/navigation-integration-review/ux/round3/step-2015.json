@@ -1,0 +1,15 @@
+{
+  "code": "return {flow,url:page.url(),focus:await page.evaluate(()=>({tag:document.activeElement.tagName,text:document.activeElement.textContent?.slice(0,150)})),last:(await page.locator('body').innerText()).slice(-550)};",
+  "id": 2015,
+  "result": {
+    "flow": {
+      "phase": "mobile-normal"
+    },
+    "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&change=move&desks=assigned",
+    "focus": {
+      "tag": "BODY",
+      "text": "\n    \n    \n  \n\n"
+    },
+    "last": ""
+  }
+}

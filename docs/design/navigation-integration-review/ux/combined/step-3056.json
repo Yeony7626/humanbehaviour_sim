@@ -1,0 +1,14 @@
+{
+  "code": "await page.getByRole('button',{name:'Confirm & analyse',exact:true}).click();await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:90000});return {url:page.url(),build:await page.evaluate(()=>window.__BUILD_HASH__),session:await page.evaluate(()=>({phase:window.__session.state.phase,plan:window.__session.plan.id,set:window.__set.state.phase})),text:(await page.locator('body').innerText()).slice(-1000)};",
+  "id": 3056,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=source&scene=pinch&seeds=2&weekday=thu&desks=assigned&change=move&workspace=setup",
+    "build": "9e70ce2+dirty-147ac6745295",
+    "session": {
+      "phase": "done",
+      "plan": "corridor-pinch",
+      "set": "done"
+    },
+    "text": "s the source outlines and objects. Automatically generated destinations and layout kits are omitted from this drawing.\n\nThis looks like a mid-detail plan.\n15 source room outlines and 14 passable doors are present.\nNo clearly identified source furniture or explicitly placed desks / seats were found.\n29 estimated destinations and 0 generated layout elements do not count as source furniture.\nIs that the right level of detail?\nLow · Programme diagram\nAreas and relationships, before resolved room geometry.\nMid · Unfurnished planSuggested\nRoom outlines, doors and circulation.\nHigh · Furnished plan\nFurniture, desks or seats are explicitly drawn.\n\nPlan detail changes the view, not simulation fidelity or accuracy. Confirming a level does not add missing geometry or furniture.\n\nEstimated destinations and generated layouts remain model assumptions. They are excluded from this detail recommendation.\n\nOpening your plan…\n\nAnalysis starts only after confirmation, using the reviewed plan and scenario."
+  }
+}

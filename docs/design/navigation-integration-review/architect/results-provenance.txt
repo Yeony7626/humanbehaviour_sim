@@ -1,0 +1,188 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+no ± yet · Draft · 1 day · direction only
+
+RESULTS · A · PRIVATE OFFICES
+
+The Open Plan (east wing north) works as a through-route, and people get held up in it
+
+ARCH540 Seagram floors 2–4 · 2,734 m² net · office day 07:00–19:00
+
+Finding
+1 · Open Plan (east wing north)
+2 · Coffee Bar
+3 · Open Plan (west wing, west half)
+4 · Copy / Support
+5 · Seated rooms
+
+Where Open Plan (east wing north) · 19 rooms and corridors open straight onto it · Floors 2–4 typical
+
+People going to the rooms beyond walk through the desks. Where it is full they stop: 23 person-minutes a day, about 15 s for each person who comes in — the most of any room on this floor.
+
+Combined time for this finding
+23.0
+person-min / day
+Count behind this finding
+92
+people
+Time per counted person / activity
+15.0
+seconds · see basis below
+
+A person-minute adds time across people: 10 people each losing 1 minute means 10 person-minutes. It is not one person’s wait. held-in-a-crowd time in the room ÷ people who arrived
+
+sourced behaviour
+1 simulated day
+no ± yet · Draft · 1 day · direction only
+
+Sourced behaviour: driven by parameters with a published source (the run-config parameter table). Driven by: • speed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5) • trips a day: WC 2.8, café 3.8 drinks (print 1.5 is A) — Tabak 2008, Tables 9.5–9.6 (S20) • time per visit: WC 155 s, café 166 s — T17; Tabak 2008 Table 9.6 (S20) • lunch taken 90 %, starts about 12:15, lasts about 28 min — Tabak 2008 pp. 123–126 (S20) • free walking speed 1.34 ± 0.26 m/s per person — Weidmann 1993 (S1) Sensitivity to different assumptions is not established.
+
+Compare existing with
+B · Screen the seated people from the walkway with 1.5 m screens
+C · Keep a clear 1.5–1.8 m walkway through the room
+D · Or add a corridor in front of the rooms that open onto it
+Design move
+Heatmap
+Movement
+Average crowding
+Time spent
+Replay people
+Study area
+Whole floor
+
+Findings: 1 simulated day · Heatmaps and replay: recorded day, seed 1. Selected option: effects remain untested until comparison results arrive.
+
+A
+Existing arrangement
+A · private offices · Floors 2–4 typical
+
+Recorded day · seed 1
+
+B
+Screen the seated people from the walkway with 1.5 m screens
+91 desks retained · other seats retained
+
+Simulation progress 67% · 0 of 1 days finished · geometry shown; heatmap and replay remain on A
+
+Proposed edits · dashed = removed; solid = added
+0
+≥ 121 passes per 0.25 m cell · whole recorded day
+Heatmap definition
+Play recorded day
+Inspect how people move through the existing arrangement.
+What the runs tell us
+1
+Open Plan (east wing north) · Floors 2–4 typical
+
+People going to the rooms beyond walk through the desks. Where it is full they stop: 23 person-minutes a day, about 15 s for each person who comes in — the most of any room on this floor.
+
+2
+The effect remains to be tested
+
+separates through-traffic from the desks; What-if shows who stays in view and, once simulated, the walk (estimated)
+
+Suggested effect · not yet tested on this plan
+
+1 matched days · same run settings as the existing plan. Your plan stays unchanged.
+
+Simulation progress 67% · 0 of 1 days finished
+
+Stop comparison
+Comparison evidence
+
+DECISION FOR THE REVIEW SHEET
+
+No decision kept yet. Browsing another option does not replace this decision.
+
+Keep original
+Keep tested option
+
+Finish a comparison before keeping an option. Keeping records a review choice; it does not edit the source plan.
+
+3
+91 desks retained · other seats retained
+
+Geometry only; the movement benefit is not yet measured.
+
+Adjust in editor
+Run provenance & definitions
+
+Screen the seated people from the walkway with 1.5 m screens
+
+sourced behaviour
+no ± yet · Draft · 1 day · direction only
+1 simulated day
+Robustness unchecked
+
+Where
+Open Plan (east wing north) · 19 rooms and corridors open straight onto it
+
+People going to the rooms beyond walk through the desks. Where it is full they stop: 23 person-minutes a day, about 15 s for each person who comes in — the most of any room on this floor.
+
+Compared with
+Next room here: Coffee Bar, 13 s per person
+
+Ranked on 23 person-minutes a day (92 people × 15.0 s) — held-in-a-crowd time in the room ÷ people who arrived.
+
+Sourced behaviour: driven by parameters with a published source (the run-config parameter table). Driven by: • speed–density relation and 5.4 people / m² jam density — Kladek / Weidmann (S4), Seyfried 2005 (S5) • trips a day: WC 2.8, café 3.8 drinks (print 1.5 is A) — Tabak 2008, Tables 9.5–9.6 (S20) • time per visit: WC 155 s, café 166 s — T17; Tabak 2008 Table 9.6 (S20) • lunch taken 90 %, starts about 12:15, lasts about 28 min — Tabak 2008 pp. 123–126 (S20) • free walking speed 1.34 ± 0.26 m/s per person — Weidmann 1993 (S1)
+
+robustness not checked yet (A/B → Check robustness)
+Low
+1 of 1 day
+sourced behaviour
+not tested
+Other design moves 2
+Compare furniture layouts
+
+Open Plan (east wing north)
+91 desks · 30.0 m² per desk · 2,734 m² net
+
+See it on the map: Where do people walk?
+
+Compare the benefit with the space you give up.
+
+Existing evidence comes from 1 simulated days. Proposed effects are hypotheses until tested; geometry and seating changes are drawn from the plan.
+
+Design move	Time lost in this finding
+person-min/day	Change from existing
+person-min/day	Seating cost
+A · Existing arrangement
+Keep the existing arrangement
+	23.0
+1 simulated day
+	Reference	91 desks retained · other seats retained
+B · Screen the seated people from the walkway with 1.5 m screens
+Simulation progress 67% · 0 of 1 days finished
+	Not yet simulated	Not yet measured	91 desks retained · other seats retained
+C · Keep a clear 1.5–1.8 m walkway through the room
+Proposed geometry · not yet simulated
+	Not yet simulated	Not yet measured	91 desks retained · other seats retained
+D · Or add a corridor in front of the rooms that open onto it
+needs a new plan option (not a what-if)
+	Not yet simulated	Not yet measured	Depends on the drawn option
+
+Screen the seated people from the walkway with 1.5 m screens. separates through-traffic from the desks; What-if shows who stays in view and, once simulated, the walk (estimated) Person-minutes describe this finding; they are not a whole-floor total. Keep the existing arrangement as a valid option until a measured improvement supports a change.
+
+Plan overview A · private offices: 91 desks · 30.0 m² per desk · 2,734 m² net.
+All metric tables
+Explore a change
+
+Model limit: 106 gridlock escapes in the recorded day. After 30 seconds blocked, the model forces entry into a full cell. Treat stop-time hotspots as diagnostic; their durations are not calibrated real-world waits.
+
+Model notes, not about your design (5)

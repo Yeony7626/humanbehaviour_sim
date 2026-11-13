@@ -1,0 +1,60 @@
+import { chromium, expect } from '../../../../node_modules/@playwright/test/index.mjs';
+import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+const output = new URL('../../../../output/navigation-integration/', import.meta.url);
+await fs.mkdir(output,{recursive:true});
+const browser = await chromium.launch({channel:'chrome',headless:true});
+const page = await browser.newPage({viewport:{width:1440,height:1000}});
+const errors=[], checks=[];
+page.on('pageerror',e=>errors.push(e.message));
+const nav = page.getByRole('navigation',{name:'Workspace',exact:true});
+const shot = async name=>page.screenshot({path:fileURLToPath(new URL(name+'.png',output)),fullPage:true});
+const check = async (name,fn)=>{await fn(); checks.push(name); console.log('PASS '+name);};
+try {
+await page.goto('http://127.0.0.1:5175/?scene=office-morning&seeds=1&panel=read');
+await nav.waitFor();
+await page.locator('.results-drawing canvas').first().waitFor({timeout:60000});
+await check('four primary destinations',async()=>expect(await nav.getByRole('button').count()).toBe(4));
+await nav.getByRole('button',{name:/Maps & replay/}).click();
+await page.getByLabel('Map floor',{exact:true}).selectOption('1');
+await page.getByRole('button',{name:/Where do they stop/}).click();
+const room = await page.getByLabel('Map room',{exact:true}).inputValue();
+await shot('maps-desktop');
+await nav.getByRole('button',{name:/Results/}).click();
+console.log('BEFORE BACK '+page.url()); await page.goBack(); console.log('AFTER BACK '+page.url());
+await check('browser back restores maps and selection',async()=>{await expect(page.getByLabel('Map floor',{exact:true})).toHaveValue('1');await expect(page.getByLabel('Map room',{exact:true})).toHaveValue(room);await expect(page.getByRole('button',{name:/Where do they stop/})).toHaveAttribute('aria-pressed','true');});
+await page.goForward(); await expect(nav.getByRole('button',{name:/Results/})).toHaveAttribute('aria-current','page');
+await nav.getByRole('button',{name:/Plan & setup/}).click();
+await page.getByRole('button',{name:/3 People & day/}).click();
+await page.getByLabel('Attendance',{exact:true}).selectOption('0.5');
+await page.getByRole('button',{name:/1 Source/}).click();
+await shot('source-choice');
+await page.getByRole('button',{name:/Return to your study/}).click();
+await page.getByRole('button',{name:/3 People & day/}).click();
+await check('source cancellation preserves draft settings',()=>expect(page.getByLabel('Attendance',{exact:true})).toHaveValue('0.5'));
+await shot('setup-desktop');
+await nav.getByRole('button',{name:/Try a change/}).click();
+await page.locator('.suggested-changes').waitFor({timeout:60000});
+await shot('changes-desktop');
+const options = page.locator('.suggested-cards>button');
+if(await options.count()>1) {await options.nth(1).click();await expect(page.getByRole('button',{name:'Undo preview',exact:true})).toBeVisible();checks.push('exact suggested geometry preview');}
+await page.getByRole('button',{name:'Retain original for review',exact:true}).click().catch(async()=>{await page.getByRole('button',{name:'Keep original',exact:true}).click();});
+await page.getByRole('button',{name:'Review sheet & export',exact:true}).click();
+await check('retained original reaches report',async()=>{await expect(page.locator('.review-paper')).toContainText(/original/i);await expect(page.locator('.review-paper')).not.toContainText('No decision kept yet');});
+await shot('report-desktop');
+await page.setViewportSize({width:390,height:844});
+await page.emulateMedia({reducedMotion:'reduce'});
+await shot('report-mobile');
+for(const [label,name] of [[/Maps & replay/,'maps-mobile'],[/Try a change/,'changes-mobile'],[/Results/,'results-mobile'],[/Plan & setup/,'setup-mobile']]) {
+  await nav.getByRole('button',{name:label}).click();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await shot(name);
+  await check(name+' has no page overflow',async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true));
+}
+await page.getByRole('button',{name:/behavior-sim home/}).click();
+await page.getByRole('button',{name:'Open your plan',exact:true}).first().click();
+await check('entry opens unified source choice',()=>expect(page.getByRole('heading',{name:/Start with your plan/})).toBeVisible());
+expect(errors).toEqual([]);
+} catch(e) { console.log('FAIL '+e.message); await shot('failure'); console.log((await page.locator('body').innerText()).slice(0,6500)); process.exitCode=1; }
+await fs.writeFile(new URL('browser-checks.json',output),JSON.stringify({checks,errors},null,2));
+await browser.close();

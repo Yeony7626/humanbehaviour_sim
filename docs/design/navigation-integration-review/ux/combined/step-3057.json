@@ -1,0 +1,153 @@
+{
+  "code": "await page.waitForFunction(()=>window.__session?.plan.id!=='corridor-pinch'&&window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:120000});return {url:page.url(),session:await page.evaluate(()=>({phase:window.__session.state.phase,plan:window.__session.plan.id,set:window.__set.state.phase,run:window.__session.record})),body:(await page.locator('body').innerText()).slice(-1500)};",
+  "id": 3057,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=plan&scene=import-5d42ae89f177&seeds=2&workspace=setup&detail=mid&desks=assigned",
+    "session": {
+      "phase": "done",
+      "plan": "office-floor-furnished",
+      "set": "done",
+      "run": {
+        "record_version": "1.0",
+        "run_id": "app-import-5d42ae89f177-1794526744755",
+        "plan": {
+          "id": "office-floor-furnished",
+          "hash": "5d42ae89f177959ad1d1abf29f6ef8e1037a5b1fd3d3e1ed6120e00f35629ca2"
+        },
+        "config": {
+          "hash": "0101af6366dd64c1ddeacb85033bf7037ef12dc5742b5e5b0cbfb1ad4f537aa1"
+        },
+        "seed": 1,
+        "build_hash": "9e70ce2+dirty-0b4b8ea0d14b",
+        "engine": "Chrome/157.0.0.0",
+        "duration_s": 43200,
+        "steps": 432001,
+        "headless": false,
+        "event_manager": "v1",
+        "levels_in_run": [
+          "L00",
+          "L01"
+        ],
+        "population": {
+          "generated": 5,
+          "arrived": 5,
+          "departed": 5
+        },
+        "summary": {
+          "metrics": {
+            "queue_wait_mean_s": 12.975999999999713,
+            "queue_wait_p95_s": 30.799999999995634,
+            "lift_awt_s": 14.07826086956489,
+            "utilisation_average": 0.25911889730639726,
+            "utilisation_peak_hour": 0.43196717171717175,
+            "copresence_share": 0,
+            "copresence_per_100m2": 0,
+            "chance_encounters_per_person_hour": 0
+          },
+          "per_space": {
+            "L00-lobby": {
+              "time_of_use_s": 61.6,
+              "mean_occupancy": 0.0015231446223504112,
+              "peak_occupancy": 2,
+              "copresence_mean": 0
+            },
+            "L00-corr": {
+              "time_of_use_s": 435.40000000000003,
+              "mean_occupancy": 0.010247661463746612,
+              "peak_occupancy": 2,
+              "copresence_mean": 0
+            },
+            "L00-cafe": {
+              "time_of_use_s": 6569.1,
+              "mean_occupancy": 0.19057363293140525,
+              "peak_occupancy": 2,
+              "copresence_mean": 0
+            },
+            "L00-reception": {
+              "time_of_use_s": 0,
+              "mean_occupancy": 0,
+              "peak_occupancy": 0,
+              "copresence_mean": 0
+            },
+            "L00-wc": {
+              "time_of_use_s": 0,
+              "mean_occupancy": 0,
+              "peak_occupancy": 0,
+              "copresence_mean": 0
+            },
+            "L00-elev": {
+              "time_of_use_s": 345.20000000000005,
+              "mean_occupancy": 0.00799072224369851,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L00-stair": {
+              "time_of_use_s": 218,
+              "mean_occupancy": 0.00504628461508191,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-work": {
+              "time_of_use_s": 34005.6,
+              "mean_occupancy": 2.33286265541052,
+              "peak_occupancy": 4,
+              "copresence_mean": 0
+            },
+            "L01-corr": {
+              "time_of_use_s": 1039.7,
+              "mean_occupancy": 0.024615683759991295,
+              "peak_occupancy": 4,
+              "copresence_mean": 0
+            },
+            "L01-meet": {
+              "time_of_use_s": 3619.3,
+              "mean_occupancy": 0.3346219105974292,
+              "peak_occupancy": 4,
+              "copresence_mean": 0
+            },
+            "L01-office": {
+              "time_of_use_s": 22858.600000000002,
+              "mean_occupancy": 0.5291330344142722,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-print": {
+              "time_of_use_s": 690.7,
+              "mean_occupancy": 0.01631940666804012,
+              "peak_occupancy": 2,
+              "copresence_mean": 0
+            },
+            "L01-wc": {
+              "time_of_use_s": 2353.6,
+              "mean_occupancy": 0.05895588204656934,
+              "peak_occupancy": 2,
+              "copresence_mean": 0
+            },
+            "L01-elev": {
+              "time_of_use_s": 257.6,
+              "mean_occupancy": 0.005962949159839908,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-stair": {
+              "time_of_use_s": 281.2,
+              "mean_occupancy": 0.006509244191564371,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            }
+          },
+          "per_role": {
+            "occupant": {
+              "travel_time_s_mean": 712.72,
+              "distance_m_mean": 854.377001833881
+            }
+          }
+        },
+        "warnings": [],
+        "started_at": "2026-11-12T23:39:05.230Z",
+        "finished_at": "2026-11-12T23:39:13.989Z"
+      }
+    },
+    "body": "the person left.\n\nApplied step-free route shares: occupant 0% · visitor 0% · staff 0%. Flagged people require lift routes instead of stairs.\n\nRoute-setting coverage and model limits\nARCH540 Seagram floors 2–4 · A · private offices (91 desks) · office day\nARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks) · office day\nOffice day 07:00–19:00 · office-floor · one person per desk\nOffice day 07:00–19:00 · café moved to L01 · one person per desk\nOffice morning 07:00–10:00 · office-floor · default occupancy\nUpper floor alone (lift + stair entrances) · office day\nResidential floor · day 07:00–19:00\nStress test · 100 people through one 1 m door (congestion, queues)\nCheck · 3 scripted people, 10 min (route, reception, lift)\nImported · Office floor with elements (what-if base) · office day\nOpen plan…\nExport plan.json\n1 room label read in context\nSimulation coverage\nDraft · 1 day\nStandard · 5 days\nThorough · 10 days\ncustom · 2 days\nsimulated days\nscenario\nas set\nBusy day\nAttendance\n100%\n75%\n50%\n25%\n0%\nWeekday\nMonday\nTuesday\nWednesday\nThursday\nFriday\ndesks\nassigned desks\nhot-desking\nStep-free route share\nUse source settings\n0%\n5%\n10%\n20%\n50%\n100%\n\nDraft assumption for generated role profiles. Run applies it to replay and results. Flagged people use lifts instead of stairs; 5% or more also changes the doorway-flow assumption. Coverage and model limits are listed above.\n\n✓ results current · Office floor with elements (what-if base) · 2 simulated days\nRe-run\nNext: review and run"
+  }
+}

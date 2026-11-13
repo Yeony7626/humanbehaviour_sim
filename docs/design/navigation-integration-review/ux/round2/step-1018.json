@@ -1,0 +1,13 @@
+{
+  "code": "return {flow,focus:await page.evaluate(()=>({tag:document.activeElement.tagName,outline:getComputedStyle(document.activeElement).outline}))};",
+  "id": 1018,
+  "result": {
+    "flow": {
+      "phase": "mobile-normal complete"
+    },
+    "focus": {
+      "tag": "BODY",
+      "outline": "rgb(37, 46, 35) none 3px"
+    }
+  }
+}

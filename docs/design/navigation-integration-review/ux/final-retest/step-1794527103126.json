@@ -1,0 +1,55 @@
+{
+  "code": "await page.reload();await page.getByRole('button',{name:/^Rhino/}).click();await page.getByPlaceholder('Paste the link from your connector').fill('http://127.0.0.1:5175/#revit='+encodeURIComponent(JSON.stringify({endpoint:'http://127.0.0.1:19117',token:'synthetic_fixture_token_12345678901234567890'})));await page.getByRole('button',{name:'Connect model',exact:true}).click();await page.getByRole('button',{name:'Sync floor',exact:true}).click();await page.getByRole('region',{name:'Capture report',exact:true}).waitFor();return {report:await page.getByRole('region',{name:'Capture report',exact:true}).innerText(),body:(await page.locator('body').innerText()).slice(0,3600),buttons:await page.locator('button').allTextContents(),summaries:await page.locator('summary').allTextContents(),requests:mockRequests};",
+  "id": 1794527103126,
+  "result": {
+    "report": "Read in 3D\n\nWhat was read",
+    "body": "behavior-sim.\nBack\nYour model, ready to review.\n\nModel in Rhino or Revit. Simulate and review here.\n\nSYNTHETIC FIXTURE — NOT LIVE REVIT\nRevit 2026 (mocked fixture) · model units: Meters\nDisconnect\nFloor\nSynthetic whole-building fixture · 27 native rooms\nSync floor\nRefresh connection\nWhole ground floor\n\n27 rooms · 11 openings · 9 objects\n\nRead in 3D\n\nWhat was read\n\nG2 · New Construction · -0.750 m / G · New Construction · 0.000 m / M · New Construction · 2.000 m / L2 · New Construction · 3.500 m / L3 · New Construction · 7.000 m · Shared source coordinates. Missing connections block affected journeys.\n\n4 arrivals detected from your model. Review the markers in the Arrival tab.\n\nSelect a room or opening on the plan.\n−\n+\nFit\n101 · Cafe\nL01 · Lobby\nS1 · Stair S1\nS2 · Stair S2\n105 · Shop\n101 · Cafe\nL01 · Lobby\n103 · Outdoor Dining\nS1 · Stair S1\nS2 · Stair S2\n105 · Shop\nL01 · Lobby\n200 · Mezzanine Dining\nS1 · Stair S1\n105 · Shop\nC2 · Residential Corridor\n201 · Unit 201\n202 · Two Story Unit 202\nS1 · Stair S1\n202 · Two Story Unit 202\n301 · Office\n507A · Patio 507A\n507 · Unit 507\nL01 · Lobby\nS1 · Stair S1\nS2 · Stair S2\n105 · Shop\nS\nS\nS\nS\nS\nS\nS\nS\n\nGreen: rooms\nRust: objects\nBlue: openings\nS / L / R: stair / lift / ramp\n\nWeb review only. Your Revit model and open simulation stay unchanged until you choose Open and run. Sync starts a fresh review.\n\nNative furniture · 9 source objects · 8 inferred approach targets\nNative walking surfaces · review source support\nRooms\nDoors\nArrival\nCheck room uses\nSelected room\n1. 101 · Cafe\n2. L01 · Lobby\n3. S1 · Stair S1\n4. S2 · Stair S2\n5. 105 · Shop\n6. 101 · Cafe\n7. L01 · Lobby\n8. 103 · Outdoor Dining\n9. S1 · Stair S1\n10. S2 · Stair S2\n11. 105 · Shop\n12. L01 · Lobby\n13. 200 · Mezzanine Dining\n14. S1 · Stair S1\n15. 105 · Shop\n16. C2 · Residential Corridor 2\n17. 201 · Unit 201\n18. 202 · Two Story Unit 202\n19. S1 · Stair S1\n20. 202 · Two Story Unit 202\n21. 301 · Office\n22. 507A · Patio 507A\n23. 507 · Unit 507\n24. L01 · Lobby\n25. S1 · Stair S1\n26. S2 · Stair S2\n27. 105 · Shop\nRoom name\nUse\nLift / elevator shaft — not walkable\nUpper part of unit - entry on another level\nlobby\nreception\nopen plan\ncellular\nmeeting\ncafe kitchen\nprint aux\nwc\ncorridor\nstair\nLift / elevator lobby\nparcel room\namenity\nunit\nretail\nparkade lobby\nloading\nUnassigned / no activities\nlaundry\ngarbage room\nbike room\nstorage\nDestination capacity\n\nSuggested use: Open to below — floor on G. You can correct this use.\n\nThis is part of a unit entered on another level. It remains visible as context and creates no separate household or entry requirement on this floor.\n\n76.4 m² from Revit. Room use controls activities. Destination capacity is not a measured headcount.\n\nApply room\nWhole building\nPublic space · 1 used of 1\n103 · Outdoor Dining: Outdoor dining of 101 · Cafe (from the room name). Revit room name: Outdoor Dining; public walking permitted, but no seating count or independent destination demand inferred.; own floor: slab slab-outdoor. Use from the room name, editable. Linked to 101 · Cafe: public route through 1 door crossing only outdoor rooms.\nArea per person at peak (m²)\nRemove use\nResidential (not simulated) · 6 rooms, 0 links\n0 estimated occupants\n\nUnder the default office scenario. Arrival connects to the occupied rooms.\n\nI checked room uses, capacity, native furniture, inferred approach targets and access.\nOpen and run\n\nRun settings and occupancy schedules can be adjusted in the studio.\n\nAI read (optional)\nAsk Claude to suggest room uses the model does not state\nSnapshot ready. Review this floor before running.",
+    "buttons": [
+      "behavior-sim.",
+      "Back",
+      "Disconnect",
+      "Sync floor",
+      "Refresh connection",
+      "−",
+      "+",
+      "Fit",
+      "Rooms",
+      "Doors",
+      "Arrival",
+      "Apply room",
+      "Remove use",
+      "Open and run"
+    ],
+    "summaries": [
+      "What was read",
+      "13 rooms: 13 used, 0 dropped",
+      "14 room pieces: 14 used, 0 dropped",
+      "11 doors: 11 used, 0 dropped",
+      "7 stairs: 5 used, 2 dropped — STAIR_NOT_LINKED (1), NOT_CAPTURED (1)",
+      "10 stair runs: 9 used, 1 dropped — STAIR_NOT_LINKED (1)",
+      "4 stair landings: 4 used, 0 dropped",
+      "13 floor slabs: 12 used, 1 dropped — NOT_CAPTURED (1) (1 in non-primary design options, written)",
+      "10 chairs: 10 used, 0 dropped",
+      "1 table: 1 used, 0 dropped",
+      "3 other furniture: 2 used, 1 dropped — FURNITURE_UNPLACED (1)",
+      "1 plumbing fixture: 0 used, 1 dropped — FIXTURE_NOT_IMPORTED (1)",
+      "Native furniture · 9 source objects · 8 inferred approach targets",
+      "Source geometry and target evidence",
+      "Native walking surfaces · review source support",
+      "Public space · 1 used of 1",
+      "Residential (not simulated) · 6 rooms, 0 links"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/v1/status",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "path": "/v1/snapshot",
+        "body": "{\"documentId\":\"synthetic-w14-review\",\"levelId\":\"building:ph\"}"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "code": "await glPage.getByRole('button',{name:/^09:20/}).click();await glPage.waitForFunction(()=>document.querySelector('input[type=range]')?.getAttribute('aria-busy')==='false');await glPage.waitForTimeout(300);await glPage.evaluate(()=>scrollTo(0,0));await glPage.screenshot({path:path.join(evidenceDir,'software-webgl-workstation.png'),fullPage:true});await glPage.emulateMedia({reducedMotion:'reduce'});await glPage.setViewportSize({width:390,height:844});await glPage.screenshot({path:path.join(evidenceDir,'software-webgl-mobile.png'),fullPage:true});return {time:await glPage.evaluate(()=>window.__session.replay.time()),errors:glErrors,fallback:(await glPage.locator('body').innerText()).includes('unavailable on this device')};",
+  "id": 3063,
+  "result": {
+    "time": 8406.5,
+    "errors": [],
+    "fallback": true
+  }
+}

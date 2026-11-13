@@ -1,0 +1,38 @@
+Setup draft changed. The recorded study remains Wednesday, 100% attendance and five days. Review setup draft
+
+1 · Source
+2 · Check plan
+3 · People & day
+4 · Run
+Who uses the plan, and when?
+
+Explore a setup draft. The recorded study keeps its own fixed settings.
+
+Draft settings
+Building use
+Office · from example plan
+Day of the week
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Attendance
+100%
+75%
+50%
+25%
+Share of the assigned population present.
+Simulated days
+1 · quick look
+5 · explore variation
+10 · explore variation
+Different arrivals and choices, under the same assumptions.
+One scenario to follow
+
+In the working tool, these choices would define a new run. Here they remain an unapplied draft; the example results always use Wednesday, 100% attendance and five days.
+
+Prototype values only. Editing them changes this walkthrough’s summary, not a simulation.
+What would live under advanced assumptions?
+Back to model review
+Next: review & run

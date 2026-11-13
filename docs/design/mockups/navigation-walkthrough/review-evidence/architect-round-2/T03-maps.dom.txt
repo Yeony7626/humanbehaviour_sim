@@ -1,0 +1,38 @@
+Setup draft changed. The recorded study remains Wednesday, 100% attendance and five days. Review setup draft
+
+Maps & replay preview
+
+This screen shows the setup example, not evidence for the recorded study.
+
+Layout preview only
+
+No recorded map is loaded here. The selected work area and measured findings stay in Recorded results. Map buttons below demonstrate where each view would live.
+
+Movement
+Dwell
+Crowding
+Interactions
+Visibility
+Replay
+Floors 2–4 typical
+2D plan · 89 spaces
+Movement — this is where its recorded evidence would appear. The source plan remains unchanged in this prototype.
+Movement · placeholder, no computed overlay
+Click a room to inspect
+
+Map choices demonstrate organization. This walkthrough does not generate heatmaps or animate a recorded day.
+
+Selected space
+
+Copy / Pantry
+
+Programme: Copy / pantry
+Floors 2–4 typical · source floor
+
+Clear selection
+Continue the investigation
+
+Return to the recorded findings, or open the north-area table study. This setup-room selection is not transferred.
+
+Return to recorded results
+Open north-area study

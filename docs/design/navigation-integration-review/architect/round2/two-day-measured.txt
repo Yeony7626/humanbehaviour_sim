@@ -1,0 +1,64 @@
+Try a simpler adjustment.
+
+Choose an option. See exactly what changes. Then compare the result.
+
+Back to results
+Finding
+1 · People get held up in the hold
+2 · People queue at the run door
+L00 · hold
+Choose an adjustment
+
+Where it is full they stop: 10 person-minutes a day, about 6 s per distinct person arriving in the whole modelled building (not per room entrant) — the most of any room on this floor.
+
+Keep the original
+No changes to the drawn plan.
+Screen the seated people from the walkway with 1.5 m screens
+1 drawn furniture / obstacle object added. 0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+Preview geometry · effect not established
+hold
+Show whole floor
+Original
+Proposed
+
+Same framing and scale. Rust marks changed geometry; dashed marks show removed geometry.
+
+Screen the seated people from the walkway with 1.5 m screens
+
+1 drawn furniture / obstacle object added. 0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+
+Exact geometry changes
+Undo preview
+Preview first. Compare second.
+
+separates through-traffic from the desks; What-if shows who stays in view and, once simulated, the walk (estimated)
+
+Design intention only. A clearer drawing does not establish better movement.
+
+2 matched days · same run settings as the existing plan. Your plan stays unchanged.
+
+2 simulated days · comparison complete
+
+Measured consequence
+
+9.6 person-min/day
+
+−0.0 ± 0.0 person-min/day · 2 paired days
+
+± is the 95% confidence interval. Finding: smaller.
+
+Draft · 2 days · provisional
+
+Elsewhere on the plan
+
+No new ranked findings in the analysed days.
+
+Comparison evidence
+
+Decision for the review sheet
+
+No decision kept yet. Browsing another option does not replace this decision.
+
+Keep original
+Keep tested option
+Manual editing

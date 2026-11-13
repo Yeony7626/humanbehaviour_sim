@@ -6,6 +6,7 @@ import { loadPlan, resolveConfig, type CountLineOutput, type EventRecord, type F
 import { createClient, type Client, type ClientPort } from '../worker/workerClient';
 import { registerContext } from '../view/residentialContext';
 import { createReplay, type Replay } from '../replay/Replay';
+import { loadRecording, saveRecording, recordingKey, RECORDING_LIMIT } from './recordingCache';
 
 export type ReadyMsg = Extract<FromWorker, { type: 'ready' }>;
 /** Worker `snapshot` message (spec §3; `queues` / `visiting` / `chatting` optional). */
@@ -28,7 +29,7 @@ const CHUNK_STEPS = 3000; // 300 s of sim per step request at dt 0.1
 const SERIES_EVERY_S = 30;
 const ACC_EVERY_S = 3600;
 
-export interface SessionOpts { port: ClientPort; runId: string; onTerminate?: () => void; env?: { build_hash?: string; engine?: string } }
+export interface SessionOpts { port: ClientPort; runId: string; onTerminate?: () => void; env?: { build_hash?: string; engine?: string }; cacheRecording?: boolean }
 
 export class RunSession {
   readonly client: Client;
@@ -55,6 +56,10 @@ export class RunSession {
   private analysing = false;
   private lastSeries = -Infinity;
   private opts: SessionOpts;
+  private recordedChunks: Float32Array[] = [];
+  private recordedBytes = 0;
+  private disposed = false;
+  restoredRecording = false;
 
   constructor(opts: SessionOpts) {
     this.opts = opts;
@@ -75,6 +80,11 @@ export class RunSession {
       case 'events': this.events.push(...m.records); break;
       case 'snapshot': this.snapshots.push(m); break;
       case 'frames': {
+        if (this.opts.cacheRecording && this.recordedBytes <= RECORDING_LIMIT) {
+          this.recordedBytes += m.buffer.byteLength;
+          if (this.recordedBytes <= RECORDING_LIMIT) this.recordedChunks.push(m.buffer);
+          else this.recordedChunks = [];
+        }
         const stride = m.buffer.length / m.count;
         for (let i = 0; i < m.count; i++) {
           const o = i * stride, t = m.buffer[o];
@@ -105,8 +115,22 @@ export class RunSession {
     this.plan = plan as Plan; this.rawPlan = rawPlan; this.config = config; this.resolved = resolveConfig(config);
     registerContext(rawPlan); // spec §11.8 W11: residential context drawn in every view (drawing only)
     this.events = []; this.snapshots = []; this.acc = []; this.series = []; this.record = null; this.lastSeries = -Infinity; this.movement = null; this.trajectories = null; this.countLines = null;
+    this.recordedChunks = []; this.recordedBytes = 0; this.restoredRecording = false;
     this.set({ phase: 'running', message: 'loading plan…', t_s: 0 });
     try {
+      const key = this.opts.cacheRecording ? recordingKey(rawPlan, config, this.opts.env?.build_hash ?? 'dev', this.opts.env?.engine ?? 'browser') : '';
+      if (key) {
+        const saved = await loadRecording(key, this.resolved.run.dt_s * this.resolved.run.record_every_steps);
+        if (this.disposed) throw new Error('Run closed');
+        if (saved) {
+          this.ready = { ...saved.ready, runId: this.client.runId };
+          this.events = saved.events; this.snapshots = saved.snapshots; this.acc = saved.acc; this.series = saved.series;
+          this.record = saved.record; this.movement = saved.movement; this.trajectories = saved.trajectories; this.countLines = saved.countLines;
+          this.replay.restoreRecording(this.ready, saved.chunks); this.restoredRecording = true;
+          this.set({ phase: 'done', message: 'Loaded saved recording', t_s: this.ready.duration_s });
+          return this.record!;
+        }
+      }
       this.ready = await this.client.init(rawPlan, config, this.opts.env, { trajectories: true });
       this.analysing = true;
       this.replay.follow(true);
@@ -132,6 +156,11 @@ export class RunSession {
       this.analysing = false;
       this.replay.follow(false);
       this.record = { ...(record as RunRecord), started_at: started, finished_at: new Date().toISOString() };
+      if (key && this.recordedChunks.length && !this.disposed) {
+        this.set({ message: 'Saving this day for next time…' });
+        await saveRecording({ key, ready: this.ready, chunks: this.recordedChunks, events: this.events, snapshots: this.snapshots, acc: this.acc, series: this.series, record: this.record, movement: this.movement, trajectories: this.trajectories, countLines: this.countLines });
+        this.recordedChunks = [];
+      }
       this.set({ phase: 'done', message: 'done' });
       if(this.persistReplayEvidence&&this.plan.vertical_links.some(link=>link.type==='ramp')&&typeof indexedDB!=='undefined') {
         try { const {captureReplayArtifact,saveReplayArtifact}=await import('../export/replayArtifact');await saveReplayArtifact(captureReplayArtifact(this)); }
@@ -145,7 +174,7 @@ export class RunSession {
     }
   }
 
-  dispose() { this.replay.dispose(); this.listeners.clear(); this.opts.onTerminate?.(); }
+  dispose() { this.disposed = true; this.recordedChunks = []; this.replay.dispose(); this.listeners.clear(); this.opts.onTerminate?.(); }
 }
 
 /** Clock time of sim time t (window start + t), "HH:MM". */
@@ -162,10 +191,10 @@ export function snapshotAt(snaps: readonly SnapshotMsg[], t: number): SnapshotMs
 }
 
 /** Browser transport: a dedicated module Worker running the sim adapter. */
-export function browserSession(runId: string, env?: SessionOpts['env']): RunSession {
+export function browserSession(runId: string, env?: SessionOpts['env'], cacheRecording = false): RunSession {
   const w = new Worker(new URL('../worker/simWorker.entry.ts', import.meta.url), { type: 'module' });
   return new RunSession({
-    runId, env,
+    runId, env, cacheRecording,
     port: { post: (msg) => w.postMessage(msg), onMessage: (cb) => w.addEventListener('message', (e) => cb(e.data)) },
     onTerminate: () => w.terminate(),
   });

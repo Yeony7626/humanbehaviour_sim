@@ -14,27 +14,28 @@ function path(ctx: CanvasRenderingContext2D, v: View, pg: readonly Pt[]) {
 }
 
 /** Room fills, under the walls and furniture. */
-export function drawDiagnosisRooms(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, h: DiagnosisHighlight | null | undefined) {
+export function drawDiagnosisRooms(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, h: DiagnosisHighlight | null | undefined, annotation?: string) {
   if (!h) return;
   ctx.save();
   for (const r of h.rooms) {
     const room = plan.rooms.find((x) => x.id === r.id && x.level === level);
     if (!room) continue;
     path(ctx, v, room.polygon);
-    ctx.fillStyle = r.role === 'selected' ? DIAGNOSIS.problemFill : DIAGNOSIS.amenityFill; ctx.fill();
+    ctx.fillStyle = r.role === 'selected' ? annotation ?? DIAGNOSIS.problemFill : DIAGNOSIS.amenityFill;
+    ctx.globalAlpha = annotation ? .1 : 1; ctx.fill();
   }
   ctx.restore();
 }
 
 /** Selected-room outlines and shaded desks, over the walls. */
-export function drawDiagnosisMarks(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, h: DiagnosisHighlight | null | undefined) {
+export function drawDiagnosisMarks(ctx: CanvasRenderingContext2D, v: View, plan: Plan, level: string, h: DiagnosisHighlight | null | undefined, annotation?: string) {
   if (!h) return;
   ctx.save();
   for (const r of h.rooms) {
     if (r.role !== 'selected') continue;
     const room = plan.rooms.find((x) => x.id === r.id && x.level === level);
     if (!room) continue;
-    path(ctx, v, room.polygon); ctx.lineWidth = 2.5; ctx.strokeStyle = SELECTION; ctx.stroke();
+    path(ctx, v, room.polygon); ctx.lineWidth = 2.5; ctx.strokeStyle = annotation ?? SELECTION; ctx.stroke();
   }
   const s = Math.max(4, Math.min(9, 0.6 * v.scale));
   ctx.fillStyle = DIAGNOSIS.deskShade;

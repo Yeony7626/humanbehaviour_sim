@@ -1,0 +1,9 @@
+{
+  "code": "return {flow,progress:(await page.locator('body').innerText()).match(/Simulation progress[^\\n]+/)?.[0]};",
+  "id": 1017,
+  "result": {
+    "flow": {
+      "phase": "mobile-normal keep/report"
+    }
+  }
+}

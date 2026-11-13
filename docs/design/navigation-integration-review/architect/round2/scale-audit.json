@@ -1,0 +1,70 @@
+[
+  {
+    "viewport": 1440,
+    "version": "Original",
+    "width": 552.203125,
+    "height": 450,
+    "data": {
+      "metres": "5",
+      "scaleBarPixels": "61.58883150316107",
+      "pixelsPerMetre": "12.317766300632213",
+      "drawingHeight": "338",
+      "viewOrigin": "24.83568591401627,63.140841"
+    },
+    "expectedScale": 12.317766300632213,
+    "observedBarStart": 12.004415760869565,
+    "observedBarEnd": 73.02686254528986,
+    "label": "Original plan · Screen the seated people from the walkway with 1.5 m screens · Open Plan (east wing north). Metric scale bar: 5 m. Source orientation; geographic north not supplied. Whole-floor locator: selected area outlined in rust, Open Plan (east wing north)."
+  },
+  {
+    "viewport": 1440,
+    "version": "Proposed",
+    "width": 552.203125,
+    "height": 450,
+    "data": {
+      "metres": "5",
+      "scaleBarPixels": "61.58883150316107",
+      "pixelsPerMetre": "12.317766300632213",
+      "drawingHeight": "338",
+      "viewOrigin": "24.83568591401627,63.140841"
+    },
+    "expectedScale": 12.317766300632213,
+    "observedBarStart": 12.004415760869565,
+    "observedBarEnd": 73.02686254528986,
+    "label": "Proposed plan · Screen the seated people from the walkway with 1.5 m screens · Open Plan (east wing north). Metric scale bar: 5 m. Source orientation; geographic north not supplied. Whole-floor locator: selected area outlined in rust, Open Plan (east wing north)."
+  },
+  {
+    "viewport": 390,
+    "version": "Original",
+    "width": 341,
+    "height": 350,
+    "data": {
+      "metres": "10",
+      "scaleBarPixels": "86.73456744232149",
+      "pixelsPerMetre": "8.67345674423215",
+      "drawingHeight": "238",
+      "viewOrigin": "27.59291528571428,63.140841"
+    },
+    "expectedScale": 8.67345674423215,
+    "observedBarStart": 12,
+    "observedBarEnd": 98,
+    "label": "Original plan · Screen the seated people from the walkway with 1.5 m screens · Open Plan (east wing north). Metric scale bar: 10 m. Source orientation; geographic north not supplied. Whole-floor locator: selected area outlined in rust, Open Plan (east wing north)."
+  },
+  {
+    "viewport": 390,
+    "version": "Proposed",
+    "width": 341,
+    "height": 350,
+    "data": {
+      "metres": "10",
+      "scaleBarPixels": "86.73456744232149",
+      "pixelsPerMetre": "8.67345674423215",
+      "drawingHeight": "238",
+      "viewOrigin": "27.59291528571428,63.140841"
+    },
+    "expectedScale": 8.67345674423215,
+    "observedBarStart": 12,
+    "observedBarEnd": 98,
+    "label": "Proposed plan · Screen the seated people from the walkway with 1.5 m screens · Open Plan (east wing north). Metric scale bar: 10 m. Source orientation; geographic north not supplied. Whole-floor locator: selected area outlined in rust, Open Plan (east wing north)."
+  }
+]

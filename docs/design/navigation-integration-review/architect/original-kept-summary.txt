@@ -1,0 +1,47 @@
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+
+Decision: keep original. Area: Open Plan (east wing north). The tested alternative is preserved as evidence, not the chosen design.
+
+Existing arrangement / Keep a clear 1.5–1.8 m walkway through the room
+
+Drawing scope: Floors 2–4 typical · L02. Facts and diagnosis cover all modelled floors.
+
+Geometry only; no movement heatmap or replay is included.
+
+1 simulated day · same people
+
+Drawing facts: 91 desk targets, 218 seat targets, 89 rooms, 284 summed room capacity (not building headcount).
+
+Option: 91 desk targets, 218 seat targets, 89 rooms, 284 summed room capacity.
+
+The Open Plan (east wing north) works as a through-route, and people get held up in it: 23.0 person-min/day → 7.0 person-min/day; −16.0 person-min/day · one day, direction only; 1 seed — direction only
+
+The Coffee Bar has seats to spare, yet people still stop in it: 20.1 person-min/day → 22.0 person-min/day; +1.9 person-min/day · one day, direction only; 1 seed — direction only
+
+The Open Plan (west wing, west half) works as a through-route, and people get held up in it: 5.6 person-min/day → 6.0 person-min/day; +0.4 person-min/day · one day, direction only; 1 seed — direction only
+
+People get held up in the Copy / Support: 2.9 person-min/day → Not quantified; No paired estimate; gone
+
+6 seated rooms hold more people than places at peak: Not quantified → Not quantified; No paired estimate; Not quantified
+
+New finding: The west wing is far from the WCs · 11.6 person-min/day
+
+Design review note
+
+Architect review: retain evidence before deciding; verify dimensions against source.
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+W_GRIDLOCK: 181 occurrences. Example: W_GRIDLOCK actor 41 at t=370.90000000000003: entered a full cell after 30 s
+
+W_EVENT_DROPPED: 7 occurrences. Example: W_EVENT_DROPPED event 267 (visit) at t=11767.800000000001: 0 participant(s) left
+
+W_HOST_UNAVAILABLE: 6 occurrences. Example: W_HOST_UNAVAILABLE visitor 92 host 55 at t=11767.800000000001: the visitor goes alone
+
+Evidence
+
+C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 2d01c6181ab5982f518b5238e30f85de4ba6fc60ef766150dfdb58c1a6d6ff67
+
+Seed 1 · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05 · build 9e70ce2+dirty-cd5c77acd8f1 · run set-arch540-a-1-1794440011195
+
+Seed 1 · plan eeeab9f7bba6794ed71beb199655c9a10c45f6d6939dc8d06f3c7244d90fdc08 · config 3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05 · build 9e70ce2+dirty-cd5c77acd8f1 · run study-1-1794440415249

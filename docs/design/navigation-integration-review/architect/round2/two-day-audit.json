@@ -1,0 +1,16 @@
+{
+  "differencesSeconds": [
+    -1.5,
+    -1.5
+  ],
+  "meanSeconds": -1.5,
+  "ciSeconds": 0,
+  "meanPersonMinutes": -0.025,
+  "ciPersonMinutes": 0,
+  "baseSeeds": [
+    1,
+    2
+  ],
+  "plan": "0c3eb1dd49847838029005b99177c41fc4ff73dda31ff9b9ec8fbe880358f2b9",
+  "build": "9e70ce2+dirty-a4152566da9c"
+}

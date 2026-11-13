@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-11T23:58:55.681Z",
+  "files": {
+    "packages/ui/src/app/App.tsx": "29492936b956eaa063259dd0be68bde3da44caff4b39710d00d98826d03972a7",
+    "packages/ui/src/app/workspace/SetupWorkspace.tsx": "1583d6cf602c99e2951f01fb516ab7a0d600d49a898e7e3c2cde3b8f31624dc3",
+    "packages/ui/src/app/workspace/navigation.css": "173d55938a685c5e55a86c1785d1d9ee2c5f099f1b7e934e9844cf341664586d"
+  }
+}

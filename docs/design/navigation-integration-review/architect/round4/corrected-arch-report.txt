@@ -1,0 +1,129 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+02
+Results
+03
+Maps & replay
+04
+Try a change
+Review sheet & export
+ARCH540 Seagram floors 2–4 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 20%, visitor 20%, staff 20%.
+Settings changed · apply in Plan & setup
+Share a decision, with its evidence attached.
+
+A drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.
+
+Back to workspace
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+
+Existing arrangement · drawing: Floors 2–4 typical
+
+Design review
+A3 landscape
+1 completed baseline day. No design comparison selected.
+
+No decision kept yet. Original plan shown for review.
+
+Applied scenario and observation window
+
+Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 20%, visitor 20%, staff 20%.
+
+Observation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.
+
+Coverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.
+
+Arrival assumption: 70% arrive during 08:00–08:30; other arrivals are split equally before and after that rush, within 07:00–09:30. These shares are scenario assumptions.
+
+Each eligible office worker has one planned lunch and a bounded departure time. Other roles and scripted people retain their own schedules. Walking and exit queues can delay the actual exit. A recording that ends first does not establish when the person left.
+
+Applied step-free route shares: occupant 20% · visitor 20% · staff 20%. Flagged people require lift routes instead of stairs.
+
+These are scenario assumptions for generated role profiles, not identities or a measured population. Public customers and public-room staff, and additional residential visitors and couriers, are outside this profile-share setting. A step-free requirement does not verify door width, slopes or wheelchair clearance.
+
+The existing door-flow assumption is active: a profile share of 5% or more changes standard doorway flow from 2.25 to 2 people per metre per second. Doors whose leaf swings into the path retain their separate rate.
+
+A
+Existing arrangement
+
+Floors 2–4 typical · 91 desk targets across all modelled floors
+
+Source geometry · Floors 2–4 typical (L02). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.
+
+A drawing can be reviewed before results are ready.
+
+1 completed baseline day. No design comparison selected.
+
+Geometry and capacity trade-offs · all modelled floors
+Drawing fact	Existing
+Rooms	89
+Room area (m²)	2734.4
+Desk targets	91
+Seat targets	218
+Summed room capacity	284
+Furniture / obstacles	71
+
+Targets are modelled destinations and may be generated from programme assumptions. They do not verify physical workstation provision. Summed room capacity is not the number of people in the building.
+
+Existing arrangement · diagnosis across all modelled floors
+Finding	Consequence	Evidence
+The Open Plan (east wing north) works as a through-route, and people get held up in it	21.5 person-min/day	1 simulated day
+The Coffee Bar has seats to spare, yet people still stop in it	20.6 person-min/day	1 simulated day
+The Open Plan (west wing, west half) works as a through-route, and people get held up in it	3.5 person-min/day	1 simulated day
+The Open Plan (east wing south) works as a through-route, and people get held up in it	2.0 person-min/day	1 simulated day
+7 seated rooms hold more people than places at peak	Not quantified	1 simulated day
+Design review note
+
+No review note added.
+
+A kept choice is saved in this browser for this exact plan and scenario when storage is available.
+
+Evidence and run provenance
+
+C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 79f4a24a5592430c7cacb20dc207b2afee56c0fbfba6e328f89f98457f08e637
+
+Seed 1 · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config a0dd02a183734bab5f6990da5cb627f7553617f7f0524c5fe1d3f89dd9a2212f · build 9e70ce2+dirty-17a36a075608 · run set-arch540-a-1-1794527130140
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+W_GRIDLOCK · 98 occurrences. Example: W_GRIDLOCK actor 42 at t=4986.3: entered a full cell after 30 s
+
+Show warning details
+
+W_EVENT_DROPPED · 2 occurrences. Example: W_EVENT_DROPPED event 652 (visit) at t=27836.100000000002: 0 participant(s) left
+
+Show warning details
+
+W_HOST_UNAVAILABLE · 2 occurrences. Example: W_HOST_UNAVAILABLE visitor 97 host 79 at t=27836.100000000002: the visitor goes alone
+
+Show warning details
+
+W_EVENT_PARTICIPANT_ABSENT · 1 occurrence. Example: W_EVENT_PARTICIPANT_ABSENT event 871 (visit) actor 14 at t=41192.200000000004
+
+Show warning details
+Prepare the review sheet.
+Drawing pair
+Existing arrangement only
+
+No decision kept yet. Original plan shown for review.
+
+Drawing floor
+Floors 2–4 typical
+Include existing-plan movement heatmap
+Design review note
+
+Your note is separate from measured findings. Until a matching study can be saved, it remains in this open study only. Download the review summary before reloading.
+
+A kept choice is saved in this browser for this exact plan and scenario when storage is available.
+
+Include full run provenance
+Print / save PDF
+Download review summary
+
+Print uses the current drawing pair, floor and note. Model limitations stay visible in every export.

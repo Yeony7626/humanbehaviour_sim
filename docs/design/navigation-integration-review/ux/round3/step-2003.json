@@ -1,0 +1,21 @@
+{
+  "code": "return {url:page.url(),text:(await page.locator('body').innerText()).slice(0,4200),state:await page.evaluate(()=>({s:window.__session?.state,set:window.__set?.state}))};",
+  "id": 2003,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&change=move&desks=assigned",
+    "text": "Skip to workspace\nbehavior-sim\n.\nStress test\n2 simulated days requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nStress test / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks.\n2 simulated days\nLayout not drawn · fit-out results have low confidence\nSuggested adjustments\nFrom this finding: Screen the seated people from the walkway with 1.5 m screens\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\nTry a simpler adjustment.\n\nChoose an option. See exactly what changes. Then compare the result.\n\nBack to results\nFinding\n1 · People get held up in the hold\n2 · People queue at the run door\nL00 · hold\nChoose an adjustment\n\nWhere it is full they stop: 10 person-minutes a day, about 6 s per distinct person arriving in the whole modelled building (not per room entrant) — the most of any room on this floor.\n\nKeep the original\nNo changes to the drawn plan.\nScreen the seated people from the walkway with 1.5 m screens\n1 drawn furniture / obstacle object added. 0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.\nPreview geometry · effect not established\nhold\nShow whole floor\nOriginal\nNo change yet\n\nSame framing and scale. Rust marks changed geometry; dashed marks show removed geometry.\n\nYour original is the starting point.\n\nPick a validated adjustment to inspect its geometry. Keeping the original remains a valid decision.\n\nRetain original for review\nManual editing",
+    "state": {
+      "s": {
+        "phase": "done",
+        "message": "done",
+        "t_s": 150
+      },
+      "set": {
+        "phase": "done",
+        "message": "2 seeds [1, 2]",
+        "progress": 1,
+        "finished": 2
+      }
+    }
+  }
+}

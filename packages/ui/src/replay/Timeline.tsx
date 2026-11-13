@@ -10,7 +10,7 @@ import type { Replay } from './Replay';
 
 const SPEEDS = [1, 10, 60, 300, 1200];
 
-export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: { replay: Replay; duration_s: number; start_s: number; snapshots: number[]; disabled?: boolean }) {
+export function Timeline({ replay, duration_s, start_s, snapshots, disabled, compact }: { replay: Replay; duration_s: number; start_s: number; snapshots: number[]; disabled?: boolean; compact?: boolean }) {
   const [, force] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(60);
@@ -60,6 +60,17 @@ export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: {
     return Math.round(((clientX - r.left) / r.width) * duration_s * 2) / 2;
   };
 
+  if (compact) return <div className="timeline study-timeline">
+    <div className="study-playrow">
+      <button className="replay-play" disabled={disabled} onClick={() => setPlaying(!playing)} aria-label={playing ? 'pause' : 'play'}><svg viewBox="0 0 16 16" aria-hidden="true">{playing ? <path d="M5 3v10M11 3v10" fill="none" stroke="currentColor" strokeWidth="3" /> : <path d="M4 2.5 13 8 4 13.5Z" fill="currentColor" />}</svg>{playing ? 'Pause' : 'Play'}</button>
+      <output className="clock">{Number.isFinite(t) ? hhmmss(start_s+t) : '--:--'}</output>
+      <input type="range" aria-label="Replay time" min={0} max={duration_s} step={.5} value={Number.isFinite(t)?t:0} disabled={disabled||busy} onChange={e=>{void seekTo(Number(e.target.value));}} />
+      <select aria-label="Replay speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}>{SPEEDS.map(s=><option key={s} value={s}>{s}×</option>)}</select>
+      <button disabled={disabled||busy} onClick={()=>{void seekTo(0);}}>Reset</button>
+    </div>
+    <p className="study-clock-note">{hhmm(start_s)}–{hhmm(start_s+duration_s)} · recorded day · existing arrangement only{busy?' · preparing selected time…':''}</p>
+  </div>;
+
   return (
     <div className={`timeline${disabled ? ' off' : ''}`}>
       <div className="tl-controls">
@@ -70,7 +81,8 @@ export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: {
         {busy && <span className="muted">re-simulating from keyframe…</span>}
         {drag !== null && !busy && <span className="muted">seeking…</span>}
       </div>
-      <div ref={track} className="tl-track"
+      {compact ? <label className="results-scrubber">Recorded day<input type="range" aria-label="Replay time" min={0} max={duration_s} step={0.5} value={drag ?? (Number.isFinite(t) ? t : 0)} disabled={disabled || busy}
+        onChange={e => { void seekTo(Number(e.target.value)); }} /><span>{hhmm(start_s)}–{hhmm(start_s + duration_s)}</span></label> : <div ref={track} className="tl-track"
         onPointerDown={(e) => { if (disabled) return; (e.target as HTMLElement).setPointerCapture(e.pointerId); setDrag(timeAt(e.clientX)); }}
         onPointerMove={(e) => { if (drag !== null) setDrag(timeAt(e.clientX)); }}
         onPointerUp={(e) => { if (drag === null) return; const ts = timeAt(e.clientX); setDrag(null); void seekTo(ts); }}>
@@ -80,7 +92,7 @@ export function Timeline({ replay, duration_s, start_s, snapshots, disabled }: {
         {snapshots.map((s) => <div key={s} className="tl-snap" style={{ left: pct(s), background: INK.secondary }} title={`observer snapshot ${hhmm(start_s + s)}`} />)}
         <div className="tl-head" style={{ left: pct(drag ?? (Number.isFinite(t) ? t : 0)), background: INK.primary }} />
         <div className="tl-ticks">{Array.from({ length: Math.floor(duration_s / 3600) + 1 }, (_, h) => h * 3600).map((s) => <span key={s} style={{ left: pct(s) }}>{hhmm(start_s + s)}</span>)}</div>
-      </div>
+      </div>}
       {/* The developer key (in-memory ring, keyframes) is gone (R4-FIX2d); snapshot ticks explain themselves on hover. */}
     </div>
   );

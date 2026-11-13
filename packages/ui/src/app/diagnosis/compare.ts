@@ -3,10 +3,11 @@
 //   geometry cards (exact): gone / smaller / larger (score differs by ≥ 1 person-minute a day) / unchanged;
 //   simulated cards: gone / smaller / larger when the paired 95 % CI of the score excludes 0 / within noise;
 //     one paired seed (quick look): "1 seed — direction only";
+//     missing scores or no finite paired measurements: "Not quantified" (no uncertainty claim);
 //   a variant card with no base id: new (a cost of the move, after the base cards).
 import { tQuantile } from '../../runset/aggregate';
 
-export type CardStatus = 'gone' | 'room replaced' | 'smaller' | 'larger' | 'unchanged' | 'within noise' | '1 seed — direction only' | 'new';
+export type CardStatus = 'gone' | 'room replaced' | 'smaller' | 'larger' | 'unchanged' | 'within noise' | '1 seed — direction only' | 'Not quantified' | 'new';
 export interface Card { id: string; exact: boolean; /** person-s a day */ score: number | null; per_seed?: Record<string, number> }
 export interface CardSide { cards: readonly Card[] }
 export interface CardCompare {
@@ -37,19 +38,27 @@ export function compareCards(base: CardSide, variant: CardSide, merged: Readonly
       used.add(v.id);
     }
     if (!v) { out.push({ id: b.id, status: 'gone', base: b.score, variant: null }); continue; }
+    if (b.score === null || v.score === null || !Number.isFinite(b.score) || !Number.isFinite(v.score)) {
+      out.push({ id: b.id, status: 'Not quantified', base: Number.isFinite(b.score) ? b.score : null, variant: Number.isFinite(v.score) ? v.score : null });
+      continue;
+    }
     if (b.exact) {
-      const d = (v.score ?? 0) - (b.score ?? 0);
+      const d = v.score - b.score;
       out.push({ id: b.id, status: Math.abs(d) >= EXACT_THRESHOLD_PS ? (d < 0 ? 'smaller' : 'larger') : 'unchanged', base: b.score, variant: v.score });
       continue;
     }
-    const seeds = Object.keys(b.per_seed ?? {}).filter((s) => v.per_seed && s in v.per_seed);
-    const d = seeds.map((s) => v.per_seed![s] - b.per_seed![s]), n = d.length;
+    const seeds = Object.keys(b.per_seed ?? {}).filter((s) => v.per_seed && s in v.per_seed && Number.isFinite(b.per_seed![s]) && Number.isFinite(v.per_seed[s]));
+    const d = seeds.map((s) => v.per_seed![s] - b.per_seed![s]).filter(Number.isFinite), n = d.length;
     if (n <= 1) {
-      out.push({ id: b.id, status: n === 1 ? '1 seed — direction only' : 'within noise', base: b.score, variant: v.score, ...(n === 1 ? { delta: { mean: d[0], ci: NaN, n } } : {}) });
+      out.push({ id: b.id, status: n === 1 ? '1 seed — direction only' : 'Not quantified', base: b.score, variant: v.score, ...(n === 1 ? { delta: { mean: d[0], ci: NaN, n } } : {}) });
       continue;
     }
     const mean = d.reduce((s, x) => s + x, 0) / n, sd = Math.sqrt(d.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1));
     const ci = (tQuantile(0.975, n - 1) * sd) / Math.sqrt(n);
+    if (!Number.isFinite(mean) || !Number.isFinite(ci)) {
+      out.push({ id: b.id, status: 'Not quantified', base: b.score, variant: v.score });
+      continue;
+    }
     out.push({ id: b.id, status: Math.abs(mean) > ci ? (mean < 0 ? 'smaller' : 'larger') : 'within noise', base: b.score, variant: v.score, delta: { mean, ci, n } });
   }
   const B = new Set(base.cards.map((c) => c.id));
@@ -60,5 +69,5 @@ export function compareCards(base: CardSide, variant: CardSide, merged: Readonly
 /** Status words as shown on a card. */
 export const STATUS_TEXT: Record<CardStatus, string> = {
   gone: 'gone', 'room replaced': 'room replaced', smaller: 'smaller', larger: 'larger', unchanged: 'unchanged', 'within noise': 'within noise',
-  '1 seed — direction only': '1 seed — direction only', new: 'new — a cost of the move',
+  '1 seed — direction only': '1 seed — direction only', 'Not quantified': 'Not quantified', new: 'new — a cost of the move',
 };

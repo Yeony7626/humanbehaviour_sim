@@ -1,0 +1,5366 @@
+{
+  "label": "desktop-reduced",
+  "weekday": "mon",
+  "focus": {
+    "tag": "BUTTON",
+    "name": "Keep the originalNo changes to the drawn plan.",
+    "outline": "rgb(184, 68, 36) solid 2px"
+  },
+  "trace": [
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office8 trips · 2 min waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations11 trips · 23 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations6 trips · 55 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required12 trips · 3 min waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Search all 5 recorded people",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person number or space",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Activity group",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Route requirement",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Clear filters",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 0 · Workstations · 12 tripsStep-free route required",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 1 · Workstations · 10 tripsStep-free route required",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 2 · Workstations · 11 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 3 · Workstations · 6 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 4 · Private Office · 8 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office8 trips · 2 min waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations11 trips · 23 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations6 trips · 55 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required12 trips · 3 min waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Search all 5 recorded people",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person number or space",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Activity group",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Route requirement",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Clear filters",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 0 · Workstations · 12 tripsStep-free route required",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 1 · Workstations · 10 tripsStep-free route required",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 2 · Workstations · 11 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 3 · Workstations · 6 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 4 · Private Office · 8 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office8 trips · 2 min waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations11 trips · 23 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations6 trips · 55 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required12 trips · 3 min waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Search all 5 recorded people",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person number or space",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Activity group",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Route requirement",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Clear filters",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 0 · Workstations · 12 tripsStep-free route required",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 1 · Workstations · 10 tripsStep-free route required",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 2 · Workstations · 11 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 3 · Workstations · 6 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Person 4 · Private Office · 8 trips",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required10 trips · 4 min waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:18Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:20Sits down at the desk in Workstations.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:01Waits 12 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:02Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Waits 15 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:08Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:09Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:12Waits 6 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:51Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "11:52Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:09Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:13Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:35Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "12:40Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "13:08Lunch in Workstations, 51 min recorded.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:00Waits 21 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:01Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:05Waits 18 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:06Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:13Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "14:17Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:36Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:40Waits 20 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "16:41Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:25Waits 19 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:26Café, 3 min, seated.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:30Waits 31 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:31Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:32Washroom (Washroom), 3 min.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:35Back at the desk.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:51Waits 23 s for lift.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "17:52Leaves through the recorded exit.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Speed 1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office8 trips · 2 min waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations11 trips · 23 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations6 trips · 55 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstationsStep-free route required12 trips · 3 min waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Search all 5 recorded people",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person number or space",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Test original vs option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Print / save PDF ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Download review summary ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to workspace ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "No change yet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Retain original for review",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to workspace ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Evidence and run provenance",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Existing arrangement onlyExisting / Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "L00",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "TEXTAREA",
+      "name": "Independent combined review: actual two-seed150-second doorway comparison.",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Print / save PDF ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Download review summary ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to workspace ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Test original vs option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Comparison evidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep tested option",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Print / save PDF ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Download review summary ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to workspace ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "No change yet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Retain original for review",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "View review sheet",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Manual editing",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to workspace ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Evidence and run provenance",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "Existing arrangement onlyExisting / Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "L00",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "TEXTAREA",
+      "name": "Independent combined review: actual two-seed150-second doorway comparison.",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Print / save PDF ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Download review summary ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to workspace ",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Suggested adjustmentsFrom this finding: Widen the door to about 1.3 m, or add a second opening",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Manual editorDraw or adjust rooms, doors, furniture and screens.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to results",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1 · People get held up in the hold2 · People queue at the run door",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Keep the originalNo changes to the drawn plan.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Widen the door to about 1.3 m, or add a second opening0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.Preview geometry · effect not established",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Show whole floor",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Original",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Proposed",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Exact geometry changes",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Undo preview",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    }
+  ],
+  "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&weekday=mon&desks=assigned&change=move",
+  "overflow": {
+    "width": 1440,
+    "scroll": 1425
+  }
+}

@@ -1,0 +1,47 @@
+corridor-pinch
+
+Decision: keep original. Area: hold.
+
+Saved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.
+
+Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · source individual route flags.
+
+Observation window: 07:00–07:02 (0.042 h; 150 s per run) · walk grid 0.25 m.
+
+Coverage: 2 completed simulated days of 2 requested · seeds 1, 2. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+The observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.
+
+Applied route needs: explicitly scripted people retain their supplied route flags; the generated-population share does not replace them.
+
+These are scenario assumptions for generated role profiles, not identities or a measured population. Public customers and public-room staff, and additional residential visitors and couriers, are outside this profile-share setting. A step-free requirement does not verify door width, slopes or wheelchair clearance.
+
+The existing door-flow assumption changes standard doorway flow from 2.25 to 2 people per metre per second when any profile share reaches 5%. It is not active in these applied settings. Doors whose leaf swings into the path retain their separate rate.
+
+Existing arrangement
+
+Drawing scope: L00 · L00. Facts and diagnosis cover all modelled floors.
+
+Geometry only; no movement heatmap or replay is included.
+
+2 completed baseline days. No design comparison selected.
+
+Drawing facts: 0 desk targets, 0 seat targets, 2 rooms, 11 summed room capacity (not building headcount).
+
+Existing arrangement: People get held up in the hold · 9.7 person-min/day · 2-seed mean
+
+Existing arrangement: People queue at the run door · 1.7 person-min/day · 2-seed mean
+
+Design review note
+
+Independent combined review: actual two-seed150-second doorway comparison.
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+Evidence
+
+corridor-pinch · plan 90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b · config d8fdf8c504d813aefc61dab9e74ac3b0541be11242f6d6fcd5a9a9736a82a720
+
+Seed 1 · plan 90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b · config 6dbbab1438a6fd20305206d091bf2fe9ce2b96f1d820689963c9849b20f0278d · build 9e70ce2+dirty-0b4b8ea0d14b · run set-pinch-1-1794526564230
+
+Seed 2 · plan 90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b · config 6dbbab1438a6fd20305206d091bf2fe9ce2b96f1d820689963c9849b20f0278d · build 9e70ce2+dirty-0b4b8ea0d14b · run set-pinch-2-1794526564232

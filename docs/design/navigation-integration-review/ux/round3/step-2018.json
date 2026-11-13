@@ -1,0 +1,12 @@
+{
+  "code": "globalThis.network=[];page.on('response',r=>{if(r.status()>=400)network.push({url:r.url(),status:r.status()})});const response=await page.reload({waitUntil:'domcontentloaded',timeout:20000});await page.waitForTimeout(2000);const result={status:response?.status(),url:page.url(),text:(await page.locator('body').innerText()).slice(0,900),browserErrors,network,state:await page.evaluate(()=>({s:window.__session?.state,set:window.__set?.state}))};await fs.writeFile(path.join(r3dir,'reload-investigation.json'),JSON.stringify(result,null,2));return result;",
+  "id": 2018,
+  "result": {
+    "status": 200,
+    "url": "http://127.0.0.1:5175/?panel=change&scene=pinch&seeds=2&change=move&desks=assigned",
+    "text": "Opening your studio…",
+    "browserErrors": [],
+    "network": [],
+    "state": {}
+  }
+}

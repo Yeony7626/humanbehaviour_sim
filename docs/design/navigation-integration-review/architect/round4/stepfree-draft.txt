@@ -1,0 +1,197 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+ARCH540 Seagram floors 2–4 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 0%, visitor 0%, staff 0%.
+Settings changed · apply in Plan & setup
+Plan & setup
+
+Check what the tool has read, then choose who uses the building and the day to study.
+
+View results
+1
+Source
+2
+Check plan
+3
+People & day
+4
+Run
+
+Settings have changed. Drawings and recorded results still belong to the previous run. Press Run to apply the new settings.
+
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+Floor
+Floors 2–4 typical
+
+Room boundaries and objects from the loaded plan · geometry, not a heatmap
+
+Room schedule · 89 spaces on this floor
+Space	Programme	Area (m²)	Drawn places
+Stair 1 (west core, north)	stair	38.2	0
+Copy / Pantry	print / copy	40.1	0
+Elevator Lobby	elevator-lobby	40.1	0
+Copy / Support	print / copy	45.5	0
+Stair 2 (west core, south)	stair	45.1	0
+Stair 3 (north of reception)	stair	85.3	0
+Stair 4 (south of reception)	stair	78.6	0
+IDF	other	15.1	0
+Vestibule (north WC block)	corridor	5.8	0
+Copy (north)	print / copy	8.2	0
+Support (north)	other	15.7	0
+Proposed Women's Room	WC	58.3	0
+Proposed Men's Room	WC	61.4	0
+Vestibule (south WC block)	corridor	5.2	0
+Copy (south)	print / copy	7.3	0
+Support (south)	other	14.1	0
+Corridor (east)	corridor	66.5	0
+Private Office NE1	private office	12.3	1
+Private Office NE2	private office	12.4	1
+Furniture Storage (north)	other	12.3	0
+Conference (north)	meeting room	71.6	22
+Conference (south)	meeting room	78.2	22
+Private Office SE1	private office	12.3	1
+Private Office SE2	private office	12.4	1
+Furniture Storage (south)	other	12.3	0
+Conference (west wing NW)	meeting room	37.0	10
+Conference (west wing SW)	meeting room	37.0	10
+Conference (west wing NE)	meeting room	39.4	10
+Conference (west wing SE)	meeting room	39.4	10
+Private Office W1 (west wing)	private office	13.5	1
+Private Office W2 (west wing)	private office	13.8	1
+Private Office W3 (west wing)	private office	13.5	1
+Private Office W4 (west wing)	private office	13.6	1
+Private Office W5 (west wing)	private office	13.6	1
+Private Office W6 (west wing)	private office	13.6	1
+Private Office W7 (west wing)	private office	13.6	1
+Private Office W8 (west wing)	private office	13.5	1
+Private Office W9 (west wing)	private office	13.8	1
+Private Office W10 (west wing)	private office	13.5	1
+Private Office W11 (west wing)	private office	13.8	1
+Private Office N1 (west wing)	private office	13.8	1
+Private Office S1 (west wing)	private office	13.8	1
+Private Office N2 (west wing)	private office	13.6	1
+Private Office S2 (west wing)	private office	13.8	1
+Private Office N3 (west wing)	private office	13.5	1
+Private Office S3 (west wing)	private office	13.8	1
+Private Office N4 (west wing)	private office	13.6	1
+Private Office S4 (west wing)	private office	13.8	1
+Private Office N5 (west wing)	private office	13.6	1
+Private Office S5 (west wing)	private office	13.8	1
+Meeting Room (west wing N1)	meeting room	12.0	4
+Meeting Room (west wing N2)	meeting room	12.0	4
+Meeting Room (west wing S1)	meeting room	11.9	4
+Meeting Room (west wing S2)	meeting room	11.9	4
+Open Plan (west wing, west half)	open plan	137.9	6
+Open Plan (west wing, east half)	open plan	148.9	6
+Reception	reception	87.3	8
+Coat / Storage	other	10.0	0
+Coffee Bar	café / kitchen	118.6	26
+Conference (east wing north, west corner)	meeting room	37.1	10
+Private Office W1 (east wing north)	private office	13.6	1
+Private Office W2 (east wing north)	private office	13.7	1
+Meeting Room (east wing north, west)	meeting room	26.2	8
+Private Office N1 (east wing north)	private office	13.6	1
+Private Office N2 (east wing north)	private office	13.6	1
+Private Office N3 (east wing north)	private office	13.6	1
+Private Office N4 (east wing north)	private office	13.6	1
+Private Office N5 (east wing north)	private office	13.6	1
+Meeting Room (east wing north, east corner)	meeting room	25.9	8
+Private Office E1 (east wing north)	private office	11.8	1
+Private Office E2 (east wing north)	private office	11.7	1
+Private Office E3 (east wing north)	private office	11.7	1
+Private Office E4 (east wing north)	private office	11.7	1
+Open Plan (east wing north)	open plan	212.8	32
+Conference (east wing south, west corner)	meeting room	37.3	10
+Private Office W1 (east wing south)	private office	13.6	1
+Private Office W2 (east wing south)	private office	13.7	1
+Meeting Room (east wing south, west)	meeting room	26.2	8
+Private Office N1 (east wing south)	private office	13.7	1
+Private Office N2 (east wing south)	private office	13.7	1
+Private Office N3 (east wing south)	private office	13.7	1
+Private Office N4 (east wing south)	private office	13.7	1
+Private Office N5 (east wing south)	private office	13.7	1
+Meeting Room (east wing south, east corner)	meeting room	26.1	8
+Private Office E1 (east wing south)	private office	11.8	1
+Private Office E2 (east wing south)	private office	11.7	1
+Private Office E3 (east wing south)	private office	11.7	1
+Private Office E4 (east wing south)	private office	11.7	1
+Open Plan (east wing south)	open plan	212.8	32
+People & day
+
+Choose attendance, weekday and simulation coverage. Run applies these inputs to both the recorded day and the multi-day results.
+
+Observation window: 07:00–19:00. This is the period recorded for the building.
+
+Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.
+
+Arrival assumption: 70% arrive during 08:00–08:30; other arrivals are split equally before and after that rush, within 07:00–09:30. These shares are scenario assumptions.
+
+Each eligible office worker has one planned lunch and a bounded departure time. Other roles and scripted people retain their own schedules. Walking and exit queues can delay the actual exit. A recording that ends first does not establish when the person left.
+
+Applied step-free route shares: occupant 0% · visitor 0% · staff 0%. Flagged people require lift routes instead of stairs.
+
+Route-setting coverage and model limits
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks) · office day
+ARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks) · office day
+Office day 07:00–19:00 · office-floor · one person per desk
+Office day 07:00–19:00 · café moved to L01 · one person per desk
+Office morning 07:00–10:00 · office-floor · default occupancy
+Upper floor alone (lift + stair entrances) · office day
+Residential floor · day 07:00–19:00
+Stress test · 100 people through one 1 m door (congestion, queues)
+Check · 3 scripted people, 10 min (route, reception, lift)
+Imported · Office floor with elements (what-if base) · office day
+Open plan…
+Export plan.json
+Simulation coverage
+Draft · 1 day
+Standard · 5 days
+Thorough · 10 days
+simulated days
+scenario
+as set
+Busy day
+Attendance
+100%
+75%
+50%
+25%
+0%
+Weekday
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+desks
+assigned desks
+hot-desking
+Step-free route share
+Use source settings
+0%
+5%
+10%
+20%
+50%
+100%
+
+Draft assumption for generated role profiles. Run applies it to replay and results. Flagged people use lifts instead of stairs; 5% or more also changes the doorway-flow assumption. Coverage and model limits are listed above.
+
+Run A · private offices (91 desks) (≈ 5 min)
+Showing A · private offices (91 desks) · 1 simulated day. Press Run to simulate A · private offices (91 desks) (≈ 5 min).
+Next: review and run

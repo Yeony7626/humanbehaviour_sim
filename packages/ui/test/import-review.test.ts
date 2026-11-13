@@ -3,7 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PdfIntake } from '../src/import/pdf/PdfIntake';
-import { applyUseToUnspecifiedRooms, type ReviewRoom } from '../src/import/pdf/RoomCorrections';
+import { applyUseToUnspecifiedRooms, confirmAssignedRoomUses, type ReviewRoom } from '../src/import/pdf/RoomCorrections';
 import { interiorLabelPoint, makeReviewIssues, openingDescription } from '../src/import/pdf/importReview';
 import { pointInPolygon } from '@behavior-sim/sim-core';
 import type { Point } from '../src/import/pdf/pdfDraft';
@@ -54,6 +54,110 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('PDF import review workflow', () => {
+  it('starts with missing uses, moves between them, and keeps saved choices when revisiting', async () => {
+    const second = points.map(([x,y]) => [x+250,y]);
+    const third = points.map(([x,y]) => [x+500,y]);
+    const pdf = await mocks.loadPdf();
+    pdf.getText.mockResolvedValue([{text:'Office',x:150,y:150,width:40,height:15,source:'pdf'}, {text:'AREA',x:400,y:150,width:40,height:15,source:'pdf'}, {text:'AREA',x:650,y:150,width:40,height:15,source:'pdf'}]);
+    mocks.analyseDrawing.mockImplementation((task: {kind:string}) => task.kind === 'regions' ? new Promise(resolve => {finishAreas=resolve;}) : Promise.resolve({method:'vector',rooms:[{points,areaM2:16},{points:second,areaM2:16},{points:third,areaM2:16}],walls:[wall,wall,wall,wall],doors:[],columns:[],notes:[]}));
+    await openPdf(); await detect(); await click('Use these room outlines');
+    const chooser = () => container.querySelector<HTMLSelectElement>('[aria-label="Selected room"]')!;
+    const use = () => container.querySelector<HTMLSelectElement>('[aria-label="Room use"]')!;
+    const firstMissing = chooser().value;
+    expect(use().value).toBe('');
+    expect(container.querySelectorAll('.room-needs-use')).toHaveLength(2);
+    await select(use(),'electrical');
+    expect(chooser().value).toBe(firstMissing); // Saving never jumps away unexpectedly.
+    await click('Next room needing a use');
+    expect(chooser().value).not.toBe(firstMissing); expect(use().value).toBe('');
+    expect(button('Next room needing a use').disabled).toBe(true);
+    await select(use(),'corridor');
+    expect(container.querySelectorAll('.room-needs-use')).toHaveLength(0);
+    expect(container.querySelector('.room-use-progress')!.textContent).toContain('Every room has a use');
+    await select(chooser(),firstMissing); expect(use().value).toBe('electrical');
+    await click('Confirm assigned room uses');
+    expect(container.querySelector('.intake-readiness')!.textContent).toContain('3 room uses set');
+  });
+  it('marks detected stairs and accepts their arrival without manual placement',async()=>{
+    const pdf=await mocks.loadPdf();pdf.getText.mockResolvedValue([{text:'STAIR',x:150,y:150,width:40,height:15,source:'pdf'}]);
+    await openPdf();await detect();await click('Use these room outlines');await click('Confirm assigned room uses');await click('Access');
+    expect(container.querySelectorAll('.suggested-arrival')).toHaveLength(1);
+    await click('Use these arrival points');
+    expect(container.querySelectorAll('.traced-access')).toHaveLength(1);
+    expect(container.querySelectorAll('.suggested-arrival')).toHaveLength(0);
+    await click('Check access & continue');expect(container.textContent).toContain('Your plan is ready to review.');
+  });
+  it('offers maintenance uses and preserves an explicit service-room selection',async()=>{
+    await openPdf();await detect();await click('Use these room outlines');
+    const use=container.querySelector<HTMLSelectElement>('[aria-label="Room use"]')!;
+    expect([...use.options].map(o=>o.textContent)).toContain('Mechanical / maintenance');
+    expect([...use.options].map(o=>o.textContent)).toContain('Electrical / services');
+    await select(use,'electrical');await click('Furniture');await click('Rooms');
+    await act(async()=>container.querySelector<HTMLButtonElement>('.room-list-name')!.click());
+    expect(container.querySelector<HTMLSelectElement>('[aria-label="Room use"]')!.value).toBe('electrical');
+  });
+  it('guides stair placement after choosing access and can continue to the review step',async()=>{
+    await openPdf(); await detect(); await click('Use these room outlines'); await click('Confirm assigned room uses');
+    await click('Access'); await select(container.querySelector<HTMLSelectElement>('.intake-controls select')!,'upper');
+    expect(container.textContent).toContain('Next: click inside a stairwell on the drawing');
+    // Calibration leaves the keyboard cursor at [510,400]; place inside Office at [200,200].
+    for(let i=0;i<31;i++)await key('ArrowLeft');
+    for(let i=0;i<20;i++)await key('ArrowUp');
+    await key('Enter');
+    expect(container.querySelectorAll('.traced-access')).toHaveLength(1);
+    expect(container.textContent).toContain('Arrival location added');
+    await click('Check access & continue');
+    expect(container.textContent).toContain('Your plan is ready to review.');
+  });
+
+  it('reactivates stair placement when returning from a missing-access issue',async()=>{
+    await openPdf(); await detect(); await click('Use these room outlines'); await click('Confirm assigned room uses');
+    await click('Access'); await select(container.querySelector<HTMLSelectElement>('.intake-controls select')!,'upper');
+    await click('Check this plan'); await click('Mark arrival on drawing');
+    expect(button('Stair access').getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('[aria-label="Place arrival on drawing"]')).not.toBeNull();
+    expect(container.textContent).toContain('Click once inside the stairwell');
+    await key('Escape');
+    expect(container.querySelector('[aria-label="Place arrival on drawing"]')).toBeNull();
+  });
+  it('shows a movable arrival marker and rejects clicks outside rooms before placing',async()=>{
+    await openPdf(); await detect(); await click('Use these room outlines');
+    await click('Access'); await select(container.querySelector<HTMLSelectElement>('.intake-controls select')!,'upper');
+    const svg=container.querySelector<SVGSVGElement>('svg[role=application]')!;
+    Object.defineProperty(svg,'viewBox',{configurable:true,value:{baseVal:{x:0,y:0,width:1000,height:800}}});
+    vi.spyOn(svg,'getBoundingClientRect').mockReturnValue({left:0,top:0,width:1000,height:800} as DOMRect);
+    const pointer=async(type:string,x:number,y:number)=>act(async()=>svg.dispatchEvent(new MouseEvent(type,{clientX:x,clientY:y,button:0,bubbles:true})));
+    await pointer('pointermove',200,200);
+    expect(container.querySelector('.arrival-preview circle')?.getAttribute('cx')).toBe('200');
+    await pointer('pointerdown',600,600);
+    expect(container.querySelectorAll('.traced-access')).toHaveLength(0);
+    await pointer('pointerdown',200,200);
+    expect(container.querySelectorAll('.traced-access')).toHaveLength(1);
+    expect(container.querySelector('[aria-label="Place arrival on drawing"]')).toBeNull();
+  });
+  it('prefills Office and confirms assigned uses together while keeping final adjustments editable', async () => {
+    await openPdf(); await detect(); await click('Use these room outlines');
+    const use=container.querySelector<HTMLSelectElement>('[aria-label="Room use"]')!;
+    expect(use.value).toBe('cellular');
+    expect(container.textContent).toContain('Assigned from room names');
+    await click('Confirm assigned room uses');
+    expect(container.querySelector('.intake-readiness')!.textContent).toContain('1 room uses set');
+    await select(use, 'meeting');
+    await click('Furniture'); await click('Rooms');
+    await act(async () => container.querySelector<HTMLButtonElement>('.room-list-name')!.click());
+    expect(container.querySelector<HTMLSelectElement>('[aria-label="Room use"]')!.value).toBe('meeting');
+  });
+
+  it('confirms only assigned suggestions and preserves user adjustments and unspecified rooms',()=>{
+    const office:ReviewRoom={id:'office',name:'Office',points,tag:'cellular',suggested:true,programmeSuggested:true,programmeReviewed:false};
+    const edited:ReviewRoom={...office,id:'edited',tag:'meeting',programmeReviewed:true};
+    const area:ReviewRoom={...office,id:'area',name:'AREA',tag:'other',programmeSuggested:false};
+    const before=structuredClone([office,edited,area]);
+    const result=confirmAssignedRoomUses([office,edited,area]);
+    expect(result[0]).toMatchObject({tag:'cellular',programmeReviewed:true});
+    expect(result[1]).toBe(edited);expect(result[2]).toBe(area);
+    expect([office,edited,area]).toEqual(before);
+  });
   it('lets the user continue before area suggestions finish and never applies their late crop', async () => {
     await openPdf();
     expect(button('Use this page').disabled).toBe(false);

@@ -1,0 +1,25 @@
+{
+  "code": "await page.goto('about:blank');return {url:page.url(),preserved:matrix.map(({label,focus})=>({label,focus}))};",
+  "id": 2020,
+  "result": {
+    "url": "about:blank",
+    "preserved": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      },
+      {
+        "label": "desktop-reduced",
+        "focus": {
+          "tag": "BUTTON",
+          "text": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        }
+      }
+    ]
+  }
+}

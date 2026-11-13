@@ -1,0 +1,23 @@
+{
+  "code": "return {text:await page.locator('body').innerText(),buttons:await page.getByRole('button').allTextContents()};",
+  "id": 26,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nImported\nSettings changed · apply in Plan & setup\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nImported / office day\nSettings changed · apply in Plan & setup\nPlan & setup\n\nCheck what the tool has read, then choose who uses the building and the day to study.\n\nView results\n1\nSource\n2\nCheck plan\n3\nPeople & day\n4\nRun\n\nSettings have changed. Drawings and recorded results still belong to the previous run. Press Run to apply the new settings.\n\nOffice floor with elements (what-if base)\nFloor\nGround\nLevel 1\n\nRoom boundaries and objects from the loaded plan · geometry, not a heatmap\n\nRoom schedule · 7 spaces on this floor\nSpace\tProgramme\tArea (m²)\tDrawn places\nLobby\tlobby\t160.0\t0\nCorridor\tcorridor\t80.0\t0\nCafé\tcafé / kitchen\t60.0\t6\nReception\treception\t60.0\t0\nWC\tWC\t60.0\t0\nElevator Lobby\televator-lobby\t36.0\t0\nStair\tstair\t24.0\t0\nReady to study this day?\n\nThe source geometry stays visible while the simulation follows people through the plan.\n\nA · private offices (91 desks) · 1 simulated day · 50% attendance · fri\nEdit people & day\nRun with these settings\nView results\n\nRead the recorded findings in Results, explore Maps & replay, then test an adjustment in Try a change.",
+    "buttons": [
+      "behavior-sim.",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "View results",
+      "1 Source",
+      "2 Check plan",
+      "3 People & day",
+      "4 Run",
+      "Edit people & day",
+      "Run with these settings",
+      "View results"
+    ]
+  }
+}

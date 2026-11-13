@@ -1,0 +1,213 @@
+{
+  "code": "const before=await page.evaluate(()=>({sessionRun:window.__session.record.run_id,whatifKeys:Object.keys(window.__whatIf||{}),obstacles:window.__session.plan.obstacles}));await page.getByRole('button',{name:'Apply element move',exact:true}).click();await page.waitForTimeout(200);const changed=(await page.locator('body').innerText()).slice(-2200);await page.getByRole('button',{name:'Undo last edit',exact:true}).click();await page.waitForTimeout(100);return {before,changed,undo:(await page.locator('body').innerText()).includes('Last edit undone.'),sameRun:await page.evaluate(()=>window.__session.record.run_id)};",
+  "id": 3059,
+  "result": {
+    "before": {
+      "sessionRun": "app-import-5d42ae89f177-1794526744755",
+      "whatifKeys": [
+        "base",
+        "baseRaw",
+        "config",
+        "env",
+        "gazeRun",
+        "gazePorts",
+        "simPorts",
+        "clock",
+        "debounce_ms",
+        "variant",
+        "ev",
+        "selected",
+        "tool",
+        "selectedRoom",
+        "selectedDoor",
+        "mergeFirst",
+        "addRoom",
+        "origin",
+        "placementCtx",
+        "suggestOrigin",
+        "onSuggest",
+        "tier2",
+        "statedCache",
+        "results",
+        "listeners",
+        "abort",
+        "timer",
+        "unsub",
+        "baseHash"
+      ],
+      "obstacles": [
+        {
+          "id": "L00-planter",
+          "level": "L00",
+          "polygon": [
+            [
+              17,
+              7.5
+            ],
+            [
+              18,
+              7.5
+            ],
+            [
+              18,
+              8.5
+            ],
+            [
+              17,
+              8.5
+            ]
+          ],
+          "height_m": 1.2
+        },
+        {
+          "id": "L00-cafe-table",
+          "level": "L00",
+          "polygon": [
+            [
+              13,
+              1.7
+            ],
+            [
+              17,
+              1.7
+            ],
+            [
+              17,
+              2.5
+            ],
+            [
+              13,
+              2.5
+            ]
+          ]
+        },
+        {
+          "id": "L00-hung-screen",
+          "level": "L00",
+          "segment": [
+            [
+              2,
+              4
+            ],
+            [
+              8,
+              4
+            ]
+          ],
+          "walk": "passable",
+          "bottom_m": 2.1,
+          "height_m": 2.7,
+          "name": "Hung screen",
+          "category": "screen"
+        },
+        {
+          "id": "L01-work-table",
+          "level": "L01",
+          "polygon": [
+            [
+              1.5,
+              6.4
+            ],
+            [
+              8.5,
+              6.4
+            ],
+            [
+              8.5,
+              7.2
+            ],
+            [
+              1.5,
+              7.2
+            ]
+          ]
+        },
+        {
+          "id": "L01-column",
+          "level": "L01",
+          "polygon": [
+            [
+              4.6,
+              10.8
+            ],
+            [
+              5.2,
+              10.8
+            ],
+            [
+              5.2,
+              11.4
+            ],
+            [
+              4.6,
+              11.4
+            ]
+          ],
+          "height_m": 2.7
+        },
+        {
+          "id": "L01-halfwall",
+          "level": "L01",
+          "segment": [
+            [
+              0,
+              11.6
+            ],
+            [
+              3.6,
+              11.6
+            ]
+          ],
+          "height_m": 1.1,
+          "category": "half wall"
+        },
+        {
+          "id": "L01-glass",
+          "level": "L01",
+          "segment": [
+            [
+              6.5,
+              10.4
+            ],
+            [
+              9.5,
+              10.4
+            ]
+          ],
+          "height_m": 2.7,
+          "see_through": "glazed",
+          "category": "glazed partition"
+        },
+        {
+          "id": "L01-canopy",
+          "level": "L01",
+          "polygon": [
+            [
+              4,
+              2
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              7,
+              3.6
+            ],
+            [
+              4,
+              3.6
+            ]
+          ],
+          "walk": "passable",
+          "bottom_m": 2.2,
+          "height_m": 2.5,
+          "category": "canopy"
+        }
+      ]
+    },
+    "changed": "an\nFurniture & actual movement\nWork at the scale of tables, seats and people.\n\nTest a precise move in the furnished plan, then compare the actual circulation consequence.\n\nDetail is not simulation fidelity.\nAll views retain the source model inputs.\n\nFloor\nGround\nLevel 1\nStudy room\nLobby · lobby\nCorridor · corridor\nCafé · cafe-kitchen\nReception · reception\nWC · wc\nElevator Lobby · elevator-lobby\nStair · stair\n80.0 m² drawn area\n\nGeometry study · movement consequences have not been measured for this proposal.\n\nExisting-plan movement heatmap\nReplay people\nA: recorded seed 1 · B: proposed geometry\nA\nExisting arrangement\n\nActual room geometry, elements and drawn places\n\nSame framing and scale as the proposal.\n\nB\nProposed arrangement\n\nActual room geometry, elements and drawn places\n\nRust marks changed geometry; dashed marks show removed geometry.\n\nMore detailed inputs do not establish calibrated accuracy. Keep the existing arrangement as a valid option.\n\nLet the measured effect challenge the move.\nFurniture / element\nL00-planter\nL00-cafe-table\nHung screen\nMove X (m)\nMove Y (m)\nApply element move\n\nCoordinates follow the source plan. Desks and seats stored as separate places stay where drawn; move those in the full editor when needed.\n\nUndo last edit\nOpen full plan editor\n\nElement move applied for validation. Run this arrangement to measure its effect.\n\nMeasure this arrangement\n\nCompare the proposal with the existing plan over 2 matched days.\n\nRun variant: quick look, then 2 days\nReview comparison evidence\nArea consequences now. Movement consequences after a matched run.\nProgramme\tA · drawn area\tB · drawn area\tChange\tWhat still needs testing\nWashrooms\t60.0 m²\t60.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nCore / stairs\t60.0 m²\t60.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nSocial / reception\t280.0 m²\t280.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nCirculation\t80.0 m²\t80.0 m²\t0.0 m²\tCapacity, routes and movement consequences\nTotal room area\t480.0 m²\t480.0 m²\tSelected floor · measured polygons, not an assumed fixed budget\n\nProgramme grouping is a drawing aid. All room tags, access rules and model inputs remain available in the full editor.",
+    "undo": true,
+    "sameRun": "app-import-5d42ae89f177-1794526744755"
+  }
+}

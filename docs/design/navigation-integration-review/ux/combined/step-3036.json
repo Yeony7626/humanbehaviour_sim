@@ -1,0 +1,8 @@
+{
+  "code": "return {url:page.url(),pages:context.pages().length};",
+  "id": 3036,
+  "result": {
+    "url": "about:blank",
+    "pages": 1
+  }
+}

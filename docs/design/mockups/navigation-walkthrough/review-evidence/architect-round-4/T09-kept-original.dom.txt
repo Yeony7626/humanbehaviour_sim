@@ -1,0 +1,55 @@
+Recorded study review
+
+A local review sheet for the selected recorded evidence.
+
+Download summary
+Recorded example
+Wednesday · 100% attendance · 07:00–19:00 · 5 matched days
+Independent of the setup draft.
+
+Floors 2–4 typical · L02 · one typical-floor model, not three separately modeled floors.
+
+North work area
+
+Kept decision
+
+Original arrangement
+
+0 tables removed · 0 informal seats lost · 91 desks retained.
+
+Comparison status: Recorded test viewed: Clear both aisles in the north work area.
+
+Local walkthrough state only. Reload resets it. The source plan is unchanged.
+
+Return to retained comparison
+Back to recorded results
+No reliable reduction in stops.
+
+The change gave up 16 informal seats, without a clear movement benefit in these five matched days.
+
+North work area · Clear both aisles · same scenario and seeds
+Measure	Original	This option
+Combined stops
+person-min / day	26.0	26.1
+Passing visits / day	331	334
+Informal seats removed	0	16
+
+Combined stops adds everyone’s crowd-related pauses; it is not one person’s wait.
+
+Passing visits counts trips through the space, including repeated trips by the same person.
+
+Change in combined stop time: +0.1 person-min/day; paired 95% interval -2.9 to +3.1. It spans both a decrease and an increase. This describes variation across matched runs and excludes model error.
+
+Suggested next step: keep the original for now and investigate other obstructions. This test does not justify losing the seats.
+
+Use this to locate a problem, not predict a wait.
+The model repeatedly used its congestion escape rule. Stop-time amounts are sensitive to how the plan is represented.
+
+Recorded source & identifiers
+Evidence coverage
+
+Stops, passing visits, geometry and paired table-removal tests are available. Speed, dwell, programme activity and encounters are unavailable.
+
+Combined stop time adds everyone’s crowd-related pauses; it is not one person’s wait.
+
+The setup draft is separate. Its day, attendance and plan selections do not change this recorded study.

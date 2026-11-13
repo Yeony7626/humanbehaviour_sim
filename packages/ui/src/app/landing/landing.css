@@ -31,6 +31,7 @@
 .landing-page .landing-primary:hover { background:#42503c; border-color:#42503c; }
 .landing-page .landing-secondary { padding:8px 0; border:0; border-bottom:1px solid #8c9385; background:transparent; color:inherit; display:flex; align-items:center; gap:10px; }
 .landing-page .landing-secondary:hover { color:var(--landing-accent); }
+.landing-page .landing-source-note { font-size:12px; line-height:1.6; color:var(--landing-muted); margin:17px 0 0; }
 .landing-page .landing-guide-wrap { margin-top:35px; scroll-margin-top:28px; }
 .landing-page .landing-demo { min-width:0; padding-top:8px; scroll-margin-top:20px; }
 .landing-page .landing-demo-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:#62675d; padding:0 10px 11px; }

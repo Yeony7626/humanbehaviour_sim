@@ -1,0 +1,1473 @@
+{
+  "cases": [
+    {
+      "label": "desktop-normal",
+      "width": 1440,
+      "motion": "no-preference",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 328.21875,
+        "viewsTop": 352.21875,
+        "overflow": false
+      }
+    },
+    {
+      "label": "desktop-reduced",
+      "width": 1440,
+      "motion": "reduce",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 328.21875,
+        "viewsTop": 352.21875,
+        "overflow": false
+      }
+    },
+    {
+      "label": "mobile-normal",
+      "width": 390,
+      "motion": "no-preference",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 569.375,
+        "viewsTop": 593.375,
+        "overflow": false
+      }
+    },
+    {
+      "label": "mobile-reduced",
+      "width": 390,
+      "motion": "reduce",
+      "heading": {
+        "tag": "H1",
+        "text": "A private-office worker"
+      },
+      "firstTab": "Play their day",
+      "end": {
+        "time": 10800,
+        "frame": 10800,
+        "focus": "INPUT"
+      },
+      "home": {
+        "time": 5581,
+        "frame": 5581,
+        "focus": "INPUT"
+      },
+      "returnTimeBefore": 5581,
+      "returned": {
+        "tag": "BUTTON",
+        "text": "Play their day",
+        "time": 5581,
+        "outline": "rgb(184, 68, 36) solid 2px",
+        "notOccluded": true,
+        "controlPosition": "static",
+        "controlsBeforeViews": true,
+        "controlsBottom": 569.375,
+        "viewsTop": 593.375,
+        "overflow": false
+      }
+    }
+  ],
+  "trace": [
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations2 trips · 52 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office1 trips · 3 s waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations3 trips · 6 s waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations1 trips · 1 s waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations3 trips · 15 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Search all 5 recorded people",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations2 trips · 52 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office1 trips · 3 s waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations3 trips · 6 s waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations1 trips · 1 s waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations3 trips · 15 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Search all 5 recorded people",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations2 trips · 52 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office1 trips · 3 s waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations3 trips · 6 s waitingPerson 0 · Planned 08:10–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations1 trips · 1 s waitingPerson 1 · Planned 09:18–17:50Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations3 trips · 15 s waitingPerson 2 · Planned 08:17–16:44Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Search all 5 recorded people",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 4 in this groupAn open-office workerWorkstations2 trips · 52 s waitingPerson 3 · Planned 08:03–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "1 of 1 in this groupA private-office workerPrivate Office1 trips · 3 s waitingPerson 4 · Planned 08:33–16:40Follow this person →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Play their day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Previous moment",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Next moment →",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SELECT",
+      "name": "1×10×60×300×",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Restart",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "INPUT",
+      "name": "Person's day time",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Back to playback controls",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Arrives on the floor through the Lobby door.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "08:33Sits down at the desk in Private Office.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "09:53Printer at Print, 60 s.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "10:00Recording ends. Departure not observed.",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BODY",
+      "name": "",
+      "outline": "rgb(37, 46, 35) none 3px"
+    },
+    {
+      "tag": "A",
+      "name": "Skip to workspace",
+      "outline": "rgb(32, 104, 117) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "behavior-sim home",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "More tools",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "01Plan & setupSource, spaces, people & day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "02ResultsUnderstand what stands out",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "03Maps & replayExplore the recorded day",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "04Try a changePreview, test and compare",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "Review sheet & export",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "SUMMARY",
+      "name": "Layout not drawn · fit-out results have low confidence",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← all maps",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    },
+    {
+      "tag": "BUTTON",
+      "name": "← Choose another person",
+      "outline": "rgb(184, 68, 36) solid 2px"
+    }
+  ]
+}

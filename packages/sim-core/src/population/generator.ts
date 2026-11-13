@@ -14,6 +14,7 @@ import { fraction } from './schedules';
 import { clockToSim, hourToSim, resolveScenario, type Scenario } from './scenario';
 import { generateResidential, type ResidentialReport } from './residential';
 import { entrancesReaching, generatePublic } from './public';
+import { isBoundedOfficeEmployee, officeDaySchedule, type OfficeDaySchedule } from './officeDay';
 
 export const VISIT_DWELL_S = 1800; // A: a visitor stands at the host's desk for 30 min
 const PERCH_CLEAR_M = 0.6; // A: a perch point keeps this distance from every target and obstacle
@@ -41,6 +42,7 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   const reachMemo = new Map<string, Set<string>>();
   const reachOf = (r: Room) => reachMemo.get(r.id) ?? reachMemo.set(r.id, entrancesReaching(plan, r)).get(r.id)!;
   const actors: ScriptedActor[] = [];
+  const officeDays = new Map<number, OfficeDaySchedule>();
   anchors.forEach((r, ri) => {
     const targets = plan.targets.filter((t) => t.room === r.id && t.assignment === 'assigned').concat(plan.targets.filter((t) => t.room === r.id && t.assignment !== 'assigned'));
     if (!targets.length) { if (pop[ri] > 0) warnings.push(`W_NO_TARGETS rooms/${r.id}: anchor room without targets — population skipped`); return; }
@@ -56,10 +58,16 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
         role: 'occupant', arrive_s: agenda.length ? arrive_s : windowLen + config.run.dt_s, entrance: drawEntrance(sc, arr, reachOf(r)), agenda, depart, anchor: r.id,
         impaired: gen.float() < occ.mobility.impaired_share, access: r.tag === 'unit' ? 'invited' : occ.access,
       });
+      if (isBoundedOfficeEmployee(plan, config, actors[actors.length - 1])) {
+        const id = actors.length - 1, a = actors[id], day = officeDaySchedule(config, id)!;
+        officeDays.set(id, day);
+        applyOfficeShift(a, { target: '' }, day, config, windowLen);
+      }
     }
   });
   const P = actors.length;
   deskAssignment(plan, config, actors, warnings, gen, windowLen);
+  const reservedLunches = boundedLunches(plan, config, actors, officeDays, windowLen, warnings);
 
   // Visitors (§2.2, §9): reception check-in (access public → invited), wait in the lobby until the host collects, then the
   // host's desk, then leave.
@@ -90,18 +98,26 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
     }
   }
 
-  // Staff (A): present all day at the reception counter (or the first public room), standing.
+  // Staff (A): stand at reception (or the first public room); bounded office mode gives them an individual shift.
   const staff = profile('staff');
   const nStaff = staff && staff.share > 0 && P > 0 ? Math.round((P * staff.share) / occ.share) : 0;
   const post = counter ? { target: counter.id } : publicPoint(plan);
-  for (let i = 0; i < nStaff && post; i++)
+  const staffDays = new Map<number, OfficeDaySchedule>();
+  for (let i = 0; i < nStaff && post; i++) {
     actors.push({ role: 'staff', arrive_s: 0, entrance: drawEntrance(sc, arr), agenda: [{ ...post, posture: 'standing' }], depart: false, impaired: gen.float() < staff!.mobility.impaired_share, access: staff!.access });
+    if (isBoundedOfficeEmployee(plan, config, actors[actors.length - 1])) {
+      const id = actors.length - 1, day = officeDaySchedule(config, id)!;
+      applyOfficeShift(actors[id], { ...post, posture: 'standing' }, day, config, windowLen);
+      staffDays.set(id, day);
+    }
+  }
+  reservedLunches.push(...boundedLunches(plan, config, actors, staffDays, windowLen, warnings));
 
   // Meetings (§2.1 S16 shape; owner 2026-11-03, model fixes §9.1 C1): M = ⌊r × N ÷ s̄ + 0.5⌋ meetings a day, N = office
   // occupants who come in, r = meeting.per_person_day, s̄ = the mean of meeting.size; ⌈M/2⌉ in random_window, then ⌊M/2⌋
   // at fixed_s, drawn in that order from `generator`: start (random slot only), size, participants among the occupants
   // present for the whole meeting and in no earlier-drawn meeting that overlaps it. M = 2 is exactly the old draw sequence.
-  const events: PlannedEvent[] = [];
+  const events: PlannedEvent[] = [...reservedLunches];
   const m = config.parameters.meeting;
   if (plan.rooms.some((r) => r.tag === 'meeting')) {
     const N = actors.slice(0, P).filter((a) => a.agenda.length > 0 && anchors.some((r) => r.id === a.anchor && isOfficeAnchor(r))).length;
@@ -112,7 +128,11 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
       const t = clockToSim(config, clock);
       if (t < 0 || t + m.duration_s > windowLen) continue;
       const busy = new Set(events.filter((e) => e.t_start_s < t + m.duration_s && t < e.t_start_s + e.duration_s).flatMap((e) => e.participants));
-      const pool = actors.map((_, id) => id).filter((id) => id < P && !busy.has(id) && presentAt(actors[id], t) && presentAt(actors[id], t + m.duration_s));
+      const pool = actors.map((_, id) => id).filter((id) => {
+        const day = officeDays.get(id);
+        const lunchOverlap = day && clock < day.lunch_end_clock_s && day.lunch_start_clock_s < clock + m.duration_s;
+        return id < P && !busy.has(id) && !lunchOverlap && presentAt(actors[id], t) && presentAt(actors[id], t + m.duration_s);
+      });
       const size = Math.min(pool.length, m.size[0] + Math.floor(gen.float() * (m.size[1] - m.size[0] + 1)));
       if (size < m.size[0]) { warnings.push(`W_MEETING_SKIPPED at ${clock}s: ${pool.length} occupants present`); continue; }
       const participants = sample(pool, size, gen);
@@ -120,7 +140,7 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
     }
   }
 
-  events.push(...lunches(plan, config, actors, P, events, gen));
+  if (!config.parameters.office_day) events.push(...lunches(plan, config, actors, P, events, gen));
   // Step 3 (§9, §5): residential trips, visitors and couriers, drawn last from their own sub-streams; new actors take ids
   // after every legacy actor. Absent block (office preset) = nothing drawn.
   let residential: ResidentialReport | undefined;
@@ -133,6 +153,46 @@ export function generatePopulation(plan: Plan, config: RunConfig, streams: Strea
   // and courier. Absent `public` block = nothing drawn.
   if (config.public) actors.push(...generatePublic(plan, config, { shares: sc.shares }, warnings));
   return residential ? { actors, events, warnings, residential } : { actors, events, warnings };
+}
+
+function applyOfficeShift(actor: ScriptedActor, post: Goal, day: OfficeDaySchedule, config: RunConfig, windowLen: number) {
+  const arrival = clockToSim(config, day.arrival_clock_s), departure = clockToSim(config, day.departure_clock_s);
+  const overlaps = departure > 0 && arrival < windowLen;
+  actor.arrive_s = overlaps ? Math.max(0, arrival) : windowLen + config.run.dt_s;
+  actor.agenda = overlaps ? [{ ...post, until_s: departure }] : [];
+  actor.depart = overlaps;
+}
+
+/** One real reserved lunch uses the exact duration included in its person's bounded shift. */
+function boundedLunches(plan: Plan, config: RunConfig, actors: ScriptedActor[], days: Map<number, OfficeDaySchedule>, windowLen: number, warnings: string[]): PlannedEvent[] {
+  const events: PlannedEvent[] = [], L = config.parameters.lunch;
+  for (const [id, day] of days) {
+    const a = actors[id], g = a.agenda[0];
+    if (!g) continue;
+    const start = clockToSim(config, day.lunch_start_clock_s), end = clockToSim(config, day.lunch_end_clock_s);
+    if (end <= 0 || start >= windowLen) continue;
+    const target = g.target ? plan.targets.find(t => t.id === g.target) : undefined;
+    const room = plan.rooms.find(r => r.id === (a.anchor ?? target?.room))
+      ?? (g.point ? plan.rooms.find(r => r.level === g.level && pointInPolygon(g.point!, r.polygon)) : undefined);
+    const u = day.lunch_location_u;
+    let loc = u < L.location.desk ? 'desk' : u < L.location.desk + L.location['cafe-kitchen'] ? 'cafe-kitchen' : 'out';
+    if (loc === 'cafe-kitchen' && !plan.rooms.some(r => r.tag === 'cafe-kitchen')) loc = 'desk';
+    if (loc === 'desk' && !g.target) {
+      loc = 'out'; warnings.push(`W_OFFICE_LUNCH_OUTSIDE actor/${id}: no desk lunch target; reserved lunch uses an outside break`);
+    }
+    if (loc !== 'out' && !room) {
+      loc = 'out'; warnings.push(`W_OFFICE_LUNCH_OUTSIDE actor/${id}: no resolved lunch room; reserved lunch uses an outside break`);
+    }
+    if (loc === 'out') {
+      if (start < 0) a.arrive_s = end; // Already out at recording start; first observed presence is the return.
+      else a.agenda.splice(0, 1, { ...g, until_s: start }, { exit: true, until_s: end, lunch: true }, { ...g });
+    } else {
+      const clippedStart = Math.max(0, start);
+      events.push({ kind: 'lunch', participants: [id], t_start_s: clippedStart, duration_s: end - clippedStart,
+        space: loc === 'desk' ? { tag: room!.tag, target: g.target! } : { tag: 'cafe-kitchen', nearest_to: room!.id }, priority: PRIORITY.lunch });
+    }
+  }
+  return events;
 }
 
 /**

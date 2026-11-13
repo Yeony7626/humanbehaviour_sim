@@ -11,6 +11,12 @@ import { checkGaze, defaultGaze, type GazeConfig } from './metrics/gazeConfig';
 export type Preset = 'office' | 'residential' | 'mixed-use';
 export type Posture = 'sitting' | 'standing';
 
+/** Stated-only bounded generated office day; times for arrivals are absolute clock seconds. */
+export interface OfficeDayConfig {
+  work_s: [number, number]; lunch_s: [number, number];
+  arrival_window_s: [number, number]; rush_window_s: [number, number]; rush_share: number;
+}
+
 /**
  * One agenda stop: a target id, or a point on a level. dwell_s overrides parameters.dwell_per_visit[room tag];
  * until_s (sim seconds) dwells until an absolute time instead (Phase 3 skeleton). exit: leave the building via the
@@ -125,6 +131,7 @@ export interface RunConfig {
       duration_mean_s: number; duration_sd_s: number; duration_clip_s: [number, number];
       location: { desk: number; 'cafe-kitchen': number; out: number };
     };
+    office_day?: OfficeDayConfig;
     /** §2.1 `visitor.wait_s`: U(lo, hi) wait in the lobby until the host collects. */
     visitor: { wait_s: [number, number] };
     /** §2.1 `hybrid` (switch `scenario.hybrid`): office k_meas and day multipliers. */
@@ -323,6 +330,18 @@ export function resolveConfig(partial: PartialRunConfig, lib: ProgrammeLibrary =
   const per = partial.parameters?.intermediate?.per_day;
   if (per && isObj(per) && !Object.keys(per).length) c.parameters.intermediate.per_day = {};
   if (!Number.isInteger(c.run.seed) || c.run.seed < 0 || c.run.seed > 0xffffffff) throw new RangeError('run.seed must be a uint32');
+  if (c.parameters.office_day !== undefined) {
+    const d = c.parameters.office_day;
+    if (!d || typeof d !== 'object' || Array.isArray(d)) throw new RangeError('parameters.office_day must be an object');
+    for (const name of ['work_s', 'lunch_s', 'arrival_window_s', 'rush_window_s'] as const) {
+      const p = d[name];
+      if (!Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite) || p[0] > p[1]
+        || ((name === 'work_s' || name === 'lunch_s') && p[0] <= 0)) throw new RangeError(`parameters.office_day.${name} must be a finite ordered pair`);
+    }
+    const [a0, a1] = d.arrival_window_s, [r0, r1] = d.rush_window_s;
+    if (!(0 <= a0 && a0 < r0 && r0 < r1 && r1 < a1 && a1 <= 86400)) throw new RangeError('parameters.office_day.arrival_window_s must strictly contain rush_window_s within one day');
+    if (!Number.isFinite(d.rush_share) || d.rush_share < 0 || d.rush_share > 1) throw new RangeError('parameters.office_day.rush_share must be between 0 and 1');
+  }
   if (!DESK_POLICIES.includes(c.occupancy.desk_policy)) throw new RangeError(`occupancy.desk_policy must be one of ${DESK_POLICIES.join(', ')}`);
   if (!(c.run.dt_s > 0)) throw new RangeError('run.dt_s must be > 0');
   if (c.scenario.headcount !== undefined && !(Number.isInteger(c.scenario.headcount) && c.scenario.headcount >= 0)) throw new RangeError('scenario.headcount must be an integer ≥ 0');

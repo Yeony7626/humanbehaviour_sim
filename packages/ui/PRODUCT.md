@@ -61,6 +61,8 @@ The Revit 2026.5 connection reads Snowdon Towers natively and stages full L3 / N
 
 ## Source of Truth
 
+The owner approved carrying the Seagram mockup's graphic language into results and design suggestions on 6 November 2026, then explicitly requested matching its icons, typography, colours, map rendering and table columns. These surfaces use white architectural comparison drawings, Manrope, fine rules, pale objects, rust edit marks and shared SVG controls. Recorded evidence, untested geometry and unavailable measurements remain visibly distinct. The scoped system is recorded in `src/app/diagnosis/DESIGN.md`; this approval of direction does not close the finished UI's human visual gate or replace unrelated app-wide design rules.
+
 ../../docs/00-goal.md, ../../docs/spec.md, ../../docs/03-review-log.md and ../../docs/04-decisions.md retain authority. Design documentation records presentation only; it does not approve a phase gate.
 
 

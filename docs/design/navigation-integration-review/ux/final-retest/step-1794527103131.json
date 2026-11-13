@@ -1,0 +1,9 @@
+{
+  "code": "return {url:page.url(),helper:typeof keyPolish,waiter:typeof waitPolish};",
+  "id": 1794527103131,
+  "result": {
+    "url": "http://127.0.0.1:5175/?panel=connect",
+    "helper": "function",
+    "waiter": "function"
+  }
+}

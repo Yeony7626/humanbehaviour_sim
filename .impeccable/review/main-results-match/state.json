@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-11-07T02:47:18.830Z",
+  "source": "owner-approved existing-reference migration",
+  "phase": "review corrections complete",
+  "priorApproval": "Reference graphics and UX approved; initial main-tool migration rejected",
+  "currentApproval": "Human visual gate remains open",
+  "reference": "../seagram-circulation/desktop.png",
+  "required": [
+    "main-results-match-desktop.png",
+    "main-results-match-mobile.png",
+    "main-suggestions-match-desktop.png",
+    "main-suggestions-match-desktop-bottom.png",
+    "main-suggestions-match-mobile.png",
+    "main-suggestions-match-mobile-bottom.png",
+    "main-results-match-option-c.png",
+    "main-results-match-replay.png"
+  ],
+  "notRetroactive": "This record was created after the owner correction; it does not assert a prior reproduction gate.",
+  "finishReview": {
+    "disposition": "ship",
+    "scope": "All eight reported fixes plus selected-hover regression resolved across two verdict rounds; not a whole-surface or human approval"
+  }
+}

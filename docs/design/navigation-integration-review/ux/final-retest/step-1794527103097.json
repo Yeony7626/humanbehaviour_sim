@@ -1,0 +1,160 @@
+{
+  "code": "await glPage.setViewportSize({width:1440,height:1000});await glPage.getByRole('button',{name:/^10:02/}).click();await waitGlSeek();await glPage.evaluate(()=>scrollTo(0,0));await glPage.screenshot({path:path.join(evidenceDir,'actual-cafe-eye.png'),fullPage:true});await glPage.getByRole('button',{name:'← Choose another person'}).click();await glPage.getByRole('button').filter({hasText:'Person 4 · Planned'}).click();await waitGlSeek();const other={state:await glState(),title:await glPage.locator('h1').innerText(),text:(await glPage.locator('body').innerText()).slice(-900)};await glPage.screenshot({path:path.join(evidenceDir,'another-person-eye.png'),fullPage:true});await fs.writeFile(path.join(evidenceDir,'another-person.json'),JSON.stringify(other,null,2));await glPage.goto('http://127.0.0.1:5175/?panel=maps&scene=office-morning&seeds=1&attendance=1&weekday=wed&stepfree=0.2&map=day');await glPage.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done'&&document.body.innerText.includes('Whose day would you like to follow?'),{},{timeout:90000});await glPage.getByRole('button').filter({hasText:'Person 4 · Planned'}).click();await waitGlSeek();return {other,short:{record:await glPage.evaluate(()=>window.__session.record),text:(await glPage.locator('body').innerText()).slice(-1800)}};",
+  "id": 1794527103097,
+  "result": {
+    "other": {
+      "state": {
+        "time": 5581,
+        "phase": "done",
+        "fallback": false,
+        "clock": "08:33",
+        "eyeContextLost": false
+      },
+      "title": "A private-office worker",
+      "text": "07\nBack at the desk.\n10:08\nPrinter at Print, 60 s.\n10:09\nBack at the desk.\n10:47\nPrinter at Print, 60 s.\n10:48\nBack at the desk.\n10:52\nCafé, 3 min, seated.\n10:55\nWaits 14 s for lift.\n10:55\nBack at the desk.\n12:17\nWashroom (Washroom), 3 min.\n12:20\nBack at the desk.\n12:21\nLunch in Café, 31 min recorded.\n12:54\nBack at the desk.\n13:10\nWaits 15 s for lift.\n13:10\nCafé, 3 min, seated.\n13:14\nWaits 14 s for lift.\n13:14\nBack at the desk.\n14:25\nWaits 6 s for lift.\n14:26\nCafé, 3 min, seated.\n14:29\nBack at the desk.\n16:03\nWashroom (Washroom), 3 min.\n16:06\nBack at the desk.\n16:40\nWaits 27 s for lift.\n16:41\nLeaves through the recorded exit.\n← Previous moment\nPlay their day\nNext moment →\nSpeed \n1×\n10×\n60×\n300×\nRestart\n08:33\n16:41\n\nThe planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed."
+    },
+    "short": {
+      "record": {
+        "record_version": "1.0",
+        "run_id": "app-office-morning-1794527266735",
+        "plan": {
+          "id": "office-floor",
+          "hash": "1f6af25640f153409e301e37afc3a97fb096c2c74f7e0badef6680e4416334d3"
+        },
+        "config": {
+          "hash": "e7fdd51077e2cb460845ff4523fa8e5891cda9d407eab48cc63576bceadbded3"
+        },
+        "seed": 1,
+        "build_hash": "9e70ce2+dirty-17a36a075608",
+        "engine": "Chrome/157.0.0.0",
+        "duration_s": 10800,
+        "steps": 108001,
+        "headless": false,
+        "event_manager": "v1",
+        "levels_in_run": [
+          "L00",
+          "L01"
+        ],
+        "population": {
+          "generated": 5,
+          "arrived": 5,
+          "departed": 0
+        },
+        "summary": {
+          "metrics": {
+            "queue_wait_mean_s": 9.462499999999693,
+            "queue_wait_p95_s": 20.5,
+            "lift_awt_s": 9.462499999999693,
+            "utilisation_average": 0.21179292929292928,
+            "utilisation_peak_hour": 0.397969696969697,
+            "copresence_share": 0,
+            "copresence_per_100m2": 0,
+            "chance_encounters_per_person_hour": 0
+          },
+          "per_space": {
+            "L00-lobby": {
+              "time_of_use_s": 35.4,
+              "mean_occupancy": 0.0032777474282645533,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L00-corr": {
+              "time_of_use_s": 132.70000000000002,
+              "mean_occupancy": 0.012286923269228988,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L00-cafe": {
+              "time_of_use_s": 880.2,
+              "mean_occupancy": 0.08149924537735762,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L00-reception": {
+              "time_of_use_s": 0,
+              "mean_occupancy": 0,
+              "peak_occupancy": 0,
+              "copresence_mean": 0
+            },
+            "L00-wc": {
+              "time_of_use_s": 0,
+              "mean_occupancy": 0,
+              "peak_occupancy": 0,
+              "copresence_mean": 0
+            },
+            "L00-elev": {
+              "time_of_use_s": 110.7,
+              "mean_occupancy": 0.010249905093471358,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L00-stair": {
+              "time_of_use_s": 69.5,
+              "mean_occupancy": 0.006435125600688882,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-work": {
+              "time_of_use_s": 6967.200000000001,
+              "mean_occupancy": 1.8674641901463875,
+              "peak_occupancy": 4,
+              "copresence_mean": 0
+            },
+            "L01-corr": {
+              "time_of_use_s": 255.60000000000002,
+              "mean_occupancy": 0.023666447532893212,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-meet": {
+              "time_of_use_s": 0,
+              "mean_occupancy": 0,
+              "peak_occupancy": 0,
+              "copresence_mean": 0
+            },
+            "L01-office": {
+              "time_of_use_s": 5112.700000000001,
+              "mean_occupancy": 0.4733937648725475,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-print": {
+              "time_of_use_s": 192.60000000000002,
+              "mean_occupancy": 0.01783316821140545,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-wc": {
+              "time_of_use_s": 359.90000000000003,
+              "mean_occupancy": 0.03332376552068962,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-elev": {
+              "time_of_use_s": 67.5,
+              "mean_occupancy": 0.006249942130165461,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            },
+            "L01-stair": {
+              "time_of_use_s": 54.900000000000006,
+              "mean_occupancy": 0.005083286265867909,
+              "peak_occupancy": 1,
+              "copresence_mean": 0
+            }
+          },
+          "per_role": {
+            "occupant": {
+              "travel_time_s_mean": 184.98,
+              "distance_m_mean": 208.80787918275033
+            }
+          }
+        },
+        "warnings": [],
+        "started_at": "2026-11-12T23:47:47.066Z",
+        "finished_at": "2026-11-12T23:47:49.403Z"
+      },
+      "text": "Skip to workspace\nbehavior-sim\n.\nOffice morning 07:00–10:00\n1 simulated day requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice morning 07:00–10:00 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 20%, visitor 20%, staff 20%.\n1 simulated day\nLayout not drawn · fit-out results have low confidence\n← all maps\nFollow one person's day\n← Choose another person\nA private-office worker\n\nPerson 4 · Private Office · Wednesday\n\nPlanned office day: arrive 08:33 · 7 h 36 min work · 31 min lunch · begin leaving 16:40. The moments below are recorded outcomes.\n\nGround · recorded route up to this moment\n\nOpening the eye-level view…\n\n08:33 · Now\nWalking in Lobby\n\nLatest recorded moment: Arrives on the floor through the Lobby door.\n\nTheir day\n56 m\nwalked\n1\ntrips\n3 s\nwaiting\n0\nchance encounters\n08:33\nArrives on the floor through the Lobby door.\n08:33\nSits down at the desk in Private Office.\n09:53\nPrinter at Print, 60 s.\n10:00\nRecording ends. Departure not observed.\n← Previous moment\nPlay their day\nNext moment →\nSpeed \n1×\n10×\n60×\n300×\nRestart\n08:33\n10:00\n\nThe planned workday excludes lunch and includes ordinary office activities. Exit walking and queues can delay leaving; the recording may end before the final exit is observed.\n\n✓ Replay day of office-floor: finished\n✓ Simulating 1 day of office-floor: finished"
+    }
+  }
+}

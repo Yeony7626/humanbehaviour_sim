@@ -1,0 +1,130 @@
+Skip to workspace
+behavior-sim
+.
+Stress test
+2 simulated days requested
+01
+Plan & setup
+02
+Results
+03
+Maps & replay
+04
+Try a change
+Review sheet & export
+Stress test / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · source individual route flags.
+2 simulated days
+Share a decision, with its evidence attached.
+
+A drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.
+
+Back to workspace
+corridor-pinch
+
+Existing arrangement / Widen the door to about 1.3 m, or add a second opening · drawing: L00
+
+Design review
+A3 landscape
+2 simulated days · same people
+
+Decision: keep original. Area: hold. The tested alternative is preserved as evidence, not the chosen design.
+
+Applied scenario and observation window
+
+Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · source individual route flags.
+
+Observation window: 07:00–07:02 (0.042 h; 150 s per run) · walk grid 0.25 m.
+
+Coverage: 2 completed simulated days of 2 requested · seeds 1, 2. Days are repeated samples of this scenario, not consecutive calendar dates.
+
+The observation window is not an individual work shift. Generated schedules can include long presence; the model does not impose an eight-hour workday.
+
+Applied route needs: explicitly scripted people retain their supplied route flags; the generated-population share does not replace them.
+
+These are scenario assumptions for generated role profiles, not identities or a measured population. Public customers and public-room staff, and additional residential visitors and couriers, are outside this profile-share setting. A step-free requirement does not verify door width, slopes or wheelchair clearance.
+
+The existing door-flow assumption changes standard doorway flow from 2.25 to 2 people per metre per second when any profile share reaches 5%. It is not active in these applied settings. Doors whose leaf swings into the path retain their separate rate.
+
+A
+Existing arrangement
+
+L00 · 0 desk targets across all modelled floors
+
+B
+Widen the door to about 1.3 m, or add a second opening
+
+L00 · 0 desk targets across all modelled floors
+
+Source geometry · L00 (L00). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.
+
+Measured consequences of the selected drawing.
+
+2 simulated days · same people
+
+Paired differences use 95% confidence intervals. A single day gives direction only; “within noise” does not establish a benefit.
+
+Geometry and capacity trade-offs · all modelled floors
+Drawing fact	Existing	Proposed	Change
+Rooms	2	2	0
+Room area (m²)	200	200	0
+Desk targets	0	0	0
+Seat targets	0	0	0
+Summed room capacity	11	11	0
+Furniture / obstacles	0	0	0
+
+Targets are modelled destinations and may be generated from programme assumptions. They do not verify physical workstation provision. Summed room capacity is not the number of people in the building.
+
+Exact geometry changes
+
+0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+
+Coordinates in source XY metres; dimensions rounded to 0.001 m.
+
+Changed threshold: Object [d-pinch] · level L00 · run [run] · 1 m long; endpoints (10, 4.5) → (10, 5.5) → Object [d-pinch] · level L00 · run [run] · 1.3 m long; endpoints (10, 4.35) → (10, 5.65).
+Diagnosis comparison · modelled person-minutes per day
+Finding	Existing	Proposed	Paired change / interpretation
+People get held up in the hold	9.7 person-min/day	3.6 person-min/day	−6.1 ± 0.0 person-min/day · 2 paired days
+smaller
+People queue at the run door	1.7 person-min/day	Not quantified	No paired estimate
+gone
+Design review note
+
+Architect review: verify the clear opening and adjacent circulation against the source drawing.
+
+Saved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.
+
+Evidence and run provenance
+
+corridor-pinch · plan 90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b · config d8fdf8c504d813aefc61dab9e74ac3b0541be11242f6d6fcd5a9a9736a82a720
+
+Seed 1 · plan 90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b · config 6dbbab1438a6fd20305206d091bf2fe9ce2b96f1d820689963c9849b20f0278d · build 9e70ce2+dirty-8d10214a5d5c · run set-pinch-1-1794528538766
+
+Seed 2 · plan 90760f79e8e8cc23eb4b36a35dbd69be7ce2567603a8434a72aaa15fcd0ec89b · config 6dbbab1438a6fd20305206d091bf2fe9ce2b96f1d820689963c9849b20f0278d · build 9e70ce2+dirty-8d10214a5d5c · run set-pinch-2-1794528538767
+
+Seed 1 · plan 7ff6d9eb814fbf6ec9f3abe4dc2cef8fcdb62e4a062faf1e8ffc28426d877376 · config 6dbbab1438a6fd20305206d091bf2fe9ce2b96f1d820689963c9849b20f0278d · build 9e70ce2+dirty-8d10214a5d5c · run study-1-1794528541595
+
+Seed 2 · plan 7ff6d9eb814fbf6ec9f3abe4dc2cef8fcdb62e4a062faf1e8ffc28426d877376 · config 6dbbab1438a6fd20305206d091bf2fe9ce2b96f1d820689963c9849b20f0278d · build 9e70ce2+dirty-8d10214a5d5c · run study-2-1794528541596
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+Prepare the review sheet.
+Drawing pair
+Existing arrangement only
+Existing / Widen the door to about 1.3 m, or add a second opening
+
+Decision: keep original. Area: hold. The tested alternative is preserved as evidence, not the chosen design.
+
+Drawing floor
+L00
+Include existing-plan movement heatmap
+Design review note
+
+Review note saved in this browser for this plan, applied scenario, seeds and build. It survives reload here; clearing browser data removes it. Download the review summary to share or keep a separate copy.
+
+Saved in this browser with the matching tested evidence. Available after reload unless browser data is cleared.
+
+Include full run provenance
+Print / save PDF
+Download review summary
+
+Print uses the current drawing pair, floor and note. Model limitations stay visible in every export.

@@ -1,0 +1,50 @@
+{
+  "viewport": {
+    "width": 390,
+    "clientWidth": 375,
+    "scrollWidth": 375
+  },
+  "focus": {
+    "tag": "DIV",
+    "id": "workspace-content",
+    "outline": "rgb(37, 46, 50) none 2.66667px"
+  },
+  "nav": [
+    {
+      "text": "01Plan & setupSource, spaces, people & day",
+      "ariaCurrent": null,
+      "pressed": null
+    },
+    {
+      "text": "02ResultsUnderstand what stands out",
+      "ariaCurrent": null,
+      "pressed": null
+    },
+    {
+      "text": "03Maps & replayExplore the recorded day",
+      "ariaCurrent": "page",
+      "pressed": null
+    },
+    {
+      "text": "04Try a changePreview, test and compare",
+      "ariaCurrent": null,
+      "pressed": null
+    }
+  ],
+  "live": [
+    {
+      "role": "status",
+      "live": "polite",
+      "label": null,
+      "text": ""
+    },
+    {
+      "role": "status",
+      "live": null,
+      "label": null,
+      "text": "Recording the day · 56% · simulating 13:44"
+    }
+  ],
+  "smallTargets": [],
+  "unnamedButtons": []
+}

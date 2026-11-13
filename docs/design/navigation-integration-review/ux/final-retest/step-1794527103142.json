@@ -1,0 +1,57 @@
+{
+  "code": "await page.route('http://127.0.0.1:19117/**',async route=>{const pathname=new URL(route.request().url()).pathname;const document={id:'synthetic-w14-review',name:'SYNTHETIC FIXTURE — NOT LIVE REVIT',unitSystem:'Meters'};const draft=fixture3.meta.draft_3d;const body=pathname.endsWith('/status')?{protocol:'behavior-sim-revit/1',application:'Revit',applicationVersion:'2026 (mocked fixture)',captureVersion:8,document,ready:true,diagnostics:[],floors:[{id:'building:ph',name:'Synthetic whole-building fixture',elevationM:0,roomCount:draft.rooms.length,furnitureCount:draft.obstacles.length}]}:{protocol:'behavior-sim-revit/1',document,levelId:'building:ph',revision:'synthetic-v8',plan:draft,diagnostics:[]};await route.fulfill({status:route.request().method()==='OPTIONS'?204:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:route.request().method()==='OPTIONS'?'':JSON.stringify(body)});});await page.goto('http://127.0.0.1:5175/?panel=connect');await page.getByPlaceholder('Paste the link from your connector').fill('http://127.0.0.1:5175/#revit='+encodeURIComponent(JSON.stringify({endpoint:'http://127.0.0.1:19117',token:'synthetic_fixture_token_12345678901234567890'})));await page.getByRole('button',{name:'Connect model',exact:true}).click();await page.getByRole('button',{name:'Sync floor',exact:true}).click();const report=page.getByRole('region',{name:'Capture report',exact:true});await report.locator(':scope > details > summary').click();const groups=report.locator(':scope > details > ul > li > details');for(let i=0;i<await groups.count();i++){const g=groups.nth(i);if(!(await g.locator(':scope > summary').innerText()).includes('0 dropped'))await g.locator(':scope > summary').click();}await report.screenshot({path:evidenceDir+'/import-3d-omissions-mobile.png'});const source=fixture3.meta.draft_3d.native_source;const drops=source.readingReport.rows.filter(r=>r.dropped);const positions=[...source.furnishingLocations,...source.serviceFixtures];const audited=drops.map(r=>({nativeId:r.nativeId,reportLevel:r.level,matchingLocation:positions.find(p=>p.id===r.nativeId)||null}));await fs.writeFile(evidenceDir+'/source-coordinate-audit.json',JSON.stringify({drops:audited,visibleMarkers:await page.locator('svg text').evaluateAll(es=>es.filter(e=>getComputedStyle(e).fill==='rgb(164, 49, 38)').map(e=>e.textContent)),note:'Whole-ground-floor review; source rows retained. A source furnishing location may have an unqualified Revit level ID distinct from the report phase-qualified floor ID. No coordinates synthesized.'},null,2));await page.unroute('http://127.0.0.1:19117/**');await page.goto('about:blank');return{audited,parked:page.url()};",
+  "id": 1794527103142,
+  "result": {
+    "audited": [
+      {
+        "nativeId": "st-u202",
+        "reportLevel": "lv-l2:ph",
+        "matchingLocation": null
+      },
+      {
+        "nativeId": "st-u202-r1",
+        "reportLevel": "lv-l2:ph",
+        "matchingLocation": null
+      },
+      {
+        "nativeId": "planter-1",
+        "reportLevel": "lv-l3:ph",
+        "matchingLocation": {
+          "id": "planter-1",
+          "name": "Planter",
+          "family": "Planter-Box",
+          "category": "OST_Furniture",
+          "levelId": "lv-l3",
+          "phaseId": "ph",
+          "point": [
+            8,
+            22
+          ],
+          "zM": 7.5,
+          "facing": [
+            1,
+            0
+          ],
+          "geometryEvidence": "Native solid mesh (fixture: inline triangles)",
+          "locationEvidence": "Native family LocationPoint"
+        }
+      },
+      {
+        "nativeId": "fx-sink-201",
+        "reportLevel": "lv-l2:ph",
+        "matchingLocation": null
+      },
+      {
+        "nativeId": "st-skipped",
+        "reportLevel": null,
+        "matchingLocation": null
+      },
+      {
+        "nativeId": "floor-skipped",
+        "reportLevel": null,
+        "matchingLocation": null
+      }
+    ],
+    "parked": "about:blank"
+  }
+}

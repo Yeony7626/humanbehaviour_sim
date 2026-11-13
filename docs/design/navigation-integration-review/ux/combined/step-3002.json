@@ -1,0 +1,201 @@
+{
+  "code": "await fs.writeFile(path.join(evidenceDir,'source-config.json'),JSON.stringify(await page.evaluate(()=>window.__session.resolved),null,2));await page.getByRole('button',{name:'Next: people & day'}).click();return {text:(await page.locator('body').innerText()).slice(-4500),selects:await page.locator('select').evaluateAll(es=>es.map(e=>({aria:e.getAttribute('aria-label'),value:e.value,options:Array.from(e.options).map(x=>({value:x.value,text:x.text}))})))};",
+  "id": 3002,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\nSimulating your plan…\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 0%, visitor 0%, staff 0%.\nSimulating your plan\nPlan & setup\n\nCheck what the tool has read, then choose who uses the building and the day to study.\n\nView results\n1\nSource\n2\nCheck plan\n3\nPeople & day\n4\nRun\nOffice — ground + one typical floor\nFloor\nGround\nLevel 1\n\nRoom boundaries and objects from the loaded plan · geometry, not a heatmap\n\nRoom schedule · 7 spaces on this floor\nSpace\tProgramme\tArea (m²)\tDrawn places\nLobby\tlobby\t160.0\t0\nCorridor\tcorridor\t80.0\t0\nCafé\tcafé / kitchen\t60.0\t6\nReception\treception\t60.0\t0\nWC\tWC\t60.0\t0\nElevator Lobby\televator-lobby\t36.0\t0\nStair\tstair\t24.0\t0\nPeople & day\n\nChoose attendance, weekday and simulation coverage. Run applies these inputs to both the recorded day and the multi-day results.\n\nObservation window: 07:00–19:00. This is the period recorded for the building.\n\nGenerated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.\n\nArrival assumption: 70% arrive during 08:00–08:30; other arrivals are split equally before and after that rush, within 07:00–09:30. These shares are scenario assumptions.\n\nEach eligible office worker has one planned lunch and a bounded departure time. Other roles and scripted people retain their own schedules. Walking and exit queues can delay the actual exit. A recording that ends first does not establish when the person left.\n\nApplied step-free route shares: occupant 0% · visitor 0% · staff 0%. Flagged people require lift routes instead of stairs.\n\nRoute-setting coverage and model limits\nARCH540 Seagram floors 2–4 · A · private offices (91 desks) · office day\nARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks) · office day\nOffice day 07:00–19:00 · office-floor · one person per desk\nOffice day 07:00–19:00 · café moved to L01 · one person per desk\nOffice morning 07:00–10:00 · office-floor · default occupancy\nUpper floor alone (lift + stair entrances) · office day\nResidential floor · day 07:00–19:00\nStress test · 100 people through one 1 m door (congestion, queues)\nCheck · 3 scripted people, 10 min (route, reception, lift)\nImported · Office floor with elements (what-if base) · office day\nOpen plan…\nExport plan.json\n1 room label read in context\nSimulation coverage\nDraft · 1 day\nStandard · 5 days\nThorough · 10 days\nsimulated days\nscenario\nas set\nBusy day\nAttendance\n100%\n75%\n50%\n25%\n0%\nWeekday\nMonday\nTuesday\nWednesday\nThursday\nFriday\ndesks\nassigned desks\nhot-desking\nStep-free route share\nUse source settings\n0%\n5%\n10%\n20%\n50%\n100%\n\nDraft assumption for generated role profiles. Run applies it to replay and results. Flagged people use lifts instead of stairs; 5% or more also changes the doorway-flow assumption. Coverage and model limits are listed above.\n\n… simulating · < 1 min left · office-floor · 1 simulated day\nRe-run\nNext: review and run",
+    "selects": [
+      {
+        "aria": null,
+        "value": "0",
+        "options": [
+          {
+            "value": "0",
+            "text": "Ground"
+          },
+          {
+            "value": "1",
+            "text": "Level 1"
+          }
+        ]
+      },
+      {
+        "aria": "plan and scenario",
+        "value": "office-day",
+        "options": [
+          {
+            "value": "arch540-a",
+            "text": "ARCH540 Seagram floors 2–4 · A · private offices (91 desks) · office day"
+          },
+          {
+            "value": "arch540-b",
+            "text": "ARCH540 Seagram floors 2–4 · B · open-plan benching (268 desks) · office day"
+          },
+          {
+            "value": "office-day",
+            "text": "Office day 07:00–19:00 · office-floor · one person per desk"
+          },
+          {
+            "value": "office-day-cafe-moved",
+            "text": "Office day 07:00–19:00 · café moved to L01 · one person per desk"
+          },
+          {
+            "value": "office-morning",
+            "text": "Office morning 07:00–10:00 · office-floor · default occupancy"
+          },
+          {
+            "value": "typical-day",
+            "text": "Upper floor alone (lift + stair entrances) · office day"
+          },
+          {
+            "value": "residential-day",
+            "text": "Residential floor · day 07:00–19:00"
+          },
+          {
+            "value": "pinch",
+            "text": "Stress test · 100 people through one 1 m door (congestion, queues)"
+          },
+          {
+            "value": "three",
+            "text": "Check · 3 scripted people, 10 min (route, reception, lift)"
+          },
+          {
+            "value": "import-5d42ae89f177",
+            "text": "Imported · Office floor with elements (what-if base) · office day"
+          }
+        ]
+      },
+      {
+        "aria": "fidelity",
+        "value": "draft",
+        "options": [
+          {
+            "value": "draft",
+            "text": "Draft · 1 day"
+          },
+          {
+            "value": "standard",
+            "text": "Standard · 5 days"
+          },
+          {
+            "value": "thorough",
+            "text": "Thorough · 10 days"
+          }
+        ]
+      },
+      {
+        "aria": "stress scenario",
+        "value": "",
+        "options": [
+          {
+            "value": "",
+            "text": "as set"
+          },
+          {
+            "value": "busy-day",
+            "text": "Busy day"
+          }
+        ]
+      },
+      {
+        "aria": "Attendance",
+        "value": "1",
+        "options": [
+          {
+            "value": "1",
+            "text": "100%"
+          },
+          {
+            "value": "0.75",
+            "text": "75%"
+          },
+          {
+            "value": "0.5",
+            "text": "50%"
+          },
+          {
+            "value": "0.25",
+            "text": "25%"
+          },
+          {
+            "value": "0",
+            "text": "0%"
+          }
+        ]
+      },
+      {
+        "aria": "Weekday",
+        "value": "wed",
+        "options": [
+          {
+            "value": "mon",
+            "text": "Monday"
+          },
+          {
+            "value": "tue",
+            "text": "Tuesday"
+          },
+          {
+            "value": "wed",
+            "text": "Wednesday"
+          },
+          {
+            "value": "thu",
+            "text": "Thursday"
+          },
+          {
+            "value": "fri",
+            "text": "Friday"
+          }
+        ]
+      },
+      {
+        "aria": null,
+        "value": "assigned",
+        "options": [
+          {
+            "value": "assigned",
+            "text": "assigned desks"
+          },
+          {
+            "value": "hot-desk",
+            "text": "hot-desking"
+          }
+        ]
+      },
+      {
+        "aria": "Step-free route share",
+        "value": "",
+        "options": [
+          {
+            "value": "",
+            "text": "Use source settings"
+          },
+          {
+            "value": "0",
+            "text": "0%"
+          },
+          {
+            "value": "0.05",
+            "text": "5%"
+          },
+          {
+            "value": "0.1",
+            "text": "10%"
+          },
+          {
+            "value": "0.2",
+            "text": "20%"
+          },
+          {
+            "value": "0.5",
+            "text": "50%"
+          },
+          {
+            "value": "1",
+            "text": "100%"
+          }
+        ]
+      }
+    ]
+  }
+}

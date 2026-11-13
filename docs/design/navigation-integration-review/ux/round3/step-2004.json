@@ -1,0 +1,20 @@
+{
+  "code": "return await page.locator('select').evaluateAll(es=>es.map(e=>({aria:e.getAttribute('aria-label'),value:e.value,options:Array.from(e.options).map(x=>({value:x.value,text:x.text}))})));",
+  "id": 2004,
+  "result": [
+    {
+      "aria": null,
+      "value": "held-hold",
+      "options": [
+        {
+          "value": "held-hold",
+          "text": "1 · People get held up in the hold"
+        },
+        {
+          "value": "queue-d-pinch",
+          "text": "2 · People queue at the run door"
+        }
+      ]
+    }
+  ]
+}

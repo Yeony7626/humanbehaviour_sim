@@ -1,0 +1,66 @@
+{
+  "code": "await page.getByRole('button',{name:/Manual editor/}).click();await page.getByText('Place by typed coordinates',{exact:true}).click();return {room:await page.evaluate(()=>window.__session.rawPlan.rooms.find(r=>r.id==='L02-open-e-n')),selects:await page.locator('select').evaluateAll(es=>es.map(e=>({aria:e.getAttribute('aria-label'),value:e.value,options:Array.from(e.options).map(x=>x.text)}))),state:await page.evaluate(()=>({s:window.__session.state,set:window.__set.state}))};",
+  "id": 1004,
+  "result": {
+    "room": {
+      "id": "L02-open-e-n",
+      "level": "L02",
+      "label": "Open Plan (east wing north)",
+      "tag": "open-plan",
+      "polygon": [
+        [
+          38.696585,
+          43.200801
+        ],
+        [
+          55.804597,
+          43.200801
+        ],
+        [
+          55.804597,
+          55.640841
+        ],
+        [
+          38.696585,
+          55.640841
+        ]
+      ],
+      "density_m2_per_person": 13.301338
+    },
+    "selects": [
+      {
+        "aria": null,
+        "value": "wall",
+        "options": [
+          "wall",
+          "half wall",
+          "glazed partition",
+          "frosted partition",
+          "screen",
+          "perforated screen",
+          "column",
+          "couch / sofa",
+          "bench",
+          "social / gathering table",
+          "kitchen island",
+          "counter",
+          "shelving",
+          "planter"
+        ]
+      }
+    ],
+    "state": {
+      "s": {
+        "phase": "running",
+        "message": "simulating 10:54",
+        "t_s": 14099.5
+      },
+      "set": {
+        "phase": "running",
+        "message": "1 seed, headless",
+        "progress": 0.34721990740740744,
+        "finished": 0
+      }
+    }
+  }
+}

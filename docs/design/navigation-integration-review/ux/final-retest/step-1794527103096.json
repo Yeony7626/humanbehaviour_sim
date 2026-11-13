@@ -1,0 +1,36 @@
+{
+  "code": "return {completed:typeof endChecks!=='undefined'?endChecks.length:0,state:await glState(),messages:glMessages.slice(-5)};",
+  "id": 1794527103096,
+  "result": {
+    "completed": 12,
+    "state": {
+      "time": 39139,
+      "phase": "done",
+      "fallback": false,
+      "clock": "17:52",
+      "eyeContextLost": false
+    },
+    "messages": [
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      },
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      },
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      },
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      },
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      }
+    ]
+  }
+}

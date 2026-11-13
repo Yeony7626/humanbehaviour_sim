@@ -11,7 +11,7 @@ describe('room names from PDF/OCR text', () => {
     const labels = [text('Office', 240), text('MEETING ROOM 201'), text('Lobby', 600)];
     const result = assignRoomLabels([room(), room(220)], labels);
     expect(result.map(r => r.name)).toEqual(['MEETING ROOM 201', 'Office']);
-    expect(result.map(r => r.tag)).toEqual(['meeting', undefined]);
+    expect(result.map(r => r.tag)).toEqual(['meeting', 'cellular']);
     expect(result[0].source).toBe('pdf');
   });
 
@@ -80,7 +80,7 @@ describe('room names from PDF/OCR text', () => {
 
   it('keeps recognized room abbreviations without inventing programmes for technical rooms', () => {
     for (const value of ['WC', 'M&E', 'IDF', 'IT', 'MECH', 'ELEC', 'LAB'])
-      expect(assignRoomLabels([room()], [text(value)])[0], value).toMatchObject({ name: value, tag: value === 'WC' ? 'wc' : undefined });
+      expect(assignRoomLabels([room()], [text(value)])[0], value).toMatchObject({ name: value, tag: value === 'WC' ? 'wc' : ['M&E','MECH','ELEC'].includes(value) ? 'other' : undefined });
     expect(assignRoomLabels([room()], [text('IT', 70, 45, 12), text('204', 67, 61, 18)])[0])
       .toMatchObject({ name: 'IT 204', tag: undefined });
   });
@@ -90,10 +90,13 @@ describe('room names from PDF/OCR text', () => {
       expect(assignRoomLabels([room()], [text(value)])[0], value).toMatchObject({ name: value });
   });
 
-  it('maps only explicit programme descriptions and recognizes common numbered labels', () => {
+  it('prefills named uses including an editable enclosed-office default and numbered labels', () => {
     expect(programmeFromRoomLabel('PRIVATE OFFICE 101')).toBe('cellular');
     expect(programmeFromRoomLabel('Open Office')).toBe('open-plan');
-    expect(programmeFromRoomLabel('Office')).toBeUndefined();
+    expect(programmeFromRoomLabel('Office')).toBe('cellular');
+    expect(programmeFromRoomLabel('OFFICE 102')).toBe('cellular');
+    expect(programmeFromRoomLabel('AREA')).toBeUndefined();
+    expect(programmeFromRoomLabel('COMMON AREA')).toBeUndefined();
     expect(programmeFromRoomLabel('Women’s WC')).toBe('wc');
     expect(programmeFromRoomLabel('Kitchen 202')).toBe('cafe-kitchen');
     expect(programmeFromRoomLabel('STAIR1')).toBe('stair');
@@ -104,5 +107,9 @@ describe('room names from PDF/OCR text', () => {
   it('does not mutate inputs and ignores malformed bounds', () => {
     const rooms = [room()], labels = [text('Lobby'), text('Meeting', NaN)], before = structuredClone(labels);
     assignRoomLabels(rooms, labels); expect(labels).toEqual(before); expect(rooms).toEqual([room()]);
+  });
+  it('prefills mechanical and electrical service uses from labelled rooms',()=>{
+    for(const value of ['MECH','MECHANICAL ROOM','Maintenance 101','M&E'])expect(assignRoomLabels([room()],[text(value)])[0]).toMatchObject({tag:'other',serviceUse:'mechanical'});
+    for(const value of ['ELEC','ELECTRICAL','Electrical Room 102'])expect(assignRoomLabels([room()],[text(value)])[0]).toMatchObject({tag:'other',serviceUse:'electrical'});
   });
 });

@@ -1,0 +1,119 @@
+{
+  "code": "await page.getByRole('button',{name:/^Low detail/}).click();return {labels:await page.locator('label').allTextContents(),buttons:await page.locator('button').allTextContents(),options:await page.locator('select').last().locator('option').evaluateAll(es=>es.map(e=>({value:e.value,text:e.textContent})))};",
+  "id": 3030,
+  "result": {
+    "labels": [
+      "Floor GroundLevel 1",
+      "Study room Lobby · lobbyCorridor · corridorCafé · cafe-kitchenReception · receptionWC · wcElevator Lobby · elevator-lobbyStair · stair",
+      "Room programmelobbyreceptionopen-plancellularmeetingcafe-kitchenprint-auxwccorridorstairelevator-lobbyparcel-roomamenityunitretailparkade-lobbyloadingotherlaundrygarbage-roombike-roomstorage"
+    ],
+    "buttons": [
+      "behavior-sim.",
+      "Jobs: none running",
+      "Glossary",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "Low detailProgramme diagramAreas & adjacencies",
+      "Mid detailUnfurnished planRooms & circulation",
+      "High detailFurnished planFurniture & actual movement",
+      "Edit the room’s area",
+      "Undo last edit",
+      "Open full plan editor",
+      "Run variant: quick look, then 2 days",
+      "Review comparison evidence"
+    ],
+    "options": [
+      {
+        "value": "lobby",
+        "text": "lobby"
+      },
+      {
+        "value": "reception",
+        "text": "reception"
+      },
+      {
+        "value": "open-plan",
+        "text": "open-plan"
+      },
+      {
+        "value": "cellular",
+        "text": "cellular"
+      },
+      {
+        "value": "meeting",
+        "text": "meeting"
+      },
+      {
+        "value": "cafe-kitchen",
+        "text": "cafe-kitchen"
+      },
+      {
+        "value": "print-aux",
+        "text": "print-aux"
+      },
+      {
+        "value": "wc",
+        "text": "wc"
+      },
+      {
+        "value": "corridor",
+        "text": "corridor"
+      },
+      {
+        "value": "stair",
+        "text": "stair"
+      },
+      {
+        "value": "elevator-lobby",
+        "text": "elevator-lobby"
+      },
+      {
+        "value": "parcel-room",
+        "text": "parcel-room"
+      },
+      {
+        "value": "amenity",
+        "text": "amenity"
+      },
+      {
+        "value": "unit",
+        "text": "unit"
+      },
+      {
+        "value": "retail",
+        "text": "retail"
+      },
+      {
+        "value": "parkade-lobby",
+        "text": "parkade-lobby"
+      },
+      {
+        "value": "loading",
+        "text": "loading"
+      },
+      {
+        "value": "other",
+        "text": "other"
+      },
+      {
+        "value": "laundry",
+        "text": "laundry"
+      },
+      {
+        "value": "garbage-room",
+        "text": "garbage-room"
+      },
+      {
+        "value": "bike-room",
+        "text": "bike-room"
+      },
+      {
+        "value": "storage",
+        "text": "storage"
+      }
+    ]
+  }
+}

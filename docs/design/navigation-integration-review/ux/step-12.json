@@ -1,0 +1,39 @@
+{
+  "code": "await page.getByText('Place by typed coordinates',{exact:true}).click(); return {text:await page.locator('body').innerText(),inputs:await page.locator('input').evaluateAll(es=>es.map(e=>({type:e.type,value:e.value,aria:e.getAttribute('aria-label')})))};",
+  "id": 12,
+  "result": {
+    "text": "Skip to workspace\nbehavior-sim\n.\nImported\nSettings changed · apply in Plan & setup\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nImported / office day\nSettings changed · apply in Plan & setup\nModelled floors and drawing notes\nSuggested adjustments\nPreview a validated design move, then test the original against the option.\nManual editor\nDraw or adjust rooms, doors, furniture and screens.\n2D plan\n3D\nall levels\nGround\nLevel 1\n\nThis view answers: what changes if you add or alter a wall, partition, screen or furniture: where eyes land and who is seen, before and after.\n\nWhat-if: add or change elements (walls, partitions, screens, furniture) on the Variant and compare where eyes land (G) and who is seen (E) with the Base, on one shared scale.\n\nG · where eyes land\nE · who is seen\nDifference (Variant − Base) (make an edit first)\nsame as base · Ground\nBase · the plan as drawn · not computed yet\nVariant 1 · your edited copy (0 edits)\nEdit the Variant now; the maps appear when where people look in the Base is computed.\n● measured\n○ assumed\n○ assumed\n◆ exact\n\nPlan tools (right): select a room and drag its walls, add a room, split, merge, add or widen a door, add or remove places; the Base's rooms show dashed under the edited plan. Elements: pick an element in the palette, then click (furniture) or drag (walls, partitions, screens) on the Variant · click an element to select, drag to move · arrows nudge 5 cm (Shift 0.5 m) · R rotates 15° · Delete removes · Esc\n\nplan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or Fit plan = fit · click a pin, door, circle or room for details\n\nWhat-if · elements and plan\nsame as base\n\nWhat-if compares where people look before and after your edits; the Base needs computing once. Compute where people look (< 1 min)\n\nAdd an element\n\nLines (drag on the Variant): walls, partitions, screens\n\nwall\nhalf wall\nglazed partition\nfrosted partition\nscreen\nperforated screen\n\nFootprints (click on the Variant): furniture and objects\n\ncolumn\ncouch / sofa\nbench\nsocial / gathering table\nkitchen island\ncounter\nshelving\nplanter\nPlace by typed coordinates\nelement \nwall\nhalf wall\nglazed partition\nfrosted partition\nscreen\nperforated screen\ncolumn\ncouch / sofa\nbench\nsocial / gathering table\nkitchen island\ncounter\nshelving\nplanter\nlevel \nGround\nLevel 1\nfrom x [m] \ny \nto x \ny \nPlace\n\nPlan metres, as in the element properties. Then select it and use the arrow keys to nudge (5 cm, Shift 0.5 m) and R to rotate.\n\nPreset values are assumptions; every field can be changed. Seat, counter and gathering uses are stored and shown only (seating behaviour comes later).\n\nPlan tools · rooms, doors, places\nRoom\nAdd room\nSplit\nMerge\nDoor\nPlaces\n\nSelect an element on the Variant (click it) to see and change its height, bottom, see-through, walk-through and use. Existing furniture of the plan can be changed too.\n\nEdits (0)\nundo\nclear\nSave · load · export\nsave in browser\nexport variant JSON\nimport variant JSON\nexport applied plan.json\n\nvariant c253fb0793 · base office-floor-furnished 5d42ae89f1\n\nDesign findings (5)\nEvidence drawer — detailed charts (the replay day unless marked)",
+    "inputs": [
+      {
+        "type": "text",
+        "value": "Variant 1",
+        "aria": "variant name"
+      },
+      {
+        "type": "number",
+        "value": "",
+        "aria": null
+      },
+      {
+        "type": "number",
+        "value": "",
+        "aria": null
+      },
+      {
+        "type": "number",
+        "value": "",
+        "aria": null
+      },
+      {
+        "type": "number",
+        "value": "",
+        "aria": null
+      },
+      {
+        "type": "file",
+        "value": "",
+        "aria": null
+      }
+    ]
+  }
+}

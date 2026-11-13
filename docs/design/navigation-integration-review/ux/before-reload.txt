@@ -1,0 +1,122 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+1 simulated day requested
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+ARCH540 Seagram floors 2–4 / office day
+1 simulated day
+Share a decision, with its evidence attached.
+
+A drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.
+
+Back to workspace
+ARCH540 Seagram floors 2–4 · A · private offices (91 desks)
+
+Existing arrangement / Keep a clear 1.5–1.8 m walkway through the room · drawing: Floors 2–4 typical
+
+Design review
+A3 landscape
+1 simulated day · same people
+
+Decision: keep Keep a clear 1.5–1.8 m walkway through the room. Area: Open Plan (east wing north).
+
+A
+Existing arrangement
+
+Floors 2–4 typical · 91 desk targets across all modelled floors
+
+B
+Keep a clear 1.5–1.8 m walkway through the room
+
+Floors 2–4 typical · 91 desk targets across all modelled floors
+
+Source geometry · Floors 2–4 typical (L02). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.
+
+Measured consequences of the selected drawing.
+
+1 simulated day · same people
+
+Paired differences use 95% confidence intervals. A single day gives direction only; “within noise” does not establish a benefit.
+
+Geometry and capacity trade-offs · all modelled floors
+Drawing fact	Existing	Proposed	Change
+Rooms	89	89	0
+Room area (m²)	2734.4	2734.4	0
+Desk targets	91	91	0
+Seat targets	218	218	0
+Summed room capacity	284	284	0
+Furniture / obstacles	71	65	-6
+
+Targets may be generated from programme assumptions. Summed room capacity is not the number of people in the building.
+
+Diagnosis comparison · modelled person-minutes per day
+Finding	Existing	Proposed	Paired change / interpretation
+The Open Plan (east wing north) works as a through-route, and people get held up in it	13.0 person-min/day	4.5 person-min/day	−8.5 person-min/day · one day, direction only
+1 seed — direction only
+The Coffee Bar has seats to spare, yet people still stop in it	3.5 person-min/day	2.0 person-min/day	−1.5 person-min/day · one day, direction only
+1 seed — direction only
+People get held up in the Meeting Room (east wing south, west)	1.0 person-min/day	1.0 person-min/day	+0.0 person-min/day · one day, direction only
+1 seed — direction only
+The Open Plan (west wing, west half) holds more people than places at peak	Not quantified	Not quantified	No paired estimate
+Not quantified
+
+New finding: The west wing is far from the WCs. 11.6 person-min/day
+
+Design review note
+
+UX review: verify Friday half-attendance before design meeting.
+
+Evidence and run provenance
+
+C:/Users/yeoni/OneDrive/March Term5/ARCH540_STUDIO/Floors-2-4-Test-Fits.pdf · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config e03017fe2fd0f68daa05c34fdcdc43c26676309e707086afcd511a0256623bef
+
+Seed 1 · plan d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738 · config 271e5be1c5ca1384ee06b15609a63268fe3b673cbfdb3ab6b79d33aabeee804d · build 9e70ce2+dirty-cd5c77acd8f1 · run set-arch540-a-1-1794440368397
+
+Seed 1 · plan eeeab9f7bba6794ed71beb199655c9a10c45f6d6939dc8d06f3c7244d90fdc08 · config 271e5be1c5ca1384ee06b15609a63268fe3b673cbfdb3ab6b79d33aabeee804d · build 9e70ce2+dirty-cd5c77acd8f1 · run study-1-1794440545067
+
+Model limit. These are simulated consequences under the stated programme, population and grid assumptions, not calibrated real-world wait times or proof of building performance. Gridlock escapes and the walk grid can affect stop time. Geometry checks do not establish code compliance. Review imported boundaries, access, furniture and estimated capacity before relying on a comparison.
+
+W_GRIDLOCK · 52 occurrences. Example: W_GRIDLOCK actor 19 at t=6067.900000000001: entered a full cell after 30 s
+
+Show warning details
+
+W_EVENT_DROPPED · 2 occurrences. Example: W_EVENT_DROPPED event 250 (cafe-kitchen) at t=25200: pre-empted by event 6 (meeting) before it started
+
+Show warning details
+Prepare the review sheet.
+Drawing pair
+Existing arrangement only
+Existing / Screen the seated people from the walkway with 1.5 m screens
+Existing / Keep a clear 1.5–1.8 m walkway through the room
+
+Decision: keep Keep a clear 1.5–1.8 m walkway through the room. Area: Open Plan (east wing north).
+
+Drawing floor
+Floors 2–4 typical
+Include existing-plan movement heatmap
+Design review note
+
+Your note is separate from measured findings.
+
+Include full run provenance
+Print / save PDF
+Download review summary
+
+Print uses the current drawing pair, floor and note. Model limitations stay visible in every export.
+
+One question, one drawing pair.
+
+Keep the existing arrangement visible. Read any measured benefit alongside its geometry and capacity costs.

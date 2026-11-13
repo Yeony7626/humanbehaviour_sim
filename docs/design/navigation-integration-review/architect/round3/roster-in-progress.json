@@ -1,0 +1,1284 @@
+{
+  "phase": {
+    "phase": "running",
+    "message": "simulating 10:14",
+    "t_s": 11699.5
+  },
+  "set": {
+    "phase": "running",
+    "message": "1 seed, headless",
+    "progress": 0.2638865740740741,
+    "finished": 0
+  },
+  "people": [
+    {
+      "id": 0,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29416.50069952011,
+        "work_s": 28263.3629322052,
+        "lunch_s": 2323.3048796653748,
+        "lunch_start_clock_s": 43548.18216562271,
+        "lunch_end_clock_s": 45871.487045288086,
+        "departure_clock_s": 60003.168511390686,
+        "lunch_location_u": 0.4182342290878296
+      }
+    },
+    {
+      "id": 1,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 33519.59888935089,
+        "work_s": 27631.148779392242,
+        "lunch_s": 3082.8104496002197,
+        "lunch_start_clock_s": 47335.17327904701,
+        "lunch_end_clock_s": 50417.98372864723,
+        "departure_clock_s": 64233.55811834335,
+        "lunch_location_u": 0.23338007926940918
+      }
+    },
+    {
+      "id": 2,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29859.104990959167,
+        "work_s": 27561.888670921326,
+        "lunch_s": 2833.32177400589,
+        "lunch_start_clock_s": 43640.04932641983,
+        "lunch_end_clock_s": 46473.37110042572,
+        "departure_clock_s": 60254.31543588638,
+        "lunch_location_u": 0.30888795852661133
+      }
+    },
+    {
+      "id": 3,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28984.178280830383,
+        "work_s": 28374.687588214874,
+        "lunch_s": 2666.711747646332,
+        "lunch_start_clock_s": 43171.52207493782,
+        "lunch_end_clock_s": 45838.23382258415,
+        "departure_clock_s": 60025.57761669159,
+        "lunch_location_u": 0.6324687600135803
+      }
+    },
+    {
+      "id": 4,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30780.58669567108,
+        "work_s": 27351.080560684204,
+        "lunch_s": 1887.9685163497925,
+        "lunch_start_clock_s": 44456.12697601318,
+        "lunch_end_clock_s": 46344.095492362976,
+        "departure_clock_s": 60019.63577270508,
+        "lunch_location_u": 0.4539601802825928
+      }
+    },
+    {
+      "id": 5,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30305.732488632202,
+        "work_s": 28065.696358680725,
+        "lunch_s": 3303.296399116516,
+        "lunch_start_clock_s": 44338.580667972565,
+        "lunch_end_clock_s": 47641.87706708908,
+        "departure_clock_s": 61674.72524642944,
+        "lunch_location_u": 0.3620030879974365
+      }
+    },
+    {
+      "id": 6,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29085.05734205246,
+        "work_s": 28195.268940925598,
+        "lunch_s": 2641.8586134910583,
+        "lunch_start_clock_s": 43182.69181251526,
+        "lunch_end_clock_s": 45824.55042600632,
+        "departure_clock_s": 59922.184896469116,
+        "lunch_location_u": 0.44034630060195923
+      }
+    },
+    {
+      "id": 7,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 25244.474458694458,
+        "work_s": 28597.99554347992,
+        "lunch_s": 2514.600348472595,
+        "lunch_start_clock_s": 39543.47223043442,
+        "lunch_end_clock_s": 42058.07257890701,
+        "departure_clock_s": 56357.07035064697,
+        "lunch_location_u": 0.11640304327011108
+      }
+    },
+    {
+      "id": 8,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30186.125814914703,
+        "work_s": 27474.25092458725,
+        "lunch_s": 3417.2914624214172,
+        "lunch_start_clock_s": 43923.25127720833,
+        "lunch_end_clock_s": 47340.542739629745,
+        "departure_clock_s": 61077.66820192337,
+        "lunch_location_u": 0.7586819529533386
+      }
+    },
+    {
+      "id": 9,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30462.52144575119,
+        "work_s": 28050.69283246994,
+        "lunch_s": 3542.5106048583984,
+        "lunch_start_clock_s": 44487.86786198616,
+        "lunch_end_clock_s": 48030.37846684456,
+        "departure_clock_s": 62055.72488307953,
+        "lunch_location_u": 0.7888187170028687
+      }
+    },
+    {
+      "id": 10,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30543.798172473907,
+        "work_s": 27247.546434402466,
+        "lunch_s": 2705.407762527466,
+        "lunch_start_clock_s": 44167.57138967514,
+        "lunch_end_clock_s": 46872.979152202606,
+        "departure_clock_s": 60496.75236940384,
+        "lunch_location_u": 0.017714321613311768
+      }
+    },
+    {
+      "id": 11,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30072.008550167084,
+        "work_s": 27305.925142765045,
+        "lunch_s": 3257.2927594184875,
+        "lunch_start_clock_s": 43724.971121549606,
+        "lunch_end_clock_s": 46982.263880968094,
+        "departure_clock_s": 60635.22645235062,
+        "lunch_location_u": 0.749269425868988
+      }
+    },
+    {
+      "id": 12,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 25980.24537563324,
+        "work_s": 28384.03401374817,
+        "lunch_s": 1986.7196202278137,
+        "lunch_start_clock_s": 40172.262382507324,
+        "lunch_end_clock_s": 42158.98200273514,
+        "departure_clock_s": 56350.99900960922,
+        "lunch_location_u": 0.2074751853942871
+      }
+    },
+    {
+      "id": 13,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29845.976328849792,
+        "work_s": 27285.873699188232,
+        "lunch_s": 3517.497396469116,
+        "lunch_start_clock_s": 43488.91317844391,
+        "lunch_end_clock_s": 47006.410574913025,
+        "departure_clock_s": 60649.34742450714,
+        "lunch_location_u": 0.042740583419799805
+      }
+    },
+    {
+      "id": 14,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29744.780659675598,
+        "work_s": 27527.901327610016,
+        "lunch_s": 2073.668682575226,
+        "lunch_start_clock_s": 43508.731323480606,
+        "lunch_end_clock_s": 45582.40000605583,
+        "departure_clock_s": 59346.35066986084,
+        "lunch_location_u": 0.5186013579368591
+      }
+    },
+    {
+      "id": 15,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 25714.138054847717,
+        "work_s": 28591.31770133972,
+        "lunch_s": 3454.255199432373,
+        "lunch_start_clock_s": 40009.79690551758,
+        "lunch_end_clock_s": 43464.05210494995,
+        "departure_clock_s": 57759.71095561981,
+        "lunch_location_u": 0.7778509855270386
+      }
+    },
+    {
+      "id": 16,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 25667.142963409424,
+        "work_s": 27897.463488578796,
+        "lunch_s": 1948.5621929168701,
+        "lunch_start_clock_s": 39615.87470769882,
+        "lunch_end_clock_s": 41564.43690061569,
+        "departure_clock_s": 55513.16864490509,
+        "lunch_location_u": 0.831684410572052
+      }
+    },
+    {
+      "id": 17,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29975.089073181152,
+        "work_s": 28269.61945295334,
+        "lunch_s": 1876.8916368484497,
+        "lunch_start_clock_s": 44109.89879965782,
+        "lunch_end_clock_s": 45986.79043650627,
+        "departure_clock_s": 60121.60016298294,
+        "lunch_location_u": 0.7072038054466248
+      }
+    },
+    {
+      "id": 18,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28700.76105594635,
+        "work_s": 27192.589902877808,
+        "lunch_s": 2496.8335032463074,
+        "lunch_start_clock_s": 42297.056007385254,
+        "lunch_end_clock_s": 44793.88951063156,
+        "departure_clock_s": 58390.184462070465,
+        "lunch_location_u": 0.5969230532646179
+      }
+    },
+    {
+      "id": 19,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29262.12615966797,
+        "work_s": 27956.600511074066,
+        "lunch_s": 3515.000903606415,
+        "lunch_start_clock_s": 43240.426415205,
+        "lunch_end_clock_s": 46755.42731881142,
+        "departure_clock_s": 60733.72757434845,
+        "lunch_location_u": 0.06386518478393555
+      }
+    },
+    {
+      "id": 20,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29004.6844124794,
+        "work_s": 28676.64155960083,
+        "lunch_s": 2655.51255941391,
+        "lunch_start_clock_s": 43343.005192279816,
+        "lunch_end_clock_s": 45998.517751693726,
+        "departure_clock_s": 60336.83853149414,
+        "lunch_location_u": 0.6290967464447021
+      }
+    },
+    {
+      "id": 21,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29268.70754957199,
+        "work_s": 27569.036328792572,
+        "lunch_s": 2632.852613925934,
+        "lunch_start_clock_s": 43053.22571396828,
+        "lunch_end_clock_s": 45686.07832789421,
+        "departure_clock_s": 59470.5964922905,
+        "lunch_location_u": 0.18769294023513794
+      }
+    },
+    {
+      "id": 22,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29909.486639499664,
+        "work_s": 28407.04071521759,
+        "lunch_s": 3258.6215257644653,
+        "lunch_start_clock_s": 44113.00699710846,
+        "lunch_end_clock_s": 47371.628522872925,
+        "departure_clock_s": 61575.14888048172,
+        "lunch_location_u": 0.17773276567459106
+      }
+    },
+    {
+      "id": 23,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29540.47486782074,
+        "work_s": 28377.594995498657,
+        "lunch_s": 2433.4883093833923,
+        "lunch_start_clock_s": 43729.27236557007,
+        "lunch_end_clock_s": 46162.76067495346,
+        "departure_clock_s": 60351.55817270279,
+        "lunch_location_u": 0.8388112187385559
+      }
+    },
+    {
+      "id": 24,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29490.660989284515,
+        "work_s": 28022.982716560364,
+        "lunch_s": 2615.405595302582,
+        "lunch_start_clock_s": 43502.1523475647,
+        "lunch_end_clock_s": 46117.55794286728,
+        "departure_clock_s": 60129.04930114746,
+        "lunch_location_u": 0.4487394094467163
+      }
+    },
+    {
+      "id": 25,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29411.90274953842,
+        "work_s": 28141.566288471222,
+        "lunch_s": 1920.119833946228,
+        "lunch_start_clock_s": 43482.68589377403,
+        "lunch_end_clock_s": 45402.80572772026,
+        "departure_clock_s": 59473.58887195587,
+        "lunch_location_u": 0.5672565698623657
+      }
+    },
+    {
+      "id": 26,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 27482.5660943985,
+        "work_s": 27492.42010116577,
+        "lunch_s": 2329.8937797546387,
+        "lunch_start_clock_s": 41228.776144981384,
+        "lunch_end_clock_s": 43558.66992473602,
+        "departure_clock_s": 57304.87997531891,
+        "lunch_location_u": 0.4565733075141907
+      }
+    },
+    {
+      "id": 27,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29150.46772956848,
+        "work_s": 28745.14034986496,
+        "lunch_s": 2862.8389477729797,
+        "lunch_start_clock_s": 43523.03790450096,
+        "lunch_end_clock_s": 46385.87685227394,
+        "departure_clock_s": 60758.44702720642,
+        "lunch_location_u": 0.5382757186889648
+      }
+    },
+    {
+      "id": 28,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 33029.708218574524,
+        "work_s": 27843.570721149445,
+        "lunch_s": 2744.2533373832703,
+        "lunch_start_clock_s": 46951.493579149246,
+        "lunch_end_clock_s": 49695.74691653252,
+        "departure_clock_s": 63617.53227710724,
+        "lunch_location_u": 0.7474210858345032
+      }
+    },
+    {
+      "id": 29,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29981.48785829544,
+        "work_s": 27023.98281097412,
+        "lunch_s": 3024.065136909485,
+        "lunch_start_clock_s": 43493.4792637825,
+        "lunch_end_clock_s": 46517.544400691986,
+        "departure_clock_s": 60029.53580617905,
+        "lunch_location_u": 0.9754669666290283
+      }
+    },
+    {
+      "id": 30,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 32944.7781085968,
+        "work_s": 27885.792446136475,
+        "lunch_s": 2373.502743244171,
+        "lunch_start_clock_s": 46887.67433166504,
+        "lunch_end_clock_s": 49261.17707490921,
+        "departure_clock_s": 63204.07329797745,
+        "lunch_location_u": 0.8441259264945984
+      }
+    },
+    {
+      "id": 31,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28848.488652706146,
+        "work_s": 28421.24000787735,
+        "lunch_s": 2865.168285369873,
+        "lunch_start_clock_s": 43059.10865664482,
+        "lunch_end_clock_s": 45924.276942014694,
+        "departure_clock_s": 60134.89694595337,
+        "lunch_location_u": 0.7397544980049133
+      }
+    },
+    {
+      "id": 32,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30204.21098470688,
+        "work_s": 27745.8927154541,
+        "lunch_s": 2650.1850485801697,
+        "lunch_start_clock_s": 44077.15734243393,
+        "lunch_end_clock_s": 46727.3423910141,
+        "departure_clock_s": 60600.28874874115,
+        "lunch_location_u": 0.7643700242042542
+      }
+    },
+    {
+      "id": 33,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30312.344348430634,
+        "work_s": 28163.441848754883,
+        "lunch_s": 2628.8424968719482,
+        "lunch_start_clock_s": 44394.065272808075,
+        "lunch_end_clock_s": 47022.90776968002,
+        "departure_clock_s": 61104.628694057465,
+        "lunch_location_u": 0.7896174192428589
+      }
+    },
+    {
+      "id": 34,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28882.279551029205,
+        "work_s": 27796.589148044586,
+        "lunch_s": 2599.1234064102173,
+        "lunch_start_clock_s": 42780.5741250515,
+        "lunch_end_clock_s": 45379.697531461716,
+        "departure_clock_s": 59277.99210548401,
+        "lunch_location_u": 0.2076283097267151
+      }
+    },
+    {
+      "id": 35,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 26341.5189743042,
+        "work_s": 27613.86044025421,
+        "lunch_s": 2475.062870979309,
+        "lunch_start_clock_s": 40148.449194431305,
+        "lunch_end_clock_s": 42623.512065410614,
+        "departure_clock_s": 56430.44228553772,
+        "lunch_location_u": 0.6801974177360535
+      }
+    },
+    {
+      "id": 36,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29179.097735881805,
+        "work_s": 27146.866607666016,
+        "lunch_s": 3319.644784927368,
+        "lunch_start_clock_s": 42752.53103971481,
+        "lunch_end_clock_s": 46072.17582464218,
+        "departure_clock_s": 59645.60912847519,
+        "lunch_location_u": 0.48431289196014404
+      }
+    },
+    {
+      "id": 37,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30431.373274326324,
+        "work_s": 28331.225609779358,
+        "lunch_s": 2829.5742988586426,
+        "lunch_start_clock_s": 44596.986079216,
+        "lunch_end_clock_s": 47426.560378074646,
+        "departure_clock_s": 61592.173182964325,
+        "lunch_location_u": 0.06894189119338989
+      }
+    },
+    {
+      "id": 38,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 26657.8999042511,
+        "work_s": 28107.055270671844,
+        "lunch_s": 2440.168511867523,
+        "lunch_start_clock_s": 40711.42753958702,
+        "lunch_end_clock_s": 43151.596051454544,
+        "departure_clock_s": 57205.123686790466,
+        "lunch_location_u": 0.2808636426925659
+      }
+    },
+    {
+      "id": 39,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 32778.389739990234,
+        "work_s": 27598.802304267883,
+        "lunch_s": 1987.103283405304,
+        "lunch_start_clock_s": 46577.790892124176,
+        "lunch_end_clock_s": 48564.89417552948,
+        "departure_clock_s": 62364.29532766342,
+        "lunch_location_u": 0.4998466968536377
+      }
+    },
+    {
+      "id": 40,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 25619.559717178345,
+        "work_s": 27239.688849449158,
+        "lunch_s": 3129.451060295105,
+        "lunch_start_clock_s": 39239.40414190292,
+        "lunch_end_clock_s": 42368.85520219803,
+        "departure_clock_s": 55988.69962692261,
+        "lunch_location_u": 0.0069280266761779785
+      }
+    },
+    {
+      "id": 41,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 31901.057624816895,
+        "work_s": 28683.462846279144,
+        "lunch_s": 3486.0328316688538,
+        "lunch_start_clock_s": 46242.78904795647,
+        "lunch_end_clock_s": 49728.82187962532,
+        "departure_clock_s": 64070.55330276489,
+        "lunch_location_u": 0.3426057696342468
+      }
+    },
+    {
+      "id": 42,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30111.296689510345,
+        "work_s": 28560.763692855835,
+        "lunch_s": 3400.156009197235,
+        "lunch_start_clock_s": 44391.67853593826,
+        "lunch_end_clock_s": 47791.8345451355,
+        "departure_clock_s": 62072.216391563416,
+        "lunch_location_u": 0.09602826833724976
+      }
+    },
+    {
+      "id": 43,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29551.43963098526,
+        "work_s": 27648.61854314804,
+        "lunch_s": 2585.2972626686096,
+        "lunch_start_clock_s": 43375.74890255928,
+        "lunch_end_clock_s": 45961.04616522789,
+        "departure_clock_s": 59785.35543680191,
+        "lunch_location_u": 0.7532193660736084
+      }
+    },
+    {
+      "id": 44,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 32111.904788017273,
+        "work_s": 28231.624031066895,
+        "lunch_s": 3117.979681491852,
+        "lunch_start_clock_s": 46227.71680355072,
+        "lunch_end_clock_s": 49345.69648504257,
+        "departure_clock_s": 63461.50850057602,
+        "lunch_location_u": 0.42995136976242065
+      }
+    },
+    {
+      "id": 45,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30364.801168441772,
+        "work_s": 28084.45519208908,
+        "lunch_s": 2495.9661841392517,
+        "lunch_start_clock_s": 44407.02876448631,
+        "lunch_end_clock_s": 46902.994948625565,
+        "departure_clock_s": 60945.222544670105,
+        "lunch_location_u": 0.8253816366195679
+      }
+    },
+    {
+      "id": 46,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29134.540128707886,
+        "work_s": 27300.77497959137,
+        "lunch_s": 2127.2934436798096,
+        "lunch_start_clock_s": 42784.92761850357,
+        "lunch_end_clock_s": 44912.22106218338,
+        "departure_clock_s": 58562.608551979065,
+        "lunch_location_u": 0.49035942554473877
+      }
+    },
+    {
+      "id": 47,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 32301.42903327942,
+        "work_s": 27028.835678100586,
+        "lunch_s": 1895.811402797699,
+        "lunch_start_clock_s": 45815.84687232971,
+        "lunch_end_clock_s": 47711.65827512741,
+        "departure_clock_s": 61226.076114177704,
+        "lunch_location_u": 0.5322034358978271
+      }
+    },
+    {
+      "id": 48,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30025.521790981293,
+        "work_s": 28718.767154216766,
+        "lunch_s": 2076.836049556732,
+        "lunch_start_clock_s": 44384.905368089676,
+        "lunch_end_clock_s": 46461.74141764641,
+        "departure_clock_s": 60821.12499475479,
+        "lunch_location_u": 0.024645209312438965
+      }
+    },
+    {
+      "id": 49,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29631.653666496277,
+        "work_s": 28250.52673816681,
+        "lunch_s": 2546.0639476776123,
+        "lunch_start_clock_s": 43756.91703557968,
+        "lunch_end_clock_s": 46302.980983257294,
+        "departure_clock_s": 60428.2443523407,
+        "lunch_location_u": 0.21696048974990845
+      }
+    },
+    {
+      "id": 50,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29936.046731472015,
+        "work_s": 28505.38798570633,
+        "lunch_s": 3565.8361673355103,
+        "lunch_start_clock_s": 44188.74072432518,
+        "lunch_end_clock_s": 47754.57689166069,
+        "departure_clock_s": 62007.270884513855,
+        "lunch_location_u": 0.7956286072731018
+      }
+    },
+    {
+      "id": 51,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 31745.00241279602,
+        "work_s": 27491.290140151978,
+        "lunch_s": 2479.8542618751526,
+        "lunch_start_clock_s": 45490.64748287201,
+        "lunch_end_clock_s": 47970.50174474716,
+        "departure_clock_s": 61716.14681482315,
+        "lunch_location_u": 0.3035627603530884
+      }
+    },
+    {
+      "id": 52,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29321.992313861847,
+        "work_s": 27036.28395795822,
+        "lunch_s": 3299.036729335785,
+        "lunch_start_clock_s": 42840.13429284096,
+        "lunch_end_clock_s": 46139.17102217674,
+        "departure_clock_s": 59657.31300115585,
+        "lunch_location_u": 0.2111595869064331
+      }
+    },
+    {
+      "id": 53,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30240.305256843567,
+        "work_s": 27220.273411273956,
+        "lunch_s": 2361.2635016441345,
+        "lunch_start_clock_s": 43850.441962480545,
+        "lunch_end_clock_s": 46211.70546412468,
+        "departure_clock_s": 59821.84216976166,
+        "lunch_location_u": 0.7485982775688171
+      }
+    },
+    {
+      "id": 54,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29518.8015460968,
+        "work_s": 28551.603519916534,
+        "lunch_s": 3545.7993149757385,
+        "lunch_start_clock_s": 43794.60330605507,
+        "lunch_end_clock_s": 47340.40262103081,
+        "departure_clock_s": 61616.204380989075,
+        "lunch_location_u": 0.41280823945999146
+      }
+    },
+    {
+      "id": 55,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30738.158226013184,
+        "work_s": 28229.723739624023,
+        "lunch_s": 3469.6876645088196,
+        "lunch_start_clock_s": 44853.020095825195,
+        "lunch_end_clock_s": 48322.707760334015,
+        "departure_clock_s": 62437.56963014603,
+        "lunch_location_u": 0.8317102193832397
+      }
+    },
+    {
+      "id": 56,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29532.331252098083,
+        "work_s": 27049.58589076996,
+        "lunch_s": 2582.353913784027,
+        "lunch_start_clock_s": 43057.12419748306,
+        "lunch_end_clock_s": 45639.47811126709,
+        "departure_clock_s": 59164.27105665207,
+        "lunch_location_u": 0.3595803380012512
+      }
+    },
+    {
+      "id": 57,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28992.578423023224,
+        "work_s": 27505.899703502655,
+        "lunch_s": 3190.89617729187,
+        "lunch_start_clock_s": 42745.52827477455,
+        "lunch_end_clock_s": 45936.42445206642,
+        "departure_clock_s": 59689.37430381775,
+        "lunch_location_u": 0.7331728339195251
+      }
+    },
+    {
+      "id": 58,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29243.80474090576,
+        "work_s": 27482.87583589554,
+        "lunch_s": 3178.3976197242737,
+        "lunch_start_clock_s": 42985.24265885353,
+        "lunch_end_clock_s": 46163.640278577805,
+        "departure_clock_s": 59905.078196525574,
+        "lunch_location_u": 0.8139966130256653
+      }
+    },
+    {
+      "id": 59,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29547.57617712021,
+        "work_s": 27530.13174533844,
+        "lunch_s": 1893.2066559791565,
+        "lunch_start_clock_s": 43312.64204978943,
+        "lunch_end_clock_s": 45205.848705768585,
+        "departure_clock_s": 58970.914578437805,
+        "lunch_location_u": 0.05774962902069092
+      }
+    },
+    {
+      "id": 60,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28973.23969602585,
+        "work_s": 28735.25973558426,
+        "lunch_s": 2627.8708934783936,
+        "lunch_start_clock_s": 43340.86956381798,
+        "lunch_end_clock_s": 45968.74045729637,
+        "departure_clock_s": 60336.3703250885,
+        "lunch_location_u": 0.10343843698501587
+      }
+    },
+    {
+      "id": 61,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 31531.433987617493,
+        "work_s": 28377.31454372406,
+        "lunch_s": 3241.670501232147,
+        "lunch_start_clock_s": 45720.09125947952,
+        "lunch_end_clock_s": 48961.76176071167,
+        "departure_clock_s": 63150.4190325737,
+        "lunch_location_u": 0.9508217573165894
+      }
+    },
+    {
+      "id": 62,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28965.996980667114,
+        "work_s": 27586.236584186554,
+        "lunch_s": 3372.6158380508423,
+        "lunch_start_clock_s": 42759.11527276039,
+        "lunch_end_clock_s": 46131.73111081123,
+        "departure_clock_s": 59924.84940290451,
+        "lunch_location_u": 0.11701846122741699
+      }
+    },
+    {
+      "id": 63,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 26975.89316368103,
+        "work_s": 28312.591981887817,
+        "lunch_s": 2321.0866928100586,
+        "lunch_start_clock_s": 41132.18915462494,
+        "lunch_end_clock_s": 43453.275847435,
+        "departure_clock_s": 57609.571838378906,
+        "lunch_location_u": 0.5784425735473633
+      }
+    },
+    {
+      "id": 64,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 27079.434370994568,
+        "work_s": 27565.627348423004,
+        "lunch_s": 3045.0809955596924,
+        "lunch_start_clock_s": 40862.24804520607,
+        "lunch_end_clock_s": 43907.32904076576,
+        "departure_clock_s": 57690.142714977264,
+        "lunch_location_u": 0.07649707794189453
+      }
+    },
+    {
+      "id": 65,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29597.704195976257,
+        "work_s": 28358.14415216446,
+        "lunch_s": 2773.669123649597,
+        "lunch_start_clock_s": 43776.77627205849,
+        "lunch_end_clock_s": 46550.445395708084,
+        "departure_clock_s": 60729.517471790314,
+        "lunch_location_u": 0.7179030776023865
+      }
+    },
+    {
+      "id": 66,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29751.997196674347,
+        "work_s": 28320.85543870926,
+        "lunch_s": 2383.703076839447,
+        "lunch_start_clock_s": 43912.42491602898,
+        "lunch_end_clock_s": 46296.12799286842,
+        "departure_clock_s": 60456.55571222305,
+        "lunch_location_u": 0.13760370016098022
+      }
+    },
+    {
+      "id": 67,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29247.762715816498,
+        "work_s": 27488.977217674255,
+        "lunch_s": 1967.473590373993,
+        "lunch_start_clock_s": 42992.251324653625,
+        "lunch_end_clock_s": 44959.72491502762,
+        "departure_clock_s": 58704.213523864746,
+        "lunch_location_u": 0.23574131727218628
+      }
+    },
+    {
+      "id": 68,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30379.563295841217,
+        "work_s": 27403.31733226776,
+        "lunch_s": 1914.2380714416504,
+        "lunch_start_clock_s": 44081.2219619751,
+        "lunch_end_clock_s": 45995.46003341675,
+        "departure_clock_s": 59697.11869955063,
+        "lunch_location_u": 0.7450085878372192
+      }
+    },
+    {
+      "id": 69,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30207.54464864731,
+        "work_s": 28765.99999666214,
+        "lunch_s": 2989.5880222320557,
+        "lunch_start_clock_s": 44590.54464697838,
+        "lunch_end_clock_s": 47580.132669210434,
+        "departure_clock_s": 61963.132667541504,
+        "lunch_location_u": 0.6357018351554871
+      }
+    },
+    {
+      "id": 70,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29973.46065044403,
+        "work_s": 27172.471404075623,
+        "lunch_s": 2418.9287424087524,
+        "lunch_start_clock_s": 43559.69635248184,
+        "lunch_end_clock_s": 45978.625094890594,
+        "departure_clock_s": 59564.860796928406,
+        "lunch_location_u": 0.01898372173309326
+      }
+    },
+    {
+      "id": 71,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29239.27309513092,
+        "work_s": 27411.903297901154,
+        "lunch_s": 2320.9054827690125,
+        "lunch_start_clock_s": 42945.2247440815,
+        "lunch_end_clock_s": 45266.13022685051,
+        "departure_clock_s": 58972.08187580109,
+        "lunch_location_u": 0.6627103686332703
+      }
+    },
+    {
+      "id": 72,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28367.26462841034,
+        "work_s": 27245.012712478638,
+        "lunch_s": 2413.7889862060547,
+        "lunch_start_clock_s": 41989.77098464966,
+        "lunch_end_clock_s": 44403.55997085571,
+        "departure_clock_s": 58026.06632709503,
+        "lunch_location_u": 0.6519774794578552
+      }
+    },
+    {
+      "id": 73,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30104.059660434723,
+        "work_s": 27024.6058344841,
+        "lunch_s": 3092.616605758667,
+        "lunch_start_clock_s": 43616.36257767677,
+        "lunch_end_clock_s": 46708.97918343544,
+        "departure_clock_s": 60221.28210067749,
+        "lunch_location_u": 0.16321462392807007
+      }
+    },
+    {
+      "id": 74,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29250.10235309601,
+        "work_s": 27867.189395427704,
+        "lunch_s": 2751.3287901878357,
+        "lunch_start_clock_s": 43183.69705080986,
+        "lunch_end_clock_s": 45935.025840997696,
+        "departure_clock_s": 59868.62053871155,
+        "lunch_location_u": 0.5186763405799866
+      }
+    },
+    {
+      "id": 75,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28911.309099197388,
+        "work_s": 27659.84047651291,
+        "lunch_s": 3262.015700340271,
+        "lunch_start_clock_s": 42741.22933745384,
+        "lunch_end_clock_s": 46003.24503779411,
+        "departure_clock_s": 59833.16527605057,
+        "lunch_location_u": 0.3585202693939209
+      }
+    },
+    {
+      "id": 76,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 27964.79444503784,
+        "work_s": 27744.575321674347,
+        "lunch_s": 2257.923460006714,
+        "lunch_start_clock_s": 41837.082105875015,
+        "lunch_end_clock_s": 44095.00556588173,
+        "departure_clock_s": 57967.2932267189,
+        "lunch_location_u": 0.47088730335235596
+      }
+    },
+    {
+      "id": 77,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29952.801632881165,
+        "work_s": 27911.3574385643,
+        "lunch_s": 2870.840084552765,
+        "lunch_start_clock_s": 43908.480352163315,
+        "lunch_end_clock_s": 46779.32043671608,
+        "departure_clock_s": 60734.99915599823,
+        "lunch_location_u": 0.239885151386261
+      }
+    },
+    {
+      "id": 78,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29099.68729019165,
+        "work_s": 28277.127492427826,
+        "lunch_s": 2110.470414161682,
+        "lunch_start_clock_s": 43238.25103640556,
+        "lunch_end_clock_s": 45348.721450567245,
+        "departure_clock_s": 59487.28519678116,
+        "lunch_location_u": 0.5712734460830688
+      }
+    },
+    {
+      "id": 79,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 26306.77535533905,
+        "work_s": 27565.10045528412,
+        "lunch_s": 2731.230139732361,
+        "lunch_start_clock_s": 40089.32558298111,
+        "lunch_end_clock_s": 42820.55572271347,
+        "departure_clock_s": 56603.10595035553,
+        "lunch_location_u": 0.1417483687400818
+      }
+    },
+    {
+      "id": 80,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30987.142968177795,
+        "work_s": 27473.83303642273,
+        "lunch_s": 2200.6453156471252,
+        "lunch_start_clock_s": 44724.05948638916,
+        "lunch_end_clock_s": 46924.704802036285,
+        "departure_clock_s": 60661.62132024765,
+        "lunch_location_u": 0.2228444218635559
+      }
+    },
+    {
+      "id": 81,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30381.509506702423,
+        "work_s": 28700.42427778244,
+        "lunch_s": 2317.019283771515,
+        "lunch_start_clock_s": 44731.72164559364,
+        "lunch_end_clock_s": 47048.74092936516,
+        "departure_clock_s": 61398.95306825638,
+        "lunch_location_u": 0.6959028840065002
+      }
+    },
+    {
+      "id": 82,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29214.088010787964,
+        "work_s": 28646.008479595184,
+        "lunch_s": 2902.7637362480164,
+        "lunch_start_clock_s": 43537.092250585556,
+        "lunch_end_clock_s": 46439.85598683357,
+        "departure_clock_s": 60762.860226631165,
+        "lunch_location_u": 0.03440767526626587
+      }
+    },
+    {
+      "id": 83,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29620.676028728485,
+        "work_s": 27115.036940574646,
+        "lunch_s": 2068.6089634895325,
+        "lunch_start_clock_s": 43178.19449901581,
+        "lunch_end_clock_s": 45246.80346250534,
+        "departure_clock_s": 58804.32193279266,
+        "lunch_location_u": 0.9391789436340332
+      }
+    },
+    {
+      "id": 84,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29689.14510011673,
+        "work_s": 27075.02052783966,
+        "lunch_s": 2988.313865661621,
+        "lunch_start_clock_s": 43226.65536403656,
+        "lunch_end_clock_s": 46214.96922969818,
+        "departure_clock_s": 59752.47949361801,
+        "lunch_location_u": 0.13653701543807983
+      }
+    },
+    {
+      "id": 85,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29544.108295440674,
+        "work_s": 27128.717386722565,
+        "lunch_s": 2771.3189721107483,
+        "lunch_start_clock_s": 43108.466988801956,
+        "lunch_end_clock_s": 45879.785960912704,
+        "departure_clock_s": 59444.14465427399,
+        "lunch_location_u": 0.4280552864074707
+      }
+    },
+    {
+      "id": 86,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29791.12708568573,
+        "work_s": 27137.382102012634,
+        "lunch_s": 2054.3049573898315,
+        "lunch_start_clock_s": 43359.81813669205,
+        "lunch_end_clock_s": 45414.12309408188,
+        "departure_clock_s": 58982.814145088196,
+        "lunch_location_u": 0.9662990570068359
+      }
+    },
+    {
+      "id": 87,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 29436.017632484436,
+        "work_s": 27389.01128768921,
+        "lunch_s": 2692.407202720642,
+        "lunch_start_clock_s": 43130.52327632904,
+        "lunch_end_clock_s": 45822.93047904968,
+        "departure_clock_s": 59517.43612289429,
+        "lunch_location_u": 0.9883396029472351
+      }
+    },
+    {
+      "id": 88,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 28585.19947528839,
+        "work_s": 27750.707709789276,
+        "lunch_s": 2640.9382939338684,
+        "lunch_start_clock_s": 42460.55333018303,
+        "lunch_end_clock_s": 45101.4916241169,
+        "departure_clock_s": 58976.845479011536,
+        "lunch_location_u": 0.9450478553771973
+      }
+    },
+    {
+      "id": 89,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30321.685194969177,
+        "work_s": 28569.440639019012,
+        "lunch_s": 3172.910463809967,
+        "lunch_start_clock_s": 44606.40551447868,
+        "lunch_end_clock_s": 47779.31597828865,
+        "departure_clock_s": 62064.03629779816,
+        "lunch_location_u": 0.031294167041778564
+      }
+    },
+    {
+      "id": 90,
+      "role": "occupant",
+      "officeDay": {
+        "arrival_clock_s": 30092.49107837677,
+        "work_s": 28024.206340312958,
+        "lunch_s": 2000.170361995697,
+        "lunch_start_clock_s": 44104.59424853325,
+        "lunch_end_clock_s": 46104.764610528946,
+        "departure_clock_s": 60116.867780685425,
+        "lunch_location_u": 0.8744781613349915
+      }
+    },
+    {
+      "id": 91,
+      "role": "visitor"
+    },
+    {
+      "id": 92,
+      "role": "visitor"
+    },
+    {
+      "id": 93,
+      "role": "visitor"
+    },
+    {
+      "id": 94,
+      "role": "visitor"
+    },
+    {
+      "id": 95,
+      "role": "visitor"
+    },
+    {
+      "id": 96,
+      "role": "visitor"
+    },
+    {
+      "id": 97,
+      "role": "visitor"
+    },
+    {
+      "id": 98,
+      "role": "visitor"
+    },
+    {
+      "id": 99,
+      "role": "staff"
+    },
+    {
+      "id": 100,
+      "role": "staff"
+    }
+  ],
+  "events": [
+    {
+      "kind": "dwell",
+      "actor": 90,
+      "room": "L02-open-e-s",
+      "target": "L02-desk-e-s-r1-2b",
+      "t0": 7570.1,
+      "t1": 10525.5,
+      "posture": "sitting"
+    },
+    {
+      "kind": "dwell",
+      "actor": 90,
+      "room": "L02-cafe",
+      "target": "L02-seat-cafe-bar-s2",
+      "t0": 10548.5,
+      "t1": 10714.5,
+      "posture": "sitting"
+    },
+    {
+      "kind": "dwell",
+      "actor": 90,
+      "room": "L02-open-e-s",
+      "target": "L02-desk-e-s-r1-2b",
+      "t0": 10737.300000000001,
+      "t1": 11201.2,
+      "posture": "sitting"
+    },
+    {
+      "kind": "dwell",
+      "actor": 90,
+      "room": "L02-wc-women",
+      "t0": 11230.800000000001,
+      "t1": 11419.900000000001,
+      "posture": "standing"
+    },
+    {
+      "kind": "dwell",
+      "actor": 92,
+      "room": "L02-reception",
+      "target": "L02-counter-reception",
+      "t0": 11655.800000000001,
+      "t1": 11657.400000000001,
+      "posture": "standing"
+    }
+  ]
+}

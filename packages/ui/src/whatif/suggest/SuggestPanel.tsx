@@ -16,6 +16,8 @@ import { relevantRooms, EXPOSURE_SENSITIVE, type Ranked, type SeedScore } from '
 import { runSuggest, suggestRunCount, SUGGEST_ASSUMPTIONS, type SuggestResult } from './run';
 import { saveSuggestionRecord, useLayout, type SuggestOrigin } from './record';
 import { headlessScore, type ScoreCard } from './score';
+import { StudyCanvas } from '../../app/diagnosis/StudyCanvas';
+import { DEFAULT_LAYERS } from '../../view/PlanRenderer';
 
 export const SUGGEST_LABEL = 'Simulation-ranked suggestion';
 export const FURNISH_LABEL = 'furnished by rule (assumed)';
@@ -71,26 +73,14 @@ function statusesInR(base: Record<string, SeedScore>, cand: Record<string, SeedS
 }
 
 /** A thumbnail of R from the applied plan, the base outline dashed; aisles and keep-clear on hover. */
-function Thumb({ base, applied, R, c, hover }: { base: Plan; applied: Plan; R: string[]; c: LayoutCandidate; hover: boolean }) {
-  const rooms = applied.rooms.filter((r) => R.includes(r.id));
-  const pts = rooms.flatMap((r) => r.polygon);
-  if (!pts.length) return null;
-  const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0])), y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
-  const W = 240, s = W / Math.max(1e-6, x1 - x0, y1 - y0), H = (y1 - y0) * s;
-  const P = (p: [number, number]) => `${((p[0] - x0) * s).toFixed(1)},${((y1 - p[1]) * s).toFixed(1)}`;
-  const poly = (ps: [number, number][]) => ps.map(P).join(' ');
-  const added = new Set(c.edits.filter((e: any) => !e.kind && e.op === 'add').map((e: any) => e.element.id as string));
-  const room = applied.rooms.find((r) => r.id === c.space.id);
-  return (
-    <svg className="sthumb" width={W} height={H + 2} viewBox={`-1 -1 ${W + 2} ${H + 2}`} role="img" aria-label={`Layout ${c.id}`}>
-      {base.rooms.filter((r) => R.includes(r.id)).map((r) => <polygon key={`b-${r.id}`} points={poly(r.polygon)} className="sbase" />)}
-      {rooms.map((r) => <polygon key={r.id} points={poly(r.polygon)} className={r.id === c.space.id ? 'sroom sel' : 'sroom'} />)}
-      {hover && c.keep_clear.map((k, i) => <polygon key={`k${i}`} points={poly(k.polygon as [number, number][])} className={`skc ${k.reason}`} />)}
-      {hover && c.aisles.map((a, i) => <polygon key={`a${i}`} points={poly(a.polygon as [number, number][])} className={`saisle ${a.class}`} />)}
-      {applied.obstacles.filter((o) => o.polygon && o.level === room?.level && o.polygon.some((p) => p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1)).map((o) => <polygon key={o.id} points={poly(o.polygon!)} className={added.has(o.id) ? 'sfurn' : 'sobs'} />)}
-      {applied.targets.filter((t) => t.room === c.space.id).map((t) => <circle key={t.id} cx={(t.point[0] - x0) * s} cy={(y1 - t.point[1]) * s} r={2} className={`st ${t.type}`} />)}
-    </svg>
-  );
+function Thumb({ base, applied, c, hover, existing = false }: { base: Plan; applied: Plan; R: string[]; c: LayoutCandidate; hover: boolean; existing?: boolean }) {
+  const room = base.rooms.find(r => r.id === c.space.id);
+  if (!room) return null;
+  return <StudyCanvas base={base} plan={existing ? base : applied} proposed={applied} levels={[room.level]} roomIds={[room.id]} study marks
+    layers={{ ...DEFAULT_LAYERS, field:'none', actors:false, headings:false, livePairs:false, queues:false, labels:false }}
+    overlay={{ q:null, model:null, findings:[], selected:null, amenityTag:'', encKinds:'pc' }}
+    clearances={!existing && hover ? [...c.keep_clear, ...c.aisles] : undefined}
+    label={existing ? 'Existing arrangement' : 'Proposed layout '+c.id} />;
 }
 
 type Phase = { k: 'idle' } | { k: 'running'; text: string } | { k: 'done'; res: SuggestResult } | { k: 'error'; text: string };
@@ -106,8 +96,17 @@ export function SuggestPanel(props: SuggestPanelProps) {
   const notDrawn = layoutNotDrawn(plan, space.id);
   const [phase, setPhase] = useState<Phase>({ k: 'idle' });
   const [hover, setHover] = useState<string | null>(null);
+  const [clearances, setClearances] = useState(false);
+  const [selectedOption, setSelectedOption] = useState(0);
+  const dialog = useRef<HTMLDivElement>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    const scroll = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    dialog.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    return () => { document.body.style.overflow = scroll; before?.focus(); };
+  }, []);
   // Fidelity dial (§2.8): Draft = screening only; Standard / Thorough = top 3 on the base seed list (5 / 10 days).
   const finalists = FIDELITY[levelOfN(props.seeds.length) ?? 'standard'].suggest.finalists;
   const k = gen.candidates.length, runs = suggestRunCount(k, props.seeds, props.quick_seed, finalists), nRuns = runs.screening + runs.final;
@@ -166,18 +165,37 @@ export function SuggestPanel(props: SuggestPanelProps) {
   const shown = res ? (res.final.length ? res.final : res.screening).slice(0, 3) : [];
   const inR = (c: ScoreCard) => c.rooms.some((r) => R.includes(r.id)) || plan.rooms.some((r) => R.includes(r.id) && r.level === c.level && !!c.pin && pointIn(c.pin, r.polygon));
   const sensitive = room ? EXPOSURE_SENSITIVE.includes(room.tag) : false;
+  const first = gen.candidates[selectedOption] ?? gen.candidates[0], firstPlan = first && applied.get(first.id);
+  const existingPlaces = plan.targets.filter(t => t.room === space.id && (t.type === 'desk' || t.type === 'seat')).length;
+  const pair = (c: LayoutCandidate, a: Plan, show: boolean, letter = String.fromCharCode(66+selectedOption)) => <div className="suggest-pair">
+    <figure><figcaption>A · Existing arrangement</figcaption><Thumb base={plan} applied={a} R={R} c={c} hover={false} existing /></figure>
+    <figure><figcaption>{letter} · Proposed arrangement</figcaption><Thumb base={plan} applied={a} R={R} c={c} hover={show} /></figure>
+  </div>;
 
   return (
-    <div className="suggestOverlay" role="dialog" aria-label={`Suggest layouts for ${name}`} data-testid="suggest-panel">
+    <div ref={dialog} className="suggestOverlay" role="dialog" aria-modal="true" aria-label={`Suggest layouts for ${name}`} data-testid="suggest-panel" onKeyDown={e => {
+      if (e.key === 'Escape') { abort.current?.abort(); props.onClose(); }
+      if (e.key === 'Tab') {
+        const items = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]') ?? []);
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+      }
+    }}>
       <section className="panel suggest">
         <header>
-          <h3><span className="slabel" data-testid="suggest-label">{SUGGEST_LABEL}</span> · layouts for {name}</h3>
+          <h3>Compare design moves for {name}<span className="slabel" data-testid="suggest-label">{res ? SUGGEST_LABEL : phase.k === 'running' ? 'Simulation ranking in progress' : 'Geometry preview · not yet simulation-ranked'}</span></h3>
           <button className="ghost" onClick={() => { abort.current?.abort(); props.onClose(); }} data-testid="suggest-ignore">Ignore</button>
         </header>
+        {!notDrawn && <label className="suggest-replace"><input type="checkbox" checked={replace} disabled={phase.k === 'running'} onChange={e => {setReplace(e.target.checked);setPhase({k:'idle'});setSelectedOption(0);}} /> Preview replacement furniture · applied only if you choose a layout</label>}
+        <details className="suggest-setup"><summary>Study setup and assumptions</summary>
         {notDrawn && <p className="sub">Places in {name} are a density lattice (layout not drawn).</p>}
         <p className="sub">{k ? `${k} rule-generated option${k === 1 ? '' : 's'}, each with ${gen.candidates[0].places.desk + gen.candidates[0].places.seat} places` : 'No option fits this room.'}{gen.notes.length ? ` · ${gen.notes.join(' · ')}` : ''}</p>
-        {!notDrawn && <label className="sub"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> replace the drawn furniture (columns, partitions and screens are kept)</label>}
-        {phase.k === 'idle' && (
+        {!notDrawn && <p className="sub">Replacement keeps columns, partitions and screens.</p>}
+        <p className="suggest-keep">Keep the existing arrangement as an option. Compare the spatial change, its measured effect and the places retained before choosing. Nothing is applied automatically.</p>
+        <p className="sub">Drawings focus on this room and its thresholds. The ranking also includes next-door rooms.</p>
+        </details>
+        {(phase.k === 'idle' || phase.k === 'error') && (
           <div className="sactions">
             <button disabled={!k || !props.baseScores} onClick={start} data-testid="suggest-run">Run the suggestion: {runs.screening} screening + {runs.final} final runs ({eta})</button>
             {!props.baseScores && <span className="muted">needs the base run set (all {props.seeds.length} days) first</span>}
@@ -185,31 +203,40 @@ export function SuggestPanel(props: SuggestPanelProps) {
             <button className="ghost" onClick={furnishAll}>Furnish all layout-not-drawn rooms by rule</button>
           </div>
         )}
-        {phase.k === 'running' && <p className="sub" data-testid="suggest-progress">{phase.text} · in Jobs (cancel keeps what finished)</p>}
+        {phase.k === 'running' && <div className="suggest-inline-progress" role="status"><p className="sub" data-testid="suggest-progress">{phase.text} · this comparison stays here</p><button className="ghost" onClick={() => abort.current?.abort()}>Stop layout comparison</button></div>}
         {phase.k === 'error' && <p className="err">{phase.text}</p>}
+        <label className="suggest-clearances"><input type="checkbox" checked={clearances} onChange={e => setClearances(e.target.checked)} /> Show proposed aisles and keep-clear areas</label>
+        {!res && gen.candidates.length > 0 && <div className="study-options" role="group" aria-label="Preview layout options"><span>Compare existing with</span>{gen.candidates.slice(0,3).map((c,i) => <button key={c.id} aria-pressed={i===selectedOption} onClick={() => setSelectedOption(i)}>{String.fromCharCode(66+i)} · Layout {i+1}<small>{c.places.desk} desks · {c.places.seat} seats</small></button>)}</div>}
+        {!res && firstPlan && <section className="suggest-preview"><h4>{selectedOption === 0 ? 'First' : `Option ${selectedOption+1}:`} rule-generated option · not yet simulation-ranked</h4>{pair(first, firstPlan, clearances)}<p className="sub">{kitWords(first)}. Existing: {existingPlaces} drawn desk / seat targets · proposed: {first.places.desk + first.places.seat} places. Kit sizes and clearances are assumptions.</p></section>}
+        {!res && gen.candidates.length > 0 && <section className="study-comparison"><h2>Compare the benefit with the space you give up.</h2><div className="study-table-wrap"><table><thead><tr><th>Design move</th><th>Time lost in this room<br />and next door</th><th>Change from existing</th><th>Whole-floor time lost<br />person-min/day</th><th>Seating cost</th></tr></thead><tbody><tr><td><strong>A · Existing arrangement</strong></td><td>Run-set evidence</td><td>Reference</td><td>Not available</td><td>{existingPlaces} drawn places</td></tr>{gen.candidates.slice(0,3).map((c,i) => <tr key={c.id} className={i===selectedOption?'selected':''}><td><button onClick={() => setSelectedOption(i)}><strong>{String.fromCharCode(66+i)} · Layout {i+1}</strong></button></td><td>Not yet simulated</td><td>Not yet measured</td><td>Not yet simulated</td><td>{c.places.desk} desks + {c.places.seat} seats<small>{c.places.desk+c.places.seat-existingPlaces >= 0 ? '+' : ''}{c.places.desk+c.places.seat-existingPlaces} places</small></td></tr>)}</tbody></table></div></section>}
         {res && (
           <>
             {res.status === 'cancelled' && <p className="warn">Cancelled: screened on 1 seed.</p>}
             <p className="sub" data-testid="suggest-basis">Ranking basis: people affected × time lost, problems in {name} and next-door rooms, {res.final.length ? props.seeds.length : 1} seed{res.final.length && props.seeds.length > 1 ? 's' : ''}{sensitive ? '; then exposure' : ''}.{finalists === 0 ? ' Draft: screening only (no finals).' : ''} <StageLabel label={stageLabel(res.final.length ? props.seeds.length : 1)} /> <UnstableFlag u={res.unstable ? { unstable: true, text: res.unstable.text } : null} /></p>
             {res.final[0]?.vs_next?.within_noise && <p className="warn" data-testid="suggest-noise">Top two within noise: choose on design grounds.</p>}
+            <div className="study-options" role="group" aria-label="Ranked layout options"><span>Compare existing with</span>{shown.map((r,i) => <button key={r.id} aria-pressed={i===Math.min(selectedOption,shown.length-1)} onClick={() => setSelectedOption(i)}>{String.fromCharCode(66+i)} · Ranked layout {r.rank}</button>)}</div>
             <div className="scards">
-              {shown.map((r) => {
+              {shown.map((r, i) => {
                 const c = res.candidates.find((x) => x.id === r.id)!, a = applied.get(c.id);
                 const st = props.baseScores ? statusesInR(props.baseScores, res.runs[c.id].per_seed, inR) : [];
                 const better = st.filter((x) => x.status === 'gone' || x.status === 'smaller'), worse = st.filter((x) => x.status === 'larger' || x.status === 'new');
                 return (
-                  <article key={r.id} className="scard" data-testid={`suggest-card-${r.rank}`} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}>
+                  <article key={r.id} className={`scard${i===Math.min(selectedOption,shown.length-1)?' selected':''}`} data-testid={`suggest-card-${r.rank}`} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)}>
                     <header><span className="num">{r.rank}</span><b>{kitWords(c)}</b></header>
-                    {a && <Thumb base={plan} applied={a} R={R} c={c} hover={hover === r.id} />}
+                    {a && pair(c, a, clearances || hover === r.id, String.fromCharCode(66+i))}
+                    <div className="suggest-consequence"><h4>What changes with this move</h4>
                     <p>{c.places.desk + c.places.seat} places · {r.code_failure ? 'code failure · ' : ''}{(r.S / 60).toFixed(0)} person-min a day lost in {name} and next door</p>
+                    <p>Existing: {existingPlaces} drawn desk / seat targets · proposed: {c.places.desk} desks + {c.places.seat} seats.</p>
                     <p>{deltaText(r)}{sensitive && r.exposure !== null ? ` · exposure ${r.exposure.toFixed(2)}` : ''}</p>
                     <p className="ok">Improved: {better.length ? better.map((x) => `${x.id} (${STATUS_TEXT[x.status]})`).join(', ') : '–'}</p>
                     <p className="bad">Worse: {worse.length ? worse.map((x) => `${x.id} (${STATUS_TEXT[x.status]})`).join(', ') : '–'}</p>
                     <button onClick={() => { const u = useLayout(plan, res, r.rank); props.onUse(u.variant, u.origin, `${SUGGEST_LABEL} ${r.rank} for ${name}: ${kitWords(c)}. Edit it as any variant.`); }} data-testid={`suggest-use-${r.rank}`}>Use this layout</button>
+                    </div>
                   </article>
                 );
               })}
             </div>
+            <section className="study-comparison"><h2>Compare the benefit with the space you give up.</h2><div className="study-table-wrap"><table><thead><tr><th>Design move</th><th>Time lost in this room<br />and next door · person-min/day</th><th>Change from existing</th><th>Whole-floor time lost<br />person-min/day</th><th>Seating cost</th></tr></thead><tbody>{shown.map((r,i) => { const c=res.candidates.find(c=>c.id===r.id)!; return <tr key={r.id} className={i===Math.min(selectedOption,shown.length-1)?'selected':''}><td><button onClick={()=>setSelectedOption(i)}><strong>{String.fromCharCode(66+i)} · Ranked layout {r.rank}</strong></button></td><td>{(r.S/60).toFixed(1)}</td><td>{deltaText(r)}</td><td>Not available</td><td>{c.places.desk} desks + {c.places.seat} seats<small>{c.places.desk+c.places.seat-existingPlaces >= 0 ? '+' : ''}{c.places.desk+c.places.seat-existingPlaces} places</small></td></tr>; })}</tbody></table></div></section>
             <p className="muted">Depends on: {SUGGEST_ASSUMPTIONS.join(' · ')}. Robustness: not tested.</p>
           </>
         )}

@@ -1,0 +1,17 @@
+{
+  "before": [
+    "Ground",
+    "L00-corr",
+    "corridor"
+  ],
+  "changed": [
+    "Ground",
+    "L00-corr",
+    "other"
+  ],
+  "undone": [
+    "Ground",
+    "L00-corr",
+    "corridor"
+  ]
+}

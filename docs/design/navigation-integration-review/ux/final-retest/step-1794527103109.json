@@ -1,0 +1,141 @@
+{
+  "code": "for(const s of await page.locator('summary').all()){if(await s.isVisible()&&(await s.innerText()).trim()==='why flagged?')await s.click();}for(const s of await page.locator('summary').all()){if(await s.isVisible()&&(await s.innerText()).trim()==='how computed'&&!await s.evaluate(e=>e.parentElement.open))await s.click();}const text=await page.locator('body').innerText();await fs.writeFile(path.join(evidenceDir,'applied-confidence-expanded.txt'),text);await page.screenshot({path:path.join(evidenceDir,'applied-confidence-expanded.png'),fullPage:true});return {expanded:text.slice(-15000),sessionKeys:await page.evaluate(()=>Object.keys(window.__session)),conf:await page.evaluate(()=>window.__session.config)};",
+  "id": 1794527103109,
+  "result": {
+    "expanded": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\n1 simulated day requested\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Friday · 50% attendance · office preset · assigned desks · step-free shares occupant 50%, visitor 50%, staff 50%.\n1 simulated day\nLayout not drawn · fit-out results have low confidence\n← all maps\nWhere is it crowded at the busiest hour?\n2D plan\n3D\nall levels\nGround\nLevel 1\nnumbers\nDrawing layers · los\n\nHow crowded it is around each standing person at 09:19 (day 1): A = free … F = jammed.\n\nFit plan\nGround\nFit plan\nLevel 1\nwalking\nqueued\nlift / stair\nsitting\nstanding\nramp\n(people faded over the field)\nhow crowded now (A = free … F = jammed)\nA\nB (1)\nC\nD\nE\nF\nread: A = free walking … F = jammed; only where someone stands\nencounters\nplanned\nchance\nsitting near each other\nrings = where they started, lines = pairs now\nhow computed\n\nFruin walkway bands of the run config, from the space per person in the 3 × 3 m block around each standing person, live at the playhead.\n\nplan: drag = pan · Ctrl + wheel = zoom · double-click, Esc or Fit plan = fit · click a pin, door, circle or room for details\n\nPlay\n+1 frame\nspeed \n1×\n10×\n60×\n300×\n1200×\n09:19:00\n07:00\n08:00\n09:00\n10:00\n11:00\n12:00\n13:00\n14:00\n15:00\n16:00\n17:00\n18:00\n19:00\nWhat this view shows\n\nBusiest moment: 09:19: most people on the floor (5); nobody is queueing.\n\nPlayhead: 09:19 (day 1)\nPeople in the building: 5\nLongest queue now: nobody queueing\nWhat this map shows (5)\n\nClick a finding to zoom the plan to it\n\n1 simulated day (no range)\n\n#1\nQ2 · CIRCULATION SIZING\nPeople lose 285 person-seconds (1 day) queueing per day at lift bank (2 cars) on L00 (2 cars); longest queue 1 at 08:03 (lift); worst car lift 168 person-seconds (1 day).\n285 person-seconds (1 day) one run only (no spread) ○ assumed → on plan\nLever: Add a car or shorten the interval.\nwhy flagged?\nFlagged because people lose at least 30 person-seconds a day queueing here (for example 10 people waiting 3 s each).\nhow computed\nan element (door, stair, lift stop, service point) whose queueing delay reaches this is a pinch point: 30 person-seconds per day (assumption) · evidence: circulation section of the drawer\n2 elements in this card\n#2\nQ2 · CIRCULATION SIZING\nPeople lose 279 person-seconds (1 day) queueing per day at lift bank (2 cars) on L01 (2 cars); longest queue 2 at 16:40 (lift); worst car lift 179 person-seconds (1 day).\n279 person-seconds (1 day) one run only (no spread) ○ assumed → on plan\nLever: Add a car or shorten the interval.\nwhy flagged?\nFlagged because people lose at least 30 person-seconds a day queueing here (for example 10 people waiting 3 s each).\nhow computed\nan element (door, stair, lift stop, service point) whose queueing delay reaches this is a pinch point: 30 person-seconds per day (assumption) · evidence: circulation section of the drawer\n2 elements in this card\n#4\nQ3 · AMENITY & PROGRAMME PLACEMENT\n100 % of desks (L01) must change floor to reach the café / kitchen: 50.5 s on average, 54.0 s for the slowest tenth.\n50.5 s (from the drawing) measured from the drawing ◆ exact → on plan\nLever: Bring a café / kitchen onto the desk floor, or put it next to the core.\nwhy flagged?\nFlagged because more than half of the desks must change floor to reach it, and the average walk is at least 30 s.\nhow computed\nmore than this share of anchors must change level to reach the nearest room of an amenity tag, and their mean walk is at least amenity_far_min_s → placement finding: 0.5 share of anchors (assumption); …and that group walks at least this long: 30 s (assumption) · evidence: amenity section of the drawer\n#5\nQ4 · COLLABORATION POTENTIAL\n0 per person per hour (1 day) planned + chance encounters outside the WCs; the busiest 1 m spot outside the WCs is in Workstations with 12 sitting-near encounters per day; 25 % (1 day) of all encounters start in corridors.\n0 per person per hour (1 day) note ○ assumed → on plan\nLever: Widen or furnish that spot, or route more trips past amenities, to keep encounters where they happen.\nwhy flagged?\nA note, not a threshold: where encounters start.\nhow computed\nWC rooms are left out (the WC fallback point gathers people, a model artefact). Better or worse is read in the A/B scorecard on the density-adjusted rate (provisional basis). · evidence: collab section of the drawer\n✓ Pass · Q1 · 10 of 11 desks on L01 — No code-based lever: every desk is within 45 m of an exit (stair door or street door) (farthest 30.3 m; sprinklered assumed)\nEvidence drawer — detailed charts (the replay day unless marked)",
+    "sessionKeys": [
+      "client",
+      "replay",
+      "plan",
+      "rawPlan",
+      "config",
+      "resolved",
+      "ready",
+      "events",
+      "snapshots",
+      "acc",
+      "series",
+      "record",
+      "persistReplayEvidence",
+      "movement",
+      "trajectories",
+      "countLines",
+      "state",
+      "listeners",
+      "analysing",
+      "lastSeries",
+      "opts",
+      "recordedChunks",
+      "recordedBytes",
+      "disposed",
+      "restoredRecording"
+    ],
+    "conf": {
+      "preset": "office",
+      "run": {
+        "seed": 1,
+        "walk_cell_m": 0.25,
+        "snapshot_every_s": 900,
+        "snapshot_offset_s": 450
+      },
+      "occupancy": {
+        "k_meas": {
+          "default": 1,
+          "peak": 1
+        },
+        "desk_policy": "assigned"
+      },
+      "parameters": {
+        "office_day": {
+          "work_s": [
+            27000,
+            28800
+          ],
+          "lunch_s": [
+            1800,
+            3600
+          ],
+          "arrival_window_s": [
+            25200,
+            34200
+          ],
+          "rush_window_s": [
+            28800,
+            30600
+          ],
+          "rush_share": 0.7
+        },
+        "vertical": {
+          "stair_share": {
+            "up": {
+              "1": 0.5,
+              "2": 0.2,
+              "3+": 0.05
+            },
+            "down": {
+              "1": 0.6,
+              "2": 0.3,
+              "3+": 0.05
+            },
+            "impaired_always_lift": true
+          }
+        }
+      },
+      "profiles": [
+        {
+          "role": "occupant",
+          "share": 0.9,
+          "mobility": {
+            "impaired_share": 0.5
+          },
+          "speed_class": "mixed",
+          "presence": {
+            "own": 0.85,
+            "other": 0.01,
+            "aux": 0.02,
+            "out": 0.02
+          },
+          "access": "occupant",
+          "host_required": false
+        },
+        {
+          "role": "visitor",
+          "share": 0.08,
+          "mobility": {
+            "impaired_share": 0.5
+          },
+          "speed_class": "mixed",
+          "presence": {
+            "own": 0,
+            "other": 0,
+            "aux": 0,
+            "out": 1
+          },
+          "access": "public",
+          "host_required": true
+        },
+        {
+          "role": "staff",
+          "share": 0.02,
+          "mobility": {
+            "impaired_share": 0.5
+          },
+          "speed_class": "mixed",
+          "presence": {
+            "own": 0.5,
+            "other": 0.3,
+            "aux": 0.1,
+            "out": 0.1
+          },
+          "access": "staff",
+          "host_required": false
+        }
+      ],
+      "scenario": {
+        "occupancy_fraction": 0.5,
+        "weekday": "fri",
+        "day_type": "weekday"
+      }
+    }
+  }
+}

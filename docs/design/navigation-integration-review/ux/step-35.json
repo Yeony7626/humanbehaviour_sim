@@ -1,0 +1,137 @@
+{
+  "code": "return {overflow:await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:Array.from(document.querySelectorAll('main *')).filter(e=>{const b=e.getBoundingClientRect();return b.right>innerWidth+1||b.left<0}).slice(0,8).map(e=>({tag:e.tagName,text:e.textContent?.slice(0,80),box:e.getBoundingClientRect().toJSON()}))})),states:await page.evaluate(()=>({s:window.__session?.state,set:window.__set?.state}))};",
+  "id": 35,
+  "result": {
+    "overflow": {
+      "width": 390,
+      "scroll": 375,
+      "overflow": [
+        {
+          "tag": "TABLE",
+          "text": "Geometry and capacity trade-offs · all modelled floorsDrawing factExistingRooms8",
+          "box": {
+            "x": 25,
+            "y": 2204.546875,
+            "width": 420,
+            "height": 285.34375,
+            "top": 2204.546875,
+            "right": 445,
+            "bottom": 2489.890625,
+            "left": 25
+          }
+        },
+        {
+          "tag": "CAPTION",
+          "text": "Geometry and capacity trade-offs · all modelled floors",
+          "box": {
+            "x": 25,
+            "y": 2204.546875,
+            "width": 420,
+            "height": 19.1875,
+            "top": 2204.546875,
+            "right": 445,
+            "bottom": 2223.734375,
+            "left": 25
+          }
+        },
+        {
+          "tag": "THEAD",
+          "text": "Drawing factExisting",
+          "box": {
+            "x": 25,
+            "y": 2233.734375,
+            "width": 420,
+            "height": 36.09375,
+            "top": 2233.734375,
+            "right": 445,
+            "bottom": 2269.828125,
+            "left": 25
+          }
+        },
+        {
+          "tag": "TR",
+          "text": "Drawing factExisting",
+          "box": {
+            "x": 25,
+            "y": 2233.734375,
+            "width": 420,
+            "height": 36.09375,
+            "top": 2233.734375,
+            "right": 445,
+            "bottom": 2269.828125,
+            "left": 25
+          }
+        },
+        {
+          "tag": "TH",
+          "text": "Existing",
+          "box": {
+            "x": 167.796875,
+            "y": 2233.734375,
+            "width": 277.203125,
+            "height": 36.09375,
+            "top": 2233.734375,
+            "right": 445,
+            "bottom": 2269.828125,
+            "left": 167.796875
+          }
+        },
+        {
+          "tag": "TBODY",
+          "text": "Rooms89Room area (m²)2734.4Desk targets91Seat targets218Summed room capacity284F",
+          "box": {
+            "x": 25,
+            "y": 2269.828125,
+            "width": 420,
+            "height": 219.5625,
+            "top": 2269.828125,
+            "right": 445,
+            "bottom": 2489.390625,
+            "left": 25
+          }
+        },
+        {
+          "tag": "TR",
+          "text": "Rooms89",
+          "box": {
+            "x": 25,
+            "y": 2269.828125,
+            "width": 420,
+            "height": 36.59375,
+            "top": 2269.828125,
+            "right": 445,
+            "bottom": 2306.421875,
+            "left": 25
+          }
+        },
+        {
+          "tag": "TD",
+          "text": "89",
+          "box": {
+            "x": 167.796875,
+            "y": 2269.828125,
+            "width": 277.203125,
+            "height": 36.59375,
+            "top": 2269.828125,
+            "right": 445,
+            "bottom": 2306.421875,
+            "left": 167.796875
+          }
+        }
+      ]
+    },
+    "states": {
+      "s": {
+        "phase": "running",
+        "message": "simulating 15:34",
+        "t_s": 30899.5
+      },
+      "set": {
+        "phase": "running",
+        "message": "1 seed, headless",
+        "progress": 0.7222199074074075,
+        "finished": 0
+      }
+    }
+  }
+}

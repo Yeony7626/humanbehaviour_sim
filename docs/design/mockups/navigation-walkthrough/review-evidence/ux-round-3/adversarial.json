@@ -1,0 +1,574 @@
+{
+  "status": "PASS",
+  "observations": [
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"preview\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 149,
+      "bottom": 189.796875,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 487.5
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 531.890625,
+      "bottom": 614.390625,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"test\"]",
+      "tag": "H2",
+      "id": "comparison-title",
+      "label": "No reliable reduction in stops.",
+      "top": 467.890625,
+      "bottom": 493.078125,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"save\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Option kept for review",
+      "top": 977.578125,
+      "bottom": 1000.375,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 408,
+          "t": 1879.2000000476837
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": ".retained-notice [data-go=\"report\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Recorded study review",
+      "top": 149,
+      "bottom": 189.796875,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 2371.7999999523163
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"return-retained\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 149,
+      "bottom": 189.796875,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"original\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Original kept for review",
+      "top": 513.28125,
+      "bottom": 536.078125,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 471,
+          "t": 3370.7999999523163
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 531.890625,
+      "bottom": 614.390625,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"undo\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Keep the originalNo furniture changes.",
+      "top": 0.390625,
+      "bottom": 82.890625,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 449,
+          "t": 4463.599999904633
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"preview\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 149,
+      "bottom": 189.796875,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 494.19999980926514
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 531.890625,
+      "bottom": 614.390625,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"test\"]",
+      "tag": "H2",
+      "id": "comparison-title",
+      "label": "No reliable reduction in stops.",
+      "top": 467.890625,
+      "bottom": 493.078125,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"save\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Option kept for review",
+      "top": 977.578125,
+      "bottom": 1000.375,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 408,
+          "t": 1942.1999998092651
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": ".retained-notice [data-go=\"report\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Recorded study review",
+      "top": 149,
+      "bottom": 189.796875,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 2441.2999999523163
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"return-retained\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 149,
+      "bottom": 189.796875,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"original\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Original kept for review",
+      "top": 513.28125,
+      "bottom": 536.078125,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 471,
+          "t": 3413.199999809265
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 531.890625,
+      "bottom": 614.390625,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 1440,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"undo\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Keep the originalNo furniture changes.",
+      "top": 0.390625,
+      "bottom": 82.890625,
+      "height": 1000,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 449,
+          "t": 4504
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"preview\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 281,
+      "bottom": 314.59375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 398
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 761.859375,
+      "bottom": 844.359375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"test\"]",
+      "tag": "H2",
+      "id": "comparison-title",
+      "label": "No reliable reduction in stops.",
+      "top": 505.421875,
+      "bottom": 531.8125,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"save\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Option kept for review",
+      "top": 621.3125,
+      "bottom": 644.109375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": ".retained-notice [data-go=\"report\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Recorded study review",
+      "top": 281,
+      "bottom": 314.59375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 2265.7000000476837
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"return-retained\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 281,
+      "bottom": 314.59375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 2715.800000190735
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"original\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Original kept for review",
+      "top": 259.3125,
+      "bottom": 282.109375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 1688,
+          "t": 3227.5
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 761.859375,
+      "bottom": 844.359375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "no-preference",
+      "action": "[data-study-action=\"undo\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Keep the originalNo furniture changes.",
+      "top": 0.359375,
+      "bottom": 82.859375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 703,
+          "t": 4275.600000143051
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"preview\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 281,
+      "bottom": 314.59375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 528.7000000476837
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 761.859375,
+      "bottom": 844.359375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"test\"]",
+      "tag": "H2",
+      "id": "comparison-title",
+      "label": "No reliable reduction in stops.",
+      "top": 505.421875,
+      "bottom": 531.8125,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"save\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Option kept for review",
+      "top": 621.3125,
+      "bottom": 644.109375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": ".retained-notice [data-go=\"report\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Recorded study review",
+      "top": 281,
+      "bottom": 314.59375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 2459.2000000476837
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"return-retained\"]",
+      "tag": "H1",
+      "id": "page-title",
+      "label": "Try a simpler adjustment.",
+      "top": 281,
+      "bottom": 314.59375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 0,
+          "t": 2914.5999999046326
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"original\"]",
+      "tag": "H2",
+      "id": "retained-title",
+      "label": "Original kept for review",
+      "top": 259.3125,
+      "bottom": 282.109375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 1688,
+          "t": 3402.0999999046326
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-option=\"1\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Clear the left aisleRemove 2 tables · lose 8 informal seats.",
+      "top": 761.859375,
+      "bottom": 844.359375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": []
+    },
+    {
+      "width": 390,
+      "reducedMotion": "reduce",
+      "action": "[data-study-action=\"undo\"]",
+      "tag": "BUTTON",
+      "id": "",
+      "label": "Keep the originalNo furniture changes.",
+      "top": 0.359375,
+      "bottom": 82.859375,
+      "height": 844,
+      "outline": "solid",
+      "scroll": [
+        {
+          "y": 703,
+          "t": 4475.399999856949
+        }
+      ]
+    }
+  ],
+  "unkeptArea": "North work area"
+}

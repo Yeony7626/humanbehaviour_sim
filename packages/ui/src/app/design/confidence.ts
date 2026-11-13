@@ -36,6 +36,9 @@ export const DRIVERS = {
   trips: { what: 'trips a day: WC 2.8, café 3.8 drinks (print 1.5 is A)', source: 'Tabak 2008, Tables 9.5–9.6 (S20)', kind: 'sourced' },
   dwell: { what: 'time per visit: WC 155 s, café 166 s', source: 'T17; Tabak 2008 Table 9.6 (S20)', kind: 'sourced' },
   lunch_timing: { what: 'lunch taken 90 %, starts about 12:15, lasts about 28 min', source: 'Tabak 2008 pp. 123–126 (S20)', kind: 'sourced' },
+  bounded_office_day: { what: 'bounded work hours, arrival distribution and one reserved lunch for eligible generated office employees', source: 'bounded office-day assumptions (A), applied run configuration', kind: 'A' },
+  supplied_schedules: { what: 'explicitly supplied actor schedules and planned events', source: 'supplied scenario inputs (A), applied run configuration', kind: 'A' },
+  supplied_trip_rules: { what: 'runtime intermediate-trip rules for eligible explicitly supplied actors', source: 'applied trip parameters and runtime eligibility rules; schedule assumption (A)', kind: 'A' },
   lift: { what: 'lift model: 25 s dispatch interval, wait 0.55 × interval, car capacity, boarding 1.2 s', source: 'lift-traffic studies (S10 S11 S12; interval and 0.55 derived, D)', kind: 'sourced' },
   meeting: { what: 'meetings: 60 min, 3–7 people, one random 09:00–11:30 and one at 14:00', source: 'Goldstein et al. 2011 (S16)', kind: 'sourced' },
   lunch_location: { what: 'where lunch is eaten: desk 0.45 · café 0.30 · out of the building 0.25', source: 'assumption (A), bounded by press surveys', kind: 'A' },
@@ -130,7 +133,42 @@ export const FINDING_KINDS = CONFIDENCE_TABLE.findings.map(([p]) => p);
 /** The confidence of one number or line: class, chip label, drivers, the assumptions named, artefact and tooltip. */
 export interface Confidence { cls: ConfidenceClass; label: string; drivers: Driver[]; assumptions: string[]; artefact?: string; note?: string; tip: string }
 
-const driver = (id: DriverId): Driver => ({ id, ...DRIVERS[id] });
+const boundedOfficeDay = (config: RunConfig | undefined) => config?.parameters.office_day && !config.population.actors.length ? config.parameters.office_day : undefined;
+const generatedDrivers = new Set<DriverId>(['trips', 'dwell', 'lunch_timing', 'bounded_office_day', 'meeting', 'lunch_location', 'cafe_urge', 'visitor', 'occupancy', 'hot_desk']);
+/** Explicit actors can still take runtime trips; supplying actors bypasses generation, not the event manager. */
+function suppliedTripTags(config: RunConfig, plan?: Plan): string[] {
+  const anchored = config.population.actors.some(actor => actor.anchor && actor.trips !== false && (!plan || plan.rooms.some(room => room.id === actor.anchor && room.tag !== 'unit')));
+  return anchored ? Object.entries(config.parameters.intermediate.per_day).filter(([tag, rate]) => (rate ?? 0) > 0 && ['wc', 'cafe-kitchen', 'print-aux'].includes(tag) && (!plan || plan.rooms.some(room => room.tag === tag))).map(([tag]) => tag) : [];
+}
+const quantity = (value: number) => Number(value.toFixed(3));
+const clockTime = (seconds: number) => `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}`;
+const driver = (id: DriverId, config?: RunConfig, plan?: Plan): Driver => {
+  const d = { id, ...DRIVERS[id] };
+  const actors = config?.population.actors ?? [];
+  if (config && actors.length) {
+    if (id === 'supplied_schedules') {
+      const arrivals = actors.map(actor => actor.arrive_s), events = config.population.events;
+      return { ...d, what: `${actors.length} explicitly supplied actor schedules; arrivals ${quantity(Math.min(...arrivals))}–${quantity(Math.max(...arrivals))} s after the observation starts; ${events.length} supplied planned event${events.length === 1 ? '' : 's'}${events.length ? ` (${[...new Set(events.map(event => event.kind))].join(', ')})` : ''}; ${config.run.duration_s} s observation window. Agendas specify destinations and departure rules. The population generator is bypassed: its lunch timing, meeting timetable and hot-desk assignment do not apply. Unspecified agenda dwell can still use programme defaults; physical movement and eligible runtime activity rules still apply` };
+    }
+    if (id === 'supplied_trip_rules') {
+      const rates = suppliedTripTags(config, plan).map(tag => `${tag}: ${config.parameters.intermediate.per_day[tag as keyof typeof config.parameters.intermediate.per_day]} per 8 present hours`).join('; ');
+      return { ...d, what: `runtime intermediate trips remain possible for supplied actors with a valid non-residential anchor and trips enabled: configured rates ${rates}. Trips require dwelling at an eligible anchor and a matching destination; public-room staff are restricted to WC trips. Configured visit-duration and café-urge rules still apply where eligible. This describes eligibility, not observed trips` };
+    }
+    if (id === 'speed') {
+      const overrides = actors.filter(actor => actor.speed_mps !== undefined).map(actor => actor.speed_mps!);
+      return { ...d, what: `configured free walking speed ${config.parameters.speed.free_mean_mps} ± ${config.parameters.speed.free_sd_mps} m/s for actors without a supplied speed; ${overrides.length} of ${actors.length} actors have supplied speed overrides${overrides.length ? ` (${quantity(Math.min(...overrides))}–${quantity(Math.max(...overrides))} m/s)` : ''}`, source: 'walking-speed model: Weidmann 1993 (S1); applied parameters and supplied actor overrides' };
+    }
+  }
+  const day = boundedOfficeDay(config);
+  if (id === 'bounded_office_day' && day) return { ...d,
+    what: `eligible generated office employees (open-plan / cellular occupants and reception staff on office plans): ${quantity(day.work_s[0] / 3600)}–${quantity(day.work_s[1] / 3600)} h work plus one reserved ${quantity(day.lunch_s[0] / 60)}–${quantity(day.lunch_s[1] / 60)} min lunch; arrivals ${clockTime(day.arrival_window_s[0])}–${clockTime(day.arrival_window_s[1])}, with ${quantity(day.rush_share * 100)}% in ${clockTime(day.rush_window_s[0])}–${clockTime(day.rush_window_s[1])}. Lunch starts halfway through each person's work hours; departure is arrival + work + lunch. The observation window can clip the recorded shift or lunch. This rule excludes visitors, public-room staff and scripted actors`,
+  };
+  if (id === 'door' && config) {
+    const p = config.parameters.door, impaired = config.profiles.some(profile => profile.mobility.impaired_share >= .05);
+    return { ...d, what: `door flow: ${quantity(Math.min(p.ceiling, impaired ? p.rate_impaired : p.rate_p_per_m_s))} people / m / s for doors without a leaf in the path (${impaired ? 'at least one configured profile has mobility-impaired share ≥ 5%' : 'every configured profile has mobility-impaired share below 5%'}); a leaf in the path takes precedence at ${quantity(Math.min(p.ceiling, p.rate_leaf_into_path))} people / m / s; configured ceiling ${p.ceiling}. These are model rates, not measured doorway capacities`, source: 'door-flow model: Daamen & Hoogendoorn 2010 (S8); rates and profile threshold from the applied run configuration and model rule' };
+  }
+  return d;
+};
 const metricEntry = (key: string): Entry | undefined => {
   const base = key.replace(/__per_(arrived|present)_person$/, '');
   return CONFIDENCE_TABLE.metrics[base] ?? (/^amenity_.+_(mean|p90)_s$/.test(base) ? CONFIDENCE_TABLE.metrics['amenity_*'] : undefined);
@@ -141,8 +179,16 @@ const findingEntry = (id: string): Entry | undefined => CONFIDENCE_TABLE.finding
 export const classOfDrivers = (ds: readonly DriverId[]): Exclude<ConfidenceClass, 'artefact'> =>
   ds.some((d) => DRIVERS[d].kind === 'A') ? 'assumption' : ds.some((d) => DRIVERS[d].kind === 'sourced') ? 'sourced' : 'geometry';
 
-function make(cls: ConfidenceClass, ids: readonly DriverId[], artefact?: ArtefactId, note?: string): Confidence {
-  const uniq = [...new Set(ids)], drivers = uniq.map(driver);
+function make(cls: ConfidenceClass, ids: readonly DriverId[], artefact?: ArtefactId, note?: string, config?: RunConfig, plan?: Plan): Confidence {
+  const contextual = ids.flatMap((id): DriverId[] => {
+    if (config?.population.actors.length) {
+      if (id === 'lift' && plan && !plan.vertical_links.some(link => link.type === 'elevator')) return [];
+      if (generatedDrivers.has(id)) return ['supplied_schedules'];
+    }
+    return [id === 'lunch_timing' && boundedOfficeDay(config) ? 'bounded_office_day' : id];
+  });
+  if (config?.population.actors.length && ids.some(id => ['trips', 'dwell', 'cafe_urge', 'supplied_trip_rules'].includes(id)) && suppliedTripTags(config, plan).length) contextual.push('supplied_trip_rules');
+  const uniq = [...new Set(contextual)], drivers = uniq.map(id => driver(id, config, plan));
   // A dynamic A driver (hot-desk, band) makes a sourced / geometry number assumption-driven; an artefact stays one.
   const c: ConfidenceClass = cls === 'artefact' ? cls : RANK[classOfDrivers(uniq)] > RANK[cls] ? classOfDrivers(uniq) : cls;
   const assumptions = drivers.filter((d) => d.kind === 'A').map((d) => d.what);
@@ -155,13 +201,21 @@ function make(cls: ConfidenceClass, ids: readonly DriverId[], artefact?: Artefac
   return { cls: c, label: CONFIDENCE_LABEL[c], drivers, assumptions, ...(art ? { artefact: art } : {}), ...(note ? { note } : {}), tip };
 }
 
-/** Extra drivers of the run config: the hot-desk weights drive every simulated number under hot-desking. */
-const configDrivers = (config: RunConfig | undefined, kind: 'geometry' | 'run'): DriverId[] => (kind === 'run' && config?.occupancy.desk_policy === 'hot-desk' ? ['hot_desk'] : []);
+/** Keep applied values when an Answer or scorecard row recomposes a finding's driver IDs. */
+const forConfig = (config: RunConfig | undefined, plan?: Plan) => (cls: ConfidenceClass, ids: readonly DriverId[], artefact?: ArtefactId, note?: string) => make(cls, ids, artefact, note, config, plan);
+
+/** These run assumptions never change the classification of geometry-only measurements. */
+const configDrivers = (config: RunConfig | undefined, kind: 'geometry' | 'run'): DriverId[] => kind === 'geometry' ? [] : [
+  ...(config?.population.actors.length ? ['supplied_schedules' as const] : []),
+  ...(config?.occupancy.desk_policy === 'hot-desk' ? ['hot_desk' as const] : []),
+  ...(boundedOfficeDay(config) ? ['bounded_office_day' as const] : []),
+];
 
 const tagOf = (plan: Plan | undefined, room: string | null | undefined) => (room ? plan?.rooms.find((r) => r.id === room)?.tag : undefined);
 
 /** Confidence of a registry metric (question tables, scorecard rows); undefined only for a key not in the table. */
 export function metricConfidence(key: string, ctx?: { def?: Pick<MetricDef, 'kind'>; config?: RunConfig; models?: readonly Pick<DesignModel, 'plan' | 'held'>[] }): Confidence | undefined {
+  const make = forConfig(ctx?.config, ctx?.models?.[0]?.plan);
   const e = metricEntry(key);
   if (!e) return undefined;
   const base = key.replace(/__per_(arrived|present)_person$/, '');
@@ -179,6 +233,7 @@ export function metricConfidence(key: string, ctx?: { def?: Pick<MetricDef, 'kin
  *  a meeting-room crowd on the meeting rule (S16); held time in a WC or at reception is the WC point / reception stacking
  *  artefact; a queue at the reception service point rests on the assumed 90 s check-in. */
 export function findingConfidence(f: Pick<Finding, 'id' | 'artefact' | 'rooms' | 'element'>, m?: Pick<DesignModel, 'plan' | 'config'>): Confidence {
+  const make = forConfig(m?.config, m?.plan);
   const e = findingEntry(f.id) ?? { cls: 'sourced' as const, drivers: [] };
   const plan = m?.plan, extra = configDrivers(m?.config, e.cls === 'geometry' ? 'geometry' : 'run');
   if (f.id.startsWith('held-')) {
@@ -202,6 +257,7 @@ export function findingConfidence(f: Pick<Finding, 'id' | 'artefact' | 'rooms' |
 /** Confidence of a scorecard row: the metric's, plus the 2 pp materiality band (A) when that band alone makes a share
  *  row "≈ same" (the runs agree on a difference, the band calls it immaterial). */
 export function rowConfidence(row: { key: string; def: Pick<MetricDef, 'kind' | 'unit'>; d: { clear: boolean; material?: boolean } }, a?: Pick<DesignModel, 'plan' | 'held' | 'config'>, b?: Pick<DesignModel, 'plan' | 'held' | 'config'>): Confidence | undefined {
+  const make = forConfig(a?.config, a?.plan);
   const c = metricConfidence(row.key, { def: row.def, config: a?.config, models: [a, b].filter((x): x is NonNullable<typeof x> => !!x) });
   if (!c || c.cls === 'artefact' || !(row.def.unit === '%' && row.d.clear && row.d.material === false)) return c;
   return make(c.cls, [...c.drivers.map((d) => d.id as DriverId), 'band_pp'], undefined, 'the runs agree on a difference that the 2 percentage-point band calls ≈ same');
@@ -210,6 +266,7 @@ export function rowConfidence(row: { key: string; def: Pick<MetricDef, 'kind' | 
 /** Confidence of a question's Answer line: the quoted finding's; otherwise the parts the line is built from (Q1 the
  *  drawing; Q2 queues / held zones; Q3 the walk, plus the busiest room when the line names a crowd; Q4 encounters). */
 export function answerConfidence(m: Pick<DesignModel, 'plan' | 'config'>, q: Question, a: Pick<Answer, 'finding' | 'rooms' | 'found'> | null | undefined, fs: readonly Finding[]): Confidence | null {
+  const make = forConfig(m.config, m.plan);
   if (!a) return null;
   const f = a.finding ? fs.find((x) => x.id === a.finding) : undefined;
   if (q === 1) {

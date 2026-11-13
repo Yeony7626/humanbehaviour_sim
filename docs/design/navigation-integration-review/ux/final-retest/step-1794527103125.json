@@ -1,0 +1,7 @@
+{
+  "code": "await page.reload();await page.getByRole('button',{name:/Rhino / Revit model/}).click();await page.getByPlaceholder('Paste the link from your connector').fill('http://127.0.0.1:5175/#revit='+encodeURIComponent(JSON.stringify({endpoint:'http://127.0.0.1:19117',token:'synthetic_fixture_token_12345678901234567890'})));await page.getByRole('button',{name:'Connect model',exact:true}).click();await page.getByRole('button',{name:'Sync floor',exact:true}).click();await page.getByRole('region',{name:'Capture report',exact:true}).waitFor();return {report:await page.getByRole('region',{name:'Capture report',exact:true}).innerText(),body:(await page.locator('body').innerText()).slice(0,3600),buttons:await page.locator('button').allTextContents(),summaries:await page.locator('summary').allTextContents(),requests:mockRequests};",
+  "id": 1794527103125,
+  "result": {
+    "error": "SyntaxError: Unexpected identifier 'Revit'\n    at Timeout._onTimeout (C:\\Users\\yeoni\\Projects\\behavior-sim\\docs\\design\\navigation-integration-review\\ux\\driver.cjs:17:44)"
+  }
+}

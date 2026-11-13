@@ -1,0 +1,153 @@
+{
+  "code": "await page.getByLabel('Step-free route share').selectOption('0.5');await page.getByLabel('Attendance',{exact:true}).selectOption('0.5');await page.getByLabel('Weekday',{exact:true}).selectOption('fri');await page.locator('input[type=number]').fill('2');await page.getByRole('button',{name:'Review sheet & export'}).click();await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:60000});const draftReport=(await page.locator('body').innerText()).slice(0,3200);const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Download review summary'}).click();await(await dl).saveAs(path.join(evidenceDir,'draft-before-applied.txt'));await page.getByRole('button',{name:/01 Plan & setup/}).click();await page.getByRole('button',{name:'Next: people & day'}).click();const draftValues=await page.locator('select,input[type=number]').evaluateAll(es=>es.map(e=>({name:e.getAttribute('aria-label'),value:e.value})));await page.getByRole('button',{name:'Next: review and run'}).click();await page.getByRole('button',{name:'Run with these settings'}).click();return {draftReport,draftValues,url:page.url(),config:await page.evaluate(()=>window.__session.config)};",
+  "id": 3003,
+  "result": {
+    "draftReport": "Skip to workspace\nbehavior-sim\n.\nOffice day 07:00–19:00\nSettings changed · apply in Plan & setup\n01\nPlan & setup\nSource, spaces, people & day\n02\nResults\nUnderstand what stands out\n03\nMaps & replay\nExplore the recorded day\n04\nTry a change\nPreview, test and compare\nReview sheet & export\nOffice day 07:00–19:00 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 0%, visitor 0%, staff 0%.\nSettings changed · apply in Plan & setup\nShare a decision, with its evidence attached.\n\nA drawing-led sheet for design review, with measured consequences and a clear record of uncertainty.\n\nBack to workspace\nOffice — ground + one typical floor\n\nExisting arrangement · drawing: Ground\n\nDesign review\nA3 landscape\n1 completed baseline day. No design comparison selected.\n\nNo decision kept yet. Original plan shown for review.\n\nApplied scenario and observation window\n\nApplied scenario: Wednesday · 100% attendance · office preset · assigned desks · step-free shares occupant 0%, visitor 0%, staff 0%.\n\nObservation window: 07:00–19:00 (12 h; 43200 s per run) · walk grid 0.25 m.\n\nCoverage: 1 completed simulated day of 1 requested · seeds 1. Days are repeated samples of this scenario, not consecutive calendar dates.\n\nGenerated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.\n\nArrival assumption: 70% arrive during 08:00–08:30; other arrivals are split equally before and after that rush, within 07:00–09:30. These shares are scenario assumptions.\n\nEach eligible office worker has one planned lunch and a bounded departure time. Other roles and scripted people retain their own schedules. Walking and exit queues can delay the actual exit. A recording that ends first does not establish when the person left.\n\nApplied step-free route shares: occupant 0% · visitor 0% · staff 0%. Flagged people require lift routes instead of stairs.\n\nThese are scenario assumptions for generated role profiles, not identities or a measured population. Public customers and public-room staff, and additional residential visitors and couriers, are outside this profile-share setting. A step-free requirement does not verify door width, slopes or wheelchair clearance.\n\nThe existing door-flow assumption changes standard doorway flow from 2.25 to 2 people per metre per second when any profile share reaches 5%. It is not active in these applied settings. Doors whose leaf swings into the path retain their separate rate.\n\nA\nExisting arrangement\n\nGround · 11 desk targets across all modelled floors\n\nSource geometry · Ground (L00). Dashed rust marks show removed geometry. Geometry only; no movement heatmap or replay is included. Facts and diagnosis below cover all modelled floors.\n\nA drawing can be reviewed before results are ready.\n\n1 completed baseline day. No design comparison selected.\n\nGeometry and capacity trade-offs · all modelled floors\nDrawing fact\tExisting\nRooms\t15\nRoom area (m²)\t960\nDesk targets\t11\nSeat targets\t18\nSummed room capacity\t60\nFurniture / obstacles\t0\n\nTargets are modelled destinations and may be generated from programme assumptions. The",
+    "draftValues": [
+      {
+        "name": null,
+        "value": "0"
+      },
+      {
+        "name": "plan and scenario",
+        "value": "office-day"
+      },
+      {
+        "name": "fidelity",
+        "value": "custom"
+      },
+      {
+        "name": null,
+        "value": "2"
+      },
+      {
+        "name": "stress scenario",
+        "value": ""
+      },
+      {
+        "name": "Attendance",
+        "value": "0.5"
+      },
+      {
+        "name": "Weekday",
+        "value": "fri"
+      },
+      {
+        "name": null,
+        "value": "assigned"
+      },
+      {
+        "name": "Step-free route share",
+        "value": "0.5"
+      }
+    ],
+    "url": "http://127.0.0.1:5175/?panel=maps&scene=office-day&seeds=2&workspace=setup&desks=assigned&attendance=0.5&weekday=fri&stepfree=0.5",
+    "config": {
+      "preset": "office",
+      "run": {
+        "seed": 1,
+        "walk_cell_m": 0.25,
+        "snapshot_every_s": 900,
+        "snapshot_offset_s": 450
+      },
+      "occupancy": {
+        "k_meas": {
+          "default": 1,
+          "peak": 1
+        },
+        "desk_policy": "assigned"
+      },
+      "parameters": {
+        "office_day": {
+          "work_s": [
+            27000,
+            28800
+          ],
+          "lunch_s": [
+            1800,
+            3600
+          ],
+          "arrival_window_s": [
+            25200,
+            34200
+          ],
+          "rush_window_s": [
+            28800,
+            30600
+          ],
+          "rush_share": 0.7
+        },
+        "vertical": {
+          "stair_share": {
+            "up": {
+              "1": 0.5,
+              "2": 0.2,
+              "3+": 0.05
+            },
+            "down": {
+              "1": 0.6,
+              "2": 0.3,
+              "3+": 0.05
+            },
+            "impaired_always_lift": true
+          }
+        }
+      },
+      "profiles": [
+        {
+          "role": "occupant",
+          "share": 0.9,
+          "mobility": {
+            "impaired_share": 0.5
+          },
+          "speed_class": "mixed",
+          "presence": {
+            "own": 0.85,
+            "other": 0.01,
+            "aux": 0.02,
+            "out": 0.02
+          },
+          "access": "occupant",
+          "host_required": false
+        },
+        {
+          "role": "visitor",
+          "share": 0.08,
+          "mobility": {
+            "impaired_share": 0.5
+          },
+          "speed_class": "mixed",
+          "presence": {
+            "own": 0,
+            "other": 0,
+            "aux": 0,
+            "out": 1
+          },
+          "access": "public",
+          "host_required": true
+        },
+        {
+          "role": "staff",
+          "share": 0.02,
+          "mobility": {
+            "impaired_share": 0.5
+          },
+          "speed_class": "mixed",
+          "presence": {
+            "own": 0.5,
+            "other": 0.3,
+            "aux": 0.1,
+            "out": 0.1
+          },
+          "access": "staff",
+          "host_required": false
+        }
+      ],
+      "scenario": {
+        "occupancy_fraction": 0.5,
+        "weekday": "fri",
+        "day_type": "weekday"
+      }
+    }
+  }
+}

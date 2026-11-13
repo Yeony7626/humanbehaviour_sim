@@ -1,0 +1,59 @@
+Skip to workspace
+behavior-sim
+.
+ARCH540 Seagram floors 2–4
+Settings changed · apply in Plan & setup
+01
+Plan & setup
+Source, spaces, people & day
+02
+Results
+Understand what stands out
+03
+Maps & replay
+Explore the recorded day
+04
+Try a change
+Preview, test and compare
+Review sheet & export
+ARCH540 Seagram floors 2–4 / Applied scenario: Wednesday · 100% attendance · office preset · assigned desks.
+Settings changed · apply in Plan & setup
+Plan geometry · from the plan geometry (no simulation needed)
+1 simulated days running in the background: 24 % · about 2 min left
+
+RESULTS · A · PRIVATE OFFICES
+
+Start with the plan geometry
+
+ARCH540 Seagram floors 2–4 · 2,734 m² net · office day 07:00–19:00
+
+Geometry only so far. Movement findings appear as simulated days finish.
+
+Design move
+Heatmap
+Movement
+Average crowding
+Time spent
+Replay people
+Study area
+Whole floor
+
+Findings: plan geometry · Preparing the recorded day: 24%. Heatmaps and replay become available when it finishes.
+
+A
+Existing arrangement
+A · private offices · Floors 2–4 typical
+
+Existing geometry · simulation evidence preparing
+
+Play recorded day
+Available when the recorded simulation finishes.
+What the runs tell us
+The simulation is adding evidence.
+
+Walk distances and exits are available first. Queues, crowding and interactions follow.
+
+Explore a change
+Plan overview A · private offices: 91 desks · 30.0 m² per desk · 2,734 m² net.
+All metric tables
+Explore a change

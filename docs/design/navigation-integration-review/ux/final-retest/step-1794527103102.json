@@ -1,0 +1,16 @@
+{
+  "code": "return {resourceFailures:await glPage.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.responseStatus>=400).map(e=>({name:e.name,status:e.responseStatus}))),errors:glMessages.filter(m=>m.type==='error'||m.type==='pageerror'),warningKinds:[...new Set(glMessages.filter(m=>m.type==='warning').map(m=>m.text))]};",
+  "id": 1794527103102,
+  "result": {
+    "resourceFailures": [],
+    "errors": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "warningKinds": [
+      "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+    ]
+  }
+}

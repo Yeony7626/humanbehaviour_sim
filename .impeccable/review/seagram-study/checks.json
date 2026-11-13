@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-06",
+  "scope": "Disposable Seagram deliverable mockup; not a project phase gate",
+  "geometry": "Every generated route segment clears walls, furniture and the proposed closures",
+  "controls": {
+    "play_pause": "Clock advances and actor positions change, then pause",
+    "scrub": "120 seconds gives 12:17:00 on the common clock",
+    "whole_floor": "Both plans use the same full-floor viewBox",
+    "heat_toggle": "Heat group removed when unchecked",
+    "finding_selection": "Selecting finding 2 changes the clock to 12:16:18 and reveals paths"
+  },
+  "responsive": {"desktop_width":1440,"mobile_width":390,"interactive_horizontal_overflow":false,"sheet_horizontal_overflow":false},
+  "console": "No application errors in final loaded views",
+  "pdf": {"path":"output/pdf/seagram-design-study.pdf","pages":1,"format":"A3 landscape","rendered_and_inspected":true},
+  "detector": [],
+  "finish_review": "ship: three listed findings resolved; owner acceptance remains open",
+  "evidence": "Scripted journeys and derived illustrative heatmaps, not sim-core results"
+}

@@ -1,0 +1,44 @@
+{
+  "code": "await glPage.goto('http://127.0.0.1:5175/?panel=maps&scene=pinch&seeds=1&map=day');await glPage.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done'&&document.body.innerText.includes('Whose day would you like to follow?'),{},{timeout:90000});await glPage.setViewportSize({width:1440,height:1000});const candidates=await glPage.locator('[data-person-origin]').allTextContents();await glPage.locator('[data-person-origin]').first().click();await waitGlSeek();await glPage.waitForTimeout(200);await glPage.evaluate(()=>scrollTo(0,0));await glPage.screenshot({path:path.join(evidenceDir,'crowd-characters-eye.png'),fullPage:true});return {candidates,state:await glState(),person:(await glPage.locator('body').innerText()).match(/Person \\d+[^\\n]*/),record:await glPage.evaluate(()=>({id:window.__session.record.run_id,build:window.__session.record.build_hash})),messages:glMessages.slice(-3)};",
+  "id": 1794527103100,
+  "result": {
+    "candidates": [
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 0 · Recorded 07:00–07:00Follow this person →",
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 1 · Recorded 07:00–07:00Follow this person →",
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 2 · Recorded 07:00–07:01Follow this person →",
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 3 · Recorded 07:00–07:01Follow this person →",
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 4 · Recorded 07:00–07:01Follow this person →",
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 5 · Recorded 07:00–07:01Follow this person →",
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 6 · Recorded 07:00–07:01Follow this person →",
+      "1 of 100 in this groupAnother person using this spaceRecorded person1 trips · 1 s waitingPerson 7 · Recorded 07:00–07:01Follow this person →"
+    ],
+    "state": {
+      "time": 0,
+      "phase": "done",
+      "fallback": false,
+      "clock": "07:00",
+      "eyeContextLost": false
+    },
+    "person": [
+      "Person 0 · Recorded person · Wednesday"
+    ],
+    "record": {
+      "id": "app-pinch-1794527325549",
+      "build": "9e70ce2+dirty-17a36a075608"
+    },
+    "messages": [
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      },
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      },
+      {
+        "type": "warning",
+        "text": "WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+      }
+    ]
+  }
+}

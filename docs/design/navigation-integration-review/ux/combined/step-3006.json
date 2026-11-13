@@ -1,0 +1,118 @@
+{
+  "code": "const actual=await page.evaluate(async()=>{const {buildBrief,routeCounts}=await import('/src/app/persona/data.ts');const b=buildBrief(window.__session);return {counts:routeCounts(b.ctx,b.stories),people:b.ctx.people,stories:b.stories.map(s=>({id:s.id,role:s.role,lines:s.lines})),record:window.__session.record}});await fs.writeFile(path.join(evidenceDir,'actual-office-people.json'),JSON.stringify(actual,null,2));await page.screenshot({path:path.join(evidenceDir,'01-actual-chooser.png'),fullPage:true});await page.getByText('Search all 5 recorded people',{exact:true}).click();return {counts:actual.counts,people:actual.people,text:(await page.locator('body').innerText()).slice(-2400),controls:await page.locator('input,select').evaluateAll(es=>es.map(e=>({tag:e.tagName,label:e.getAttribute('aria-label'),placeholder:e.getAttribute('placeholder'),value:e.value})))};",
+  "id": 3006,
+  "result": {
+    "counts": {
+      "configured": 2,
+      "recorded": 2
+    },
+    "people": [
+      {
+        "id": 0,
+        "role": "occupant",
+        "entrance": "e-street",
+        "impaired": true,
+        "always_lift": false,
+        "stepFreeRequired": true,
+        "officeDay": {
+          "arrival_clock_s": 29416.50069952011,
+          "work_s": 28263.3629322052,
+          "lunch_s": 2323.3048796653748,
+          "lunch_start_clock_s": 43548.18216562271,
+          "lunch_end_clock_s": 45871.487045288086,
+          "departure_clock_s": 60003.168511390686,
+          "lunch_location_u": 0.4182342290878296
+        }
+      },
+      {
+        "id": 1,
+        "role": "occupant",
+        "entrance": "e-street",
+        "impaired": true,
+        "always_lift": false,
+        "stepFreeRequired": true,
+        "officeDay": {
+          "arrival_clock_s": 33519.59888935089,
+          "work_s": 27631.148779392242,
+          "lunch_s": 3082.8104496002197,
+          "lunch_start_clock_s": 47335.17327904701,
+          "lunch_end_clock_s": 50417.98372864723,
+          "departure_clock_s": 64233.55811834335,
+          "lunch_location_u": 0.23338007926940918
+        }
+      },
+      {
+        "id": 2,
+        "role": "occupant",
+        "entrance": "e-street",
+        "impaired": false,
+        "always_lift": false,
+        "stepFreeRequired": false,
+        "officeDay": {
+          "arrival_clock_s": 29859.104990959167,
+          "work_s": 27561.888670921326,
+          "lunch_s": 2833.32177400589,
+          "lunch_start_clock_s": 43640.04932641983,
+          "lunch_end_clock_s": 46473.37110042572,
+          "departure_clock_s": 60254.31543588638,
+          "lunch_location_u": 0.30888795852661133
+        }
+      },
+      {
+        "id": 3,
+        "role": "occupant",
+        "entrance": "e-street",
+        "impaired": false,
+        "always_lift": false,
+        "stepFreeRequired": false,
+        "officeDay": {
+          "arrival_clock_s": 28984.178280830383,
+          "work_s": 28374.687588214874,
+          "lunch_s": 2666.711747646332,
+          "lunch_start_clock_s": 43171.52207493782,
+          "lunch_end_clock_s": 45838.23382258415,
+          "departure_clock_s": 60025.57761669159,
+          "lunch_location_u": 0.6324687600135803
+        }
+      },
+      {
+        "id": 4,
+        "role": "occupant",
+        "entrance": "e-street",
+        "impaired": false,
+        "always_lift": false,
+        "stepFreeRequired": false,
+        "officeDay": {
+          "arrival_clock_s": 30780.58669567108,
+          "work_s": 27351.080560684204,
+          "lunch_s": 1887.9685163497925,
+          "lunch_start_clock_s": 44456.12697601318,
+          "lunch_end_clock_s": 46344.095492362976,
+          "departure_clock_s": 60019.63577270508,
+          "lunch_location_u": 0.4539601802825928
+        }
+      }
+    ],
+    "text": "shares occupant 50%, visitor 50%, staff 50%.\n2 simulated days\nLayout not drawn · fit-out results have low confidence\n← all maps\nFollow one person's day\nA day in this plan · Friday · first simulated day\n5 people use this space in this simulated day.\n\nSee who is here, choose a pixel character, then follow their recorded day through the plan and through their eyes.\n\n5\npeople used a desk\n5\nmost people present · 09:19\n1\nrecorded meetings\n5\npeople to explore\nWhose day would you like to follow?\n\nUp to eight actual recorded people, chosen to show different activities, route needs and trip counts. Clothing and appearance are illustrative, not disability identities.\n\nStep-free route required: 2 recorded of 2 configured people in this run. Route requirements describe this simulation, not verified physical accessibility.\n\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\nStep-free route required\n10 trips · 4 min waiting\nPerson 1 · Planned 09:18–17:50\nFollow this person →\n1 of 1 in this group\nA private-office worker\n\nPrivate Office\n\n8 trips · 2 min waiting\nPerson 4 · Planned 08:33–16:40\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\n11 trips · 23 s waiting\nPerson 2 · Planned 08:17–16:44\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\n6 trips · 55 s waiting\nPerson 3 · Planned 08:03–16:40\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\nStep-free route required\n12 trips · 3 min waiting\nPerson 0 · Planned 08:10–16:40\nFollow this person →\nSearch all 5 recorded people\nPerson number or space\nActivity group\nAll activity groups\nAn open-office worker\nA private-office worker\nRoute requirement\nAll route requirements\nStep-free route required\nNo step-free requirement configured\nClear filters\n\n5 recorded people match.\n\nPerson 0 · Workstations · 12 trips\nStep-free route required\nPerson 1 · Workstations · 10 trips\nStep-free route required\nPerson 2 · Workstations · 11 trips\nPerson 3 · Workstations · 6 trips\nPerson 4 · Private Office · 8 trips\n\nThese are simulated journeys under this plan's settings, not observations of actual occupants. Peak presence is sampled from the recorded day; no average across other days is implied. Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.",
+    "controls": [
+      {
+        "tag": "INPUT",
+        "label": "Person number or space",
+        "placeholder": null,
+        "value": ""
+      },
+      {
+        "tag": "SELECT",
+        "label": "Activity group",
+        "placeholder": null,
+        "value": ""
+      },
+      {
+        "tag": "SELECT",
+        "label": "Route requirement",
+        "placeholder": null,
+        "value": ""
+      }
+    ]
+  }
+}

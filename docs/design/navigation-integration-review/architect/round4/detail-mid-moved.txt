@@ -1,0 +1,162 @@
+Low detail
+Programme diagram
+Areas & adjacencies
+Mid detail
+Unfurnished plan
+Rooms & circulation
+High detail
+Furnished plan
+Furniture & actual movement
+Test circulation before fixing the room edges.
+
+Move a room edge and see the area it takes from neighbouring rooms. Resolve the whole plan before comparing movement.
+
+Detail is not simulation fidelity.
+All views retain the source model inputs.
+
+Floor
+Floors 2–4 typical
+Study room
+Stair 1 (west core, north) · stair
+Copy / Pantry · print-aux
+Elevator Lobby · elevator-lobby
+Copy / Support · print-aux
+Stair 2 (west core, south) · stair
+Stair 3 (north of reception) · stair
+Stair 4 (south of reception) · stair
+IDF · other
+Vestibule (north WC block) · corridor
+Copy (north) · print-aux
+Support (north) · other
+Proposed Women's Room · wc
+Proposed Men's Room · wc
+Vestibule (south WC block) · corridor
+Copy (south) · print-aux
+Support (south) · other
+Corridor (east) · corridor
+Private Office NE1 · cellular
+Private Office NE2 · cellular
+Furniture Storage (north) · other
+Conference (north) · meeting
+Conference (south) · meeting
+Private Office SE1 · cellular
+Private Office SE2 · cellular
+Furniture Storage (south) · other
+Conference (west wing NW) · meeting
+Conference (west wing SW) · meeting
+Conference (west wing NE) · meeting
+Conference (west wing SE) · meeting
+Private Office W1 (west wing) · cellular
+Private Office W2 (west wing) · cellular
+Private Office W3 (west wing) · cellular
+Private Office W4 (west wing) · cellular
+Private Office W5 (west wing) · cellular
+Private Office W6 (west wing) · cellular
+Private Office W7 (west wing) · cellular
+Private Office W8 (west wing) · cellular
+Private Office W9 (west wing) · cellular
+Private Office W10 (west wing) · cellular
+Private Office W11 (west wing) · cellular
+Private Office N1 (west wing) · cellular
+Private Office S1 (west wing) · cellular
+Private Office N2 (west wing) · cellular
+Private Office S2 (west wing) · cellular
+Private Office N3 (west wing) · cellular
+Private Office S3 (west wing) · cellular
+Private Office N4 (west wing) · cellular
+Private Office S4 (west wing) · cellular
+Private Office N5 (west wing) · cellular
+Private Office S5 (west wing) · cellular
+Meeting Room (west wing N1) · meeting
+Meeting Room (west wing N2) · meeting
+Meeting Room (west wing S1) · meeting
+Meeting Room (west wing S2) · meeting
+Open Plan (west wing, west half) · open-plan
+Open Plan (west wing, east half) · open-plan
+Reception · reception
+Coat / Storage · other
+Coffee Bar · cafe-kitchen
+Conference (east wing north, west corner) · meeting
+Private Office W1 (east wing north) · cellular
+Private Office W2 (east wing north) · cellular
+Meeting Room (east wing north, west) · meeting
+Private Office N1 (east wing north) · cellular
+Private Office N2 (east wing north) · cellular
+Private Office N3 (east wing north) · cellular
+Private Office N4 (east wing north) · cellular
+Private Office N5 (east wing north) · cellular
+Meeting Room (east wing north, east corner) · meeting
+Private Office E1 (east wing north) · cellular
+Private Office E2 (east wing north) · cellular
+Private Office E3 (east wing north) · cellular
+Private Office E4 (east wing north) · cellular
+Open Plan (east wing north) · open-plan
+Conference (east wing south, west corner) · meeting
+Private Office W1 (east wing south) · cellular
+Private Office W2 (east wing south) · cellular
+Meeting Room (east wing south, west) · meeting
+Private Office N1 (east wing south) · cellular
+Private Office N2 (east wing south) · cellular
+Private Office N3 (east wing south) · cellular
+Private Office N4 (east wing south) · cellular
+Private Office N5 (east wing south) · cellular
+Meeting Room (east wing south, east corner) · meeting
+Private Office E1 (east wing south) · cellular
+Private Office E2 (east wing south) · cellular
+Private Office E3 (east wing south) · cellular
+Private Office E4 (east wing south) · cellular
+Open Plan (east wing south) · open-plan
+14.1 m² drawn area
+
+Geometry study · movement consequences have not been measured for this proposal.
+
+A
+Existing arrangement
+
+Room edges and doors · elements hidden in this drawing
+
+Same framing and scale as the proposal.
+
+B
+Proposed arrangement
+
+Room edges and doors · elements hidden in this drawing
+
+Rust marks changed geometry; dashed marks show removed geometry.
+
+Elements and places are hidden only in these drawings. The simulation still uses the complete plan, including furniture; this is not a new unfurnished scenario.
+
+Check the space a wider route needs.
+Room edge
+Edge 1 · 4.9 m · (33.8, 51.3) to (38.7, 51.3)
+Edge 2 · 2.9 m · (38.7, 51.3) to (38.7, 54.2)
+Edge 3 · 4.9 m · (38.7, 54.2) to (33.8, 54.2)
+Edge 4 · 2.9 m · (33.8, 54.2) to (33.8, 51.3)
+Edge offset (m)
+
+Positive expands this room; negative contracts it. Shared boundaries and doors follow the existing editor’s validation. Check neighbouring rooms after each move.
+
+Apply room-edge move
+Undo last edit
+Open full plan editor
+
+Room-edge edit applied for validation. Movement evidence must match this new geometry.
+
+Measure this arrangement
+
+Compare the proposal with the existing plan over 1 matched day.
+
+Run variant: quick look, then 1 days
+Review comparison evidence
+Area consequences now. Movement consequences after a matched run.
+Programme	A · drawn area	B · drawn area	Change	What still needs testing
+Work areas	1334.4 m²	1334.4 m²	0.0 m²	Capacity, routes and movement consequences
+Meeting	529.1 m²	529.1 m²	0.0 m²	Capacity, routes and movement consequences
+Washrooms	119.7 m²	119.7 m²	0.0 m²	Capacity, routes and movement consequences
+Core / stairs	287.3 m²	287.3 m²	0.0 m²	Capacity, routes and movement consequences
+Social / reception	205.9 m²	205.9 m²	0.0 m²	Capacity, routes and movement consequences
+Circulation	77.5 m²	77.5 m²	0.0 m²	Capacity, routes and movement consequences
+Support	180.6 m²	180.6 m²	0.0 m²	Capacity, routes and movement consequences
+Total room area	2734.4 m²	2734.4 m²	Selected floor · measured polygons, not an assumed fixed budget
+
+Programme grouping is a drawing aid. All room tags, access rules and model inputs remain available in the full editor.

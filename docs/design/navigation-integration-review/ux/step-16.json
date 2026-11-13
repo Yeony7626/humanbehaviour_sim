@@ -1,0 +1,44 @@
+{
+  "code": "return {selects:await page.locator('select').evaluateAll(es=>es.map(e=>({aria:e.getAttribute('aria-label'),html:e.outerHTML}))),buttons:await page.getByRole('button').allTextContents()};",
+  "id": 16,
+  "result": {
+    "selects": [
+      {
+        "aria": "Map room",
+        "html": "<select aria-label=\"Map room\"><option value=\"L00-lobby\">Lobby</option><option value=\"L00-corr\">Corridor</option><option value=\"L00-cafe\">Café</option><option value=\"L00-reception\">Reception</option><option value=\"L00-wc\">WC</option><option value=\"L00-elev\">Elevator Lobby</option><option value=\"L00-stair\">Stair</option></select>"
+      },
+      {
+        "aria": "Map floor",
+        "html": "<select aria-label=\"Map floor\"><option value=\"0\">Ground</option><option value=\"1\">Level 1</option></select>"
+      }
+    ],
+    "buttons": [
+      "behavior-sim.",
+      "01Plan & setupSource, spaces, people & day",
+      "02ResultsUnderstand what stands out",
+      "03Maps & replayExplore the recorded day",
+      "04Try a changePreview, test and compare",
+      "Review sheet & export",
+      "Where do people move?Movement through the day",
+      "Where do they stop?Modeled crowd-related stops",
+      "What happens here?Replay the recorded day",
+      "Study area",
+      "Whole floor",
+      "Try a change in this room ",
+      "Lobby",
+      "Corridor",
+      "Café",
+      "Reception",
+      "WC",
+      "Elevator Lobby",
+      "Stair",
+      "Movement & routes",
+      "Door crossings",
+      "Dwell & occupancy",
+      "Crowding & queues",
+      "Visibility",
+      "Follow one person's day",
+      "Full replay"
+    ]
+  }
+}

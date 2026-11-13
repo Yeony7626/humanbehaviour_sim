@@ -1,0 +1,60 @@
+{
+  "code": "return {flow:{phase:flow.phase,error:flow.phase==='failed'?flow.error:null},cases:compareMatrix.map(x=>({label:x.label,focus:x.focus,overflow:x.overflow}))};",
+  "id": 3049,
+  "result": {
+    "flow": {
+      "phase": "complete",
+      "error": null
+    },
+    "cases": [
+      {
+        "label": "desktop-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "overflow": {
+          "width": 1440,
+          "scroll": 1425
+        }
+      },
+      {
+        "label": "desktop-reduced",
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "overflow": {
+          "width": 1440,
+          "scroll": 1425
+        }
+      },
+      {
+        "label": "mobile-normal",
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "overflow": {
+          "width": 390,
+          "scroll": 375
+        }
+      },
+      {
+        "label": "mobile-reduced",
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Keep the originalNo changes to the drawn plan.",
+          "outline": "rgb(184, 68, 36) solid 2px"
+        },
+        "overflow": {
+          "width": 390,
+          "scroll": 375
+        }
+      }
+    ]
+  }
+}

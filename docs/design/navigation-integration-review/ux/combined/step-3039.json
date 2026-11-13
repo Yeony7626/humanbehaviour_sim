@@ -1,0 +1,11 @@
+{
+  "code": "await page.waitForFunction(()=>document.body.innerText.includes('Whose day would you like to follow?'),{},{timeout:90000});return {text:(await page.locator('body').innerText()).slice(-700),state:await page.evaluate(()=>({phase:window.__session?.state.phase,set:window.__set?.state.phase}))};",
+  "id": 3039,
+  "result": {
+    "text": "6:44\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\n6 trips · 55 s waiting\nPerson 3 · Planned 08:03–16:40\nFollow this person →\n1 of 4 in this group\nAn open-office worker\n\nWorkstations\n\nStep-free route required\n12 trips · 3 min waiting\nPerson 0 · Planned 08:10–16:40\nFollow this person →\nSearch all 5 recorded people\n\nThese are simulated journeys under this plan's settings, not observations of actual occupants. Peak presence is sampled from the recorded day; no average across other days is implied. Generated office workers, including reception staff: 7.5–8 h of work plus 30–60 min of lunch. Work includes ordinary office activities, not just time seated at a desk.",
+    "state": {
+      "phase": "done",
+      "set": "done"
+    }
+  }
+}

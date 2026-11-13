@@ -1,0 +1,25 @@
+{
+  "localLabel": "Review plan detail: Low / Mid / High",
+  "before": "app-pinch-1794536537162",
+  "stages": [
+    {
+      "name": "Low detail",
+      "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=low",
+      "run": "app-pinch-1794536537162",
+      "description": true
+    },
+    {
+      "name": "Mid detail",
+      "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=mid",
+      "run": "app-pinch-1794536537162",
+      "description": true
+    },
+    {
+      "name": "High detail",
+      "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=high",
+      "run": "app-pinch-1794536537162",
+      "description": true
+    }
+  ],
+  "nav": "01\nPlan & setup\n02\nResults\n03\nMaps & replay\n04\nTry a change"
+}

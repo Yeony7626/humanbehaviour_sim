@@ -1,0 +1,64 @@
+Try a simpler adjustment.
+
+Choose an option. See exactly what changes. Then compare the result.
+
+Back to results
+Finding
+1 · People get held up in the hold
+2 · People queue at the run door
+L00 · hold
+Choose an adjustment
+
+88 people a day wait here, 1.2 s each; the longest queue is 7 at 07:00.
+
+Keep the original
+No changes to the drawn plan.
+Widen the door to about 1.3 m, or add a second opening
+0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+Preview geometry · effect not established
+run door
+Show whole floor
+Original
+Proposed
+
+Same framing and scale. Rust marks changed geometry; dashed marks show removed geometry.
+
+Widen the door to about 1.3 m, or add a second opening
+
+0 modelled desk destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.
+
+Exact geometry changes
+Undo preview
+Preview first. Compare second.
+
+the queue clears faster (estimated)
+
+Design intention only. A clearer drawing does not establish better movement.
+
+2 matched days · same run settings as the existing plan. Your plan stays unchanged.
+
+2 simulated days · comparison complete
+
+Measured consequence
+
+Finding no longer flagged
+
+No paired estimate
+
+This finding is no longer flagged; that does not establish zero time lost.
+
+Draft · 2 days · provisional
+
+Elsewhere on the plan
+
+No new ranked findings in the analysed days.
+
+Comparison evidence
+
+Decision for the review sheet
+
+No decision kept yet. Browsing another option does not replace this decision.
+
+Keep original
+Keep tested option
+Manual editing

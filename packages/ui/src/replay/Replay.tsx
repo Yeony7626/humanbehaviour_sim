@@ -5,6 +5,7 @@
 // Pure TypeScript (no React); the Timeline component drives it.
 import type { FromWorker } from '@behavior-sim/sim-core';
 import type { Client } from '../worker/workerClient';
+import { orderedReplay } from './orderedReplay';
 
 export interface ReplayOpts {
   /** Seconds of frames kept for UI-side seeks (spec §3.2 A: 600 s). */
@@ -16,6 +17,8 @@ export interface ReplayOpts {
 export interface SeekResult { t_s: number; source: 'ring' | 'worker' }
 
 export interface Replay {
+  /** Restore exact frames of a completed local recording; no worker re-simulation. */
+  restoreRecording(ready: Extract<FromWorker, { type: 'ready' }>, chunks: Float32Array[]): void;
   /** Times of the oldest and newest buffered frame (NaN, NaN before the first frame). */
   ring(): { t0_s: number; t1_s: number };
   seek(t_s: number): Promise<SeekResult>;
@@ -47,6 +50,7 @@ export function createReplay(client: Client, opts: ReplayOpts = {}): Replay {
   let ph = -1, cur: Float32Array = EMPTY, following = false;
   /** The worker has reported `done` with nothing after it (cleared by any worker seek). */
   let ended = false;
+  let recorded = false;
   const kfs = new Map<number, number>();
   const listeners = new Set<() => void>();
   let waiters: (() => void)[] = [];
@@ -60,6 +64,7 @@ export function createReplay(client: Client, opts: ReplayOpts = {}): Replay {
   const t1 = () => (frames.length ? times[times.length - 1] : NaN);
 
   function trim() {
+    if (recorded) return;
     if (!frames.length) return;
     const cut = t1() - ringS;
     let i = 0;
@@ -92,6 +97,7 @@ export function createReplay(client: Client, opts: ReplayOpts = {}): Replay {
   const off = client.on((m) => {
     switch (m.type) {
       case 'ready':
+        recorded = false;
         stride = m.frame_stride; maxActors = m.max_actors; dt = m.dt_s; duration = m.duration_s;
         frames = []; times = []; base = 0; ph = -1; cur = EMPTY; ended = false; kfs.clear(); frameDt = NaN;
         break;
@@ -137,7 +143,13 @@ export function createReplay(client: Client, opts: ReplayOpts = {}): Replay {
     return ks.length ? ks[0][1] / ks[0][0] : 60;
   };
 
-  return {
+  return orderedReplay({
+    restoreRecording(ready, chunks) {
+      recorded = true; stride = ready.frame_stride; maxActors = ready.max_actors; dt = ready.dt_s; duration = ready.duration_s;
+      frames = []; times = []; base = 0; ph = -1; cur = EMPTY; frameDt = NaN; following = false; kfs.clear();
+      for (const buffer of chunks) ingest({ type: 'frames', runId: ready.runId, t0_s: buffer[0], count: buffer.length / stride, buffer });
+      ended = true; changed();
+    },
     ring: () => ({ t0_s: t0(), t1_s: t1() }),
     frame: () => cur,
     time: () => (cur.length ? cur[0] : NaN),
@@ -149,6 +161,7 @@ export function createReplay(client: Client, opts: ReplayOpts = {}): Replay {
 
     async seek(t_s) {
       following = false;
+      if (recorded && frames.length) { setPlayhead(nearest(t_s)); changed(); return { t_s: cur[0], source: 'ring' }; }
       if (frames.length && t_s >= t0() - 1e-9 && t_s <= t1() + 1e-9) {
         setPlayhead(nearest(t_s));
         changed();
@@ -187,5 +200,5 @@ export function createReplay(client: Client, opts: ReplayOpts = {}): Replay {
       await pull(() => frames.length > 0 && t1() >= Math.min(t_s, duration) - 1e-9, Math.max(pullFrames, Number.isFinite(frameDt) && frames.length ? Math.ceil((t_s - t1()) / frameDt) : pullFrames));
       changed();
     },
-  };
+  });
 }

@@ -1,0 +1,15 @@
+{
+  "code": "await page.waitForTimeout(300);await page.screenshot({path:path.join(r2dir,'05-mobile-final-report.png'),fullPage:true});await page.getByRole('button',{name:/01 Plan & setup/}).click();await page.getByRole('button',{name:'Next: people & day'}).click();await page.getByLabel('Attendance',{exact:true}).selectOption('0.25');await page.getByLabel('Weekday',{exact:true}).selectOption('mon');await page.locator('input[type=number]').fill('3');await page.getByRole('button',{name:'Review sheet & export'}).click();const dl=page.waitForEvent('download');await keyTo('Download review summary');await (await dl).saveAs(path.join(r2dir,'unapplied-draft-summary.txt'));const before=await page.locator('body').innerText();await page.reload();await page.waitForFunction(()=>window.__session?.state.phase==='done'&&window.__set?.state.phase==='done',{},{timeout:30000});return {beforeApplied:before.match(/Applied scenario:[^\\n]+/)?.[0],afterDecision:(await page.locator('body').innerText()).match(/Decision: keep[^\\n]+/)?.[0],url:page.url(),scenario:await page.evaluate(()=>window.__session.config.scenario),note:await page.getByPlaceholder('Record the decision and what still needs checking.').inputValue()};",
+  "id": 1022,
+  "result": {
+    "beforeApplied": "Applied scenario: Friday · 50% attendance · office preset · assigned desks.",
+    "afterDecision": "Decision: keep Keep a clear 1.5–1.8 m walkway through the room. Area: Open Plan (east wing north).",
+    "url": "http://127.0.0.1:5175/?panel=read&scene=arch540-a&detail=mid&seeds=1&weekday=fri&attendance=0.5&desks=assigned&workspace=report",
+    "scenario": {
+      "occupancy_fraction": 0.5,
+      "weekday": "fri",
+      "day_type": "weekday"
+    },
+    "note": "Independent UX: retained scenario and geometry require review."
+  }
+}

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tool Navigation</title>
+<style>
+  :root { --ink:#2b2f2a; --ink2:#7a7f74; --paper:#fbfaf7; --line:#e4e2db; --ochre:#c28a3a; --pencil:#5d6470; --red:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  a { color:inherit; }
+  .frame { width:1440px; height:900px; position:relative; overflow:hidden; background:var(--paper); }
+  .tag { position:absolute; right:14px; bottom:10px; font-size:11px; color:var(--ink2); background:#fff; border:1px solid var(--line); border-radius:4px; padding:2px 8px; z-index:9; }
+
+  /* current */
+  .cur { display:grid; grid-template-columns:1000px 1fr; height:900px; }
+  .cur .shot { position:relative; width:1000px; height:625px; margin-top:20px; background:url(shots/fd-1-stay.png) 0 0/1000px 625px; border-bottom:1px solid var(--line); }
+  .box { position:absolute; border:2px solid var(--red); border-radius:6px; }
+  .box b { position:absolute; left:-12px; top:-12px; width:22px; height:22px; border-radius:50%; background:var(--red); color:#fff; font-size:12px; display:grid; place-items:center; }
+  .cur aside { padding:26px 28px; border-left:1px solid var(--line); background:#fff; }
+  .cur h1 { font-size:20px; margin:0 0 4px; } .cur .lede { color:var(--ink2); margin:0 0 18px; }
+  .cur ol { margin:0; padding:0; list-style:none; }
+  .cur li { display:grid; grid-template-columns:24px 1fr; gap:8px; margin-bottom:14px; font-size:13px; }
+  .cur li > span { width:22px; height:22px; border-radius:50%; background:var(--red); color:#fff; font-size:12px; display:grid; place-items:center; }
+  .cur li em { font-style:normal; color:var(--ink2); display:block; }
+  .cur .below { padding:16px 24px; font-size:13px; color:var(--ink2); }
+  .cur .below b { color:var(--ink); }
+
+  /* shared header for options */
+  header { height:56px; display:flex; align-items:center; gap:16px; padding:0 24px; border-bottom:1px solid var(--line); background:#fff; font-size:13px; color:var(--ink2); }
+  header .logo { font-weight:600; color:var(--ink); font-size:16px; }
+  header b { color:var(--ink); font-weight:600; }
+  header .sp { flex:1; }
+  .chip { border:1px solid var(--line); border-radius:14px; padding:3px 11px; color:var(--ink); background:#fff; }
+  .setup { border:1px solid var(--ink); border-radius:6px; padding:5px 12px; color:var(--ink); position:relative; }
+  .menu { position:absolute; right:0; top:34px; width:230px; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.1); padding:6px 0; z-index:5; }
+  .menu div { padding:6px 14px; } .menu div i { font-style:normal; color:var(--ink2); font-size:11px; display:block; }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  nav.tabs { display:flex; gap:4px; padding:0 24px; border-bottom:1px solid var(--line); background:#fff; }
+  nav.tabs span { padding:12px 18px; font-size:15px; color:var(--ink2); border-bottom:2px solid transparent; }
+  nav.tabs span.on { color:var(--ink); border-color:var(--ink); font-weight:600; }
+  nav.tabs span i { font-style:normal; font-size:12px; color:var(--ink2); font-weight:400; margin-left:6px; }
+  .intro { padding:10px 24px; font-size:13px; color:var(--ink2); }
+
+  /* finding list */
+  .f { border-top:1px solid var(--line); padding:12px 0; }
+  .f h3 { margin:0; font-size:15px; font-weight:600; line-height:1.35; }
+  .f p { margin:3px 0 0; font-size:13px; color:var(--ink2); }
+  .f .move { color:var(--ink); }
+  .f .acts { margin-top:6px; font-size:12px; display:flex; gap:16px; }
+  .f .acts a { text-decoration:underline; text-underline-offset:3px; text-decoration-color:#bbb; cursor:pointer; }
+  .f .acts .map { color:var(--ochre); }
+  .f.sel { background:#fff; margin:0 -14px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; font-size:12px; margin-top:8px; font-variant-numeric:tabular-nums; }
+  td, th { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); } th { color:var(--ink2); font-weight:400; }
+  td.n { text-align:right; }
+  .fold { margin-top:8px; font-size:12px; color:var(--ink2); }
+  .model { margin-top:14px; font-size:12px; color:var(--ink2); }
+
+  /* A read */
+  .aread { display:grid; grid-template-columns:1fr 470px; height:calc(900px - 56px - 49px - 40px); }
+  .plan { background-image:url(shots/fd-1-stay.png); background-repeat:no-repeat; }
+  .aread .stage { position:relative; border-right:1px solid var(--line); }
+  .aread .stage .plan { position:absolute; left:60px; top:20px; width:830px; height:620px; background-size:1897px 1186px; background-position:-525px -235px; }
+  .aread .list { padding:4px 24px 0; overflow:hidden; }
+  .aread .list h2, .bl h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink2); font-weight:600; margin:12px 0 4px; }
+  .pin { position:absolute; width:24px; height:24px; border-radius:50%; background:var(--ink); color:#fff; font-size:12px; display:grid; place-items:center; }
+
+  /* A maps */
+  .agrid { padding:18px 24px; display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .card .img { height:190px; background-size:cover; background-position:center; border-bottom:1px solid var(--line); }
+  .card h3 { margin:10px 14px 2px; font-size:15px; }
+  .card p { margin:0 14px 12px; font-size:12px; color:var(--ink2); }
+  .card .used { margin:0 14px 12px; font-size:12px; color:var(--ochre); }
+
+  /* B */
+  .b { display:grid; grid-template-columns:400px 1fr; height:calc(900px - 56px - 150px); }
+  .bl { padding:6px 22px; border-right:1px solid var(--line); overflow:hidden; background:var(--paper); }
+  .bs { position:relative; }
+  .bs .view { position:absolute; inset:16px 24px 8px; background-size:contain; background-repeat:no-repeat; background-position:center; }
+  .bs .cap { position:absolute; left:24px; top:12px; font-size:13px; background:#fff; border:1px solid var(--line); border-radius:6px; padding:4px 10px; z-index:2; }
+  .bs .cap b { font-weight:600; }
+  .shelf { height:150px; border-top:1px solid var(--line); background:#fff; display:flex; gap:12px; padding:12px 24px; align-items:stretch; }
+  .shelf .lab { width:110px; font-size:12px; color:var(--ink2); align-self:center; }
+  .shelf .lab b { color:var(--ink); display:block; font-size:13px; }
+  .th { width:150px; border:1px solid var(--line); border-radius:8px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; }
+  .th .img { flex:1; background-size:cover; background-position:center; }
+  .th span { font-size:12px; padding:4px 8px; line-height:1.25; height:36px; }
+  .th.on { outline:2px solid var(--ink); outline-offset:1px; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+
+<!-- ============ CURRENT ============ -->
+<section id="current" class="frame hide">
+  <div class="cur">
+    <div>
+      <div class="shot">
+        <div class="box" style="left:15%;top:1%;width:44%;height:7%"><b>1</b></div>
+        <div class="box" style="left:56.5%;top:10.5%;width:41.5%;height:5%"><b>2</b></div>
+        <div class="box" style="left:1%;top:91.5%;width:33%;height:5.5%"><b>3</b></div>
+        <div class="box" style="left:1%;top:62%;width:20%;height:18%"><b>4</b></div>
+        <div class="box" style="left:84.5%;top:45%;width:14.5%;height:28%"><b>4</b></div>
+        <div class="box" style="left:1%;top:86.5%;width:40%;height:3%"><b>5</b></div>
+      </div>
+      <div class="below">
+        <b>Off this screen:</b> the Design review tab repeats the findings as a ranked list with its own plan · "raw data (exact numbers)" appears twice, "how computed" six times · Export sits under the plan, although the workflow strip calls it step 5 · about 20 fold-open panels in all.
+      </div>
+    </div>
+    <aside>
+      <h1>Today: five things ask for the first look</h1>
+      <p class="lede">Current app, front-door branch (screenshot <code>fd-1-stay.png</code>). A first-time designer has to work out which one leads where.</p>
+      <ol>
+        <li><span>1</span><div><b>Seven tabs named after the machinery.</b><em>Movement, Gaze, Replay, What-if: the names say how the tool works, not what you will learn about the plan.</em></div></li>
+        <li><span>2</span><div><b>Setup sits beside the reading.</b><em>Connect Rhino / Revit, Open your plan, Run settings, Glossary, Jobs share a row with the plan's own context.</em></div></li>
+        <li><span>3</span><div><b>The same maps again, as chips.</b><em>"Where people go" = the Movement tab, "Where eyes go" = the Gaze tab. Two doors into one map.</em></div></li>
+        <li><span>4</span><div><b>Findings in two places.</b><em>Pencil notes on Plan, and a ranked list on Design review, worded differently.</em></div></li>
+        <li><span>5</span><div><b>Model caveats and the library mixed with findings.</b><em>"Model notes" and "Programme library" sit in the same strip as what the plan does.</em></div></li>
+      </ol>
+    </aside>
+  </div>
+  <div class="tag">CURRENT · annotated screenshot</div>
+</section>
+
+<!-- shared header -->
+<template id="hdr">
+  <header>
+    <span class="logo">behavior-sim</span>
+    <span><b>ARCH540 Seagram floors 2–4 · A</b> · private offices (91 desks)</span>
+    <span class="chip">Wednesday · 92 people</span>
+    <span class="chip">compare with B · open-plan benching</span>
+    <span class="sp"></span>
+    <span class="setup">Plan &amp; setup ▾
+      <div class="menu">
+        <div>Open your plan<i>PDF, image or JSON</i></div>
+        <div>Connect Rhino / Revit</div>
+        <div>Who is in the building<i>headcount, day, run settings</i></div>
+        <hr><div>Export<i>plan PNG, one-page summary, CSV</i></div>
+        <div>Jobs · none running</div>
+        <div>Words used here<i>glossary</i></div>
+        <div>Programme library</div>
+      </div>
+    </span>
+  </header>
+</template>
+
+<!-- ============ OPTION A: three places — READ ============ -->
+<section id="a1" class="frame hide">
+  <div class="H"></div>
+  <nav class="tabs"><span class="on">What the plan does <i>4 findings</i></span><span>Maps <i>7 views</i></span><span>Try a change <i>B · what-if</i></span></nav>
+  <div class="intro">A simulated working day walked through your plan. Each line says what the plan does to people; the numbers and the map sit under it.</div>
+  <div class="aread">
+    <div class="stage">
+      <div class="plan"></div>
+      <div class="pin" style="left:690px;top:120px">1</div>
+      <div class="pin" style="left:540px;top:420px">2</div>
+      <div class="pin" style="left:690px;top:540px">3</div>
+      <div class="pin" style="left:290px;top:560px">4</div>
+    </div>
+    <div class="list">
+      <h2>What the plan does</h2>
+      <div class="f sel">
+        <h3>1 · The east-wing open plan works as a through-route, and people get held up in it</h3>
+        <p>Its north door is the busiest on the floor: 58 people an hour at lunch, through 1.17 m.</p>
+        <p class="move">Move: screen the seated people from the walkway with 1.5 m screens.</p>
+        <table><tr><th>door, 11:55–12:55</th><th class="n">people / h</th><th class="n">clear</th></tr>
+          <tr><td>into Open Plan, east wing north</td><td class="n">58</td><td class="n">1.17 m</td></tr>
+          <tr><td>into Open Plan, east wing south</td><td class="n">49 ± 8</td><td class="n">1.49 m</td></tr>
+          <tr><td>into Women's WC</td><td class="n">49 ± 11</td><td class="n">0.84 m</td></tr></table>
+        <div class="acts"><a class="map">See it on the map: Which doors carry the most people →</a><a>Try the screens →</a></div>
+      </div>
+      <div class="f"><h3>2 · The coffee bar fills at lunch but never runs out of places</h3><p>Busiest 12–13, at most 15 of 26 places taken; 391 visits by 82 people.</p><div class="acts"><a>numbers ▸</a><a class="map">Where do people stay →</a></div></div>
+      <div class="f"><h3>3 · The Men's WC is used as a shortcut</h3><p>Walked through 217× a day, mostly between Coffee Bar and Vestibule.</p><div class="acts"><a>numbers ▸</a><a class="map">Where do people walk →</a></div></div>
+      <div class="f"><h3>4 · The corridor by the lifts is pure passage</h3><p>Walked through 522× a day, nobody stopping.</p><div class="acts"><a>numbers ▸</a><a class="map">Where do people walk →</a></div></div>
+      <div class="model">Model notes, not about your design (4) ▸</div>
+    </div>
+  </div>
+  <div class="tag">OPTION A · three places · "What the plan does"</div>
+</section>
+
+<!-- ============ OPTION A: three places — MAPS ============ -->
+<section id="a2" class="frame hide">
+  <div class="H"></div>
+  <nav class="tabs"><span>What the plan does <i>4 findings</i></span><span class="on">Maps <i>7 views</i></span><span>Try a change <i>B · what-if</i></span></nav>
+  <div class="intro">Every map of this plan, named by the question it answers. Click one to open it full size on the plan.</div>
+  <div class="agrid">
+    <div class="card"><div class="img" style="background-image:url(shots/rc-6-movement-heat.png)"></div><h3>Where do people walk?</h3><p>Routes and how often each is used over the day.</p><div class="used">used by findings 3, 4</div></div>
+    <div class="card"><div class="img" style="background-image:url(shots/fd-10-movement-callouts-new.png)"></div><h3>Which doors carry the most people?</h3><p>Door counts at the busiest hour, with clear widths.</p><div class="used">used by finding 1</div></div>
+    <div class="card"><div class="img" style="background-image:url(shots/fd-1-stay.png);background-size:250%;background-position:52% 48%"></div><h3>Where do people stay?</h3><p>Minutes spent per m², own desks included.</p><div class="used">used by finding 2</div></div>
+    <div class="card"><div class="img" style="background-image:url(shots/crowd-peak-accent.png)"></div><h3>Where is it crowded at the busiest hour?</h3><p>How tightly people stand, A free to F jammed.</p><div class="used">no finding</div></div>
+    <div class="card"><div class="img" style="background-image:url(shots/rc-7-gaze-heat.png)"></div><h3>What can people see, and who sees them?</h3><p>Sightlines and where eyes fall on the floor.</p><div class="used">no finding</div></div>
+    <div class="card"><div class="img" style="background-image:url(shots/ds-person0.png)"></div><h3>Follow one person's day</h3><p>Desk, meetings, coffee, lunch, WC, in order.</p><div class="used">story</div></div>
+    <div class="card"><div class="img" style="background:#f1efe9 url(shots/fd-1-stay.png) 45% 45%/210%"></div><h3>Watch the day play</h3><p>Everyone moving, 07:00–19:00, with a time slider.</p><div class="used">replay</div></div>
+  </div>
+  <div class="tag">OPTION A · three places · "Maps" · thumbnails reuse earlier app screenshots and mockups</div>
+</section>
+
+<!-- ============ OPTION A: three places — TRY A CHANGE ============ -->
+<section id="a3" class="frame hide">
+  <div class="H"></div>
+  <nav class="tabs"><span>What the plan does <i>4 findings</i></span><span>Maps <i>7 views</i></span><span class="on">Try a change <i>B · what-if</i></span></nav>
+  <div class="intro">Change the plan and see what it does to people, side by side with the plan as drawn.</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:4px 24px 12px">
+    <div class="card" style="padding:12px 16px;border-color:var(--ink);border-width:2px"><h3 style="margin:0">Try a move from a finding</h3><p style="margin:2px 0 0">Start from what the plan does: e.g. finding 1, a 1.6 m clear aisle through the east-wing open plan.</p></div>
+    <div class="card" style="padding:12px 16px"><h3 style="margin:0">Compare with option B</h3><p style="margin:2px 0 0">B · open-plan benching, same day and people, every finding side by side.</p></div>
+    <div class="card" style="padding:12px 16px"><h3 style="margin:0">Draw your own change</h3><p style="margin:2px 0 0">Add or move walls, partitions, screens, furniture, doors.</p></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 360px;gap:0;border-top:1px solid var(--line)">
+    <div style="height:560px;background:#fff url(shots/final-plan-4-twin.png) 50% 60%/1020px auto no-repeat;border-right:1px solid var(--line);position:relative">
+      <div style="position:absolute;left:16px;top:10px;font-size:13px"><b>As drawn</b></div>
+      <div style="position:absolute;left:520px;top:10px;font-size:13px"><b>With a 1.6 m clear aisle</b> <span style="color:var(--ink2)">· your change</span></div>
+    </div>
+    <div style="padding:14px 22px">
+      <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:0 0 6px">What the change does</h2>
+      <div class="f"><h3>The route keeps to the aisle</h3><p>People going to the 17 rooms beyond no longer cut through the desks.</p></div>
+      <div class="f"><h3>13 places are lost</h3><p>Unless they are re-placed elsewhere on the floor.</p></div>
+      <div class="f"><h3>Finding 4 gets worse</h3><p>Its rooms already peak at 16.8 people for 16 places.</p></div>
+      <div class="f"><h3>Time held up: not yet known</h3><p>As drawn: 28 person-minutes a day (5-day mean). Run the day on the change to compare.</p></div>
+      <div style="margin-top:12px;background:var(--ink);color:#fff;border-radius:6px;padding:9px 14px;text-align:center">Run the day on this change</div>
+      <div class="model">Edit the change: walls, screens, furniture ▸</div>
+    </div>
+  </div>
+  <div class="tag">OPTION A · three places · "Try a change" · values from the twin sheet (final-plan-4-twin)</div>
+</section>
+
+<!-- ============ REPLAY: picker vs people only ============ -->
+<section id="r" class="frame hide">
+  <div style="display:grid;grid-template-columns:1fr 1fr;height:900px">
+    <div style="padding:22px 26px;border-right:1px solid var(--line)">
+      <h2 style="margin:0;font-size:18px">Keep the picker: Replay as today</h2>
+      <p style="margin:2px 0 12px;color:var(--ink2);font-size:13px">"Drawing layers" fold → a row of buttons that paint a map over the moving people.</p>
+      <div style="font-size:13px;margin-bottom:6px">▾ Drawing layers · people and movement</div>
+      <div class="layers" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <span class="chip">none</span><span class="chip">dwell</span><span class="chip">density</span><span class="chip">flow</span>
+        <span class="chip" style="background:var(--ink);color:#fff">how crowded (A = free … F = jammed)</span><span class="chip">how visible each spot is (sightlines)</span>
+      </div>
+      <div style="position:relative;height:520px;background:url(shots/crowd-peak-accent.png) center/contain no-repeat;border:1px solid var(--line);border-radius:8px;background-color:#fff"></div>
+      <div style="margin-top:10px;font-size:12px;color:var(--ink2)">▶ 07:00 ━━━━━━━━●━━━━━━━━ 19:00 · playhead</div>
+      <p style="font-size:13px;margin-top:14px"><b>Result:</b> crowding, stay, walk and sightlines can each be found twice: here, and as their own card in Maps.</p>
+    </div>
+    <div style="padding:22px 26px">
+      <h2 style="margin:0;font-size:18px">People only: "Watch the day play"</h2>
+      <p style="margin:2px 0 12px;color:var(--ink2);font-size:13px">No buttons. Just the plan, the people walking, and the time slider.</p>
+      <div style="height:38px"></div>
+      <div style="position:relative;height:520px;background:#fff url(shots/fd-1-stay.png) 48% 46%/185% no-repeat;border:1px solid var(--line);border-radius:8px">
+        <svg style="position:absolute;inset:0;width:100%;height:100%"><g fill="#2b2f2a">
+          <circle cx="250" cy="200" r="4"/><circle cx="262" cy="214" r="4"/><circle cx="330" cy="300" r="4"/><circle cx="345" cy="305" r="4"/><circle cx="190" cy="330" r="4"/><circle cx="420" cy="240" r="4"/><circle cx="300" cy="400" r="4"/><circle cx="460" cy="380" r="4"/><circle cx="212" cy="420" r="4"/><circle cx="380" cy="150" r="4"/></g></svg>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--ink2)">▶ 07:00 ━━━━━━━━●━━━━━━━━ 19:00 · playhead</div>
+      <p style="font-size:13px;margin-top:14px"><b>Crowding</b> lives only in Maps → "Where is it crowded at the busiest hour?", which opens the same A–F colouring with the playhead already at the busiest hour. Same for stay, walk, sightlines: one home each.</p>
+    </div>
+  </div>
+  <div class="tag">Left: button labels from App.tsx FIELDS; image is the earlier crowding mockup. Right: people drawn as dots, illustrative.</div>
+</section>
+
+<!-- ============ OPTION B: one screen, map shelf ============ -->
+<section id="b" class="frame hide">
+  <div class="H"></div>
+  <div class="b">
+    <div class="bl">
+      <h2>What the plan does</h2>
+      <div class="f sel" data-m="doors">
+        <h3>1 · The east-wing open plan works as a through-route, and people get held up in it</h3>
+        <p class="move">Move: screen the seated people from the walkway with 1.5 m screens.</p>
+        <details open class="fold"><summary>numbers behind this</summary>
+        <table><tr><th>door, 11:55–12:55</th><th class="n">people / h</th><th class="n">clear</th></tr>
+          <tr><td>Open Plan, east north</td><td class="n">58</td><td class="n">1.17 m</td></tr>
+          <tr><td>Open Plan, east south</td><td class="n">49 ± 8</td><td class="n">1.49 m</td></tr></table></details>
+        <div class="acts"><a>Try the screens →</a></div>
+      </div>
+      <div class="f" data-m="stay"><h3>2 · The coffee bar fills at lunch but never runs out of places</h3><p>at most 15 of 26 places, 12–13</p></div>
+      <div class="f" data-m="walk"><h3>3 · The Men's WC is used as a shortcut</h3><p>217× a day, nobody stopping</p></div>
+      <div class="f" data-m="walk"><h3>4 · The corridor by the lifts is pure passage</h3><p>522× a day, nobody stopping</p></div>
+      <div class="model">Model notes, not about your design (4) ▸</div>
+      <div class="model">Try a change: compare with B · what-if ▸</div>
+    </div>
+    <div class="bs">
+      <div class="cap">Showing: <b id="capt">Which doors carry the most people?</b></div>
+      <div class="view" id="view"></div>
+    </div>
+  </div>
+  <div class="shelf">
+    <div class="lab"><b>Maps</b>every view of this plan, by the question it answers</div>
+    <div class="th" data-m="plan"><div class="img" style="background-image:url(shots/fd-1-stay.png);background-size:280%;background-position:50% 50%"></div><span>The plan, quiet</span></div>
+    <div class="th" data-m="walk"><div class="img" style="background-image:url(shots/rc-6-movement-heat.png)"></div><span>Where do people walk?</span></div>
+    <div class="th on" data-m="doors"><div class="img" style="background-image:url(shots/fd-10-movement-callouts-new.png)"></div><span>Which doors carry the most?</span></div>
+    <div class="th" data-m="stay"><div class="img" style="background-image:url(shots/fd-1-stay.png);background-size:250%;background-position:52% 48%"></div><span>Where do people stay?</span></div>
+    <div class="th" data-m="crowd"><div class="img" style="background-image:url(shots/crowd-peak-accent.png)"></div><span>Crowded at the busiest hour?</span></div>
+    <div class="th" data-m="see"><div class="img" style="background-image:url(shots/rc-7-gaze-heat.png)"></div><span>What can people see?</span></div>
+    <div class="th" data-m="day"><div class="img" style="background-image:url(shots/ds-person0.png)"></div><span>Follow one person's day</span></div>
+  </div>
+  <div class="tag">OPTION B · one screen · findings left, map shelf below · finding wording drafted from the pencil notes; numbers are the app's</div>
+</section>
+
+<script>
+  const v = new URLSearchParams(location.search).get('v') || 'current';
+  const hdr = document.getElementById('hdr').content;
+  document.querySelectorAll('.H').forEach(h => h.replaceWith(hdr.cloneNode(true)));
+  document.querySelectorAll('.menu').forEach(m => { if (!new URLSearchParams(location.search).has('menu')) m.remove(); });
+  document.getElementById(v).classList.remove('hide');
+  if (new URLSearchParams(location.search).has('notes')) {   // A1 variant: the front door's pencil notes instead of numbered pins
+    document.querySelectorAll('#a1 .pin').forEach(p => p.remove());
+    const st = document.querySelector('#a1 .stage');
+    Object.assign(st.querySelector('.plan').style, { left:'170px', top:'40px', width:'560px', height:'540px', backgroundSize:'1280px 800px', backgroundPosition:'-354px -159px' });
+    // [dot x, dot y, note x, note y, text, small]
+    const notes = [
+      [595, 107, 760, 70,  'busiest door on the floor, 58 an hour at lunch', 'through 1.17 m · finding 1'],
+      [494, 310, 760, 270, 'busiest 12–13, at most 15 of 26 places', '391 visits by 82 people · finding 2'],
+      [595, 391, 760, 370, 'walked through 217× a day, nobody stopping', 'mostly Coffee Bar ↔ Vestibule · finding 3'],
+      [325, 404, 10,  440, 'walked through 522× a day, nobody stopping', 'by the lifts · finding 4'],
+    ];
+    let svg = '<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">';
+    for (const [dx, dy, nx, ny, t, s] of notes) {
+      const lx = nx > dx ? nx - 6 : nx + 200;
+      svg += `<line x1="${dx}" y1="${dy}" x2="${lx}" y2="${ny + 10}" stroke="#5d6470" stroke-dasharray="3 3" stroke-width="1"/><circle cx="${dx}" cy="${dy}" r="3" fill="#5d6470"/>`;
+      st.insertAdjacentHTML('beforeend', `<div class="note" style="position:absolute;left:${nx}px;top:${ny}px;width:195px;font:14px/1.3 'Segoe Print','Bradley Hand',cursive;color:#5d6470">${t}<i style="display:block;font:11px 'Segoe UI',sans-serif;color:#7a7f74;margin-top:2px">${s}</i></div>`);
+    }
+    st.insertAdjacentHTML('beforeend', svg + '</svg>');
+    st.insertAdjacentHTML('beforeend', '<div style="position:absolute;left:170px;top:600px;font-size:12px;color:#7a7f74">Pencil notes mark what stands out; nothing is graded. Click a note or a room to open its finding on the right.</div>');
+  }
+
+  const maps = {
+    plan:  ['The plan, quiet', 'shots/fd-1-stay.png'],
+    walk:  ['Where do people walk?', 'shots/rc-6-movement-heat.png'],
+    doors: ['Which doors carry the most people?', 'shots/fd-10-movement-callouts-new.png'],
+    stay:  ['Where do people stay?', 'shots/fd-1-stay.png'],
+    crowd: ['Where is it crowded at the busiest hour?', 'shots/crowd-peak-accent.png'],
+    see:   ['What can people see, and who sees them?', 'shots/rc-7-gaze-heat.png'],
+    day:   ["Follow one person's day", 'shots/ds-person0.png'],
+  };
+  function show(k) {
+    const [t, src] = maps[k];
+    document.getElementById('capt').textContent = t;
+    document.getElementById('view').style.backgroundImage = `url(${src})`;
+    document.querySelectorAll('.th').forEach(e => e.classList.toggle('on', e.dataset.m === k));
+  }
+  if (v === 'b') {
+    show('doors');
+    document.querySelectorAll('[data-m]').forEach(e => e.addEventListener('click', () => {
+      show(e.dataset.m);
+      if (e.classList.contains('f')) document.querySelectorAll('.bl .f').forEach(f => f.classList.toggle('sel', f === e));
+    }));
+  }
+</script>
+</body>
+</html>

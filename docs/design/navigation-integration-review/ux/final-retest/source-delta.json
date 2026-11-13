@@ -1,0 +1,8 @@
+{
+  "fromPrevious": [
+    "packages/ui/src/app/persona/PersonaEye.tsx",
+    "packages/ui/src/worker/simWorker.ts"
+  ],
+  "duringReview": [],
+  "verifiedAt": "2026-11-12T23:50:02.126Z"
+}

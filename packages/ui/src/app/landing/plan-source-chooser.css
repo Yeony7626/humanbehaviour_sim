@@ -1,0 +1,25 @@
+.plan-source-chooser { color:#232624; background:#fff; min-height:100vh; padding:0 5% 64px; font-family:var(--font-body,'DM Sans',sans-serif); color-scheme:light; }
+.plan-source-chooser * { box-sizing:border-box; }
+.plan-source-chooser button { font:inherit; cursor:pointer; color:inherit; background:#fff; }
+.plan-source-chooser button:focus-visible { outline:3px solid #b94b31; outline-offset:4px; }
+.plan-source-chooser>header { min-height:90px; display:flex; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid #e2e5df; }
+.source-brand { font-family:var(--font-display,'Manrope',sans-serif); font-size:22px; font-weight:800; letter-spacing:-.04em; }
+.plan-source-chooser>header button { padding:10px 0; border:0; border-bottom:1px solid #92988b; font-size:13px; }
+.source-steps { display:flex; gap:28px; flex-wrap:wrap; padding:26px 0; font-size:13px; color:#687064; }
+.source-steps [aria-current] { color:#232624; font-weight:700; }
+.plan-source-chooser>section { max-width:900px; margin:36px auto 0; }
+.source-eyebrow { color:#687064; letter-spacing:.12em; font-size:11px; }
+.plan-source-chooser h1 { font-family:var(--font-display,'Manrope',sans-serif); font-size:clamp(34px,4vw,52px); letter-spacing:-.04em; font-weight:600; line-height:1.15; margin:14px 0 20px; }
+.source-intro { max-width:580px; font-size:17px; line-height:1.65; color:#62675d; }
+.source-choices { display:grid; gap:12px; margin:32px 0 20px; }
+.source-choice { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:25px 28px; border:1px solid #dce0d7; border-radius:4px; text-align:left; }
+.source-choice strong { display:block; font-size:18px; font-weight:600; }
+.source-choice small { display:block; font-size:14px; line-height:1.5; color:#62675d; margin-top:8px; }
+button.source-choice:hover { background:#f7f9f4; border-color:#8b9682; }
+.source-prepared { flex-wrap:wrap; }
+.source-prepared .openplan>button { border:1px solid #92988b; border-radius:4px; padding:11px 16px; white-space:nowrap; }
+.source-prepared .importerr,.source-prepared .importwarn { margin-top:16px; max-width:100%; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.source-prepared .importerr { color:#963c2c; }.source-prepared .importwarn { color:#6d5d30; }
+.source-review-note { font-size:13px; line-height:1.6; color:#62675d; }
+.plan-source-chooser .source-example { border:0; border-bottom:1px solid #92988b; padding:10px 0; margin-top:12px; font-size:14px; display:flex; gap:24px; }
+@media(max-width:600px) { .plan-source-chooser { padding:0 6% 40px; }.source-steps { gap:12px 20px; font-size:11px; }.plan-source-chooser>section { margin-top:20px; }.source-choice { padding:20px; }.source-choice strong { font-size:16px; }.source-choice small { font-size:13px; }.source-brand { font-size:19px; }.plan-source-chooser>header button { font-size:12px; } }

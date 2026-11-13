@@ -13,6 +13,7 @@ export interface NativeDiagnostic { severity: 'warning' | 'error'; code: string;
 export interface NativeFloor { id: string; name: string; elevationM: number; roomCount: number; furnitureCount: number }
 export interface NativeStatus {
   protocol: NativeProtocol; application: 'Rhino' | 'Revit'; applicationVersion: string;
+  captureVersion?: number;
   document: NativeDocument; floors: NativeFloor[]; ready: boolean; diagnostics: NativeDiagnostic[];
 }
 export interface NativeSnapshot {
@@ -80,7 +81,8 @@ function diagnosticsOf(value: unknown): NativeDiagnostic[] {
 }
 export function validateStatus(value: unknown): NativeStatus {
   if (!object(value) || !(value.protocol === NATIVE_PROTOCOL && value.application === 'Rhino' || value.protocol === REVIT_PROTOCOL && value.application === 'Revit') || !string(value.applicationVersion) ||
-    typeof value.ready !== 'boolean' || !Array.isArray(value.floors) || value.floors.length > 1000) return invalid();
+    typeof value.ready !== 'boolean' || !Array.isArray(value.floors) || value.floors.length > 1000 ||
+    value.captureVersion !== undefined && !integer(value.captureVersion)) return invalid();
   const ids = new Set<string>();
   const floors = value.floors.map(row => {
     if (!object(row) || !string(row.id) || ids.has(row.id) || !string(row.name) || typeof row.elevationM !== 'number' ||
@@ -89,7 +91,8 @@ export function validateStatus(value: unknown): NativeStatus {
     return row as unknown as NativeFloor;
   });
   return { protocol: value.protocol as NativeProtocol, application: value.application as NativeStatus['application'], applicationVersion: value.applicationVersion,
-    document: documentOf(value.document), floors, ready: value.ready, diagnostics: diagnosticsOf(value.diagnostics) };
+    document: documentOf(value.document), floors, ready: value.ready, diagnostics: diagnosticsOf(value.diagnostics),
+    ...(value.captureVersion !== undefined ? { captureVersion: value.captureVersion as number } : {}) };
 }
 export function validateSnapshot(value: unknown, expected: { documentId: string; levelId: string; protocol?: NativeProtocol }): NativeCandidate {
   if (!object(value) || ![NATIVE_PROTOCOL, REVIT_PROTOCOL].includes(value.protocol as NativeProtocol) || expected.protocol && value.protocol !== expected.protocol || !string(value.levelId) || !string(value.revision) || !object(value.plan)) return invalid();

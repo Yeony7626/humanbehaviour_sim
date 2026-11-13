@@ -1,0 +1,14 @@
+{
+  "code": "globalThis.evidenceDir=path.resolve('docs/design/navigation-integration-review/import-fixes-2026-11-12');globalThis.fixture3=JSON.parse(await fs.readFile(path.resolve('fixtures/whole-building/native-3d.json'),'utf8'));globalThis.fixture7=JSON.parse(await fs.readFile(path.resolve('fixtures/whole-building/native-3d-v7.json'),'utf8'));globalThis.mockVersion=8;globalThis.mockRequests=[];await page.route('http://127.0.0.1:19117/**',async route=>{const req=route.request(),url=new URL(req.url());mockRequests.push({method:req.method(),path:url.pathname,body:req.postData()});const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'};if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}const draft=mockVersion===8?fixture3.meta.draft_3d:fixture7.meta.plan,document={id:'synthetic-w14-review',name:'SYNTHETIC FIXTURE — NOT LIVE REVIT',unitSystem:'Meters'};let body;if(url.pathname==='/v1/status')body={protocol:'behavior-sim-revit/1',application:'Revit',applicationVersion:'2026 (mocked fixture)',captureVersion:mockVersion,document,ready:true,diagnostics:[],floors:[{id:'building:ph',name:'Synthetic whole-building fixture',elevationM:0,roomCount:draft.rooms.length,furnitureCount:draft.obstacles.length}]};else if(url.pathname==='/v1/snapshot')body={protocol:'behavior-sim-revit/1',document,levelId:'building:ph',revision:'synthetic-v'+mockVersion,plan:draft,diagnostics:[]};else body={error:{code:'MOCK_NO_AI',message:'Synthetic review does not call AI or live Revit.'}};await route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify(body)});});await page.goto('http://127.0.0.1:5175/?panel=source');await page.waitForTimeout(400);return {body:(await page.locator('body').innerText()).slice(-1300),buttons:await page.locator('button').allTextContents()};",
+  "id": 1794527103124,
+  "result": {
+    "body": "behavior-sim\nBack to home\n1 · Source\n2 · Check plan\n3 · People & day\n4 · Run\n\nPLAN & SETUP\n\nStart with your plan.\n\nChoose where your plan comes from. Review its spaces and connections, then choose the day you want to study.\n\nPDF drawing\nReview a page, its scale, rooms and doors.\n↗\nRhino / Revit model\nConnect your model and review its interpretation.\n↗\nPrepared plan JSON\nOpen geometry already prepared for simulation.\nOpen plan…\n\nEvery source goes through plan review before it replaces your current study.\n\nUse the example plan instead\n→",
+    "buttons": [
+      "Back to home",
+      "PDF drawingReview a page, its scale, rooms and doors.↗",
+      "Rhino / Revit modelConnect your model and review its interpretation.↗",
+      "Open plan…",
+      "Use the example plan instead →"
+    ]
+  }
+}

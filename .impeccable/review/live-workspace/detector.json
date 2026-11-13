@@ -1,0 +1,1682 @@
+[
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 1,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "13px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 2,
+    "snippet": "font-size: clamp(24px,2.2vw,32px) has fluid endpoints 24px and 32px off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "24px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 2,
+    "snippet": "font-size: 18px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "18px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 3,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 3,
+    "snippet": "font-size: 15px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "15px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 4,
+    "snippet": "Undocumented color #f6f8f7 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f6f8f7",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 5,
+    "snippet": "Undocumented color #28646a is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#28646a",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 5,
+    "snippet": "Undocumented color #e4c1b7 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e4c1b7",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 5,
+    "snippet": "font-size: 16px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "16px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 6,
+    "snippet": "Undocumented color #f5f7f6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f5f7f6",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 6,
+    "snippet": "Undocumented color #c9d2ce is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#c9d2ce",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 6,
+    "snippet": "Undocumented color #943a24 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#943a24",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 6,
+    "snippet": "Undocumented color #f0d6ca is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f0d6ca",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-radius",
+    "name": "Radius outside DESIGN.md",
+    "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 6,
+    "snippet": "border-radius: 3px is outside the DESIGN.md rounded scale",
+    "advisory": true,
+    "ignoreValue": "3px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\detail-workspace.css",
+    "line": 6,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "DetailWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 3,
+    "snippet": "Undocumented color #d8e7e5 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#d8e7e5",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 4,
+    "snippet": "Undocumented color #206875 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#206875",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 11,
+    "snippet": "font-size: 28px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "28px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 13,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 15,
+    "snippet": "Undocumented color #f8faf9 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f8faf9",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 16,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "13px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 20,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 24,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 28,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 32,
+    "snippet": "Undocumented color #206875 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#206875",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 32,
+    "snippet": "Undocumented color #d6e4de is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#d6e4de",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 32,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 36,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 41,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 46,
+    "snippet": "Undocumented color #fff7ec is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#fff7ec",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 46,
+    "snippet": "Undocumented color #75452a is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#75452a",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 46,
+    "snippet": "Undocumented color #e9d8c1 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e9d8c1",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 46,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 47,
+    "snippet": "Undocumented color #f5f7f6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f5f7f6",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 48,
+    "snippet": "font-size: 17px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "17px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 50,
+    "snippet": "Undocumented color #ced7d5 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#ced7d5",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 52,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 55,
+    "snippet": "Undocumented color #414c4d is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#414c4d",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 56,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 60,
+    "snippet": "font-size: 18px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "18px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 61,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 65,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 70,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 73,
+    "snippet": "Undocumented color #8d351e is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#8d351e",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 74,
+    "snippet": "Undocumented color #f8faf9 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f8faf9",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 79,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 84,
+    "snippet": "font-size: 24px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "24px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 84,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 88,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\maps-workspace.css",
+    "line": 89,
+    "snippet": "font-size: 17px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "17px",
+    "importedBy": [
+      "MapsWorkspace.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 1,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "13px",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 1,
+    "snippet": "font-size: clamp(24px,2.5vw,34px) has fluid endpoints 24px and 34px off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "24px",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 1,
+    "snippet": "font-size: 18px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "18px",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-radius",
+    "name": "Radius outside DESIGN.md",
+    "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 2,
+    "snippet": "border-radius: 3px is outside the DESIGN.md rounded scale",
+    "advisory": true,
+    "ignoreValue": "3px",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 2,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 3,
+    "snippet": "Undocumented color #f5f7f6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f5f7f6",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 3,
+    "snippet": "Undocumented color #28646a is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#28646a",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 3,
+    "snippet": "Undocumented color #943a24 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#943a24",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 3,
+    "snippet": "Undocumented color #f0d6ca is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f0d6ca",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\plan-intake-review.css",
+    "line": 3,
+    "snippet": "font-size: 10px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "10px",
+    "importedBy": [
+      "PlanIntakeReview.tsx"
+    ]
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 1,
+    "snippet": "Undocumented color #253035 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#253035"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 4,
+    "snippet": "font-size: clamp(23px, 2.2vw, 30px) has fluid endpoints 23px and 30px off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "23px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 5,
+    "snippet": "font-size: 23px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "23px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 6,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "13px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 7,
+    "snippet": "Undocumented color #536168 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#536168"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 9,
+    "snippet": "Undocumented color #d9e1e2 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#d9e1e2"
+  },
+  {
+    "antipattern": "design-system-radius",
+    "name": "Radius outside DESIGN.md",
+    "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 9,
+    "snippet": "border-radius: 3px is outside the DESIGN.md rounded scale",
+    "advisory": true,
+    "ignoreValue": "3px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 10,
+    "snippet": "Undocumented color #ad4529 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#ad4529"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 13,
+    "snippet": "Undocumented color #a94328 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#a94328"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 16,
+    "snippet": "Undocumented color #e1e6e6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e1e6e6"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 20,
+    "snippet": "Undocumented color #dfe5e5 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#dfe5e5"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 21,
+    "snippet": "Undocumented color #829096 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#829096"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 22,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 27,
+    "snippet": "Undocumented color #e0e6e6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e0e6e6"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 29,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 30,
+    "snippet": "Undocumented color #dce2e2 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#dce2e2"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 31,
+    "snippet": "Undocumented color #a94328 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#a94328"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 34,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 38,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 40,
+    "snippet": "Undocumented color #e0e6e6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e0e6e6"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 43,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 46,
+    "snippet": "font-size: 10px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "10px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 49,
+    "snippet": "Undocumented color #63493d is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#63493d"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 50,
+    "snippet": "Undocumented color #f5f7f6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f5f7f6"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 50,
+    "snippet": "Undocumented color #dfe5e5 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#dfe5e5"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 51,
+    "snippet": "font-size: 18px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "18px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 53,
+    "snippet": "Undocumented color #d9e1e2 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#d9e1e2"
+  },
+  {
+    "antipattern": "design-system-radius",
+    "name": "Radius outside DESIGN.md",
+    "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 53,
+    "snippet": "border-radius: 3px is outside the DESIGN.md rounded scale",
+    "advisory": true,
+    "ignoreValue": "3px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 53,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 59,
+    "snippet": "Undocumented color #253035 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#253035"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 60,
+    "snippet": "Undocumented color #3c484c is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#3c484c"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 61,
+    "snippet": "Undocumented color #dfe5e5 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#dfe5e5"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 62,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 64,
+    "snippet": "Undocumented color #dfe5e5 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#dfe5e5"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 64,
+    "snippet": "Undocumented color #e0e6e6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e0e6e6"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 70,
+    "snippet": "Undocumented color #253035 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#253035"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 79,
+    "snippet": "Undocumented color #e0e6e6 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e0e6e6"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\review-sheet.css",
+    "line": 91,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 3,
+    "snippet": "Undocumented color #d8e7e5 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#d8e7e5"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 3,
+    "snippet": "Undocumented color #252e32 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#252e32"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 6,
+    "snippet": "font-size: 20px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "20px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 18,
+    "snippet": "Undocumented color #f8faf9 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f8faf9"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 20,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 23,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 26,
+    "snippet": "font-size: 28px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "28px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 33,
+    "snippet": "Undocumented color #fff7ec is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#fff7ec"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 33,
+    "snippet": "Undocumented color #75452a is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#75452a"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 33,
+    "snippet": "Undocumented color #e9d8c1 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#e9d8c1"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 36,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 41,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 47,
+    "snippet": "Undocumented color #f7f9f8 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f7f9f8"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 48,
+    "snippet": "font-size: 18px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "18px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 49,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "13px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 53,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 57,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 65,
+    "snippet": "Undocumented color #f7f9f8 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f7f9f8"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 66,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "13px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 67,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 70,
+    "snippet": "Undocumented color #f7f9f8 is outside DESIGN.md colors",
+    "advisory": true,
+    "ignoreValue": "#f7f9f8"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 74,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 75,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "13px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 94,
+    "snippet": "font-size: 18px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "18px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 95,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 100,
+    "snippet": "font-size: 24px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "24px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "C:\\Users\\yeoni\\Projects\\behavior-sim\\packages\\ui\\src\\app\\workspace\\workspace.css",
+    "line": 106,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "advisory": true,
+    "ignoreValue": "11px"
+  }
+]

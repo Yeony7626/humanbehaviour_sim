@@ -1,0 +1,729 @@
+- generic [ref=e93]:
+  - link "Skip to workspace" [ref=e94] [cursor=pointer]:
+    - /url: "#workspace-content"
+  - banner [ref=e95]:
+    - button "behavior-sim home" [ref=e96] [cursor=pointer]:
+      - text: behavior-sim
+      - generic [ref=e97]: .
+    - generic [ref=e98]:
+      - strong [ref=e99]: ARCH540 Seagram floors 2–4
+      - generic [ref=e100]: Simulating your plan…
+    - group [ref=e102]:
+      - generic "More tools" [ref=e103] [cursor=pointer]
+  - generic [ref=e106]:
+    - complementary [ref=e107]:
+      - navigation "Workspace" [ref=e108]:
+        - button "01 Plan & setup" [ref=e682] [cursor=pointer]:
+          - generic [ref=e110]: "01"
+          - generic [ref=e111]: Plan & setup
+        - button "02 Results" [ref=e683] [cursor=pointer]:
+          - generic [ref=e114]: "02"
+          - generic [ref=e115]: Results
+        - button "03 Maps & replay" [ref=e684] [cursor=pointer]:
+          - generic [ref=e118]: "03"
+          - generic [ref=e119]: Maps & replay
+        - button "04 Try a change" [ref=e685] [cursor=pointer]:
+          - generic [ref=e122]: "04"
+          - generic [ref=e123]: Try a change
+      - button "Review sheet & export" [ref=e126] [cursor=pointer]
+    - generic [active] [ref=e127]:
+      - generic [ref=e686]:
+        - generic [ref=e687]: ARCH540 Seagram floors 2–4 / office day
+        - generic [ref=e688]: Simulating your plan
+      - region "Maps workspace" [ref=e689]:
+        - generic [ref=e691]:
+          - heading "See where movement meets the plan." [level=1] [ref=e692]
+          - paragraph [ref=e693]: Follow a route, locate a stop, then decide what is worth changing.
+        - generic [ref=e694]:
+          - complementary [ref=e695]:
+            - generic [ref=e696]:
+              - button [pressed] [ref=e697] [cursor=pointer]:
+                - strong [ref=e701]: Where do people move?
+              - button [ref=e702] [cursor=pointer]:
+                - strong [ref=e706]: Where do they stop?
+              - button [ref=e707] [cursor=pointer]:
+                - strong [ref=e711]: What happens here?
+            - generic [ref=e713]:
+              - text: Room
+              - combobox "Map room" [ref=e714]:
+                - option "ST-1 · Stair"
+                - option "Copy / Pantry"
+                - option "Elevator Lobby"
+                - option "Copy / Support"
+                - option "ST-2 · Stair"
+                - option "ST-3 · Stair"
+                - option "ST-4 · Stair"
+                - option "IDF"
+                - option "Vestibule (north WC block)"
+                - option "Copy (north)"
+                - option "Support (north)"
+                - option "Women's WC"
+                - option "Men's WC"
+                - option "Vestibule (south WC block)"
+                - option "Copy (south)"
+                - option "Support (south)"
+                - option "Corridor (east)"
+                - option "PO-NE1 · Private office"
+                - option "PO-NE2 · Private office"
+                - option "Furniture Storage (north)"
+                - option "Conference (north)"
+                - option "Conference (south)"
+                - option "PO-SE1 · Private office"
+                - option "PO-SE2 · Private office"
+                - option "Furniture Storage (south)"
+                - option "CONF-W-NW · Conference"
+                - option "CONF-W-SW · Conference"
+                - option "CONF-W-NE · Conference"
+                - option "CONF-W-SE · Conference"
+                - option "PO-W-W1 · Private office"
+                - option "PO-W-W2 · Private office"
+                - option "PO-W-W3 · Private office"
+                - option "PO-W-W4 · Private office"
+                - option "PO-W-W5 · Private office"
+                - option "PO-W-W6 · Private office"
+                - option "PO-W-W7 · Private office"
+                - option "PO-W-W8 · Private office"
+                - option "PO-W-W9 · Private office"
+                - option "PO-W-W10 · Private office"
+                - option "PO-W-W11 · Private office"
+                - option "PO-W-N1 · Private office"
+                - option "PO-W-S1 · Private office"
+                - option "PO-W-N2 · Private office"
+                - option "PO-W-S2 · Private office"
+                - option "PO-W-N3 · Private office"
+                - option "PO-W-S3 · Private office"
+                - option "PO-W-N4 · Private office"
+                - option "PO-W-S4 · Private office"
+                - option "PO-W-N5 · Private office"
+                - option "PO-W-S5 · Private office"
+                - option "MR-W-N1 · Meeting room"
+                - option "MR-W-N2 · Meeting room"
+                - option "MR-W-S1 · Meeting room"
+                - option "MR-W-S2 · Meeting room"
+                - option "Open Plan (west wing, west half)" [selected]
+                - option "Open Plan (west wing, east half)"
+                - option "Reception"
+                - option "Coat / Storage"
+                - option "Coffee Bar"
+                - option "Conference (east wing north, west corner)"
+                - option "PO-EN-W1 · Private office"
+                - option "PO-EN-W2 · Private office"
+                - option "Meeting Room (east wing north, west)"
+                - option "PO-EN-N1 · Private office"
+                - option "PO-EN-N2 · Private office"
+                - option "PO-EN-N3 · Private office"
+                - option "PO-EN-N4 · Private office"
+                - option "PO-EN-N5 · Private office"
+                - option "Meeting Room (east wing north, east corner)"
+                - option "PO-EN-E1 · Private office"
+                - option "PO-EN-E2 · Private office"
+                - option "PO-EN-E3 · Private office"
+                - option "PO-EN-E4 · Private office"
+                - option "Open Plan (east wing north)"
+                - option "Conference (east wing south, west corner)"
+                - option "PO-ES-W1 · Private office"
+                - option "PO-ES-W2 · Private office"
+                - option "Meeting Room (east wing south, west)"
+                - option "PO-ES-N1 · Private office"
+                - option "PO-ES-N2 · Private office"
+                - option "PO-ES-N3 · Private office"
+                - option "PO-ES-N4 · Private office"
+                - option "PO-ES-N5 · Private office"
+                - option "Meeting Room (east wing south, east corner)"
+                - option "PO-ES-E1 · Private office"
+                - option "PO-ES-E2 · Private office"
+                - option "PO-ES-E3 · Private office"
+                - option "PO-ES-E4 · Private office"
+                - option "Open Plan (east wing south)"
+          - region "Spatial evidence" [ref=e715]:
+            - generic [ref=e716]:
+              - generic [ref=e717]:
+                - text: Floor
+                - combobox "Map floor" [ref=e718]:
+                  - option "Floors 2–4 typical" [selected]
+              - group "Drawing extent" [ref=e719]:
+                - button "Study area" [ref=e720] [cursor=pointer]
+                - button "Whole floor" [pressed] [ref=e721] [cursor=pointer]
+            - status [ref=e722]:
+              - text: Recording the day · 51% · simulating 13:04
+              - progressbar "Recorded day progress" [ref=e723]
+            - figure "Floors 2–4 typical · whole-floor plan Plan geometry" [ref=e724]:
+              - generic [ref=e725]:
+                - strong [ref=e726]: Floors 2–4 typical · whole-floor plan
+                - generic [ref=e727]: Plan geometry
+              - 'img "Floors 2–4 typical: plan geometry" [ref=e730]'
+            - generic [ref=e731]: Run this plan to add recorded movement and replay.
+            - paragraph [ref=e733]:
+              - strong [ref=e734]: Read as a diagnostic signal.
+              - text: Crowd-related stops are modeled density blocking, not calibrated real-world wait times. Room totals locate the affected room, not the exact blocked aisle. Stationary dwell is a separate measure.
+            - button "Simulation in progress" [disabled] [ref=e736]
+          - complementary [ref=e737]:
+            - heading "Open Plan (west wing, west half)" [level=2] [ref=e738]
+            - paragraph [ref=e739]: Current arrangement · open-plan
+            - generic [ref=e740]:
+              - heading "Movement through the room" [level=3] [ref=e741]
+              - paragraph [ref=e742]: Await recording · completed recording required.
+            - generic [ref=e743]:
+              - heading "Read stops alongside traffic" [level=3] [ref=e744]
+              - paragraph [ref=e745]: Await matching room evidence. Passing traffic alone does not establish a bottleneck.
+            - generic [ref=e746]:
+              - heading "Keep the design question specific." [level=3] [ref=e747]
+              - paragraph [ref=e748]: A design move needs its own matched comparison before claiming an improvement.
+            - button "Try a change in this room" [ref=e749] [cursor=pointer]
+            - group [ref=e752]:
+              - generic "Evidence, definitions & model limits" [ref=e753] [cursor=pointer]
+        - generic [ref=e754]:
+          - heading "Read traffic and stops together." [level=2] [ref=e755]
+          - paragraph [ref=e756]: "Pass-through entries: await recording. Crowd-related stops: await matching evidence. Select a room to locate it on the map."
+          - region "Room evidence table" [ref=e757]:
+            - table [ref=e758]:
+              - rowgroup [ref=e759]:
+                - row [ref=e760]:
+                  - columnheader "Room" [ref=e761]
+                  - columnheader "Pass-through entries / recorded day" [ref=e762]
+                  - columnheader "Crowd-related stops · person-min/day" [ref=e763]
+                  - columnheader "Design reading" [ref=e764]
+              - rowgroup [ref=e765]:
+                - row [ref=e766]:
+                  - cell [ref=e767]:
+                    - button "ST-1 · Stair" [ref=e768] [cursor=pointer]
+                  - cell "Await recording" [ref=e769]
+                  - cell "Await matching evidence" [ref=e770]
+                  - cell "Reserve judgment until recorded" [ref=e771]
+                - row [ref=e772]:
+                  - cell [ref=e773]:
+                    - button "Copy / Pantry" [ref=e774] [cursor=pointer]
+                  - cell "Await recording" [ref=e775]
+                  - cell "Await matching evidence" [ref=e776]
+                  - cell "Reserve judgment until recorded" [ref=e777]
+                - row [ref=e778]:
+                  - cell [ref=e779]:
+                    - button "Elevator Lobby" [ref=e780] [cursor=pointer]
+                  - cell "Await recording" [ref=e781]
+                  - cell "Await matching evidence" [ref=e782]
+                  - cell "Reserve judgment until recorded" [ref=e783]
+                - row [ref=e784]:
+                  - cell [ref=e785]:
+                    - button "Copy / Support" [ref=e786] [cursor=pointer]
+                  - cell "Await recording" [ref=e787]
+                  - cell "Await matching evidence" [ref=e788]
+                  - cell "Reserve judgment until recorded" [ref=e789]
+                - row [ref=e790]:
+                  - cell [ref=e791]:
+                    - button "ST-2 · Stair" [ref=e792] [cursor=pointer]
+                  - cell "Await recording" [ref=e793]
+                  - cell "Await matching evidence" [ref=e794]
+                  - cell "Reserve judgment until recorded" [ref=e795]
+                - row [ref=e796]:
+                  - cell [ref=e797]:
+                    - button "ST-3 · Stair" [ref=e798] [cursor=pointer]
+                  - cell "Await recording" [ref=e799]
+                  - cell "Await matching evidence" [ref=e800]
+                  - cell "Reserve judgment until recorded" [ref=e801]
+                - row [ref=e802]:
+                  - cell [ref=e803]:
+                    - button "ST-4 · Stair" [ref=e804] [cursor=pointer]
+                  - cell "Await recording" [ref=e805]
+                  - cell "Await matching evidence" [ref=e806]
+                  - cell "Reserve judgment until recorded" [ref=e807]
+                - row [ref=e808]:
+                  - cell [ref=e809]:
+                    - button "IDF" [ref=e810] [cursor=pointer]
+                  - cell "Await recording" [ref=e811]
+                  - cell "Await matching evidence" [ref=e812]
+                  - cell "Reserve judgment until recorded" [ref=e813]
+                - row [ref=e814]:
+                  - cell [ref=e815]:
+                    - button "Vestibule (north WC block)" [ref=e816] [cursor=pointer]
+                  - cell "Await recording" [ref=e817]
+                  - cell "Await matching evidence" [ref=e818]
+                  - cell "Reserve judgment until recorded" [ref=e819]
+                - row [ref=e820]:
+                  - cell [ref=e821]:
+                    - button "Copy (north)" [ref=e822] [cursor=pointer]
+                  - cell "Await recording" [ref=e823]
+                  - cell "Await matching evidence" [ref=e824]
+                  - cell "Reserve judgment until recorded" [ref=e825]
+                - row [ref=e826]:
+                  - cell [ref=e827]:
+                    - button "Support (north)" [ref=e828] [cursor=pointer]
+                  - cell "Await recording" [ref=e829]
+                  - cell "Await matching evidence" [ref=e830]
+                  - cell "Reserve judgment until recorded" [ref=e831]
+                - row [ref=e832]:
+                  - cell [ref=e833]:
+                    - button "Women's WC" [ref=e834] [cursor=pointer]
+                  - cell "Await recording" [ref=e835]
+                  - cell "Await matching evidence" [ref=e836]
+                  - cell "Reserve judgment until recorded" [ref=e837]
+                - row [ref=e838]:
+                  - cell [ref=e839]:
+                    - button "Men's WC" [ref=e840] [cursor=pointer]
+                  - cell "Await recording" [ref=e841]
+                  - cell "Await matching evidence" [ref=e842]
+                  - cell "Reserve judgment until recorded" [ref=e843]
+                - row [ref=e844]:
+                  - cell [ref=e845]:
+                    - button "Vestibule (south WC block)" [ref=e846] [cursor=pointer]
+                  - cell "Await recording" [ref=e847]
+                  - cell "Await matching evidence" [ref=e848]
+                  - cell "Reserve judgment until recorded" [ref=e849]
+                - row [ref=e850]:
+                  - cell [ref=e851]:
+                    - button "Copy (south)" [ref=e852] [cursor=pointer]
+                  - cell "Await recording" [ref=e853]
+                  - cell "Await matching evidence" [ref=e854]
+                  - cell "Reserve judgment until recorded" [ref=e855]
+                - row [ref=e856]:
+                  - cell [ref=e857]:
+                    - button "Support (south)" [ref=e858] [cursor=pointer]
+                  - cell "Await recording" [ref=e859]
+                  - cell "Await matching evidence" [ref=e860]
+                  - cell "Reserve judgment until recorded" [ref=e861]
+                - row [ref=e862]:
+                  - cell [ref=e863]:
+                    - button "Corridor (east)" [ref=e864] [cursor=pointer]
+                  - cell "Await recording" [ref=e865]
+                  - cell "Await matching evidence" [ref=e866]
+                  - cell "Reserve judgment until recorded" [ref=e867]
+                - row [ref=e868]:
+                  - cell [ref=e869]:
+                    - button "PO-NE1 · Private office" [ref=e870] [cursor=pointer]
+                  - cell "Await recording" [ref=e871]
+                  - cell "Await matching evidence" [ref=e872]
+                  - cell "Reserve judgment until recorded" [ref=e873]
+                - row [ref=e874]:
+                  - cell [ref=e875]:
+                    - button "PO-NE2 · Private office" [ref=e876] [cursor=pointer]
+                  - cell "Await recording" [ref=e877]
+                  - cell "Await matching evidence" [ref=e878]
+                  - cell "Reserve judgment until recorded" [ref=e879]
+                - row [ref=e880]:
+                  - cell [ref=e881]:
+                    - button "Furniture Storage (north)" [ref=e882] [cursor=pointer]
+                  - cell "Await recording" [ref=e883]
+                  - cell "Await matching evidence" [ref=e884]
+                  - cell "Reserve judgment until recorded" [ref=e885]
+                - row [ref=e886]:
+                  - cell [ref=e887]:
+                    - button "Conference (north)" [ref=e888] [cursor=pointer]
+                  - cell "Await recording" [ref=e889]
+                  - cell "Await matching evidence" [ref=e890]
+                  - cell "Reserve judgment until recorded" [ref=e891]
+                - row [ref=e892]:
+                  - cell [ref=e893]:
+                    - button "Conference (south)" [ref=e894] [cursor=pointer]
+                  - cell "Await recording" [ref=e895]
+                  - cell "Await matching evidence" [ref=e896]
+                  - cell "Reserve judgment until recorded" [ref=e897]
+                - row [ref=e898]:
+                  - cell [ref=e899]:
+                    - button "PO-SE1 · Private office" [ref=e900] [cursor=pointer]
+                  - cell "Await recording" [ref=e901]
+                  - cell "Await matching evidence" [ref=e902]
+                  - cell "Reserve judgment until recorded" [ref=e903]
+                - row [ref=e904]:
+                  - cell [ref=e905]:
+                    - button "PO-SE2 · Private office" [ref=e906] [cursor=pointer]
+                  - cell "Await recording" [ref=e907]
+                  - cell "Await matching evidence" [ref=e908]
+                  - cell "Reserve judgment until recorded" [ref=e909]
+                - row [ref=e910]:
+                  - cell [ref=e911]:
+                    - button "Furniture Storage (south)" [ref=e912] [cursor=pointer]
+                  - cell "Await recording" [ref=e913]
+                  - cell "Await matching evidence" [ref=e914]
+                  - cell "Reserve judgment until recorded" [ref=e915]
+                - row [ref=e916]:
+                  - cell [ref=e917]:
+                    - button "CONF-W-NW · Conference" [ref=e918] [cursor=pointer]
+                  - cell "Await recording" [ref=e919]
+                  - cell "Await matching evidence" [ref=e920]
+                  - cell "Reserve judgment until recorded" [ref=e921]
+                - row [ref=e922]:
+                  - cell [ref=e923]:
+                    - button "CONF-W-SW · Conference" [ref=e924] [cursor=pointer]
+                  - cell "Await recording" [ref=e925]
+                  - cell "Await matching evidence" [ref=e926]
+                  - cell "Reserve judgment until recorded" [ref=e927]
+                - row [ref=e928]:
+                  - cell [ref=e929]:
+                    - button "CONF-W-NE · Conference" [ref=e930] [cursor=pointer]
+                  - cell "Await recording" [ref=e931]
+                  - cell "Await matching evidence" [ref=e932]
+                  - cell "Reserve judgment until recorded" [ref=e933]
+                - row [ref=e934]:
+                  - cell [ref=e935]:
+                    - button "CONF-W-SE · Conference" [ref=e936] [cursor=pointer]
+                  - cell "Await recording" [ref=e937]
+                  - cell "Await matching evidence" [ref=e938]
+                  - cell "Reserve judgment until recorded" [ref=e939]
+                - row [ref=e940]:
+                  - cell [ref=e941]:
+                    - button "PO-W-W1 · Private office" [ref=e942] [cursor=pointer]
+                  - cell "Await recording" [ref=e943]
+                  - cell "Await matching evidence" [ref=e944]
+                  - cell "Reserve judgment until recorded" [ref=e945]
+                - row [ref=e946]:
+                  - cell [ref=e947]:
+                    - button "PO-W-W2 · Private office" [ref=e948] [cursor=pointer]
+                  - cell "Await recording" [ref=e949]
+                  - cell "Await matching evidence" [ref=e950]
+                  - cell "Reserve judgment until recorded" [ref=e951]
+                - row [ref=e952]:
+                  - cell [ref=e953]:
+                    - button "PO-W-W3 · Private office" [ref=e954] [cursor=pointer]
+                  - cell "Await recording" [ref=e955]
+                  - cell "Await matching evidence" [ref=e956]
+                  - cell "Reserve judgment until recorded" [ref=e957]
+                - row [ref=e958]:
+                  - cell [ref=e959]:
+                    - button "PO-W-W4 · Private office" [ref=e960] [cursor=pointer]
+                  - cell "Await recording" [ref=e961]
+                  - cell "Await matching evidence" [ref=e962]
+                  - cell "Reserve judgment until recorded" [ref=e963]
+                - row [ref=e964]:
+                  - cell [ref=e965]:
+                    - button "PO-W-W5 · Private office" [ref=e966] [cursor=pointer]
+                  - cell "Await recording" [ref=e967]
+                  - cell "Await matching evidence" [ref=e968]
+                  - cell "Reserve judgment until recorded" [ref=e969]
+                - row [ref=e970]:
+                  - cell [ref=e971]:
+                    - button "PO-W-W6 · Private office" [ref=e972] [cursor=pointer]
+                  - cell "Await recording" [ref=e973]
+                  - cell "Await matching evidence" [ref=e974]
+                  - cell "Reserve judgment until recorded" [ref=e975]
+                - row [ref=e976]:
+                  - cell [ref=e977]:
+                    - button "PO-W-W7 · Private office" [ref=e978] [cursor=pointer]
+                  - cell "Await recording" [ref=e979]
+                  - cell "Await matching evidence" [ref=e980]
+                  - cell "Reserve judgment until recorded" [ref=e981]
+                - row [ref=e982]:
+                  - cell [ref=e983]:
+                    - button "PO-W-W8 · Private office" [ref=e984] [cursor=pointer]
+                  - cell "Await recording" [ref=e985]
+                  - cell "Await matching evidence" [ref=e986]
+                  - cell "Reserve judgment until recorded" [ref=e987]
+                - row [ref=e988]:
+                  - cell [ref=e989]:
+                    - button "PO-W-W9 · Private office" [ref=e990] [cursor=pointer]
+                  - cell "Await recording" [ref=e991]
+                  - cell "Await matching evidence" [ref=e992]
+                  - cell "Reserve judgment until recorded" [ref=e993]
+                - row [ref=e994]:
+                  - cell [ref=e995]:
+                    - button "PO-W-W10 · Private office" [ref=e996] [cursor=pointer]
+                  - cell "Await recording" [ref=e997]
+                  - cell "Await matching evidence" [ref=e998]
+                  - cell "Reserve judgment until recorded" [ref=e999]
+                - row [ref=e1000]:
+                  - cell [ref=e1001]:
+                    - button "PO-W-W11 · Private office" [ref=e1002] [cursor=pointer]
+                  - cell "Await recording" [ref=e1003]
+                  - cell "Await matching evidence" [ref=e1004]
+                  - cell "Reserve judgment until recorded" [ref=e1005]
+                - row [ref=e1006]:
+                  - cell [ref=e1007]:
+                    - button "PO-W-N1 · Private office" [ref=e1008] [cursor=pointer]
+                  - cell "Await recording" [ref=e1009]
+                  - cell "Await matching evidence" [ref=e1010]
+                  - cell "Reserve judgment until recorded" [ref=e1011]
+                - row [ref=e1012]:
+                  - cell [ref=e1013]:
+                    - button "PO-W-S1 · Private office" [ref=e1014] [cursor=pointer]
+                  - cell "Await recording" [ref=e1015]
+                  - cell "Await matching evidence" [ref=e1016]
+                  - cell "Reserve judgment until recorded" [ref=e1017]
+                - row [ref=e1018]:
+                  - cell [ref=e1019]:
+                    - button "PO-W-N2 · Private office" [ref=e1020] [cursor=pointer]
+                  - cell "Await recording" [ref=e1021]
+                  - cell "Await matching evidence" [ref=e1022]
+                  - cell "Reserve judgment until recorded" [ref=e1023]
+                - row [ref=e1024]:
+                  - cell [ref=e1025]:
+                    - button "PO-W-S2 · Private office" [ref=e1026] [cursor=pointer]
+                  - cell "Await recording" [ref=e1027]
+                  - cell "Await matching evidence" [ref=e1028]
+                  - cell "Reserve judgment until recorded" [ref=e1029]
+                - row [ref=e1030]:
+                  - cell [ref=e1031]:
+                    - button "PO-W-N3 · Private office" [ref=e1032] [cursor=pointer]
+                  - cell "Await recording" [ref=e1033]
+                  - cell "Await matching evidence" [ref=e1034]
+                  - cell "Reserve judgment until recorded" [ref=e1035]
+                - row [ref=e1036]:
+                  - cell [ref=e1037]:
+                    - button "PO-W-S3 · Private office" [ref=e1038] [cursor=pointer]
+                  - cell "Await recording" [ref=e1039]
+                  - cell "Await matching evidence" [ref=e1040]
+                  - cell "Reserve judgment until recorded" [ref=e1041]
+                - row [ref=e1042]:
+                  - cell [ref=e1043]:
+                    - button "PO-W-N4 · Private office" [ref=e1044] [cursor=pointer]
+                  - cell "Await recording" [ref=e1045]
+                  - cell "Await matching evidence" [ref=e1046]
+                  - cell "Reserve judgment until recorded" [ref=e1047]
+                - row [ref=e1048]:
+                  - cell [ref=e1049]:
+                    - button "PO-W-S4 · Private office" [ref=e1050] [cursor=pointer]
+                  - cell "Await recording" [ref=e1051]
+                  - cell "Await matching evidence" [ref=e1052]
+                  - cell "Reserve judgment until recorded" [ref=e1053]
+                - row [ref=e1054]:
+                  - cell [ref=e1055]:
+                    - button "PO-W-N5 · Private office" [ref=e1056] [cursor=pointer]
+                  - cell "Await recording" [ref=e1057]
+                  - cell "Await matching evidence" [ref=e1058]
+                  - cell "Reserve judgment until recorded" [ref=e1059]
+                - row [ref=e1060]:
+                  - cell [ref=e1061]:
+                    - button "PO-W-S5 · Private office" [ref=e1062] [cursor=pointer]
+                  - cell "Await recording" [ref=e1063]
+                  - cell "Await matching evidence" [ref=e1064]
+                  - cell "Reserve judgment until recorded" [ref=e1065]
+                - row [ref=e1066]:
+                  - cell [ref=e1067]:
+                    - button "MR-W-N1 · Meeting room" [ref=e1068] [cursor=pointer]
+                  - cell "Await recording" [ref=e1069]
+                  - cell "Await matching evidence" [ref=e1070]
+                  - cell "Reserve judgment until recorded" [ref=e1071]
+                - row [ref=e1072]:
+                  - cell [ref=e1073]:
+                    - button "MR-W-N2 · Meeting room" [ref=e1074] [cursor=pointer]
+                  - cell "Await recording" [ref=e1075]
+                  - cell "Await matching evidence" [ref=e1076]
+                  - cell "Reserve judgment until recorded" [ref=e1077]
+                - row [ref=e1078]:
+                  - cell [ref=e1079]:
+                    - button "MR-W-S1 · Meeting room" [ref=e1080] [cursor=pointer]
+                  - cell "Await recording" [ref=e1081]
+                  - cell "Await matching evidence" [ref=e1082]
+                  - cell "Reserve judgment until recorded" [ref=e1083]
+                - row [ref=e1084]:
+                  - cell [ref=e1085]:
+                    - button "MR-W-S2 · Meeting room" [ref=e1086] [cursor=pointer]
+                  - cell "Await recording" [ref=e1087]
+                  - cell "Await matching evidence" [ref=e1088]
+                  - cell "Reserve judgment until recorded" [ref=e1089]
+                - row [ref=e1090]:
+                  - cell [ref=e1091]:
+                    - button "Open Plan (west wing, west half)" [pressed] [ref=e1092] [cursor=pointer]
+                  - cell "Await recording" [ref=e1093]
+                  - cell "Await matching evidence" [ref=e1094]
+                  - cell "Reserve judgment until recorded" [ref=e1095]
+                - row [ref=e1096]:
+                  - cell [ref=e1097]:
+                    - button "Open Plan (west wing, east half)" [ref=e1098] [cursor=pointer]
+                  - cell "Await recording" [ref=e1099]
+                  - cell "Await matching evidence" [ref=e1100]
+                  - cell "Reserve judgment until recorded" [ref=e1101]
+                - row [ref=e1102]:
+                  - cell [ref=e1103]:
+                    - button "Reception" [ref=e1104] [cursor=pointer]
+                  - cell "Await recording" [ref=e1105]
+                  - cell "Await matching evidence" [ref=e1106]
+                  - cell "Reserve judgment until recorded" [ref=e1107]
+                - row [ref=e1108]:
+                  - cell [ref=e1109]:
+                    - button "Coat / Storage" [ref=e1110] [cursor=pointer]
+                  - cell "Await recording" [ref=e1111]
+                  - cell "Await matching evidence" [ref=e1112]
+                  - cell "Reserve judgment until recorded" [ref=e1113]
+                - row [ref=e1114]:
+                  - cell [ref=e1115]:
+                    - button "Coffee Bar" [ref=e1116] [cursor=pointer]
+                  - cell "Await recording" [ref=e1117]
+                  - cell "Await matching evidence" [ref=e1118]
+                  - cell "Reserve judgment until recorded" [ref=e1119]
+                - row [ref=e1120]:
+                  - cell [ref=e1121]:
+                    - button "Conference (east wing north, west corner)" [ref=e1122] [cursor=pointer]
+                  - cell "Await recording" [ref=e1123]
+                  - cell "Await matching evidence" [ref=e1124]
+                  - cell "Reserve judgment until recorded" [ref=e1125]
+                - row [ref=e1126]:
+                  - cell [ref=e1127]:
+                    - button "PO-EN-W1 · Private office" [ref=e1128] [cursor=pointer]
+                  - cell "Await recording" [ref=e1129]
+                  - cell "Await matching evidence" [ref=e1130]
+                  - cell "Reserve judgment until recorded" [ref=e1131]
+                - row [ref=e1132]:
+                  - cell [ref=e1133]:
+                    - button "PO-EN-W2 · Private office" [ref=e1134] [cursor=pointer]
+                  - cell "Await recording" [ref=e1135]
+                  - cell "Await matching evidence" [ref=e1136]
+                  - cell "Reserve judgment until recorded" [ref=e1137]
+                - row [ref=e1138]:
+                  - cell [ref=e1139]:
+                    - button "Meeting Room (east wing north, west)" [ref=e1140] [cursor=pointer]
+                  - cell "Await recording" [ref=e1141]
+                  - cell "Await matching evidence" [ref=e1142]
+                  - cell "Reserve judgment until recorded" [ref=e1143]
+                - row [ref=e1144]:
+                  - cell [ref=e1145]:
+                    - button "PO-EN-N1 · Private office" [ref=e1146] [cursor=pointer]
+                  - cell "Await recording" [ref=e1147]
+                  - cell "Await matching evidence" [ref=e1148]
+                  - cell "Reserve judgment until recorded" [ref=e1149]
+                - row [ref=e1150]:
+                  - cell [ref=e1151]:
+                    - button "PO-EN-N2 · Private office" [ref=e1152] [cursor=pointer]
+                  - cell "Await recording" [ref=e1153]
+                  - cell "Await matching evidence" [ref=e1154]
+                  - cell "Reserve judgment until recorded" [ref=e1155]
+                - row [ref=e1156]:
+                  - cell [ref=e1157]:
+                    - button "PO-EN-N3 · Private office" [ref=e1158] [cursor=pointer]
+                  - cell "Await recording" [ref=e1159]
+                  - cell "Await matching evidence" [ref=e1160]
+                  - cell "Reserve judgment until recorded" [ref=e1161]
+                - row [ref=e1162]:
+                  - cell [ref=e1163]:
+                    - button "PO-EN-N4 · Private office" [ref=e1164] [cursor=pointer]
+                  - cell "Await recording" [ref=e1165]
+                  - cell "Await matching evidence" [ref=e1166]
+                  - cell "Reserve judgment until recorded" [ref=e1167]
+                - row [ref=e1168]:
+                  - cell [ref=e1169]:
+                    - button "PO-EN-N5 · Private office" [ref=e1170] [cursor=pointer]
+                  - cell "Await recording" [ref=e1171]
+                  - cell "Await matching evidence" [ref=e1172]
+                  - cell "Reserve judgment until recorded" [ref=e1173]
+                - row [ref=e1174]:
+                  - cell [ref=e1175]:
+                    - button "Meeting Room (east wing north, east corner)" [ref=e1176] [cursor=pointer]
+                  - cell "Await recording" [ref=e1177]
+                  - cell "Await matching evidence" [ref=e1178]
+                  - cell "Reserve judgment until recorded" [ref=e1179]
+                - row [ref=e1180]:
+                  - cell [ref=e1181]:
+                    - button "PO-EN-E1 · Private office" [ref=e1182] [cursor=pointer]
+                  - cell "Await recording" [ref=e1183]
+                  - cell "Await matching evidence" [ref=e1184]
+                  - cell "Reserve judgment until recorded" [ref=e1185]
+                - row [ref=e1186]:
+                  - cell [ref=e1187]:
+                    - button "PO-EN-E2 · Private office" [ref=e1188] [cursor=pointer]
+                  - cell "Await recording" [ref=e1189]
+                  - cell "Await matching evidence" [ref=e1190]
+                  - cell "Reserve judgment until recorded" [ref=e1191]
+                - row [ref=e1192]:
+                  - cell [ref=e1193]:
+                    - button "PO-EN-E3 · Private office" [ref=e1194] [cursor=pointer]
+                  - cell "Await recording" [ref=e1195]
+                  - cell "Await matching evidence" [ref=e1196]
+                  - cell "Reserve judgment until recorded" [ref=e1197]
+                - row [ref=e1198]:
+                  - cell [ref=e1199]:
+                    - button "PO-EN-E4 · Private office" [ref=e1200] [cursor=pointer]
+                  - cell "Await recording" [ref=e1201]
+                  - cell "Await matching evidence" [ref=e1202]
+                  - cell "Reserve judgment until recorded" [ref=e1203]
+                - row [ref=e1204]:
+                  - cell [ref=e1205]:
+                    - button "Open Plan (east wing north)" [ref=e1206] [cursor=pointer]
+                  - cell "Await recording" [ref=e1207]
+                  - cell "Await matching evidence" [ref=e1208]
+                  - cell "Reserve judgment until recorded" [ref=e1209]
+                - row [ref=e1210]:
+                  - cell [ref=e1211]:
+                    - button "Conference (east wing south, west corner)" [ref=e1212] [cursor=pointer]
+                  - cell "Await recording" [ref=e1213]
+                  - cell "Await matching evidence" [ref=e1214]
+                  - cell "Reserve judgment until recorded" [ref=e1215]
+                - row [ref=e1216]:
+                  - cell [ref=e1217]:
+                    - button "PO-ES-W1 · Private office" [ref=e1218] [cursor=pointer]
+                  - cell "Await recording" [ref=e1219]
+                  - cell "Await matching evidence" [ref=e1220]
+                  - cell "Reserve judgment until recorded" [ref=e1221]
+                - row [ref=e1222]:
+                  - cell [ref=e1223]:
+                    - button "PO-ES-W2 · Private office" [ref=e1224] [cursor=pointer]
+                  - cell "Await recording" [ref=e1225]
+                  - cell "Await matching evidence" [ref=e1226]
+                  - cell "Reserve judgment until recorded" [ref=e1227]
+                - row [ref=e1228]:
+                  - cell [ref=e1229]:
+                    - button "Meeting Room (east wing south, west)" [ref=e1230] [cursor=pointer]
+                  - cell "Await recording" [ref=e1231]
+                  - cell "Await matching evidence" [ref=e1232]
+                  - cell "Reserve judgment until recorded" [ref=e1233]
+                - row [ref=e1234]:
+                  - cell [ref=e1235]:
+                    - button "PO-ES-N1 · Private office" [ref=e1236] [cursor=pointer]
+                  - cell "Await recording" [ref=e1237]
+                  - cell "Await matching evidence" [ref=e1238]
+                  - cell "Reserve judgment until recorded" [ref=e1239]
+                - row [ref=e1240]:
+                  - cell [ref=e1241]:
+                    - button "PO-ES-N2 · Private office" [ref=e1242] [cursor=pointer]
+                  - cell "Await recording" [ref=e1243]
+                  - cell "Await matching evidence" [ref=e1244]
+                  - cell "Reserve judgment until recorded" [ref=e1245]
+                - row [ref=e1246]:
+                  - cell [ref=e1247]:
+                    - button "PO-ES-N3 · Private office" [ref=e1248] [cursor=pointer]
+                  - cell "Await recording" [ref=e1249]
+                  - cell "Await matching evidence" [ref=e1250]
+                  - cell "Reserve judgment until recorded" [ref=e1251]
+                - row [ref=e1252]:
+                  - cell [ref=e1253]:
+                    - button "PO-ES-N4 · Private office" [ref=e1254] [cursor=pointer]
+                  - cell "Await recording" [ref=e1255]
+                  - cell "Await matching evidence" [ref=e1256]
+                  - cell "Reserve judgment until recorded" [ref=e1257]
+                - row [ref=e1258]:
+                  - cell [ref=e1259]:
+                    - button "PO-ES-N5 · Private office" [ref=e1260] [cursor=pointer]
+                  - cell "Await recording" [ref=e1261]
+                  - cell "Await matching evidence" [ref=e1262]
+                  - cell "Reserve judgment until recorded" [ref=e1263]
+                - row [ref=e1264]:
+                  - cell [ref=e1265]:
+                    - button "Meeting Room (east wing south, east corner)" [ref=e1266] [cursor=pointer]
+                  - cell "Await recording" [ref=e1267]
+                  - cell "Await matching evidence" [ref=e1268]
+                  - cell "Reserve judgment until recorded" [ref=e1269]
+                - row [ref=e1270]:
+                  - cell [ref=e1271]:
+                    - button "PO-ES-E1 · Private office" [ref=e1272] [cursor=pointer]
+                  - cell "Await recording" [ref=e1273]
+                  - cell "Await matching evidence" [ref=e1274]
+                  - cell "Reserve judgment until recorded" [ref=e1275]
+                - row [ref=e1276]:
+                  - cell [ref=e1277]:
+                    - button "PO-ES-E2 · Private office" [ref=e1278] [cursor=pointer]
+                  - cell "Await recording" [ref=e1279]
+                  - cell "Await matching evidence" [ref=e1280]
+                  - cell "Reserve judgment until recorded" [ref=e1281]
+                - row [ref=e1282]:
+                  - cell [ref=e1283]:
+                    - button "PO-ES-E3 · Private office" [ref=e1284] [cursor=pointer]
+                  - cell "Await recording" [ref=e1285]
+                  - cell "Await matching evidence" [ref=e1286]
+                  - cell "Reserve judgment until recorded" [ref=e1287]
+                - row [ref=e1288]:
+                  - cell [ref=e1289]:
+                    - button "PO-ES-E4 · Private office" [ref=e1290] [cursor=pointer]
+                  - cell "Await recording" [ref=e1291]
+                  - cell "Await matching evidence" [ref=e1292]
+                  - cell "Reserve judgment until recorded" [ref=e1293]
+                - row [ref=e1294]:
+                  - cell [ref=e1295]:
+                    - button "Open Plan (east wing south)" [ref=e1296] [cursor=pointer]
+                  - cell "Await recording" [ref=e1297]
+                  - cell "Await matching evidence" [ref=e1298]
+                  - cell "Reserve judgment until recorded" [ref=e1299]
+        - navigation "Detailed map views" [ref=e1300]:
+          - strong [ref=e1301]: Explore detailed maps
+          - button "Movement & routes" [ref=e1302] [cursor=pointer]
+          - button "Door crossings" [ref=e1303] [cursor=pointer]
+          - button "Dwell & occupancy" [ref=e1304] [cursor=pointer]
+          - button "Crowding & queues" [ref=e1305] [cursor=pointer]
+          - button "Visibility" [ref=e1306] [cursor=pointer]
+          - button "Follow one person's day" [ref=e1307] [cursor=pointer]
+          - button "Full replay" [ref=e1308] [cursor=pointer]

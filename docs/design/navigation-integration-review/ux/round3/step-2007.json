@@ -1,0 +1,11 @@
+{
+  "code": "return {flow,matrix:matrix.map(({label,focus})=>({label,focus})),tail:(await page.locator('body').innerText()).slice(-900)};",
+  "id": 2007,
+  "result": {
+    "flow": {
+      "phase": "desktop-normal"
+    },
+    "matrix": [],
+    "tail": "k destinations unchanged · 0 seat destinations unchanged. Simulation room capacity unchanged.\n\nExact geometry changes\nUndo preview\nPreview first. Compare second.\n\nthe queue clears faster (estimated)\n\nDesign intention only. A clearer drawing does not establish better movement.\n\n2 matched days · same run settings as the existing plan. Your plan stays unchanged.\n\n2 simulated days · comparison complete\n\nMeasured consequence\n\nFinding no longer flagged\n\nNo paired estimate\n\nThis finding is no longer flagged; that does not establish zero time lost.\n\nDraft · 2 days · provisional\n\nElsewhere on the plan\n\nNo new ranked findings in the analysed days.\n\nComparison evidence\n\nDecision for the review sheet\n\nNo decision kept yet. Browsing another option does not replace this decision.\n\nKeep original\nKeep tested option\nManual editing\n✓ Compare Widen the door to about 1.3 m, or add a second opening: finished"
+  }
+}

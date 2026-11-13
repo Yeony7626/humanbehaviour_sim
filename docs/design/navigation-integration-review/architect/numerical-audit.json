@@ -1,0 +1,38 @@
+[
+  {
+    "test": "Baseline arithmetic",
+    "held_s": 1380.5,
+    "person_min": 23.008333333333333,
+    "per_arrived_s": 15.005434782608695
+  },
+  {
+    "test": "Screen the seated people from the walkway with 1.5 m screens",
+    "held_s": 1380.5,
+    "person_min": 23.008333333333333,
+    "delta_person_min": 0,
+    "seed": 1,
+    "plan": "a9ea577b0d486c478f662c73d44614bf83cbe965707bed534840d3cdfbaa30b6",
+    "config": "3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05",
+    "build": "9e70ce2+dirty-cd5c77acd8f1",
+    "rooms": 89,
+    "obstacles": 72,
+    "deskTargets": 91
+  },
+  {
+    "test": "Keep a clear 1.5–1.8 m walkway through the room",
+    "held_s": 420,
+    "person_min": 7,
+    "delta_person_min": -16.008333333333333,
+    "seed": 1,
+    "plan": "eeeab9f7bba6794ed71beb199655c9a10c45f6d6939dc8d06f3c7244d90fdc08",
+    "config": "3565b2f5995dfe487fe5d72e1a0b95474b62bf64b875a13ef5328cee552fba05",
+    "build": "9e70ce2+dirty-cd5c77acd8f1",
+    "rooms": 89,
+    "obstacles": 65,
+    "deskTargets": 91
+  },
+  {
+    "test": "Unkept preview leaves downloaded retained summary byte-identical",
+    "pass": true
+  }
+]

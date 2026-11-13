@@ -76,15 +76,18 @@ export class SeedSet {
   geoError: string | null = null;
   private listeners = new Set<() => void>();
   private cancelled = false;
+  /** Cancellation is separate from the published result phase; completed stages remain readable. */
+  get isCancelled(): boolean { return this.cancelled; }
   private abort = new AbortController();
 
   /** Lean set (robustness variants, owner decision 2026-10-20): no quick look, no flow recorder or flow set, and the
    *  per-seed headless runs are dropped once the model is built (the model keeps its DesignRuns). */
   readonly lean: boolean;
 
-  constructor(readonly rawPlan: unknown, readonly config: PartialRunConfig, seeds: number[], private env?: { build_hash?: string; engine?: string }, readonly tag = 'set', opts: { lean?: boolean; lanes?: number; gate?: <T>(task: () => Promise<T>) => Promise<T> } = {}) {
+  constructor(readonly rawPlan: unknown, readonly config: PartialRunConfig, seeds: number[], private env?: { build_hash?: string; engine?: string }, readonly tag = 'set', opts: { lean?: boolean; metricsOnly?: boolean; lanes?: number; gate?: <T>(task: () => Promise<T>) => Promise<T> } = {}) {
     this.seeds = seeds;
     this.lean = !!opts.lean;
+    this.metricsOnly = !!opts.metricsOnly;
     this.lanes = opts.lanes;
     this.gate = opts.gate;
     this.quickLook = seeds.length > 1 && !this.lean;
@@ -100,6 +103,8 @@ export class SeedSet {
   get stageK(): number { const t = this.tier; return t === 'full' ? this.seeds.length : t === 'quick' ? this.quick?.k ?? 1 : 0; }
   /** Worker lanes of this set (default seedLanes()). */
   readonly lanes?: number;
+  /** Comparison evidence with normal progressive stages, without unused map recorders. Never enters the full-map cache. */
+  readonly metricsOnly: boolean;
   /** A limiter shared with other sets (robustness check): every seed run waits for a slot, so the sets of all variants
    *  together never run more simulations at once than the limiter allows. */
   readonly gate?: <T>(task: () => Promise<T>) => Promise<T>;
@@ -163,7 +168,7 @@ export class SeedSet {
     const geoP = this.lean ? Promise.resolve(null) : this.geometry(p, resolved);
     // Per-seed store (fidelity dial, §11.6): a seed already simulated on this plan, config and build is read back, not
     // re-run. Lean sets never read or write it (their runs carry no flows or accumulators). No IndexedDB → no await.
-    const prefix = !this.lean && seedStoreAvailable() ? seedKeyPrefix(this.rawPlan, this.config, this.env?.build_hash ?? '') : '';
+    const prefix = !this.lean && !this.metricsOnly && seedStoreAvailable() ? seedKeyPrefix(this.rawPlan, this.config, this.env?.build_hash ?? '') : '';
     // Stages (§5 stage rule): stage k is published when all of seeds[0..k−1] are in, whatever order they finish in; its
     // model is built from exactly those k seeds in seed-list order. Stage 1 is the quick look, the last stage the set.
     const tracker = createStageTracker(this.seeds, this.stageKs);
@@ -175,7 +180,7 @@ export class SeedSet {
       return withMv.length ? buildFlowSet(p, withMv, withMv.map((r) => r.seed)) : null;
     };
     const firstFlow = (r0: HeadlessRun | undefined) => {
-      if (firstFlowDone || this.lean) return;
+      if (firstFlowDone || this.lean || this.metricsOnly) return;
       firstFlowDone = true;
       if (r0?.movement && r0.trajectories) { this.store = r0.trajectories; this.clockFlow = new ClockFlow(p, { movement: r0.movement, events: r0.events }, this.seeds[0], r0.trajectories, r0.levels); }
     };
@@ -195,7 +200,7 @@ export class SeedSet {
       } else stat = st;
       const runs = ks.map((s) => bySeed.get(s)!), records = runs.map((r) => r.record);
       const model = buildModel(p, resolved, stat!, ks.map((s) => designed.get(s)!), records, runs.map((r) => presentPeak(r.snapshots)));
-      const res: StageResult = { k, model, findings: findings(model), summary: aggregate(records), flow: this.lean ? null : flowOf(runs, ks) };
+      const res: StageResult = { k, model, findings: findings(model), summary: aggregate(records), flow: this.lean || this.metricsOnly ? null : flowOf(runs, ks) };
       firstFlow(runs[0]);
       if (!this.lean) this.stageResults.set(k, res);
       if (final) {
@@ -221,7 +226,7 @@ export class SeedSet {
       const hit = prefix ? await loadSeed(prefix, seed) : null;
       if (this.cancelled) throw new Error('cancelled');
       if (hit) { this.reused.add(seed); t.set(seed, duration); finished++; this.set({ finished }); tick(); arrived(seed, hit); return hit; }
-      const go = () => runHeadless(this.rawPlan, this.seedConfig(seed), `${this.tag}-${seed}-${Date.now()}`, (ts) => { t.set(seed, ts); tick(); }, this.env, { trajectories: !this.lean && this.trajectoriesFirst && seed === this.seeds[0], signal: this.abort.signal, ...(this.lean ? { flow: false, acc: false } : {}) });
+      const go = () => runHeadless(this.rawPlan, this.seedConfig(seed), `${this.tag}-${seed}-${Date.now()}`, (ts) => { t.set(seed, ts); tick(); }, this.env, { trajectories: !this.lean && !this.metricsOnly && this.trajectoriesFirst && seed === this.seeds[0], signal: this.abort.signal, ...(this.lean || this.metricsOnly ? { flow: false, acc: false } : {}) });
       const r = await (this.gate ? this.gate(go) : go());
       if (this.cancelled) throw new Error('cancelled');
       if (prefix) void saveSeed(prefix, seed, r);
@@ -232,9 +237,9 @@ export class SeedSet {
     try {
       let all: Promise<unknown>;
       if (this.quickLook) {
-        const parallel = SeedSet.schedule === 'parallel';
+        const lanes = this.lanes ?? seedLanes(), parallel = SeedSet.schedule === 'parallel' && lanes > 1;
         const first = runOne(this.seeds[0]);
-        const others = () => pool(this.seeds.slice(1).map((seed) => () => runOne(seed)), Math.max(1, seedLanes() - (parallel ? 1 : 0)));
+        const others = () => pool(this.seeds.slice(1).map((seed) => () => runOne(seed)), Math.max(1, lanes - (parallel ? 1 : 0)));
         // 'parallel': every seed starts now; 'alone': the others start when the quick-look seed is done.
         const rest = parallel ? others() : first.then(others);
         all = Promise.all([first, rest]);

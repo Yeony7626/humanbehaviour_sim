@@ -1,0 +1,940 @@
+{
+  "build": "9e70ce2+dirty-296e9d888464",
+  "eligible": 93,
+  "rush": 66,
+  "stepFree": 25,
+  "recorded": 101,
+  "lunchRows": [
+    {
+      "id": 0,
+      "planned": 2323.3048796653748,
+      "events": [
+        {
+          "duration": 2323.2999999999993,
+          "space": "L02-office-ne1"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "planned": 3082.8104496002197,
+      "events": [
+        {
+          "duration": 3082.7999999999993,
+          "space": "L02-office-ne2"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "planned": 2833.32177400589,
+      "events": [
+        {
+          "duration": 2833.300000000003,
+          "space": "L02-office-se1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "planned": 2666.711747646332,
+      "events": [
+        {
+          "duration": 2666.7000000000007,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "planned": 1887.9685163497925,
+      "events": [
+        {
+          "duration": 1888.0000000000036,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "planned": 3303.296399116516,
+      "events": [
+        {
+          "duration": 3303.2999999999993,
+          "space": "L02-office-w-w2"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "planned": 2641.8586134910583,
+      "events": [
+        {
+          "duration": 2641.9000000000015,
+          "space": "L02-office-w-w3"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "planned": 2514.600348472595,
+      "events": [
+        {
+          "duration": 2514.600000000002,
+          "space": "L02-office-w-w4"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "planned": 3417.2914624214172,
+      "events": [
+        {
+          "duration": 3428.4000000000015,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "planned": 3542.5106048583984,
+      "events": [
+        {
+          "duration": 3551.4000000000015,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "planned": 2705.407762527466,
+      "events": [
+        {
+          "duration": 2705.4000000000015,
+          "space": "L02-office-w-w7"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "planned": 3257.2927594184875,
+      "events": [
+        {
+          "duration": 3257.300000000003,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "planned": 1986.7196202278137,
+      "events": [
+        {
+          "duration": 1986.699999999999,
+          "space": "L02-office-w-w9"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "planned": 3517.497396469116,
+      "events": [
+        {
+          "duration": 3517.5,
+          "space": "L02-office-w-w10"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "planned": 2073.668682575226,
+      "events": [
+        {
+          "duration": 2073.7000000000007,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "planned": 3454.255199432373,
+      "events": [
+        {
+          "duration": 3458.3999999999996,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "planned": 1948.5621929168701,
+      "events": [
+        {
+          "duration": 1961.5999999999985,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "planned": 1876.8916368484497,
+      "events": [
+        {
+          "duration": 1876.9000000000015,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "planned": 2496.8335032463074,
+      "events": [
+        {
+          "duration": 2496.7999999999993,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "planned": 3515.000903606415,
+      "events": [
+        {
+          "duration": 3515,
+          "space": "L02-office-w-n3"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "planned": 2655.51255941391,
+      "events": [
+        {
+          "duration": 2655.5,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "planned": 2632.852613925934,
+      "events": [
+        {
+          "duration": 2632.9000000000015,
+          "space": "L02-office-w-n4"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "planned": 3258.6215257644653,
+      "events": [
+        {
+          "duration": 3258.600000000002,
+          "space": "L02-office-w-s4"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "planned": 2433.4883093833923,
+      "events": [
+        {
+          "duration": 2447.600000000002,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "planned": 2615.405595302582,
+      "events": [
+        {
+          "duration": 2615.4000000000015,
+          "space": "L02-office-w-s5"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "planned": 1920.119833946228,
+      "events": [
+        {
+          "duration": 1920.1000000000022,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "planned": 2329.8937797546387,
+      "events": [
+        {
+          "duration": 2329.899999999998,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "planned": 2862.8389477729797,
+      "events": [
+        {
+          "duration": 2862.7999999999993,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "planned": 2744.2533373832703,
+      "events": [
+        {
+          "duration": 2744.2999999999993,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "planned": 3024.065136909485,
+      "events": [
+        {
+          "duration": 3052.300000000003,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "planned": 2373.502743244171,
+      "events": [
+        {
+          "duration": 2378.7999999999993,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "planned": 2865.168285369873,
+      "events": [
+        {
+          "duration": 2865.2000000000007,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "planned": 2650.1850485801697,
+      "events": [
+        {
+          "duration": 2670.100000000002,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "planned": 2628.8424968719482,
+      "events": [
+        {
+          "duration": 2653.5999999999985,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "planned": 2599.1234064102173,
+      "events": [
+        {
+          "duration": 2599.0999999999985,
+          "space": "L02-open-w-r"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "planned": 2475.062870979309,
+      "events": [
+        {
+          "duration": 2475.0999999999985,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "planned": 3319.644784927368,
+      "events": [
+        {
+          "duration": 3319.600000000002,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "planned": 2829.5742988586426,
+      "events": [
+        {
+          "duration": 2829.600000000002,
+          "space": "L02-office-e-w1-n"
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "planned": 2440.168511867523,
+      "events": [
+        {
+          "duration": 2440.2000000000007,
+          "space": "L02-office-e-w2-n"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "planned": 1987.103283405304,
+      "events": [
+        {
+          "duration": 1987.1000000000022,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "planned": 3129.451060295105,
+      "events": [
+        {
+          "duration": 3129.5,
+          "space": "L02-office-e-n2-n"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "planned": 3486.0328316688538,
+      "events": [
+        {
+          "duration": 3486,
+          "space": "L02-office-e-n3-n"
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "planned": 3400.156009197235,
+      "events": [
+        {
+          "duration": 3400.2000000000007,
+          "space": "L02-office-e-n4-n"
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "planned": 2585.2972626686096,
+      "events": [
+        {
+          "duration": 2608.4000000000015,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "planned": 3117.979681491852,
+      "events": [
+        {
+          "duration": 3118,
+          "space": "L02-office-e-e1-n"
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "planned": 2495.9661841392517,
+      "events": [
+        {
+          "duration": 2516.4000000000015,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "planned": 2127.2934436798096,
+      "events": [
+        {
+          "duration": 2127.300000000003,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "planned": 1895.811402797699,
+      "events": [
+        {
+          "duration": 1895.7999999999993,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "planned": 2076.836049556732,
+      "events": [
+        {
+          "duration": 2076.7999999999993,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "planned": 2546.0639476776123,
+      "events": [
+        {
+          "duration": 2546.0999999999985,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "planned": 3565.8361673355103,
+      "events": [
+        {
+          "duration": 3581.100000000002,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "planned": 2479.8542618751526,
+      "events": [
+        {
+          "duration": 2479.899999999998,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "planned": 3299.036729335785,
+      "events": [
+        {
+          "duration": 3299,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "planned": 2361.2635016441345,
+      "events": [
+        {
+          "duration": 2361.2999999999993,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "planned": 3545.7993149757385,
+      "events": [
+        {
+          "duration": 3545.7999999999993,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "planned": 3469.6876645088196,
+      "events": [
+        {
+          "duration": 3495.100000000002,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "planned": 2582.353913784027,
+      "events": [
+        {
+          "duration": 2582.399999999998,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "planned": 3190.89617729187,
+      "events": [
+        {
+          "duration": 3190.9000000000015,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "planned": 3178.3976197242737,
+      "events": [
+        {
+          "duration": 3191.7000000000007,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "planned": 1893.2066559791565,
+      "events": [
+        {
+          "duration": 1893.2000000000007,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "planned": 2627.8708934783936,
+      "events": [
+        {
+          "duration": 2627.9000000000015,
+          "space": "L02-open-e-n"
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "planned": 3241.670501232147,
+      "events": [
+        {
+          "duration": 3251.0999999999985,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "planned": 3372.6158380508423,
+      "events": [
+        {
+          "duration": 1984,
+          "space": "L02-open-e-n",
+          "interrupted": true
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "planned": 2321.0866928100586,
+      "events": [
+        {
+          "duration": 2321.0999999999985,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "planned": 3045.0809955596924,
+      "events": [
+        {
+          "duration": 3045.1000000000004,
+          "space": "L02-office-e-w1-s"
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "planned": 2773.669123649597,
+      "events": [
+        {
+          "duration": 2773.7000000000007,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "planned": 2383.703076839447,
+      "events": [
+        {
+          "duration": 2383.7000000000007,
+          "space": "L02-office-e-n1-s"
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "planned": 1967.473590373993,
+      "events": [
+        {
+          "duration": 1967.5000000000036,
+          "space": "L02-office-e-n2-s"
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "planned": 1914.2380714416504,
+      "events": [
+        {
+          "duration": 1914.2000000000007,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "planned": 2989.5880222320557,
+      "events": [
+        {
+          "duration": 2989.600000000002,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "planned": 2418.9287424087524,
+      "events": [
+        {
+          "duration": 2418.9000000000015,
+          "space": "L02-office-e-n5-s"
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "planned": 2320.9054827690125,
+      "events": [
+        {
+          "duration": 2320.9000000000015,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "planned": 2413.7889862060547,
+      "events": [
+        {
+          "duration": 2413.7999999999993,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "planned": 3092.616605758667,
+      "events": [
+        {
+          "duration": 3092.5999999999985,
+          "space": "L02-office-e-e3-s"
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "planned": 2751.3287901878357,
+      "events": [
+        {
+          "duration": 2751.300000000003,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "planned": 3262.015700340271,
+      "events": [
+        {
+          "duration": 3262,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 76,
+      "planned": 2257.923460006714,
+      "events": [
+        {
+          "duration": 2257.899999999998,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "planned": 2870.840084552765,
+      "events": [
+        {
+          "duration": 2870.800000000003,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "planned": 2110.470414161682,
+      "events": [
+        {
+          "duration": 2110.5,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "planned": 2731.230139732361,
+      "events": [
+        {
+          "duration": 2731.199999999999,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "planned": 2200.6453156471252,
+      "events": [
+        {
+          "duration": 2200.5999999999985,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "planned": 2317.019283771515,
+      "events": [
+        {
+          "duration": 2317,
+          "space": "L02-cafe"
+        }
+      ]
+    },
+    {
+      "id": 82,
+      "planned": 2902.7637362480164,
+      "events": [
+        {
+          "duration": 2902.7999999999993,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 83,
+      "planned": 2068.6089634895325,
+      "events": [
+        {
+          "duration": 2074.5,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "planned": 2988.313865661621,
+      "events": [
+        {
+          "duration": 2988.2999999999993,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 85,
+      "planned": 2771.3189721107483,
+      "events": [
+        {
+          "duration": 2771.300000000003,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 86,
+      "planned": 2054.3049573898315,
+      "events": [
+        {
+          "duration": 2081.4000000000015,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 87,
+      "planned": 2692.407202720642,
+      "events": [
+        {
+          "duration": 2728.9000000000015,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 88,
+      "planned": 2640.9382939338684,
+      "events": [
+        {
+          "duration": 2658.2000000000007,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 89,
+      "planned": 3172.910463809967,
+      "events": [
+        {
+          "duration": 3172.9000000000015,
+          "space": "L02-open-e-s"
+        }
+      ]
+    },
+    {
+      "id": 90,
+      "planned": 2000.170361995697,
+      "events": [
+        {
+          "duration": 2012,
+          "space": "outside"
+        }
+      ]
+    },
+    {
+      "id": 99,
+      "planned": 2898.718750476837,
+      "events": [
+        {
+          "duration": 2898.7000000000007,
+          "space": "L02-reception"
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "planned": 2305.3478121757507,
+      "events": [
+        {
+          "duration": 2305.2999999999993,
+          "space": "L02-cafe"
+        }
+      ]
+    }
+  ]
+}

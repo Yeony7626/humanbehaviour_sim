@@ -1,0 +1,21 @@
+{
+  "before": "app-pinch-1794542756217",
+  "stages": [
+    {
+      "name": "Low detail",
+      "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=low",
+      "run": "app-pinch-1794542756217"
+    },
+    {
+      "name": "Mid detail",
+      "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=mid",
+      "run": "app-pinch-1794542756217"
+    },
+    {
+      "name": "High detail",
+      "url": "http://127.0.0.1:5175/?panel=read&scene=pinch&seeds=1&desks=assigned&workspace=detail&detail=high",
+      "run": "app-pinch-1794542756217"
+    }
+  ],
+  "nav": "01\nPlan & setup\n02\nResults\n03\nMaps & replay\n04\nTry a change"
+}

@@ -1,0 +1,130 @@
+[
+  {
+    "test": "unkept room switch",
+    "option": 1,
+    "tested": false,
+    "status": "PASS"
+  },
+  {
+    "test": "unkept room switch",
+    "option": 1,
+    "tested": true,
+    "status": "PASS"
+  },
+  {
+    "test": "unkept room switch",
+    "option": 2,
+    "tested": false,
+    "status": "PASS"
+  },
+  {
+    "test": "unkept room switch",
+    "option": 2,
+    "tested": true,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 1440,
+    "focused": true,
+    "fontPixels": [
+      12.00000178630047,
+      12.00000178630047
+    ],
+    "path": "M36.696585 -3.2044720000000013 v.35 h5 v-.35",
+    "viewBox": "35.696585 -20.294512 23.108012000000002 18.44004",
+    "overflow": false,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 1440,
+    "focused": false,
+    "fontPixels": [
+      12.000020769230767,
+      12.000020769230767
+    ],
+    "path": "M0 0.65 v.35 h10 v-.35",
+    "viewBox": "-1 -63 63 65",
+    "overflow": false,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 390,
+    "focused": true,
+    "fontPixels": [
+      11.999995371789925,
+      11.999995371789925
+    ],
+    "path": "M36.696585 -3.2044720000000013 v.35 h5 v-.35",
+    "viewBox": "35.696585 -20.294512 23.108012000000002 18.44004",
+    "overflow": false,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 390,
+    "focused": false,
+    "fontPixels": [
+      12,
+      12
+    ],
+    "path": "M0 0.65 v.35 h10 v-.35",
+    "viewBox": "-1 -63 63 65",
+    "overflow": false,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 1440,
+    "focused": true,
+    "fontPixels": [
+      12.00000178630047,
+      12.00000178630047
+    ],
+    "path": "M36.696585 -3.2044720000000013 v.35 h5 v-.35",
+    "viewBox": "35.696585 -20.294512 23.108012000000002 18.44004",
+    "overflow": false,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 1440,
+    "focused": false,
+    "fontPixels": [
+      12.000020769230767,
+      12.000020769230767
+    ],
+    "path": "M0 0.65 v.35 h10 v-.35",
+    "viewBox": "-1 -63 63 65",
+    "overflow": false,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 390,
+    "focused": true,
+    "fontPixels": [
+      11.999995371789925,
+      11.999995371789925
+    ],
+    "path": "M36.696585 -3.2044720000000013 v.35 h5 v-.35",
+    "viewBox": "35.696585 -20.294512 23.108012000000002 18.44004",
+    "overflow": false,
+    "status": "PASS"
+  },
+  {
+    "test": "scale resize",
+    "width": 390,
+    "focused": false,
+    "fontPixels": [
+      12,
+      12
+    ],
+    "path": "M0 0.65 v.35 h10 v-.35",
+    "viewBox": "-1 -63 63 65",
+    "overflow": false,
+    "status": "PASS"
+  }
+]

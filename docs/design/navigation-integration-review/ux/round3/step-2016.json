@@ -1,0 +1,39 @@
+{
+  "code": "return {flow,ready:await page.evaluate(()=>({ready:document.readyState,html:document.documentElement.outerHTML.slice(-1800),resources:performance.getEntriesByType('resource').slice(-6).map(e=>({name:e.name,duration:e.duration}))}))};",
+  "id": 2016,
+  "result": {
+    "flow": {
+      "phase": "mobile-normal"
+    },
+    "ready": {
+      "ready": "complete",
+      "html": "<html lang=\"en\"><head>\n    <script type=\"module\">import { injectIntoGlobalHook } from \"/@react-refresh\";\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () => {};\nwindow.$RefreshSig$ = () => (type) => type;</script>\n\n    <script type=\"module\" src=\"/@vite/client\"></script>\n\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>behavior-sim</title>\n    <meta name=\"theme-color\" content=\"#ffffff\">\n    <meta name=\"description\" content=\"Watch people move through your floor plan. Compare circulation, everyday journeys and design options in behavior-sim.\">\n    <style>body { margin: 0; background: #fff; color: #252e23; }</style>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx?t=1794441062049\"></script>\n  \n\n</body></html>",
+      "resources": [
+        {
+          "name": "http://127.0.0.1:5175/@fs/C:/Users/yeoni/Projects/behavior-sim/packages/sim-core/src/events/planned.ts",
+          "duration": 633
+        },
+        {
+          "name": "http://127.0.0.1:5175/src/drawing/referenceCores.ts",
+          "duration": 633
+        },
+        {
+          "name": "http://127.0.0.1:5175/src/drawing/liftShaft.ts",
+          "duration": 633
+        },
+        {
+          "name": "http://127.0.0.1:5175/@fs/C:/Users/yeoni/Projects/behavior-sim/packages/sim-core/src/actor/dwell.ts",
+          "duration": 1981.8999998569489
+        },
+        {
+          "name": "http://127.0.0.1:5175/@fs/C:/Users/yeoni/Projects/behavior-sim/packages/sim-core/src/population/deskScore.ts",
+          "duration": 1975.8999998569489
+        },
+        {
+          "name": "http://127.0.0.1:5175/@fs/C:/Users/yeoni/Projects/behavior-sim/packages/sim-core/src/population/public.ts",
+          "duration": 1983.2999999523163
+        }
+      ]
+    }
+  }
+}

@@ -187,6 +187,13 @@ export class WhatIfCtl {
   }
   /** The weakest pairing level over the variant's seeds (shown with the tier badge once known). */
   pairing(): PairingLevel | null { const r = this.tier2Run(); return r ? weakestPairing([...r.pairing.values()]) : null; }
+  /** Stop worker work while preserving completed stages as explicitly partial evidence. */
+  cancelTier2(run: Tier2Run | null = this.tier2Run()) {
+    if (!run || run.set.isCancelled || run.set.state.phase === 'done') return;
+    run.set.cancel();
+    jobs.sample();
+    this.emit();
+  }
   /**
    * Run a tier-2 variant: the quick look on the base's quick-look seed, then the run set on exactly the base run set's
    * seed list (seed s pairs with seed s). Two jobs in the Jobs panel: "What-if ‹name›: quick look (1 seed)" (ETA =
@@ -196,21 +203,25 @@ export class WhatIfCtl {
     const key = this.tier2Key(), stated = this.stated(), applied = this.ev.applied;
     if (!key || !stated || !applied) return null;
     const have = this.tier2.get(key);
-    if (have && have.set.state.phase !== 'error') return have;
     const plan = tier2RunPlan(base), ordered = [plan.quick_seed, ...plan.seeds.filter((x) => x !== plan.quick_seed)];
+    const sameSeeds = have && have.quick_seed === plan.quick_seed && have.seeds.length === plan.seeds.length && have.seeds.every((seed, i) => seed === plan.seeds[i]);
+    if (have && sameSeeds && !have.set.isCancelled && have.set.state.phase !== 'error') return have;
+    if (have) this.cancelTier2(have);
+    // A shorter retry must not leave the old run-set job beside its new quick-look job.
+    jobs.remove('whatif-quick'); jobs.remove('whatif-runset');
     const set = new SeedSet(stated, this.config, ordered, this.env, 'whatif');
     const name = this.variant.name ?? 'variant';
     const run: Tier2Run = { key, name, set, seeds: plan.seeds, quick_seed: plan.quick_seed, pairing: this.pairingOf(plan.seeds, applied), plan: applied, stated, edits: this.variant.edits };
     this.tier2.delete(key); this.tier2.set(key, run);
     set.onChange(() => this.emit());
     const people = this.base.targets.filter((t) => t.type === 'desk').length || 20, dur = resolveConfig(this.config).run.duration_s ?? 43200;
-    const phaseOf = (done: boolean) => (set.state.phase === 'error' ? 'error' : done ? 'done' : 'running') as 'error' | 'done' | 'running';
+    const phaseOf = (done: boolean) => (set.isCancelled ? 'cancelled' : set.state.phase === 'error' ? 'error' : done ? 'done' : 'running') as 'cancelled' | 'error' | 'done' | 'running';
     const quickDone = () => !!set.quick || set.state.phase === 'done';
     jobs.add({ id: 'whatif-quick', kind: 'whatif', name: `What-if ${name}: quick look (1 seed)`, work: people * dur, progress: () => (quickDone() ? 1 : set.quickProgress()),
-      phase: () => phaseOf(quickDone()), cancel: () => set.cancel(),
+      phase: () => phaseOf(quickDone()), cancel: () => this.cancelTier2(run),
       etaOf: () => { const p = set.quickProgress(), wall = (Date.now() - set.startedAt) / 1000; return p > 0.01 && wall > 0 ? ((1 - p) * dur) / ((p * dur) / wall) : NaN; } });
     if (plan.seeds.length > 1) jobs.add({ id: 'whatif-runset', kind: 'whatif', name: `What-if ${name}: run set (${plan.seeds.length} seeds)`, work: people * dur * plan.seeds.length, parallel: plan.seeds.length,
-      progress: () => set.state.progress, phase: () => phaseOf(set.state.phase === 'done'), cancel: () => set.cancel(),
+      progress: () => set.state.progress, phase: () => phaseOf(set.state.phase === 'done'), cancel: () => this.cancelTier2(run),
       etaOf: () => { const q = set.timings.quick_seed_s; return q ? (plan.seeds.length - set.state.finished) * q : NaN; },
       stage: () => jobStageText(set.stageK, plan.seeds.length) });
     void set.run();

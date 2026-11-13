@@ -11,7 +11,7 @@ export interface VectorWall {
 export interface VectorWallResult {
   walls: VectorWall[];
   columns: { points: Point[]; sourceIds: string[] }[];
-  /** Compact filled wall caps beside confirmed structure; physical support, never room candidates. */
+  /** Compact caps and closed frame profiles; physical support, never room candidates. */
   jambs?: { points: Point[]; sourceIds: string[] }[];
   windowBoundaries: { a: Point; b: Point; sourceIds: string[] }[];
   notes: string[];
@@ -203,6 +203,46 @@ function pointSegmentDistance(p:Point,a:Point,b:Point) {
   return distance(p,[a[0]+t*ab[0],a[1]+t*ab[1]]);
 }
 
+/** Recover a compact closed frame even when the PDF emits each edge separately. */
+function splitFrameProfiles(paths:VectorPath[],options:VectorWallOptions):NonNullable<VectorWallResult['jambs']> {
+  const scale=options.metresPerPixel,nodes:Point[]=[],edges:{a:number;b:number;id:string}[]=[],lookup=new Map<string,number>();
+  const node=(p:Point)=>{const key=p.map(v=>Math.round(v*scale/.0005)).join(',');let n=lookup.get(key);if(n===undefined){n=nodes.length;nodes.push(p);lookup.set(key,n);}return n;};
+  for(const p of paths){
+    if((p.layer??'').trim()||p.paint==='fill'||p.dash.length||!p.strokeColor.every(c=>c<.4))continue;
+    for(const s of p.subpaths){
+      if(s.points.length!==2)continue;const [a,b]=s.points;
+      if(distance(a,b)*scale>.3||distance(a,b)*scale<.001||Math.min(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))*scale>.001||!inCrop([a,b],options.crop,.01/scale))continue;
+      const first=node(a),second=node(b);if(first!==second)edges.push({a:first,b:second,id:p.id});
+    }
+  }
+  const adjacency=nodes.map(()=>new Set<number>());
+  edges.forEach((e,i)=>{adjacency[e.a].add(i);adjacency[e.b].add(i);});
+  const leaves=adjacency.map((s,i)=>s.size===1?i:-1).filter(i=>i>=0);
+  while(leaves.length){const n=leaves.pop()!;for(const i of adjacency[n]){const e=edges[i],other=e.a===n?e.b:e.a;adjacency[other].delete(i);if(adjacency[other].size===1)leaves.push(other);}adjacency[n].clear();}
+  const visited=new Set<number>(),result:NonNullable<VectorWallResult['jambs']>=[];
+  for(let first=0;first<nodes.length;first++){
+    if(visited.has(first)||adjacency[first].size!==2)continue;
+    const points:Point[]=[],ids:string[]=[];let current=first,previous=-1;
+    do{visited.add(current);points.push(nodes[current]);if(adjacency[current].size!==2)break;
+      const i=[...adjacency[current]].find(i=>i!==previous)!;ids.push(edges[i].id);current=edges[i].a===current?edges[i].b:edges[i].a;previous=i;
+    }while(current!==first&&points.length<=64&&!visited.has(current));
+    if(current!==first||points.length<12||points.length>64)continue;
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),w=(Math.max(...xs)-Math.min(...xs))*scale,h=(Math.max(...ys)-Math.min(...ys))*scale;
+    if(Math.min(w,h)<.02||Math.min(w,h)>.15||Math.max(w,h)<.08||Math.max(w,h)>.45||area(points)*scale*scale<.0002)continue;
+    result.push({points,sourceIds:[...new Set(ids)]});
+  }
+  return result;
+}
+
+/** Small solid jambs can have a mitred end where two wall fills meet. */
+function bevelledCap(points:Point[],scale:number) {
+  if(points.length<4||points.length>5)return false;
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
+  if(Math.min(w,h)*scale<.06||Math.max(w,h)*scale>.45||area(points)<w*h*.5)return false;
+  const turns=points.map((p,i)=>cross(subtract(points[(i+1)%points.length],p),subtract(points[(i+2)%points.length],points[(i+1)%points.length])));
+  return turns.every(t=>t>=-1e-8)||turns.every(t=>t<=1e-8);
+}
+
 /** A fill supplies the area between both faces; a pair of unrelated dark lines does not. */
 function filledStrips(points: Point[], sourceId: string, scale: number, allowShort=false): VectorWall[] {
   const walls: VectorWall[] = [];
@@ -234,28 +274,42 @@ function filledStrips(points: Point[], sourceId: string, scale: number, allowSho
 }
 
 type GlassLine = { horizontal: boolean; axis: number; start: number; end: number; sourceId: string; glazing: boolean };
-/** Unfilled structural faces need an explicit wall layer and parallel support. */
+/** Unfilled structural faces need parallel support; flattened exports also need a connection to confirmed structure. */
 function outlinedWalls(paths:VectorPath[], options:VectorWallOptions, existing:VectorWallResult):VectorWall[] {
-  const scale=options.metresPerPixel, lines:(Omit<GlassLine,'glazing'>&{wallLayer:boolean})[]=[];
+  const scale=options.metresPerPixel, lines:(Omit<GlassLine,'glazing'>&{wallLayer:boolean;unlayered:boolean;sourceIds:string[]})[]=[];
   for(const path of paths){
     const layer=path.layer??'',wallLayer=/\b(?:wall|walls|partition|partitions)\b/i.test(layer.replace(/[_-]/g,' '));
-    if((!wallLayer&&!/structur|bearing/i.test(layer))||glazingLayer.test(layer)||path.paint==='fill'||path.dash.length)continue;
+    const unlayered=!layer.trim()&&path.strokeColor.every(c=>c<.4);
+    if((!wallLayer&&!/structur|bearing/i.test(layer)&&!unlayered)||glazingLayer.test(layer)||path.paint==='fill'||path.dash.length)continue;
     for(const s of path.subpaths){
       const points=s.closed?[...s.points,s.points[0]]:s.points;
       for(let i=1;i<points.length;i++){
-        const a=points[i-1],b=points[i];if(!inCrop([a,b],options.crop,.01/scale)||distance(a,b)*scale<.7)continue;
+        const a=points[i-1],b=points[i];if(!inCrop([a,b],options.crop,.01/scale)||distance(a,b)*scale<(unlayered?.01:.7))continue;
         const horizontal=Math.abs(a[1]-b[1])*scale<=.01;if(!horizontal&&Math.abs(a[0]-b[0])*scale>.01)continue;
         const along=horizontal?0:1,across=horizontal?1:0;
-        lines.push({horizontal,axis:(a[across]+b[across])/2,start:Math.min(a[along],b[along]),end:Math.max(a[along],b[along]),sourceId:path.id,wallLayer});
+        lines.push({horizontal,axis:(a[across]+b[across])/2,start:Math.min(a[along],b[along]),end:Math.max(a[along],b[along]),sourceId:path.id,sourceIds:[path.id],wallLayer,unlayered});
       }
     }
   }
+  // PDF exporters split a continuous face at hatch and frame boundaries. Join only
+  // touching collinear source strokes, before comparing their parallel faces.
+  for(let i=0;i<lines.length;i++)for(let j=lines.length-1;j>i;j--){
+    const a=lines[i],b=lines[j];
+    if(!a.unlayered||!b.unlayered||a.horizontal!==b.horizontal||Math.abs(a.axis-b.axis)*scale>.002)continue;
+    if(Math.max(a.start,b.start)-Math.min(a.end,b.end)>.005/scale)continue;
+    a.start=Math.min(a.start,b.start);a.end=Math.max(a.end,b.end);a.sourceIds=[...new Set([...a.sourceIds,...b.sourceIds])];lines.splice(j,1);j=lines.length;
+  }
   const result:VectorWall[]=[];
+  const flattened:VectorWall[]=[];
+  const hatch=paths.filter(p=>p.paint!=='fill'&&!p.dash.length&&!(p.layer??'').trim()).flatMap(p=>p.subpaths.filter(s=>s.points.length===2).map(s=>s.points)).filter(([a,b])=>Math.min(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))*scale>.015);
   for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
     const a=lines[i],b=lines[j],thicknessM=Math.abs(a.axis-b.axis)*scale;
-    if(a.horizontal!==b.horizontal||(!a.wallLayer&&!b.wallLayer)||thicknessM<MIN_THICKNESS_M||thicknessM>MAX_THICKNESS_M)continue;
+    if(a.horizontal!==b.horizontal||(!a.wallLayer&&!b.wallLayer&&!(a.unlayered&&b.unlayered))||thicknessM<MIN_THICKNESS_M||thicknessM>(a.unlayered&&b.unlayered?.6:MAX_THICKNESS_M))continue;
     const from=Math.max(a.start,b.start),to=Math.min(a.end,b.end);
-    if((to-from)*scale<.7||to-from<.8*Math.min(a.end-a.start,b.end-b.start))continue;
+    if((to-from)*scale<(a.unlayered&&b.unlayered?.2:.7)||to-from<.8*Math.min(a.end-a.start,b.end-b.start))continue;
+    // Broad unlayered pairs are also common in tiered seating. Material hatch
+    // inside both faces supplies independent evidence for a thick partition.
+    if(thicknessM>MAX_THICKNESS_M&&hatch.filter(points=>points.every(p=>p[a.horizontal?0:1]>=from&&p[a.horizontal?0:1]<=to&&p[a.horizontal?1:0]>=Math.min(a.axis,b.axis)&&p[a.horizontal?1:0]<=Math.max(a.axis,b.axis))).length<3)continue;
     const axis=(a.axis+b.axis)/2, first:Point=a.horizontal?[from,axis]:[axis,from],last:Point=a.horizontal?[to,axis]:[axis,to];
     const near=(w:{a:Point;b:Point})=>{
       const along=a.horizontal?0:1,across=a.horizontal?1:0;
@@ -263,7 +317,29 @@ function outlinedWalls(paths:VectorPath[], options:VectorWallOptions, existing:V
         Math.min(to,Math.max(w.a[along],w.b[along]))-Math.max(from,Math.min(w.a[along],w.b[along]))>=(to-from)*.8;
     };
     if([...existing.walls,...existing.windowBoundaries,...result].some(near))continue;
-    result.push({a:first,b:last,thicknessM,sourceIds:[a.sourceId,b.sourceId],evidence:'outline'});
+    const wall:VectorWall={a:first,b:last,thicknessM,sourceIds:[...new Set([...a.sourceIds,...b.sourceIds])],evidence:'outline'};
+    if(a.wallLayer||b.wallLayer)result.push(wall);
+    else flattened.push(wall);
+  }
+  // A pair alone is ambiguous: table rails and seat rows can have wall-like spacing.
+  // Paired faces must join confirmed structure. Short jamb returns additionally need a collinear parent wall.
+  const pointDistance=(p:Point,w:VectorWall)=>{
+    const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],length=dx*dx+dy*dy;
+    const t=length?Math.max(0,Math.min(1,((p[0]-w.a[0])*dx+(p[1]-w.a[1])*dy)/length)):0;
+    return distance(p,[w.a[0]+t*dx,w.a[1]+t*dy])*scale;
+  };
+  const pending=flattened.sort((a,b)=>distance(a.a,a.b)-distance(b.a,b.b));
+  for(let changed=true;changed;){
+    changed=false;
+    for(let i=pending.length-1;i>=0;i--){
+      const wall=pending[i],confirmed=[...existing.walls,...existing.windowBoundaries.map(w=>({...w,thicknessM:.15,evidence:'outline' as const})),...result];
+      const supported=(p:Point)=>confirmed.some(w=>pointDistance(p,w)<=Math.max(.35,(wall.thicknessM+w.thicknessM)/2+.025));
+      if(!(supported(wall.a)||supported(wall.b)))continue;
+      const parallel=(w:VectorWall)=>Math.abs(cross(subtract(wall.b,wall.a),subtract(w.b,w.a)))<.01*distance(wall.a,wall.b)*distance(w.a,w.b);
+      if(distance(wall.a,wall.b)*scale<.7&&!confirmed.some(w=>(w.evidence==='fill'||parallel(w)&&Math.abs(w.thicknessM-wall.thicknessM)<.03)&&Math.min(pointDistance(wall.a,w),pointDistance(wall.b,w))<.35))continue;
+      if(!confirmed.some(w=>parallel(w)&&pointDistance(wall.a,w)<.02&&pointDistance(wall.b,w)<.02))result.push(wall);
+      pending.splice(i,1);changed=true;
+    }
   }
   return result;
 }
@@ -276,7 +352,7 @@ function glazingBoundaries(paths: VectorPath[], options: VectorWallOptions): Vec
       const points = subpath.closed ? [...subpath.points, subpath.points[0]] : subpath.points;
       for (let i = 1; i < points.length; i++) {
         const a = points[i - 1], b = points[i];
-        if (!a || !b || !inCrop([a, b], options.crop, .01 / scale) || distance(a, b) * scale < MIN_LENGTH_M) continue;
+        if (!a || !b || !inCrop([a, b], options.crop, .01 / scale) || distance(a, b) * scale < .1) continue;
         const horizontal = Math.abs(a[1] - b[1]) * scale <= .01;
         if (!horizontal && Math.abs(a[0] - b[0]) * scale > .01) continue;
         const along = horizontal ? 0 : 1, across = horizontal ? 1 : 0;
@@ -286,6 +362,25 @@ function glazingBoundaries(paths: VectorPath[], options: VectorWallOptions): Vec
     }
   }
   const used = new Set<number>(), result: VectorWallResult['windowBoundaries'] = [];
+  // A thin pane between two matching frame faces is independent glazing
+  // evidence, including isolated vestibule panels separated from walls by doors.
+  for(const path of paths){
+    if((path.layer??'').trim()||path.subpaths.length!==1)continue;
+    const source=path.subpaths[0];
+    if(source.points.length<4)continue;
+    if(!source.closed&&distance(source.points[0],source.points.at(-1)!)*scale>.002&&path.paint==='stroke')continue;
+    const points=cleanPolygon(path.subpaths[0].points,.002/scale);
+    if(points.length!==4||!inCrop(points,options.crop,.01/scale))continue;
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+    const horizontal=xmax-xmin>ymax-ymin,short=Math.min(xmax-xmin,ymax-ymin)*scale,long=Math.max(xmax-xmin,ymax-ymin)*scale;
+    if(short<.01||short>.04||long<.1||area(points)<(xmax-xmin)*(ymax-ymin)*.98)continue;
+    const axis=horizontal?(ymin+ymax)/2:(xmin+xmax)/2,start=horizontal?xmin:ymin,end=horizontal?xmax:ymax;
+    const faces=lines.filter(l=>l.horizontal===horizontal&&Math.abs(l.start-start)*scale<.1&&Math.abs(l.end-end)*scale<.1&&Math.abs(l.axis-axis)*scale>=.045&&Math.abs(l.axis-axis)*scale<=.15);
+    const left=faces.find(l=>l.axis<axis),right=faces.find(l=>l.axis>axis);
+    if(!left||!right)continue;
+    const lo=Math.min(left.start,right.start),hi=Math.max(left.end,right.end);
+    result.push({a:horizontal?[lo,axis]:[axis,lo],b:horizontal?[hi,axis]:[axis,hi],sourceIds:[path.id,left.sourceId,right.sourceId]});
+  }
   for (let i = 0; i < lines.length; i++) {
     if (used.has(i) || !lines[i].glazing) continue;
     const a = lines[i], group = [i];
@@ -306,6 +401,35 @@ function glazingBoundaries(paths: VectorPath[], options: VectorWallOptions): Vec
   return result;
 }
 
+/** A bounded sliding panel is physical enclosure evidence, not inferred lift access. */
+function slidingPanelWalls(paths:VectorPath[],options:VectorWallOptions,physical:VectorWall[]):VectorWall[] {
+  const scale=options.metresPerPixel,rectangles:VectorWall[]=[];
+  for(const path of paths){
+    if((path.layer??'').trim()&&!/door/i.test(path.layer!))continue;
+    if(path.dash.length||path.subpaths.length!==1)continue;
+    const s=path.subpaths[0];if(s.points.length<4||!s.closed&&distance(s.points[0],s.points.at(-1)!)*scale>.002&&path.paint==='stroke')continue;
+    const points=cleanPolygon(s.points,.002/scale);if(points.length!==4||!inCrop(points,options.crop,.01/scale))continue;
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+    const horizontal=xmax-xmin>ymax-ymin,short=Math.min(xmax-xmin,ymax-ymin)*scale,long=Math.max(xmax-xmin,ymax-ymin)*scale;
+    if(short<.015||short>.08||long<.25||long>1.6||area(points)<(xmax-xmin)*(ymax-ymin)*.98)continue;
+    rectangles.push({a:horizontal?[xmin,(ymin+ymax)/2]:[(xmin+xmax)/2,ymin],b:horizontal?[xmax,(ymin+ymax)/2]:[(xmin+xmax)/2,ymax],thicknessM:short,sourceIds:[path.id],evidence:'fill'});
+  }
+  const result:VectorWall[]=[];
+  for(const panel of rectangles){
+    if(panel.thicknessM>.055||distance(panel.a,panel.b)*scale<.5)continue;
+    const frames=[panel.a,panel.b].map(end=>rectangles.find(frame=>{
+      if(frame===panel||distance(frame.a,frame.b)*scale>.85)return false;
+      const a=subtract(panel.b,panel.a),b=subtract(frame.b,frame.a);
+      if(Math.abs(dot(a,b))>Math.hypot(...a)*Math.hypot(...b)*.01)return false;
+      const mid:Point=[(frame.a[0]+frame.b[0])/2,(frame.a[1]+frame.b[1])/2];
+      return pointSegmentDistance(end,frame.a,frame.b)*scale<.06&&physical.some(w=>Math.min(...[frame.a,mid,frame.b].map(p=>pointSegmentDistance(p,w.a,w.b)))*scale<.15);
+    }));
+    if(!frames[0]||!frames[1]||frames[0]===frames[1])continue;
+    for(const wall of [panel,frames[0],frames[1]])if(!result.some(w=>distance(w.a,wall.a)*scale<.005&&distance(w.b,wall.b)*scale<.005))result.push(wall);
+  }
+  return result;
+}
+
 /**
  * Conservative vector suggestions. Compound floor fills, furniture and hatch strokes never
  * become walls. This recognises filled wall strips; it does not infer rooms or close door gaps.
@@ -315,6 +439,20 @@ export function detectVectorWalls(paths: VectorPath[], options: VectorWallOption
   if (!Number.isFinite(scale) || scale <= 0) { result.notes.push('Calibrate a known distance before detecting vector walls.'); return result; }
   let rejectedCompound = 0;
   const caps:NonNullable<VectorWallResult['jambs']>=[];
+  const frameProfiles=new Set<string>();
+  for(const profile of splitFrameProfiles(paths,options)){caps.push(profile);profile.sourceIds.forEach(id=>frameProfiles.add(id));}
+  // Detailed closed orthogonal profiles supply frame evidence; simpler caps
+  // additionally need nearby confirmed structure below.
+  for(const path of paths)if(path.paint!=='fill'&&!(path.layer??'').trim()&&!path.dash.length&&path.strokeColor.every(c=>c<.4))for(const sub of path.subpaths){
+    const points=sub.points;
+    if(points.length<6||points.length>64||(!sub.closed&&distance(points[0],points.at(-1)!)*scale>.002)||!inCrop(points,options.crop,.01/scale))continue;
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),w=(Math.max(...xs)-Math.min(...xs))*scale,h=(Math.max(...ys)-Math.min(...ys))*scale;
+    if(Math.min(w,h)>=.02&&Math.min(w,h)<=.15&&Math.max(w,h)>=.08&&Math.max(w,h)<=.45&&area(points)*scale*scale>.0002){
+      caps.push({points,sourceIds:[path.id]});
+      if(points.length>=12&&points.every((p,i)=>{const q=points[(i+1)%points.length];return Math.min(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]))*scale<.002;}))frameProfiles.add(path.id);
+    }
+  }
+  const shortReturns:VectorWall[]=[];
   for (const path of paths) {
     if (path.paint === 'stroke' || unrelatedLayer.test(path.layer ?? '')) continue;
     if (path.subpaths.length !== 1) { rejectedCompound++; continue; }
@@ -323,7 +461,9 @@ export function detectVectorWalls(paths: VectorPath[], options: VectorWallOption
     const points = cleanPolygon(source, .002 / scale);
     if (points.length < 3 || points.length > 64) continue;
     const allowShort=structuralFillLayer.test(path.layer??'');
-    if(allowShort&&compactCap(points,scale))caps.push({points,sourceIds:[path.id]});
+    const unlayeredDark=!(path.layer??'').trim()&&path.fillColor.every(c=>c<.4);
+    if((allowShort&&compactCap(points,scale))||(unlayeredDark&&(compactCap(points,scale)||bevelledCap(points,scale))))caps.push({points,sourceIds:[path.id]});
+    if(unlayeredDark)shortReturns.push(...filledStrips(points,path.id,scale,true).filter(w=>distance(w.a,w.b)*scale<MIN_LENGTH_M));
     const polygonArea = area(points), perimeter = points.reduce((sum, p, i) => sum + distance(p, points[(i + 1) % points.length]), 0);
     if (!perimeter || polygonArea * scale * scale < .025) continue;
     const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
@@ -352,18 +492,49 @@ export function detectVectorWalls(paths: VectorPath[], options: VectorWallOption
   }
   result.windowBoundaries = glazingBoundaries(paths, options);
   result.walls.push(...outlinedWalls(paths,options,result));
-  const supports=[...result.walls,...result.columns.flatMap(c=>c.points.map((a,i)=>({a,b:c.points[(i+1)%c.points.length]})))];
+  result.walls.push(...slidingPanelWalls(paths,options,result.walls));
+  // Paired faces stop at different positions at thick-wall junctions. Extend
+  // their axes only where a source face continues and a perpendicular wall meets it.
+  const byId=new Map(paths.map(p=>[p.id,p]));
+  for(const wall of result.walls){
+    if(wall.evidence!=='outline')continue;
+    const horizontal=Math.abs(wall.a[1]-wall.b[1])*scale<.01,along=horizontal?0:1,across=horizontal?1:0;
+    const axis=wall.a[across];
+    for(const end of [wall.a,wall.b])for(const other of result.walls){
+      if(other===wall||Math.abs(other.a[along]-other.b[along])*scale>.01)continue;
+      const target=other.a[along],extension=Math.abs(target-end[along])*scale;
+      if(extension<.002||extension>.45)continue;
+      const opposite=end===wall.a?wall.b:wall.a;
+      if((target-end[along])*(end[along]-opposite[along])<=0)continue;
+      const contact:Point=horizontal?[target,axis]:[axis,target];
+      if(pointSegmentDistance(contact,other.a,other.b)*scale>wall.thicknessM/2+.01)continue;
+      const supported=wall.sourceIds.some(id=>byId.get(id)?.subpaths.some(sub=>{
+        const points=sub.closed?[...sub.points,sub.points[0]]:sub.points;
+        return points.some((p,i)=>{const q=points[i+1];return q&&Math.abs(p[across]-q[across])*scale<.002&&Math.abs(Math.abs(p[across]-axis)*scale-wall.thicknessM/2)<.005&&Math.min(p[along],q[along])<=target+.005/scale&&Math.max(p[along],q[along])>=target-.005/scale;});
+      }));
+      if(!supported)continue;
+      end[along]=target;
+      for(const otherEnd of [other.a,other.b])if(distance(otherEnd,contact)*scale<=wall.thicknessM/2+.01)otherEnd[across]=axis;
+    }
+  }
+  const supports=[...result.walls,...result.windowBoundaries,...result.columns.flatMap(c=>c.points.map((a,i)=>({a,b:c.points[(i+1)%c.points.length]})))];
+  // Short bevelled returns beside a door may be separate unlayered paint paths.
+  // Require existing structure; isolated dark furniture details cannot establish a wall.
+  for(const wall of shortReturns){
+    if(result.walls.some(w=>w.sourceIds.some(id=>wall.sourceIds.includes(id))))continue;
+    if([wall.a,wall.b].some(p=>supports.some(s=>pointSegmentDistance(p,s.a,s.b)*scale<=.25)))result.walls.push(wall);
+  }
   result.jambs=[];
   for(const cap of caps){
     if([...result.walls,...result.columns].some(s=>s.sourceIds.some(id=>cap.sourceIds.includes(id))))continue;
-    if(!cap.points.some(p=>supports.some(s=>pointSegmentDistance(p,s.a,s.b)*scale<=.25)))continue;
+    if(!cap.sourceIds.some(id=>frameProfiles.has(id))&&!cap.points.some(p=>supports.some(s=>pointSegmentDistance(p,s.a,s.b)*scale<=.35)))continue;
     const duplicate=result.jambs.find(c=>cap.points.every(p=>c.points.some(q=>distance(p,q)*scale<=.005)));
     if(duplicate)duplicate.sourceIds=[...new Set([...duplicate.sourceIds,...cap.sourceIds])];else result.jambs.push(cap);
   }
   result.notes.push('Vector suggestions use filled wall faces, supported outline pairs and paired glazing lines. Open door gaps remain open.');
   result.notes.push('Review these suggestions: unsupported outline walls, curved walls and scanned drawings need another detection method.');
   if(columnOutlines.length)result.notes.push('Compact columns use explicit column-layer cycles, structural frames with clipped hatch, or exact rectangular PDF clips containing distinct hatch lines; source geometry was retained.');
-  if(result.jambs.length)result.notes.push(`${result.jambs.length} small filled wall caps beside confirmed structure were retained as physical jamb support, not room candidates.`);
+  if(result.jambs.length)result.notes.push(`${result.jambs.length} compact caps and door-frame profiles were retained as physical jamb support, not room candidates.`);
   if (rejectedCompound) result.notes.push(`${rejectedCompound} compound fills were excluded to avoid treating floor fills and furniture cutouts as walls.`);
   return result;
 }
