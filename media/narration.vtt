@@ -1,0 +1,389 @@
+WEBVTT
+
+1
+00:00:03.000 --> 00:00:07.286
+This is behavior-sim, a simulation tool for floor plans.
+
+2
+00:00:07.286 --> 00:00:13.000
+It models how people move, wait and meet across a working day.
+
+3
+00:00:13.300 --> 00:00:16.000
+First: why build this tool?
+
+4
+00:00:16.500 --> 00:00:22.750
+When we draw a plan, we imagine people moving through it.
+
+5
+00:00:22.750 --> 00:00:29.000
+Yet we rarely get to test that before it is built.
+
+6
+00:00:29.000 --> 00:00:41.000
+This tool does that: it simulates a day on the layout, measures walking, waiting and room use, and compares layouts of the same floor plate.
+
+7
+00:00:41.300 --> 00:00:44.000
+Next: how it works.
+
+8
+00:00:44.500 --> 00:00:47.500
+Let's follow one simulated day.
+
+9
+00:00:47.500 --> 00:00:52.500
+Everyone has a schedule. Say this person wants a drink.
+
+10
+00:00:52.500 --> 00:00:57.000
+The plan tells them where to go: the café.
+
+11
+00:00:57.000 --> 00:00:58.860
+They walk there.
+
+12
+00:00:58.860 --> 00:01:09.400
+Door thresholds slow them down, as do the people they pass, and the tool records every step.
+
+13
+00:01:09.400 --> 00:01:12.500
+What goes in? Three things.
+
+14
+00:01:12.500 --> 00:01:20.000
+First, the drawing: walls, doors, rooms, and what each room is for.
+
+15
+00:01:20.000 --> 00:01:23.880
+Second, research. I don't invent how people behave.
+
+16
+00:01:23.880 --> 00:01:34.550
+Researchers have measured how walking slows in a crowd, how long a lift takes, and how often office workers leave their desks.
+
+17
+00:01:34.550 --> 00:01:39.400
+The tool uses those measured values, each cited on screen.
+
+18
+00:01:39.400 --> 00:01:46.000
+Third, values we set ourselves, like each person's walking speed. Those are labelled assumptions.
+
+19
+00:01:46.000 --> 00:01:48.857
+Next, it puts all three together.
+
+20
+00:01:48.857 --> 00:01:56.000
+The drawing becomes a walkable floor, and the rest decides how people move through it.
+
+21
+00:01:56.000 --> 00:02:07.000
+Then each person takes the shortest route to wherever they need to be next: a desk, a meeting, the washroom.
+
+22
+00:02:07.000 --> 00:02:10.789
+Meanwhile, every second, it notes where everyone is.
+
+23
+00:02:10.789 --> 00:02:16.000
+Run the same setup again, and you get the same day.
+
+24
+00:02:16.000 --> 00:02:20.800
+What do we get? Maps, each answering one question.
+
+25
+00:02:20.800 --> 00:02:24.000
+First: where do people spend time?
+
+26
+00:02:24.000 --> 00:02:29.938
+Second: is each room big enough for its busiest hour?
+
+27
+00:02:29.938 --> 00:02:33.500
+Not the average hour: the busiest.
+
+28
+00:02:33.500 --> 00:02:41.000
+Third: which routes do most people actually walk? Those corridors matter most.
+
+29
+00:02:41.000 --> 00:02:48.500
+Fourth: what does one person's day look like, from arrival to departure?
+
+30
+00:02:48.500 --> 00:02:57.000
+Fifth: where do people meet by chance? Not booked meetings: unplanned encounters.
+
+31
+00:02:57.000 --> 00:03:05.300
+And finally, the comparison: with two layouts side by side, which one works better?
+
+32
+00:03:05.300 --> 00:03:11.607
+One more point: you don't need a finished model to start.
+
+33
+00:03:11.607 --> 00:03:19.633
+You draw the plan here: walls, then doors, then what each room is for.
+
+34
+00:03:19.633 --> 00:03:22.500
+The tool fits the desks.
+
+35
+00:03:22.500 --> 00:03:29.000
+After that, you save it and try a change, such as swapping two rooms.
+
+36
+00:03:29.300 --> 00:03:32.000
+Now: where AI comes in.
+
+37
+00:03:32.500 --> 00:03:36.800
+AI agents built this tool, but under strict rules.
+
+38
+00:03:36.800 --> 00:03:43.500
+First, research agents read the papers and suggested how it should work.
+
+39
+00:03:43.500 --> 00:03:45.900
+I approved that approach.
+
+40
+00:03:45.900 --> 00:03:52.300
+Next, another agent wrote exactly what to build, with a test for every stage.
+
+41
+00:03:52.300 --> 00:03:57.200
+Those tests came first, before any code.
+
+42
+00:03:57.200 --> 00:04:01.700
+Then a coding agent built until the tests passed,
+
+43
+00:04:01.700 --> 00:04:07.900
+and a separate agent checked it, so no agent reviews its own work.
+
+44
+00:04:07.900 --> 00:04:12.905
+And at every step, the decision to move on was mine.
+
+45
+00:04:12.905 --> 00:04:17.000
+AI does the building; the judgement stays with me.
+
+46
+00:04:17.300 --> 00:04:20.000
+Now, the tool in use.
+
+47
+00:04:20.200 --> 00:04:27.621
+Here is the tool at work. I'm drawing one floor of an office.
+
+48
+00:04:27.621 --> 00:04:33.900
+It's an L shape, and I start with the outside walls.
+
+49
+00:04:33.900 --> 00:04:41.200
+This dashed line is an open edge: no wall, so people can walk and see across.
+
+50
+00:04:41.200 --> 00:04:47.700
+A solid wall closes off the other side,
+
+51
+00:04:47.700 --> 00:04:52.200
+and a door takes one click.
+
+52
+00:04:52.200 --> 00:04:56.900
+Then I say what each room is for. Here, desks,
+
+53
+00:04:56.900 --> 00:05:08.200
+and it lays out the desks for me, in proper rows, with room for chairs and an aisle.
+
+54
+00:05:08.200 --> 00:05:15.200
+Here is the finished plan, option A: 44 desks in two areas,
+
+55
+00:05:15.200 --> 00:05:21.733
+with the café at one end, and the lift and stairs at the other.
+
+56
+00:05:21.733 --> 00:05:25.000
+Keep that in mind; it matters later.
+
+57
+00:05:25.300 --> 00:05:28.000
+Next, a change to test.
+
+58
+00:05:28.300 --> 00:05:31.542
+Now I try a change, option B.
+
+59
+00:05:31.542 --> 00:05:37.100
+I moved the café to the middle, between the two desk areas,
+
+60
+00:05:37.100 --> 00:05:42.500
+and opened it up, so it's part of the floor.
+
+61
+00:05:42.500 --> 00:05:54.800
+The lift and stairs moved too, to the corner of the L, where the two wings meet.
+
+62
+00:05:54.800 --> 00:06:03.800
+That has a cost: B ends up with 37 desks, seven fewer than A.
+
+63
+00:06:03.800 --> 00:06:15.900
+Then I set up a fair test: a busy day, the same 35 people in both, and one goal, shorter walks.
+
+64
+00:06:15.900 --> 00:06:22.000
+The result: in B, each person walks about 94 metres less a day.
+
+65
+00:06:22.000 --> 00:06:28.100
+But one caution: how often people take breaks comes from one office study.
+
+66
+00:06:28.100 --> 00:06:36.884
+And another: B changes several things at once, so I can't yet say which change did the work.
+
+67
+00:06:36.884 --> 00:06:40.300
+That needs one change at a time.
+
+68
+00:06:40.300 --> 00:06:43.088
+You can also follow one person.
+
+69
+00:06:43.088 --> 00:06:48.200
+Person 25 walks far less in B, and waits less too.
+
+70
+00:06:48.200 --> 00:06:56.200
+Here are both of their days, side by side: same person, same schedule, different plan.
+
+71
+00:06:56.500 --> 00:06:59.200
+Next, the results in detail.
+
+72
+00:06:59.400 --> 00:07:06.400
+Here are both side by side: A on the left, B on the right.
+
+73
+00:07:06.400 --> 00:07:10.500
+First, lunch. It's spread out: desks, café, or outside.
+
+74
+00:07:10.500 --> 00:07:14.600
+So the café is busy from eleven to one,
+
+75
+00:07:14.600 --> 00:07:21.200
+but with only about four people at its busiest.
+
+76
+00:07:21.200 --> 00:07:24.180
+Now look at ten o'clock.
+
+77
+00:07:24.180 --> 00:07:30.736
+In both layouts, one small meeting room is over its capacity.
+
+78
+00:07:30.736 --> 00:07:36.100
+That is what you want to catch on paper.
+
+79
+00:07:36.100 --> 00:07:42.600
+You can also step through the day, hour by hour, and watch it change.
+
+80
+00:07:42.600 --> 00:07:46.688
+And this map shows the walking itself.
+
+81
+00:07:46.688 --> 00:07:57.200
+It confirms the saving: about a quarter less in layout B, on all five days, not just one.
+
+82
+00:07:57.500 --> 00:08:00.200
+Finally, walking the floor.
+
+83
+00:08:00.500 --> 00:08:06.900
+Here is the same day in 3D: lunchtime in layout B, sped up.
+
+84
+00:08:06.900 --> 00:08:15.800
+Some people stay at their desks, some gather in the café, and a few go out.
+
+85
+00:08:15.800 --> 00:08:26.600
+You can also walk the floor as one person, at eye level, from the lift to their desk.
+
+86
+00:08:26.600 --> 00:08:35.255
+The tool then colours the walls by where that person is likely to look.
+
+87
+00:08:35.255 --> 00:08:40.200
+To be clear, that is modelled, not measured.
+
+88
+00:08:40.500 --> 00:08:43.000
+So, what are its strengths?
+
+89
+00:08:43.000 --> 00:08:48.700
+It compares two layouts fairly: the same people, on the same days.
+
+90
+00:08:48.700 --> 00:08:53.700
+You can see every assumption and its source, and change it.
+
+91
+00:08:53.700 --> 00:08:57.200
+And one run reads at three scales.
+
+92
+00:08:57.200 --> 00:09:01.906
+The takeaway: AI helps design by building tools like this.
+
+93
+00:09:01.906 --> 00:09:05.200
+The questions and decisions stay with us.
+
+94
+00:09:05.500 --> 00:09:15.000
+Now, the limits: these are simulated scenarios, not observations, and not yet checked against a real building.
+
+95
+00:09:15.000 --> 00:09:20.564
+So far it only covers offices, where the day is fairly predictable.
+
+96
+00:09:20.564 --> 00:09:25.200
+Other buildings, and other kinds of occupants, aren't modelled yet.
+
+97
+00:09:25.200 --> 00:09:33.200
+In short: you can test a design idea before it's built, and see what it costs elsewhere.

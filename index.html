@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>behavior-sim · Test a floor plan with a simulated working day</title>
+<meta name="description" content="behavior-sim is a browser tool that simulates a working day of people on an office floor plan, so a designer can compare two layouts before either is built.">
+<meta property="og:title" content="behavior-sim · Test a floor plan with a simulated working day">
+<meta property="og:description" content="A browser tool that simulates a working day of people on an office floor plan and compares two layouts of the same floor.">
+<meta property="og:image" content="media/day-3d.png">
+<style>
+@font-face{font-family:"DM Sans";font-weight:400 700;font-display:swap;src:url(app/fonts/dm-sans.woff2) format("woff2")}
+@font-face{font-family:Manrope;font-weight:400 800;font-display:swap;src:url(app/fonts/manrope.woff2) format("woff2")}
+:root{--ink:#22252a;--soft:#5c6068;--rule:#d9d6cf;--paper:#fbfaf7;--rust:#a8482a;--wash:#f3ece4}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 "DM Sans",system-ui,sans-serif}
+main,header,footer{max-width:1080px;margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:Manrope,system-ui,sans-serif;line-height:1.15;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(2.4rem,6vw,4.2rem);font-weight:800;max-width:15ch}
+h1 em{font-style:normal;color:var(--rust)}
+h2{font-size:clamp(1.6rem,3.4vw,2.3rem);margin-bottom:.6em}
+h3{font-size:1.15rem;margin:1.6em 0 .3em}
+p,li{max-width:68ch}
+a{color:var(--rust)}
+header{padding-top:72px;padding-bottom:40px}
+.brand{font:700 1rem Manrope,sans-serif;margin-bottom:56px}
+.lede{font-size:1.3rem;color:var(--soft);margin:22px 0 30px;max-width:56ch}
+.btn{display:inline-block;padding:13px 22px;border:1.5px solid var(--ink);border-radius:6px;font-weight:600;text-decoration:none;color:var(--ink);margin:0 10px 10px 0}
+.btn.primary{background:var(--ink);color:#fff}
+.btn:hover,.btn:focus-visible{background:var(--rust);border-color:var(--rust);color:#fff}
+section{padding:56px 0;border-top:1px solid var(--rule)}
+.num{font:600 .85rem Manrope,sans-serif;color:var(--soft);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#fff;border:1px solid var(--rule)}
+#cue{min-height:4.2em;margin:0;padding:14px 18px;background:var(--wash);border:1px solid var(--rule);border-top:0;max-width:none;font-size:1.05rem}
+#cue b{font:600 .75rem Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--rust);margin-right:10px}
+figure{margin:28px 0}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--rule);background:#fff}
+figcaption{font-size:.92rem;color:var(--soft);margin-top:8px;max-width:75ch}
+.tall{max-height:600px;overflow:auto;border:1px solid var(--rule);background:#fff}
+.tall img{border:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:26px;margin:26px 0;padding:0;list-style:none;counter-reset:s}
+.cols li{border-top:2px solid var(--ink);padding-top:12px;counter-increment:s}
+.cols li::before{content:counter(s);font:600 .85rem Manrope,sans-serif;color:var(--soft)}
+.cols strong{display:block;font:700 1.15rem/1.25 Manrope,sans-serif;margin:2px 0 6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:22px;margin:28px 0}
+.facts div{border-left:3px solid var(--rust);padding-left:14px}
+.facts b{display:block;font:800 2rem/1.1 Manrope,sans-serif}
+.facts span{font-size:.95rem;color:var(--soft)}
+table{border-collapse:collapse;width:100%;margin:22px 0;font-size:1rem}
+th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid var(--rule)}
+th{font-family:Manrope,sans-serif;width:24%}
+td:last-child{color:var(--soft);width:22%}
+.note{background:var(--wash);border-left:3px solid var(--rust);padding:14px 18px;margin:24px 0;max-width:68ch}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--rust);font-weight:600}
+footer{padding-top:36px;padding-bottom:72px;border-top:1px solid var(--rule);color:var(--soft);font-size:.95rem}
+@media (max-width:640px){body{font-size:16.5px}th,td{display:block;width:auto!important;padding:4px 0;border:0}tr{display:block;padding:12px 0;border-top:1px solid var(--rule)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">behavior-sim</div>
+  <h1>Test a floor plan with a simulated day, <em>before it is built.</em></h1>
+  <p class="lede">behavior-sim is a browser tool for architects. You draw an office floor, it walks a working day of simulated people through it, and it shows where they walk, wait and meet. Then you change the plan and compare the two layouts with the same people on the same days.</p>
+  <a class="btn primary" href="#demo">Watch the demo (9 min)</a>
+  <a class="btn" href="app/">Open the tool</a>
+</header>
+
+<main>
+
+<section id="demo">
+  <div class="num">Demo video</div>
+  <h2>The whole project in nine and a half minutes</h2>
+  <p>The video has no sound. The narration appears under the picture as it plays (in full screen, turn on captions), and the full text is below.</p>
+  <figure>
+    <video id="v" controls preload="metadata" playsinline poster="media/poster.png">
+      <source src="media/demo.mp4" type="video/mp4">
+      <track id="t" kind="captions" label="Narration" src="media/narration.vtt" srclang="en">
+    </video>
+    <p id="cue" aria-live="off"><b>Narration</b><span>Press play. The narration will appear here.</span></p>
+    <figcaption>0:16 the goal · 0:44 how the simulation works · 3:32 how AI was used · 4:20 drawing an office · 5:28 testing a change · 6:59 reading the results · 8:00 the day in 3D · 8:40 strengths and limits</figcaption>
+  </figure>
+  <details>
+    <summary>Read the narration as text</summary>
+    <div id="script"></div>
+  </details>
+</section>
+
+<section id="why">
+  <div class="num">01 · The goal</div>
+  <h2>A plan makes promises we rarely get to test</h2>
+  <p>When we draw a floor plan we imagine people moving through it: this wing stays quiet, that café pulls people together, this corridor is enough. We usually find out whether the plan keeps those promises after it is built, when changing it is expensive.</p>
+  <p>behavior-sim moves that test to the drawing stage. It simulates a working day on the layout, measures walking, waiting and room use, and compares two layouts of the same floor. It does not forecast what real people will do. It shows what follows from a plan and a set of stated assumptions, so that two options can be compared fairly.</p>
+</section>
+
+<section id="how">
+  <div class="num">02 · The logic</div>
+  <h2>How a simulated day works</h2>
+  <p>Every simulated person has a schedule. At each moment the tool answers four questions for them.</p>
+  <ol class="cols">
+    <li><strong>What do they need to do?</strong>The day's schedule sets each person's goals: desk work, a meeting, a drink, the washroom, lunch.</li>
+    <li><strong>Where can they do it?</strong>The use you give each room on the plan decides where that can happen.</li>
+    <li><strong>How do they get there?</strong>They take the shortest route through the connected plan. Doors and other people slow them down.</li>
+    <li><strong>What gets recorded?</strong>Every position and every event, once a second, for the whole day.</li>
+  </ol>
+
+  <h3>What goes in</h3>
+  <p><strong>The drawing.</strong> Walls, doors, rooms, and what each room is for. You can draw it in the tool; you do not need a finished model.</p>
+  <p><strong>Research.</strong> How walking slows in a crowd, how long a lift takes, how often office workers leave their desks. These values come from published studies, and the tool cites each one on screen.</p>
+  <p><strong>Assumptions.</strong> Values I set myself, such as each person's walking speed and the timing of the day. They are labelled as assumptions and can be changed.</p>
+  <p>The same plan, settings and starting seed always produce the same day, so a difference between two layouts comes from the layouts and not from chance.</p>
+
+  <h3>What comes out</h3>
+  <p>Maps, each answering one question: where people spend time; whether each room is big enough for its busiest hour, not its average hour; which routes most people actually walk; what one person's day looks like from arrival to departure; where people meet by chance; and, with two layouts side by side, which one works better for a goal you choose.</p>
+
+  <figure>
+    <a href="media/architecture.png"><img src="media/architecture.png" alt="System diagram of behavior-sim: plan input, spatial model, population and events, per-person movement, recorder, analysis and visualisation, and a validation loop." loading="lazy"></a>
+    <figcaption>The system. A plan file (top right) becomes a walkable grid and a graph of connected rooms. A population with schedules is generated, each person moves through the grid, and a recorder logs positions and events. The analysis layer (bottom left) turns the log into maps and comparisons. The top band is the research stage that came before any code. Click to open at full size.</figcaption>
+  </figure>
+</section>
+
+<section id="ai">
+  <div class="num">03 · How AI was used</div>
+  <h2>AI agents built the tool. The decisions stayed with me.</h2>
+  <p>AI agents wrote the code, under rules designed so that no agent checks its own work and nothing moves forward without my approval.</p>
+  <table>
+    <tr><th>Research agents</th><td>Read the papers, answered set questions, chose a simulation approach and argued against it. The result was a one-page design brief.</td><td>I approved the brief</td></tr>
+    <tr><th>Architect agent</th><td>Wrote the specification: what to build, in what order, and a test for every stage.</td><td>I approved the specification</td></tr>
+    <tr><th>Test agent, before</th><td>Wrote each stage's tests from the specification, before any code existed.</td><td>Tests first</td></tr>
+    <tr><th>Coding agent</th><td>Built the stage until those tests passed, without being allowed to edit them.</td><td>Separate session</td></tr>
+    <tr><th>Test agent, after</th><td>In a fresh session, checked that the tests were unchanged and passing. Changed nothing.</td><td>On failure, back to the coding agent</td></tr>
+  </table>
+  <p>Some checks cannot be automated: whether a map is legible to a designer, and whether a simulated day looks believable. Those I judged myself.</p>
+  <figure>
+    <div class="tall"><a href="media/build-process.png"><img src="media/build-process.png" alt="Build process diagram: research and design brief, specification, six build stages each ending in a test, then validation against a real building and use in projects." loading="lazy"></a></div>
+    <figcaption>The build process (scroll, or click to open at full size). Research and a design brief come first, then the specification, then six build stages that each end in a test: plan model, a single person, a population with events, crowds and lifts, metrics, and visualisation. Diamonds marked "you" are my approvals. The final stage, checking the model against counts from a real building, has not been done yet.</figcaption>
+  </figure>
+</section>
+
+<section id="study">
+  <div class="num">04 · The tool in use</div>
+  <h2>One office floor, two layouts</h2>
+  <p>The demo follows one design question from drawing to decision.</p>
+
+  <h3>Draw option A</h3>
+  <p>I draw one L-shaped office floor: outside walls first, then an open edge where there is no wall, then doors, then what each room is for. The tool lays out desks in proper rows, with room for chairs and an aisle. Option A has 44 desks in two areas, the café at one end and the lift and stairs at the other.</p>
+  <figure>
+    <img src="media/plan-a.png" alt="The office plan editor showing option A: an L-shaped floor with two desk bays, meeting rooms, a café at the lower left and the lift and stairs at the upper right." loading="lazy">
+    <figcaption>Option A in the plan editor. Dashed lines are open edges that people can walk and see across.</figcaption>
+  </figure>
+
+  <h3>Try a change: option B</h3>
+  <p>In option B the café moves to the middle, between the two desk areas, and is opened up so it becomes part of the floor. The lift and stairs move to the corner of the L, where the two wings meet. That has a cost: B fits 37 desks, seven fewer than A.</p>
+  <p>The test is a busy day with the same 35 people in both layouts, repeated over five matched workdays, with one design goal: shorter walks.</p>
+  <div class="facts">
+    <div><b>94 m</b><span>less walking per person per day in B (384 m in A, 289 m in B)</span></div>
+    <div><b>5 of 5</b><span>workdays on which B had the shorter walk</span></div>
+    <div><b>7</b><span>desks lost in B (44 down to 37)</span></div>
+    <div><b>616 → 249 m</b><span>one person followed through both layouts, same schedule</span></div>
+  </div>
+  <figure>
+    <img src="media/verdict.png" alt="The compare screen: B, the edited plan, gives the shorter walk; 383.8 metres per person per day in A against 289.4 in B, with both plans shown side by side." loading="lazy">
+    <figcaption>The verdict screen, with the tool's own caution in the caption at the bottom.</figcaption>
+  </figure>
+  <div class="note">Two cautions the tool states itself. How often people take breaks comes from one office study. And B changes several things at once, so this run cannot say which change did the work; that needs one change at a time.</div>
+
+  <h3>Read the results</h3>
+  <p>The same run can be read room by room and hour by hour. Lunch is spread between desks, the café and outside, so the café is busy from eleven to one but holds only about four people at its peak. At ten o'clock, in both layouts, one small meeting room is over its capacity. That is the kind of problem worth catching on paper.</p>
+  <figure>
+    <img src="media/room-use.png" alt="Room use for both layouts: heatmaps of where people are at 12:00, and a matrix of rooms against hours coloured by how full each room is." loading="lazy">
+    <figcaption>Room use, A on the left and B on the right. The matrix shows each room against each hour of the day; red means over capacity.</figcaption>
+  </figure>
+
+  <h3>Walk the floor</h3>
+  <p>The recorded day also plays back in 3D, and you can walk the floor at eye level as one person, from the lift to their desk. The tool can colour the walls by where that person is likely to look. That part is modelled, not measured.</p>
+  <figure>
+    <img src="media/day-3d.png" alt="Option B in 3D at lunchtime, with figures seated at desks and others gathered in the central café." loading="lazy">
+    <figcaption>Lunchtime in option B: some people stay at their desks, some gather in the café, a few go out.</figcaption>
+  </figure>
+</section>
+
+<section id="limits">
+  <div class="num">05 · Strengths and limits</div>
+  <h2>What it can and cannot tell you</h2>
+  <h3>Strengths</h3>
+  <ul>
+    <li>It compares two layouts fairly: the same people, on the same days.</li>
+    <li>Every assumption and its source is visible, and can be changed.</li>
+    <li>One run reads at three scales: the whole floor, a room, and one person.</li>
+  </ul>
+  <h3>Limits</h3>
+  <ul>
+    <li>These are simulated scenarios, not observations.</li>
+    <li>The model has not yet been checked against counts from a real building. That is the next stage of the project.</li>
+    <li>Visit rates come from one office study. Walking speeds and the timing of the day are assumed.</li>
+    <li>It covers offices only so far. Other building types and other kinds of occupants are not modelled yet.</li>
+  </ul>
+  <p>In short: you can test a design idea before it is built, and see what it costs elsewhere. AI helps by building tools like this one. The questions and the decisions stay with the designer.</p>
+</section>
+
+<section id="try">
+  <div class="num">06 · Try it</div>
+  <h2>The tool runs in your browser</h2>
+  <p>Nothing to install and no account. It is the same build shown in the video, and it works best on a laptop or desktop screen.</p>
+  <p id="try-steps">Start with <strong>Explore the Seagram example</strong> to see a recorded day on a finished office floor. To draw your own, choose <strong>Open my plan</strong>, then <strong>Draw an office plan</strong>. A study runs five simulated workdays in your browser: a few minutes for a small office, about ten for the Seagram example. The Rhino / Revit connection needs software on your own computer and does not work from this page.</p>
+  <a class="btn primary" href="app/">Open behavior-sim</a>
+</section>
+
+</main>
+
+<footer>
+  <p>Designed and directed by Yeony Kim, architectural designer, Vancouver. Built with AI coding agents, 2026.</p>
+</footer>
+
+<script>
+// Narration: show the current cue under the video, and print all cues as a transcript.
+const track = document.getElementById('t').track, out = document.querySelector('#cue span');
+track.mode = 'hidden';
+track.addEventListener('cuechange', () => { const c = track.activeCues[0]; if (c) out.textContent = c.text; });
+document.getElementById('t').addEventListener('load', () => {
+  document.getElementById('script').innerHTML = '<p>' + [...track.cues].map(c => c.text).join(' ') + '</p>';
+});
+</script>
+</body>
+</html>

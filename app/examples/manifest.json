@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "sim": "sim-6d696cdf2ceb4c10",
+  "engine": "Chrome/157.0.0.0",
+  "made": "2026-11-17",
+  "entries": [
+    {
+      "scene": "arch540-a",
+      "recording": {
+        "key": "5415aac2253f127b1ab07d68dd50bc1591b3010640815b452c1e03e2ff81815a",
+        "file": "arch540-a.day.bsx",
+        "bytes": 3044159
+      },
+      "gaze": [
+        {
+          "key": "0bc7408c9b384e2c2f9bd61419b17ad95b6360b0847a31c47c42e342404f4d04",
+          "seed": 1,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-a.gaze-1.bsx",
+          "bytes": 5199361
+        }
+      ],
+      "runset": [
+        {
+          "key": "d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|1",
+          "seed": 1,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-a.runset-1.bsx",
+          "bytes": 403637
+        },
+        {
+          "key": "d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|2",
+          "seed": 2,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-a.runset-2.bsx",
+          "bytes": 377322
+        },
+        {
+          "key": "d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|3",
+          "seed": 3,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-a.runset-3.bsx",
+          "bytes": 386428
+        },
+        {
+          "key": "d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|4",
+          "seed": 4,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-a.runset-4.bsx",
+          "bytes": 384038
+        },
+        {
+          "key": "d1178df31fbecd34049f0b9ddc6f4e30179013eb04dd25e64cc1dcbc184ca738|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|5",
+          "seed": 5,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-a.runset-5.bsx",
+          "bytes": 403869
+        }
+      ]
+    },
+    {
+      "scene": "arch540-b",
+      "gaze": [
+        {
+          "key": "afbbc672a854f2424b17a0e8f4e368cb609ce94b6d8f31836c590427b57aba16",
+          "seed": 1,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-b.gaze-1.bsx",
+          "bytes": 9715271
+        }
+      ],
+      "runset": [
+        {
+          "key": "f14242a36742111a35f669bb0d5dc7459a401b00c4ea7148ef13261d3611fd87|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|1",
+          "seed": 1,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-b.runset-1.bsx",
+          "bytes": 1102996
+        },
+        {
+          "key": "f14242a36742111a35f669bb0d5dc7459a401b00c4ea7148ef13261d3611fd87|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|2",
+          "seed": 2,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-b.runset-2.bsx",
+          "bytes": 1088830
+        },
+        {
+          "key": "f14242a36742111a35f669bb0d5dc7459a401b00c4ea7148ef13261d3611fd87|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|3",
+          "seed": 3,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-b.runset-3.bsx",
+          "bytes": 1096653
+        },
+        {
+          "key": "f14242a36742111a35f669bb0d5dc7459a401b00c4ea7148ef13261d3611fd87|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|4",
+          "seed": 4,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-b.runset-4.bsx",
+          "bytes": 1125480
+        },
+        {
+          "key": "f14242a36742111a35f669bb0d5dc7459a401b00c4ea7148ef13261d3611fd87|d1443b11f97349d42279834c27a71789db1921a8f6ebbd287e6d0a2e7949f053|sim-6d696cdf2ceb4c10|Chrome/157.0.0.0|5",
+          "seed": 5,
+          "build_hash": "ec2b778+dirty-a33f9ba662c3",
+          "file": "arch540-b.runset-5.bsx",
+          "bytes": 1124076
+        }
+      ]
+    }
+  ]
+}
