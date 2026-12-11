@@ -1,5 +1,8 @@
 # behavior-sim
 
+**Project page (demo video, how it works):** https://yeony7626.github.io/humanbehaviour_sim/  
+**Try the tool in your browser:** https://yeony7626.github.io/humanbehaviour_sim/app/
+
 Floor-plan human-behaviour simulation tool: from a plan, simulate speed, dwell, path choice, programme-driven behaviour and interactions; record and visualise them to analyse spatial logic and efficiency and compare plan options.
 
 Start here:
