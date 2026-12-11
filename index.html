@@ -76,6 +76,12 @@ th{width:24%;font-weight:600}
 td:last-child{width:24%}
 tr:last-child th,tr:last-child td{border-bottom:1px solid var(--rule)}
 .note{border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);padding:16px 0;margin:28px 0;max-width:66ch}
+.use{display:grid;grid-template-columns:1.5fr 1fr;gap:32px;align-items:start;border-top:1px solid var(--rule);padding:22px 0}
+.use ol{padding-left:1.2em;margin:10px 0 0}.use li{margin-bottom:10px}.use li::marker{color:var(--accent);font-weight:600}
+.shot{position:relative;margin:0}
+.shot i{position:absolute;transform:translate(-50%,45%);width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:600 16px/30px "IBM Plex Sans Condensed",sans-serif;text-align:center;box-shadow:0 0 0 3px #fff}
+.shot i.up{transform:translate(-50%,-145%)}.shot i.mid{transform:translate(-50%,-50%)}
+@media (max-width:760px){.use{grid-template-columns:1fr;gap:8px}.shot i{width:22px;height:22px;font-size:12px;line-height:22px;box-shadow:0 0 0 2px #fff}}
 details{margin-top:16px}
 summary{cursor:pointer;color:var(--accent);font-weight:500}
 #script p{color:var(--soft)}
@@ -270,8 +276,55 @@ footer{margin-top:40px;padding-bottom:70px;color:var(--grey);font-size:1rem}
     <p class="sub">The tool runs in your browser</p>
   </div>
   <p>Nothing to install and no account. It is the same build shown in the video, and it works best on a laptop or desktop screen.</p>
-  <p>Start with <strong>Explore the Seagram example</strong> to see a recorded day on a finished office floor. To draw your own, choose <strong>Open my plan</strong>, then <strong>Draw an office plan</strong>. A study runs five simulated workdays in your browser: a few minutes for a small office, about ten for the Seagram example. The Rhino / Revit connection needs software on your own computer and does not work from this page.</p>
   <p><a class="btn primary" href="app/">Open behavior-sim</a></p>
+
+  <h3>Where to click</h3>
+  <p>The numbers on each screenshot match the steps beside it.</p>
+
+  <div class="use">
+    <figure class="shot"><img src="media/use-1-landing.png" alt="The tool's opening screen, with markers on Explore the Seagram example, Open my plan and Drop your plan anywhere." loading="lazy">
+      <i style="left:67%;top:89.5%" class="up">1</i><i style="left:87.1%;top:6.8%">2</i><i style="left:28.5%;top:89.5%" class="up">3</i></figure>
+    <div><span class="kick">Step 1 · Start</span>
+      <ol>
+        <li><strong>Explore the Seagram example</strong> is the quickest start: a finished office floor with a recorded day.</li>
+        <li><strong>Open my plan</strong> if you want to bring or draw your own.</li>
+        <li>Or drop a PDF drawing or a prepared plan file straight onto the page.</li>
+      </ol></div>
+  </div>
+
+  <div class="use">
+    <figure class="shot"><img src="media/use-2-source.png" alt="The plan sources screen, with markers on Draw an office plan, the Seagram example and PDF drawing." loading="lazy">
+      <i style="left:70.6%;top:74.9%">1</i><i style="left:16.1%;top:58%">2</i><i style="left:70.6%;top:33.6%">3</i></figure>
+    <div><span class="kick">Step 2 · Choose a plan</span>
+      <ol>
+        <li><strong>Draw an office plan</strong> opens the editor used in the video.</li>
+        <li>The Seagram example is here too.</li>
+        <li><strong>PDF drawing</strong> reads a floor plan PDF; you check its scale, rooms and doors. The Rhino / Revit option needs software on your own computer and does not work from this page.</li>
+      </ol></div>
+  </div>
+
+  <div class="use">
+    <figure class="shot"><img src="media/use-3-editor.png" alt="The office plan editor, with markers on the six numbered steps, the drawing tools, Use sample walls and the Next button." loading="lazy">
+      <i style="left:6.1%;top:34.3%">1</i><i style="left:5.5%;top:54%">2</i><i style="left:73.6%;top:54%">3</i><i style="left:89.2%;top:34.3%">4</i></figure>
+    <div><span class="kick">Step 3 · Draw and change</span>
+      <ol>
+        <li>Six steps run left to right: draw walls, place doors, assign rooms, try a change, set a design goal, compare.</li>
+        <li>Pick a tool, then draw on the grid. <strong>Open boundary</strong> makes an edge people can walk and see across.</li>
+        <li><strong>Use sample walls</strong> gives you a floor to start from if you don't want to draw one.</li>
+        <li>The dark button always names the next step. After you assign rooms, the tool fits the desks. Save the original, make your change, pick a goal, and <strong>Compare</strong> runs five simulated workdays on both layouts (a few minutes for a small office).</li>
+      </ol></div>
+  </div>
+
+  <div class="use">
+    <figure class="shot"><img src="media/use-4-example.png" alt="The Seagram example, with markers on the Plan, Study, Evidence and Result tabs and on Duplicate as option B." loading="lazy">
+      <i style="left:29%;top:5.5%">1</i><i style="left:21.5%;top:34.2%" class="mid">2</i></figure>
+    <div><span class="kick">Step 4 · Run and read</span>
+      <ol>
+        <li>With an opened plan, four tabs run across the top. <strong>Study</strong> sets the goal and starts the simulation (about ten minutes for five days on the Seagram floor). <strong>Evidence</strong> has the maps and the replay; <strong>Result</strong> has the recommendation.</li>
+        <li><strong>Duplicate as option B</strong> makes a copy to edit, so both layouts are tested with the same people.</li>
+      </ol>
+      <p>In the results, click a room, an hour or a person to see the numbers behind it. Every assumption is listed with its source.</p></div>
+  </div>
 </section>
 
 </main>
